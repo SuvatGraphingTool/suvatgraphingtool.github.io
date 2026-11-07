@@ -15,7 +15,7 @@
 //
 // Everything is seeded: the same scene draws the same clouds every frame.
 
-import { cssVar, withAlpha } from './util.js';
+import { cssVar, withAlpha, clamp } from './util.js';
 
 /** The scenery colours for this frame, from the theme. */
 export function env() {
@@ -916,3 +916,19 @@ export function fitSide(box, area, { sky = 0.4 } = {}) {
   const ox = area.left + (W - bw * k) / 2 - box.xLo * k, oy = top + box.yHi * k;
   return { k, ox, oy, X: (x) => ox + x * k, Y: (y) => oy - y * k };
 }
+
+/** Scree at a cliff's foot on dry land: fallen rocks, larger near the face,
+    lit from the left, so the face meets the ground rather than floating. */
+export function scree(g, x0, Y, k) {
+  const E = env(), r = rng(53), n = 14;
+  g.save();
+  for (let i = 0; i < n; i++) {
+    const d = r() ** 1.6, x = x0 - 6 + d * clamp(3 * k, 30, 110), R = clamp((1 - d) * 0.5 * k, 3, 14) * (0.6 + r() * 0.6);
+    softShadow(g, x + R * 0.3, Y + 1, R * 1.2, R * 0.3, 0.7);
+    const gr = g.createLinearGradient(x - R, Y - R, x + R, Y);
+    gr.addColorStop(0, E.night ? '#7b6f68' : '#b9ab9e'); gr.addColorStop(1, E.night ? '#4a403c' : '#7f7369');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(x, Y - R * 0.45, R, R * 0.62, (r() - 0.5) * 0.6, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+
