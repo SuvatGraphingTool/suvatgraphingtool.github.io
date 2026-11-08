@@ -39,8 +39,16 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (request.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
-    if (!allowedOrigin(origin, env)) return json({ error: 'Not allowed from this origin.' }, 403, cors);
+    if (!allowedOrigin(origin, env) && !(origin === '' && env.NATIVE_REQUESTS === 'on')) return json({ error: 'Not allowed from this origin.' }, 403, cors);
 
+    // Native access is explicit and fail-closed without a bound limiter.
+    // Origin is a browser policy, not proof that a caller is our app.
+    if (!origin && env.NATIVE_REQUESTS === 'on') {
+      if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'Send JSON.' }, 415, cors);
+      if (!env.RATE_KV) return json({ error: 'native_not_ready', message: 'Mobile reading is not enabled yet.' }, 503, cors);
+      const limited = await rateLimit(env, request.headers.get('CF-Connecting-IP') || 'unknown', true);
+      if (limited) return json({ error: 'rate_limited', message: limited.message, retryAfter: limited.retryAfter }, 429, cors);
+    }
     const url = new URL(request.url);
     // a drawing of an object, made once and shared: its own limits, its own clock
     if (url.pathname === '/draw') return draw(request, env, cors, { race, ctx });
@@ -48,7 +56,7 @@ export default {
 
     // ── rate limit ────────────────────────────────────────────────────────
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const limited = await rateLimit(env, ip);
+    const limited = !origin && env.NATIVE_REQUESTS === 'on' ? null : await rateLimit(env, ip);
     if (limited) {
       return json({
         error: 'rate_limited',
@@ -465,7 +473,7 @@ function corsHeaders(origin, env) {
  * changes bucket, and if KV is absent we fall through rather than fail closed.
  * The model's own 429 is the real backstop; this is about politeness.
  */
-async function rateLimit(env, ip) {
+async function rateLimit(env, ip, strict = false) {
   if (!env.RATE_KV) return null;                  // not bound — rely on upstream 429
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
@@ -491,7 +499,8 @@ async function rateLimit(env, ip) {
       env.RATE_KV.put(minKey, String(minCount + 1), { expirationTtl: 120 }),
     ]);
   } catch (e) {
-    console.error('rate limit store failed', e);   // never block on the limiter breaking
+    console.error('rate limit store failed', e);
+    if (strict) return { message: 'Mobile reading is temporarily unavailable. Try again shortly.', retryAfter: 60 };
   }
   return null;
 }

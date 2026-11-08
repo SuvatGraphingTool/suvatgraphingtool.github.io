@@ -55,6 +55,12 @@ export default {
 /** The site's pages on another address. No cookies cross: no credentials are allowed. */
 const pages = (env) => String(env.PAGES || '').split(',').map((s) => s.trim()).filter(Boolean);
 const isPage = (env, origin) => !!origin && pages(env).includes(origin);
+// Exact Expo Go callback addresses, configured separately from web origins.
+// No prefixes, wildcards, credentials, query strings or fragments.
+const nativeReturns = (env) => String(env.NATIVE_RETURN_URLS || '').split(',').map(s => s.trim()).filter(s => {
+  try { const u = new URL(s); return ['exp:', 'exps:'].includes(u.protocol) && !!u.hostname && !u.hostname.includes('*') && !u.username && !u.password && !u.search && !u.hash && u.pathname === '/--/auth/callback'; } catch { return false; }
+});
+const bearerToken = (req) => (req.headers.get('Authorization') || '').match(/^Bearer ([\w-]{43})$/)?.[1] || null;
 function cors(res, req) {
   res.headers.set('Access-Control-Allow-Origin', req.headers.get('Origin'));
   res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -67,9 +73,13 @@ function cors(res, req) {
 async function api(req, env, url) {
   const path = url.pathname, m = req.method;
   const origin = req.headers.get('Origin');
-  if (m !== 'GET' && m !== 'HEAD' && origin !== url.origin && !isPage(env, origin)) {
+  const nativeExchange = !origin && path === '/api/auth/exchange' && m === 'POST';
+  const nativeWrite = m !== 'GET' && m !== 'HEAD' && !origin && !!bearerToken(req);
+  if (m !== 'GET' && m !== 'HEAD' && origin !== url.origin && !isPage(env, origin) && !nativeExchange && !nativeWrite) {
     return json({ error: 'origin' }, 403);
   }
+  if ((nativeExchange || nativeWrite) && !req.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'content-type' }, 415);
+  if (nativeWrite && !(await whoIs(req, env))) return json({ error: 'signed-out' }, 401);
   if (path === '/api/me' && m === 'GET') return me(req, env);
   if (path === '/api/auth/google' && m === 'GET') return googleStart(env, url);
   if (path === '/api/auth/google/callback' && m === 'GET') return googleBack(req, env, url);
@@ -150,10 +160,13 @@ async function startSession(env, userId) {
 }
 /** A page on another address swaps the code Google's return gave it for its key. */
 async function exchange(req, env) {
-  if (!isPage(env, req.headers.get('Origin'))) return json({ error: 'origin' }, 403);
-  const code = String((await req.json().catch(() => ({})))?.code || '');
+  const origin = req.headers.get('Origin');
+  const body = await req.json().catch(() => ({}));
+  const native = !origin && nativeReturns(env).includes(body.returnTo) && /^[\w-]{43}$/.test(body.nonce || '');
+  if (!native && !isPage(env, origin)) return json({ error: 'origin' }, 403);
+  const code = String(body?.code || '');
   if (!/^[\w-]{43}$/.test(code)) return json({ error: 'code' }, 400);
-  const row = await env.DB.prepare('DELETE FROM login_tokens WHERE hash = ? RETURNING email, expires').bind(await sha(code)).first();
+  const row = await env.DB.prepare('DELETE FROM login_tokens WHERE hash = ? RETURNING email, expires').bind(await sha(native ? `${code}.${body.nonce}.${body.returnTo}` : code)).first();
   if (!row || row.expires < Date.now()) return json({ error: 'code' }, 400);
   return json({ ok: true, token: await newSession(env, await account(env, { email: row.email })) });
 }
@@ -184,9 +197,11 @@ async function googleStart(env, url) {
   // Which page to return to: only one of the site's, so this redirects nowhere
   // else. Its nonce comes back with the code, so a code in a link someone else
   // sent cannot sign a student in to the sender's account.
-  const to = pages(env).indexOf(url.searchParams.get('to'));
+  const requested = url.searchParams.get('to');
+  const nativeIndex = nativeReturns(env).indexOf(requested);
+  const to = nativeIndex >= 0 ? `n${nativeIndex}` : pages(env).indexOf(requested);
   const nonce = url.searchParams.get('n') || '';
-  if (url.searchParams.has('to') && (to < 0 || !/^[\w-]{43}$/.test(nonce))) return json({ error: 'to' }, 400);
+  if (url.searchParams.has('to') && (to === -1 || !/^[\w-]{43}$/.test(nonce))) return json({ error: 'to' }, 400);
   const q = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: `${url.origin}/api/auth/google/callback`,
@@ -198,15 +213,16 @@ async function googleStart(env, url) {
     prompt: 'select_account',
   });
   return go(`https://accounts.google.com/o/oauth2/v2/auth?${q}`,
-    `${OAUTH}=${state}.${verifier}${to < 0 ? '' : `.${to}.${nonce}`}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+    `${OAUTH}=${state}.${verifier}${to === -1 ? '' : `.${to}.${nonce}`}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
 }
 async function googleBack(req, env, url) {
   const [state, verifier, to, nonce] = (cookie(req, OAUTH) || '').split('.');
-  const page = to === undefined ? '' : pages(env)[Number(to)] ?? '';
-  const out = (how, set) => { const r = go(`${page}/?signin=${how}`, clear(OAUTH)); if (set) r.headers.append('Set-Cookie', set); return r; };
+  const native = /^n\d+$/.test(to || '');
+  const page = to === undefined ? '' : (native ? nativeReturns(env)[Number(to.slice(1))] : pages(env)[Number(to)]) ?? '';
+  const out = (how, set) => { const r = go(`${page}${native ? '' : '/'}?signin=${how}`, clear(OAUTH)); if (set) r.headers.append('Set-Cookie', set); return r; };
   if (!providers(env).google) return out('failed');
   if (url.searchParams.get('error')) return out('cancelled');
-  if (!state || !verifier || url.searchParams.get('state') !== state) return out('failed');
+  if (!state || !verifier || url.searchParams.get('state') !== state || (to !== undefined && (!page || !/^[\w-]{43}$/.test(nonce || '')))) return out('failed');
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -230,8 +246,8 @@ async function googleBack(req, env, url) {
   const id = await account(env, { email: String(claims.email).toLowerCase(), name: claims.name ? String(claims.name).slice(0, 80) : null, sub: String(claims.sub) });
   if (page) {
     const code = rand(), email = String(claims.email).toLowerCase();
-    await env.DB.prepare('INSERT INTO login_tokens (hash, email, expires) VALUES (?, ?, ?)').bind(await sha(code), email, Date.now() + CODE_MS).run();
-    return go(`${page}/#signin=${code}.${nonce}`, clear(OAUTH));   // after the #, so it reaches no server's log
+    await env.DB.prepare('INSERT INTO login_tokens (hash, email, expires) VALUES (?, ?, ?)').bind(await sha(native ? `${code}.${nonce}.${page}` : code), email, Date.now() + CODE_MS).run();
+    return go(`${page}${native ? '' : '/'}#signin=${code}.${nonce}`, clear(OAUTH));   // after the #, so it reaches no server's log
   }
   return out('ok', await startSession(env, id));
 }
