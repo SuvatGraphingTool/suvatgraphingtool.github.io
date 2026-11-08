@@ -45,8 +45,9 @@ export default {
     // Origin is a browser policy, not proof that a caller is our app.
     if (!origin && env.NATIVE_REQUESTS === 'on') {
       if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'Send JSON.' }, 415, cors);
-      if (!env.RATE_KV) return json({ error: 'native_not_ready', message: 'Mobile reading is not enabled yet.' }, 503, cors);
-      const limited = await rateLimit(env, request.headers.get('CF-Connecting-IP') || 'unknown', true);
+      const nativeLimiter = env.NATIVE_RATE_KV || env.RATE_KV;
+      if (!nativeLimiter) return json({ error: 'native_not_ready', message: 'Mobile reading is not enabled yet.' }, 503, cors);
+      const limited = await rateLimit({ ...env, RATE_KV: nativeLimiter }, request.headers.get('CF-Connecting-IP') || 'unknown', true);
       if (limited) return json({ error: 'rate_limited', message: limited.message, retryAfter: limited.retryAfter }, 429, cors);
     }
     const url = new URL(request.url);
