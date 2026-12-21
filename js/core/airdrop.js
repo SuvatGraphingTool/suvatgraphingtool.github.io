@@ -46,6 +46,8 @@ export function solveAirdrop(k = {}) {
   const miss = snap(carry - rel);                  // + beyond the target, − short of it
   const hit = Math.abs(miss) <= zone + 1e-9;
   const verdict = !given ? 'find' : hit ? 'hit' : miss > 0 ? 'long' : 'short';
+  // let go over the camp itself: the first thing everyone tries
+  const overhead = given && !hit && Math.abs(rel) <= zone + 1e-9;
   const vy = snap(g * T), speed = snap(Math.hypot(v, vy)), below = snap(Math.atan2(vy, v) / RAD);
 
   const fall = [
@@ -78,14 +80,15 @@ export function solveAirdrop(k = {}) {
   const derived = [M`T = ${d(T)} [s]`, M`x = ${d(carry, 1)} [m]`];
   const pos = (t) => ({ x: -rel + v * t, y: h - 0.5 * g * t * t });
   const f = {
-    kind: 'airdrop', tMax: T, tFlight: T, T, v, h, g, zone, rel, carry, miss, hit, verdict, given, vy, speed, below,
+    kind: 'airdrop', tMax: T, tFlight: T, T, v, h, g, zone, rel, carry, miss, hit, verdict, given, overhead, vy, speed, below,
+    across: (t) => v * t, fallen: (t) => 0.5 * g * t * t, down: (t) => g * t, speedAt: (t) => Math.hypot(v, g * t),
     pos, vel: (t) => ({ x: v, y: -g * t }), accel: () => ({ x: 0, y: -g }),
     plane: (t) => ({ x: -rel + v * t, y: h }),
     landX: miss,
     params: { u: v, theta: 0, h, g }, bounces: 0, segments: [], horiz: null, kineticEnergy: () => 0, momentum: () => 0,
     path(n = 80, tEnd = T) { const o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * tEnd; o.push({ t, ...pos(t) }); } return o; },
   };
-  return { ok: true, mode: 'airdrop', f, T, v, h, g, zone, rel, carry, miss, hit, verdict, given, vy, speed, below,
+  return { ok: true, mode: 'airdrop', f, T, v, h, g, zone, rel, carry, miss, hit, verdict, given, overhead, vy, speed, below,
     fall, across, lands, end, notes, derived, params: f.params,
     convention: 'Across is measured from the target in the direction of flight, up from the ground.' };
 }

@@ -45,6 +45,18 @@ export function strike(hz, after = 0) {
     o.onended = () => { live = live.filter((x) => x !== o); };
   }
 }
+/** A wooden knock, `after` seconds from now: the peg lifting, the moment the count begins. */
+export function knock(after = 0) {
+  if (!on || !ac || !out) return;
+  const t0 = ac.currentTime + Math.max(0, after);
+  for (const [hz, gain, life] of [[190, 1, 0.09], [420, 0.5, 0.05]]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(hz, t0); o.frequency.exponentialRampToValueAtTime(hz * 0.6, t0 + life);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.3 * gain, t0 + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + life + 0.03);
+    live.push(o); o.onended = () => { live = live.filter((x) => x !== o); };
+  }
+}
 /** Silence everything struck or still to be struck. */
 export function hush() {
   for (const o of live) { try { o.stop(); } catch {} }

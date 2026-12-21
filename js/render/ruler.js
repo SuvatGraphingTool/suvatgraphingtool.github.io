@@ -1,5 +1,5 @@
 // ruler.js — the stage for the ruler-drop test, and the rig the student
-// works it with: a hand above that lets a half-metre rule go without warning,
+// works it with: a hand above that lets a metre rule go without warning,
 // and the student's own hand below it, which catches it.
 //
 // A school laboratory, close in. The student's forearm rests on the end of a
@@ -163,8 +163,9 @@ function rule(g, x, y0, f, k, rw, E, fine = false) {
   // centimetres, up from zero
   g.strokeStyle = '#2a1d08'; g.fillStyle = '#2a1d08';
   g.font = `700 ${fine ? 15 : 13}px ${cssVar('--font', 'system-ui, sans-serif')}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  const step = k * 0.01, every = fine ? 5 : 10;
-  for (let c = 0; c <= f.Lcm + 1e-9; c += fine ? 0.5 : 1) {
+  // as fine as there is room for: half centimetres in the lens, every centimetre, or only the fives
+  const step = k * 0.01, every = fine ? 5 : 10, inc = fine ? (step >= 9 ? 0.5 : 1) : step >= 3.5 ? 1 : 5;
+  for (let c = 0; c <= f.Lcm + 1e-9; c += inc) {
     const yy = y0 - c * step, whole = Number.isInteger(c), big = whole && c % every === 0, mid = whole && c % 5 === 0;
     g.lineWidth = big ? 1.6 : 1;
     g.beginPath(); g.moveTo(x + rw / 2, yy); g.lineTo(x + rw / 2 - (big ? rw * 0.42 : mid ? rw * 0.32 : whole ? rw * 0.2 : rw * 0.11), yy); g.stroke();
@@ -280,7 +281,7 @@ export function render(canvas, cam, o) {
       arrow(g, ax, fy, ax, zeroY, { color: P.disp, width: 2.6, head: 9 });
       g.save(); g.strokeStyle = withAlpha(P.disp, 0.55); g.lineWidth = 1.2; g.setLineDash([3, 4]);
       g.beginPath(); g.moveTo(cx + rw / 2, fy); g.lineTo(ax + 8, fy); g.moveTo(cx + rw / 2, zeroY); g.lineTo(ax + 8, zeroY); g.stroke(); g.restore();
-      L.add(T`s = ${cm(f.fallen(t) * 100)} [cm]`, ax + 12, (fy + zeroY) / 2, { color: P.disp, size: 14, weight: 700, pri: 8 });
+      if (t < f.tMax - 1e-9 || !f.caught) L.add(T`s = ${cm(f.fallen(t) * 100)} [cm]`, ax + 12, (fy + zeroY) / 2, { color: P.disp, size: 14, weight: 700, pri: 8 });
     }
     const moving = t < f.tMax - 1e-9 || !f.caught;
     if (moving) {
@@ -292,6 +293,11 @@ export function render(canvas, cam, o) {
     }
   }
 
+  // (where the lens goes: its place decides where the result is written)
+  const done0 = rig.phase === 'caught' || (rig.phase === 'shown' && f.caught && t >= f.tMax - 1e-9);
+  const R = phone ? 0 : clamp(Math.min(w - cx - rw / 2 - 120, h * 0.42) / 2, 70, 124);
+  const lx = cx + rw / 2 + (w - cx - rw / 2) * 0.5 + 10, ly = Math.max(HUD[1].h + R + 26, fy - f.L * k * 0.55);
+
   // ── the reading, where it stopped
   const done = rig.phase === 'caught' || (rig.phase === 'shown' && f.caught && t >= f.tMax - 1e-9);
   if (done) {
@@ -299,18 +305,18 @@ export function render(canvas, cam, o) {
     pulse(g, cx, fy, age, 0.7, P.mark, { radius: 54 });
     g.save(); g.strokeStyle = P.mark; g.lineWidth = 2;
     g.beginPath(); g.moveTo(cx - rw / 2 - 4, fy); g.lineTo(cx + rw / 2 + 12, fy); g.stroke(); g.restore();
-    L.add(T`"caught at" ${cm(f.scm)} [cm]`, cx + rw / 2 + (phone ? 14 : 96), fy - 26, { color: P.mark, size: 15, weight: 800, pri: 10 });
-    L.add(T`t = ${num(f.t, 3)} [s]`, cx + rw / 2 + (phone ? 14 : 96), fy - 4, { color: P.ink, size: 15, weight: 800, pri: 10 });
+    // under the lens that shows it, or beside the fingers where there is no lens
+    const big = R >= 70 && lx + R < w - 12, rx0 = big ? lx : cx + rw / 2 + 30, ry0 = big ? ly + R + 46 : fy - 34;
+    L.add(T`"caught at" ${cm(f.scm)} [cm]`, rx0, ry0, { color: P.mark, size: 16, weight: 800, pri: 10, align: big ? 'center' : 'left' });
+    L.add(T`t = ${num(f.t, 3)} [s]`, rx0, ry0 + 24, { color: P.ink, size: 16, weight: 800, pri: 10, align: big ? 'center' : 'left' });
   }
   if ((rig.phase === 'missed' || (rig.phase === 'shown' && !f.caught)) && t >= f.tMax - 1e-9) {
-    L.add('It went right through', cx + rw / 2 + (phone ? 14 : 60), fy - 22, { color: P.mark, size: 15, weight: 800, pri: 10 });
-    L.add(T`"slower than" ${num(f.tAll, 3)} [s]`, cx + rw / 2 + (phone ? 14 : 60), fy, { color: P.ink, size: 14, weight: 700, pri: 10 });
+    const big = R >= 70 && lx + R < w - 12, rx0 = big ? lx : cx + rw / 2 + 30, ry0 = big ? ly + R + 46 : fy - 34;
+    L.add('It went right through', rx0, ry0, { color: P.mark, size: 16, weight: 800, pri: 10, align: big ? 'center' : 'left' });
+    L.add(T`"slower than" ${num(f.tAll, 3)} [s]`, rx0, ry0 + 24, { color: P.ink, size: 15, weight: 700, pri: 10, align: big ? 'center' : 'left' });
   }
 
   // ── the lens: the reading at the fingers, large enough to read
-  const done0 = rig.phase === 'caught' || (rig.phase === 'shown' && f.caught && t >= f.tMax - 1e-9);
-  const R = phone ? 0 : clamp(Math.min(w - cx - rw / 2 - 120, h * 0.42) / 2, 70, 124);
-  const lx = cx + rw / 2 + (w - cx - rw / 2) * 0.5 + 10, ly = Math.max(HUD[1].h + R + 26, fy - f.L * k * 0.55);
   if (R >= 70 && lx + R < w - 12) {
     lens(g, lx, ly, R, 2.7, { x: cx, y: fy }, k, f, f.fallen(t), grip, lift, E, P, done0);
     L.reserve({ x: lx - R - 6, y: ly - R - 6, w: 2 * R + 12, h: 2 * R + 12 });

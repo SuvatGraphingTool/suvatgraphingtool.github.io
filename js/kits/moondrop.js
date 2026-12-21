@@ -19,7 +19,7 @@ export const moondrop = {
   fields: [
     { key: 'h', col: 'D', label: 'Let go from this height (m)', hint: 'On the stage, take hold of them and lift.' },
     { key: 'mh', col: 'M', label: 'The hammer’s mass (kg)', placeholder: '1.32', optional: true, hint: 'Apollo 15’s was 1.32 kg.' },
-    { key: 'mf', col: 'M', label: 'The feather’s mass (kg)', placeholder: '0.003', optional: true, hint: 'A falcon’s feather is a few grams.' },
+    { key: 'mf', col: 'M', label: 'The feather’s mass (kg)', placeholder: '0.003', optional: true, hint: 'Taken as 3 g. The mission’s own figure for it is not reliable; change it and nothing else changes.' },
   ],
   cols: { D: 'The drop', M: 'The two of them' },
   rows: [],

@@ -85,7 +85,7 @@ export const bells = {
       ? '<p>The bells are where the squares put them, and the ear hears it at once: equal times, unequal distances.</p>'
       : s.verdict === 'faster'
         ? '<p>The ball is speeding up, so each stretch between bells takes less time than the one before. Equal distances do not take equal times.</p>'
-        : '<p>The gaps between rings are not equal. Move the bells until they are, or press Galileo’s spacing.</p>';
+        : '<p>Counted from the knock as the ball is let go, the gaps are not equal. Move the bells until they are, or press Galileo’s spacing.</p>';
     return {
       eyebrow: `Bells at ${s.bells.map((b) => M`${d2(b.s)} [m]`).join(', ')}`,
       title,

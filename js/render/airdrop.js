@@ -164,14 +164,15 @@ export function render(canvas, cam, o) {
 
   // ── the frame: the run-in, the target, and as far beyond as a late release lands
   const c = f.carry;
-  const box = { xLo: Math.min(-1.92 * c, -f.rel - 0.12 * c), xHi: Math.max(1.27 * c, f.landX + 0.12 * c), yLo: 0, yHi: f.h * 1.3 };
+  // (a phone has no width to spare: a shorter run-in, and no further beyond than a late release lands)
+  const box = { xLo: Math.min(phone ? -1.86 * c : -1.92 * c, -f.rel - 0.12 * c), xHi: Math.max(phone ? 0.7 * c : 1.27 * c, f.landX + 0.12 * c), yLo: 0, yHi: f.h * 1.3 };
   const band = phone ? 64 : 78;
   const area = { left: phone ? 10 : 30, right: w - (phone ? 10 : 30), top: phone ? 150 : 104, bottom: h - band };
   const F = fitSide(box, area, { sky: 0.74 });
   const { X, Y, k } = F, gy = Y(0);
 
   // ── the sky, the range, the snowfield
-  skyscape(g, 0, 0, w, gy, { far: 'none', clouds: phone ? 3 : 5, seed: 11 });
+  skyscape(g, 0, 0, w, gy, { far: 'none', clouds: phone ? 2 : 4, seed: 11, sun: false });
   // (kept below the aircraft's level, so its run is against clear sky)
   const peak = Math.min(170, (gy - Y(f.h)) * 0.72);
   range(g, 0, w, gy, peak, 5, n ? '#3b4257' : '#8fa6bf', n ? '#8b93a8' : '#f4f8fb');
@@ -184,6 +185,11 @@ export function render(canvas, cam, o) {
   for (let i = 0; i < 9; i++) { const dx = r() * w, dy = gy + 14 + r() * (h - gy - 20); g.beginPath(); g.ellipse(dx, dy, 60 + r() * 120, 4 + r() * 5, 0, 0, TAU); g.fill(); }
   g.fillStyle = n ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)'; g.fillRect(0, gy, w, 2);
   for (const [fx, s] of [[0.06, 0.9], [0.13, 0.6], [0.93, 0.8]]) pine(g, w * fx, gy + 2, clamp(k * 14, 26, 52) * s);
+  // the camp's ski tracks running out across the snow towards us, and the wind's ridges
+  g.strokeStyle = n ? 'rgba(15,20,34,0.35)' : 'rgba(110,140,175,0.42)'; g.lineWidth = 1.4;
+  for (const off of [0, 9]) { g.beginPath(); g.moveTo(X(0) + 70 + off, gy + 10); g.bezierCurveTo(X(0) + 20 + off, gy + (h - gy) * 0.4, X(0) - 120 + off * 2, gy + (h - gy) * 0.6, X(0) - 260 + off * 3, h + 6); g.stroke(); }
+  g.strokeStyle = n ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.95)'; g.lineWidth = 2;
+  for (let i = 0; i < 7; i++) { const sx = r() * w, sy = gy + 26 + r() * (h - gy - 34), sl = 40 + r() * 90; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + sl * 0.5, sy - 5, sx + sl, sy + 1); g.stroke(); }
 
   // ── the camp, and the drop zone marked on the snow
   const tx = X(0), zr = Math.max(f.zone * k, 16);
@@ -219,7 +225,7 @@ export function render(canvas, cam, o) {
 
   // the crate's positions at equal times: even across, widening down
   if (released && t > 0) {
-    const dtS = f.T / 8, pts = [];
+    const dtS = f.T / (phone ? 4 : 8), pts = [];
     for (let i = 0; i <= 60; i++) { const q = f.pos((i / 60) * t); pts.push({ x: X(q.x), y: Y(q.y) }); }
     stroke(g, pts, { color: P.disp, width: 2.4 });
     for (let i = 1; i * dtS < t - 1e-9; i++) {
@@ -252,14 +258,16 @@ export function render(canvas, cam, o) {
     const words = f.verdict === 'find' ? T`"lands on the target"`
       : f.hit ? (Math.abs(f.miss) < 0.05 ? 'on the mark' : T`"in the drop zone:" ${m1(Math.abs(f.miss))} [m] "${f.miss > 0 ? 'beyond' : 'short of'} the mark"`)
       : T`${m1(Math.abs(f.miss))} [m] "${f.miss > 0 ? 'too far' : 'short'}"`;
-    L.add(words, (tx + lx) / 2, gy - 30, { color: P.mark, size: 15, weight: 800, align: 'center', pri: 10 });
-    // where it would have had to be let go
+    L.add(words, (tx + lx) / 2, gy + (phone ? 50 : 58), { color: P.mark, size: 15, weight: 800, align: 'center', pri: 10 });
+    // where it would have had to be let go, for a drop that missed
     const ix = X(-c);
-    g.save(); g.strokeStyle = P.mark; g.setLineDash([4, 4]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(ix, py - 6); g.lineTo(ix, py + 26); g.stroke(); g.restore();
-    g.fillStyle = P.mark; g.beginPath(); g.moveTo(ix, py + 30); g.lineTo(ix - 6, py + 20); g.lineTo(ix + 6, py + 20); g.closePath(); g.fill();
-    L.add(T`"let go here:" ${m1(c)} [m] "before"`, ix, py - 20, { color: P.mark, size: 13, weight: 700, align: 'center', pri: 8 });
+    if (!f.hit) {
+      g.save(); g.strokeStyle = P.mark; g.setLineDash([4, 4]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(ix, py - 6); g.lineTo(ix, py + 26); g.stroke(); g.restore();
+      g.fillStyle = P.mark; g.beginPath(); g.moveTo(ix, py + 30); g.lineTo(ix - 6, py + 20); g.lineTo(ix + 6, py + 20); g.closePath(); g.fill();
+      L.add(T`"let go here:" ${m1(c)} [m] "before"`, ix, py - 24, { color: P.mark, size: 13, weight: 700, align: 'center', pri: 8 });
+    }
     // and where it was
-    if (f.verdict !== 'find' && Math.abs(f.rel - c) > 0.02 * c) {
+    if (f.verdict !== 'find' && !f.hit && Math.abs(f.rel - c) > 0.06 * c) {
       const rx = X(-f.rel);
       g.save(); g.strokeStyle = withAlpha(P.ink, 0.7); g.setLineDash([4, 4]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(rx, py - 6); g.lineTo(rx, py + 22); g.stroke(); g.restore();
       L.add(T`"you:" ${m1(f.rel)} [m]`, rx, py + 38, { color: P.ink, size: 13, weight: 700, align: 'center', pri: 7 });
@@ -278,17 +286,17 @@ export function render(canvas, cam, o) {
     if (!down) {
       // its velocity, in its two parts: across dashed, down solid (rule 2)
       const vs = clamp(k * 1.1, 0.9, 2.4);
-      const ax = q.x + cs * 0.7, vx = f.v * vs, vy = f.g * t * vs;
-      g.save(); g.setLineDash([6, 4]); arrow(g, ax, q.y, ax + vx, q.y, { color: P.vel, width: 2.4, head: 9 }); g.restore();
+      const ax = q.x + cs * 0.7, vx = f.v * vs, vy = f.down(t) * vs;
+      arrow(g, ax, q.y, ax + vx, q.y, { color: P.vel, width: 2.4, head: 9, dash: [6, 4] });
       if (vy > 8) arrow(g, q.x, q.y + cs * 0.7, q.x, q.y + cs * 0.7 + vy, { color: P.vel, width: 2.4, head: 9 });
       L.add(T`${num(f.v, 1)} [m s^-1] "across"`, ax + vx + 8, q.y, { color: P.vel, size: 13, weight: 700, pri: 6, maxPush: 20 });
-      if (vy > 26) L.add(T`${num(f.g * t, 1)} [m s^-1] "down"`, q.x + 10, q.y + cs * 0.7 + vy * 0.6, { color: P.vel, size: 13, weight: 700, pri: 6, maxPush: 20 });
+      if (vy > 26) L.add(T`${num(f.down(t), 1)} [m s^-1] "down"`, q.x + 10, q.y + cs * 0.7 + vy * 0.6, { color: P.vel, size: 13, weight: 700, pri: 6, maxPush: 20 });
       noteMover(g, q.x, q.y, 20, { strong: true });
     }
   }
   // the aircraft's own velocity while it flies in
   if (flying) {
-    g.save(); g.setLineDash([6, 4]); arrow(g, px + Lp * 0.55, py - Lp * 0.09, px + Lp * 0.55 + clamp(f.v * k * 1.1, 34, 80), py - Lp * 0.09, { color: P.vel, width: 2.4, head: 9 }); g.restore();
+    arrow(g, px + Lp * 0.55, py - Lp * 0.09, px + Lp * 0.55 + clamp(f.v * k * 1.1, 34, 80), py - Lp * 0.09, { color: P.vel, width: 2.4, head: 9, dash: [6, 4] });
     L.add(T`${num(f.v, 1)} [m s^-1]`, px + Lp * 0.55 + 10, py - Lp * 0.09 - 18, { color: P.vel, size: 13, weight: 700, pri: 5 });
     L.add(T`${num(f.h, 0)} [m] "up"`, X(box.xHi) - 8, py - 16, { color: P.muted, size: 13, weight: 600, align: 'right', pri: 3 });
   }

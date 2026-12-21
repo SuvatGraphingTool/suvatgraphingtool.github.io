@@ -4,7 +4,7 @@
 // top, another waits with finger and thumb open at its zero. It is let go
 // without warning and caught. It fell from rest, so the length that passed
 // through the fingers is s in s = ½gt², and the time taken to react is
-// t = √(2s/g). About 20 cm is 0.2 s; 50 cm, the whole rule, is 0.32 s.
+// t = √(2s/g). About 20 cm is 0.2 s; a whole metre rule is 0.45 s.
 //
 // The distance goes as the SQUARE of the time: caught twice as far down is
 // not twice as slow, only √2 times.
@@ -25,6 +25,8 @@ const d = (x, p = 3) => num(x, p, { trim: true });
 
 /** Speeds a driver knows, in m s⁻¹: 30 and 70 miles an hour. */
 export const ROADS = [{ mph: 30, v: 13.4 }, { mph: 70, v: 31.3 }];
+/** Quicker than this, seconds, is not a reaction to seeing it drop. */
+export const GUESS = 0.1;
 /** Rulers a classroom has, in centimetres. */
 export const LENGTHS = [30, 50, 100];
 
@@ -36,7 +38,7 @@ export function solveRuler(k = {}) {
   const fail = (reason) => ({ ok: false, reason, derived: [], notes: [] });
   if (have(k.g) && !(k.g > 0)) return fail('Give g as a positive number: with no gravity the ruler does not fall.');
   const g = have(k.g) ? k.g : 9.81;
-  const Lcm = have(k.L) ? k.L : 50;
+  const Lcm = have(k.L) ? k.L : 100;
   if (!(Lcm >= 10 && Lcm <= 200)) return fail('Give the ruler’s length in centimetres, from 10 to 200.');
   const caught = have(k.s);
   if (caught && !(k.s > 0)) return fail('Give the reading where it was caught as a positive number of centimetres: at 0 it has not fallen at all.');
@@ -59,13 +61,14 @@ export function solveRuler(k = {}) {
   ];
   const wheel = roads.map((r) => (
     { f: M`s = vt`, s: M`s = ${d(r.v)} × ${d(t)}`, r: M`s = ${d(r.dist, 1)} [m]` }));
-  const band = t < 0.16 ? 'quick' : t <= 0.25 ? 'typical' : 'slow';
+  // nobody reacts to what they see in under a tenth of a second: quicker than that was a guess
+  const band = t < GUESS ? 'guess' : t < 0.18 ? 'quick' : t <= 0.3 ? 'typical' : 'slow';
   const notes = [
     caught
       ? `Caught at ${M`${d(scm, 1)} [cm]`}: the ruler fell ${M`${d(s)} [m]`} from rest, which takes ${M`${d(t)} [s]`}. That is the time it took to react.`
       : `It fell right through: all ${M`${d(Lcm)} [cm]`} went past in ${M`${d(t)} [s]`}, so the reaction took longer than that.`,
     `By then it was moving at ${M`${d(v, 2)} [m s^-1]`}.`,
-    `The distance goes as the square of the time, so twice as far down the ruler, ${M`${d(twice.scm, 1)} [cm]`}, is ${M`${d(twice.t)} [s]`}: not twice as long, only ${M`sqrt(2)`} times.`,
+    `The distance goes as the square of the time, so a fall twice as far, ${M`${d(twice.scm, 1)} [cm]`}, takes ${M`${d(twice.t)} [s]`}: not twice as long, only ${M`sqrt(2)`} times.`,
     `A car at 30 miles an hour (${M`${d(ROADS[0].v)} [m s^-1]`}) travels ${M`${d(roads[0].dist, 1)} [m]`} in that time, before its driver has done anything; at 70 (${M`${d(ROADS[1].v)} [m s^-1]`}), ${M`${d(roads[1].dist, 1)} [m]`}.`,
   ];
   const derived = [M`t = ${d(t)} [s]`, M`v = ${d(v, 2)} [m s^-1]`];

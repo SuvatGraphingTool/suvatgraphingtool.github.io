@@ -57,7 +57,7 @@ export const airdrop = {
     return { left: [
       { k: p.x <= 0 ? 'Crate to the target' : 'Crate past the target', v: num(Math.abs(p.x), 1), unit: 'm', hue: 'disp' },
       { k: 'Its height', v: num(Math.max(0, p.y), 1), unit: 'm', hue: 'disp' },
-      ...(phone ? [] : [{ k: 'Its speed', v: num(Math.hypot(f.v, f.g * t), 1), unit: 'm s⁻¹', hue: 'vel' }]),
+      ...(phone ? [] : [{ k: 'Its speed', v: num(f.speedAt(t), 1), unit: 'm s⁻¹', hue: 'vel' }]),
     ], right: [{ k: 'Time', v: num(t, 2), unit: 's' }] };
   },
 
@@ -67,11 +67,11 @@ export const airdrop = {
     const tt = stage.pending() ? 0 : t;
     return [
       { canvas: 'g-s', title: 'Distance–time', unit: 'm', tMax: f.tMax, t: tt, series: [
-        { label: 'across', tag: 'x', fn: (x) => f.v * x, color: P.disp, dash: [6, 4] },
-        { label: 'fallen', tag: 'y', fn: (x) => 0.5 * f.g * x * x, color: P.disp, dash: null }] },
+        { label: 'across', tag: 'x', fn: f.across, color: P.disp, dash: [6, 4] },
+        { label: 'fallen', tag: 'y', fn: f.fallen, color: P.disp, dash: null }] },
       { canvas: 'g-v', title: 'Speed–time', unit: 'm s⁻¹', tMax: f.tMax, t: tt, series: [
         { label: 'across', tag: 'x', fn: () => f.v, color: P.vel, dash: [6, 4] },
-        { label: 'down', tag: 'y', fn: (x) => f.g * x, color: P.vel, dash: null }] },
+        { label: 'down', tag: 'y', fn: f.down, color: P.vel, dash: null }] },
       { canvas: 'g-a', title: 'Acceleration–time', unit: 'm s⁻²', tMax: f.tMax, t: tt, series: [
         { label: 'across', tag: 'x', fn: () => 0, color: P.acc, dash: [6, 4] },
         { label: 'down', tag: 'y', fn: () => f.g, color: P.acc, dash: null }] },
@@ -85,8 +85,8 @@ export const airdrop = {
     const title = v === 'find' ? `Let go ${m1(s.carry)} m before the target.`
       : v === 'hit' ? (Math.abs(s.miss) < 0.05 ? 'On the mark.' : 'In the drop zone.')
       : v === 'long' ? `${m1(s.miss)} m too far.` : `${m1(-s.miss)} m short.`;
-    const why = v === 'long' && s.rel < 0.35 * s.carry
-      ? `<p>Letting go over the camp feels right and is wrong by the whole of ${M`${m1(s.carry)} [m]`}: the crate does not drop straight down, it carries on across at the aircraft’s speed for as long as it is falling.</p>`
+    const why = s.overhead
+      ? `<p>Letting go over the camp feels right, and it put the crate ${M`${m1(s.miss)} [m]`} beyond it: the crate does not drop straight down, it carries on across at the aircraft’s speed for as long as it is falling.</p>`
       : v === 'short' ? '<p>Let go too early: it came down before it had carried across to the camp.</p>'
       : v === 'long' ? '<p>Let go too late: it was still carrying across when it passed over the camp.</p>' : '';
     return {

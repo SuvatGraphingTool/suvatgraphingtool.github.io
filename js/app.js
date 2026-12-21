@@ -465,7 +465,7 @@ function chooseScenario(id, { example = false } = {}) {
   state.given = {};
   // another scenario: the last one's speed card, veil and stand-in are not this one's,
   // nor its clock: it has not flown, and starts at the start
-  closePace(); hideDone(); closeResolve(); forgetStill($('scene'));
+  closePace(); hideDone(); closeResolve(); closeIntro(); forgetStill($('scene'));
   state.t = 0; state.playing = false; state.launched = false; state.pre = null; setPlayIcon(false);
   setStandIn(null);
   veiled = null;
@@ -2355,7 +2355,7 @@ function go(step) {
   }
   // (the speed card too: left open, it went on answering Enter and Escape from
   // every other screen, the chat's box included)
-  if (step !== 'flight') { hideDone(); closeAskAt(); closePace(); }
+  if (step !== 'flight') { hideDone(); closeAskAt(); closePace(); closeIntro(); }
   state.step = step;
   $('app').dataset.step = step;
   // The whiteboard draws only while it is on screen.

@@ -35,7 +35,8 @@ export function solveCart(k = {}) {
   if (k.v < 0) return fail('The cart rolls forwards along the track: give its speed as 0 or more.');
   if (!have(k.u)) return fail('Give the speed the ball is fired up at.');
   if (!(k.u > 0)) return fail('The ball is fired upwards: give its speed as a positive number.');
-  const v = k.v, u = k.u, a = have(k.a) ? k.a : 0;
+  // a cart that is not moving has nothing to slow: felt or not, it stays where it is
+  const v = k.v, u = k.u, a = have(k.a) && k.v > 0 ? k.a : 0;
   const funnel = have(k.funnel) ? k.funnel : 0.04;
   if (!(funnel > 0)) return fail('Give the funnel’s half-width as a positive number of metres.');
   const T = snap((2 * u) / g), H = snap((u * u) / (2 * g));
@@ -44,6 +45,7 @@ export function solveCart(k = {}) {
   const tStop = a < 0 ? v / -a : Infinity;
   const cartX = (t) => (t < tStop ? v * t + 0.5 * a * t * t : (v * v) / (2 * -a));
   const cartV = (t) => (t < tStop ? v + a * t : 0);
+  const cartA = (t) => (t < tStop ? a : 0);
   const xc = snap(cartX(T));
   const gap = snap(xb - xc);                      // + the ball lands ahead of the cart
   const caught = Math.abs(gap) <= funnel + 1e-9;
@@ -67,7 +69,9 @@ export function solveCart(k = {}) {
   const notes = [
     `Fired up at ${M`${d(u)} [m s^-1]`}, the ball is back at the height it left after ${M`${d(T)} [s]`}, having risen ${M`${d(H)} [m]`}. The cart’s speed is nowhere in that.`,
     `Across, nothing acts on the ball, so it keeps the ${M`${d(v)} [m s^-1]`} it left with and travels ${M`${d(xb)} [m]`}.`,
-    a === 0
+    v === 0
+      ? 'The cart is at rest and stays there, so the ball comes straight back down into it.'
+      : a === 0
       ? `The cart, also at a steady ${M`${d(v)} [m s^-1]`}, travels the same ${M`${d(xc)} [m]`}: it is underneath when the ball comes down.`
       : stops
         ? `The cart slows at ${M`${d(-a)} [m s^-2]`} and has stopped, after ${M`${d(xc)} [m]`}, before the ball is back: the ball lands ${cm(gap)} ${gap > 0 ? 'ahead of' : 'behind'} it.`
@@ -77,7 +81,7 @@ export function solveCart(k = {}) {
   const ball = (t) => ({ x: v * t, y: Math.max(0, u * t - 0.5 * g * t * t) });
   const f = {
     kind: 'cart', tMax: T, tFlight: T, T, H, v, u, a, g, funnel, xb, xc, gap, caught, verdict, stops, tStop,
-    ball, cartX, cartV, rel: (t) => v * t - cartX(t),
+    ball, cartX, cartV, cartA, rel: (t) => v * t - cartX(t), up: (t) => u - g * t,
     pos: ball, vel: (t) => ({ x: v, y: u - g * t }), accel: () => ({ x: 0, y: -g }),
     params: { u: Math.hypot(u, v), theta: (Math.atan2(u, v) * 180) / Math.PI, h: 0, g }, bounces: 0, segments: [], horiz: null, kineticEnergy: () => 0, momentum: () => 0,
     path(n = 80, tEnd = T) { const o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * tEnd; o.push({ t, ...ball(t) }); } return o; },
