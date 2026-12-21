@@ -1,0 +1,341 @@
+// lab.js — one stage for the twenty experiments of js/core/labs.js, and the
+// rig the student works them with.
+//
+// Each of those is a few movers in a place: a ship and a ball, two cars on a
+// road, three beads on wires. The engine says what is there (f.scene: a
+// backdrop, a box in metres, the things that stand in it) and where each
+// mover is at any time; this draws the place at one true scale, the movers
+// as what they are, what each leaves behind it (its path, and where it was at
+// equal times), and its velocity in its two parts: across dashed, up or down
+// solid (rule 2). Nothing is worked out here (rule 4).
+//
+// STARTED BY HAND. Each opens set and waiting. The chips change the one
+// number the experiment is about (the ship's speed, the angle, the mass);
+// a press anywhere, or Space, sets it going.
+
+import { env, skyscape, grass, tarmac, water, softShadow, fitSide, rng } from './scenery.js';
+import { labWall, table } from './bench.js';
+import { drawFigure, phaseFor, thrower } from './figures.js';
+import { drawProp } from './props.js';
+import { pulse } from './effects.js';
+import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, hudBoxes, cssVar, noteMover } from './util.js';
+import { T, num } from '../notation.js';
+
+const TAU = Math.PI * 2, RAD = Math.PI / 180;
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const BALLS = new Set(['football', 'tennisBall', 'shot', 'cricketBall']);
+const CARS = { car: 'car', police: 'car', truck: 'lorry', bus: 'lorry', runner: 'runner', motorcycle: 'motorcycle' };
+
+/* ── the rig ───────────────────────────────────────────────────────────
+   armed    set and waiting: the chips are the student's, and so is the start
+   auto     set from the values screen, about to go by itself
+   running  the clock is running
+   done     over
+   shown    an instant being looked at */
+export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, hits: { chips: [] } };
+export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
+const chipAt = (x, y) => rig.hits.chips.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
+function go(ctx) { rig.phase = 'running'; ctx.start(); }
+
+export const hand = {
+  reset(ctx, why) {
+    if (!ctx.solved?.f) return false;
+    if (why === 'launch') { rig.phase = 'auto'; rig.wait = 0.7; return true; }
+    rig.phase = 'armed';
+    return true;
+  },
+  pointer(kind, x, y, e, ctx) {
+    if (kind === 'down') {
+      const c = chipAt(x, y);
+      if (c && rig.phase !== 'running' && rig.phase !== 'auto') { ctx.set({ [c.key]: c.v }); rig.phase = 'armed'; return 'pointer'; }
+      if (rig.phase === 'armed') { go(ctx); return 'default'; }
+      return false;
+    }
+    if (kind === 'move') { const hot = chipAt(x, y) ? 'chip' : null; if (hot !== rig.hot) { rig.hot = hot; return hot ? 'pointer' : 'default'; } }
+    return false;
+  },
+  press(ctx) {
+    if (rig.phase === 'armed') { go(ctx); return true; }
+    return rig.phase === 'auto';
+  },
+  step(dt, ctx) {
+    const f = ctx.solved?.f; if (!f) return false;
+    if (rig.phase === 'auto') { rig.wait -= dt; if (rig.wait <= 0) go(ctx); return true; }
+    if (rig.phase === 'running') { if (!ctx.playing && ctx.t >= f.tMax - 1e-9) { rig.phase = 'done'; rig.at = now(); } return true; }
+    return rig.phase === 'armed' || (rig.phase === 'done' && now() - rig.at < 1200);
+  },
+  look() { if (pending()) rig.phase = 'shown'; },
+};
+
+/* ── the places ───────────────────────────────────────────────────────── */
+
+function stars(g, w, hh, seed) {
+  const r = rng(seed); g.fillStyle = 'rgba(255,255,255,0.8)';
+  for (let i = 0; i < 70; i++) { const s = r() * 1.3 + 0.3; g.fillRect(r() * w, r() * hh, s, s); }
+}
+function moonGround(g, x0, x1, gy, h) {
+  const mg = g.createLinearGradient(0, gy, 0, h); mg.addColorStop(0, '#9a9da3'); mg.addColorStop(1, '#5c5f66');
+  g.fillStyle = mg; g.fillRect(x0, gy, x1 - x0, h - gy);
+  const r = rng(41); g.fillStyle = 'rgba(0,0,0,0.22)';
+  for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(x0 + r() * (x1 - x0), gy + 12 + r() * (h - gy - 16), 10 + r() * 26, 2 + r() * 4, 0, 0, TAU); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0, gy, x1 - x0, 1.5);
+}
+
+function backdrop(g, kind, w, h, gy, n) {
+  if (kind === 'lab') { labWall(g, w, gy, h); return; }
+  if (kind === 'earthmoon') {
+    g.save(); g.beginPath(); g.rect(0, 0, w / 2, h); g.clip(); skyscape(g, 0, 0, w / 2, gy, { far: 'hills', clouds: 2, seed: 5, sun: false }); grass(g, 0, w / 2, gy, h, { seed: 4 }); g.restore();
+    g.fillStyle = '#05070c'; g.fillRect(w / 2, 0, w / 2, gy);
+    g.save(); g.beginPath(); g.rect(w / 2, 0, w / 2, gy); g.clip(); g.translate(w / 2, 0); stars(g, w / 2, gy, 12); g.restore();
+    // the Earth, small and blue, in the Moon's sky
+    const ex = w * 0.86, ey = Math.max(60, gy * 0.22);
+    const eg = g.createRadialGradient(ex - 5, ey - 5, 2, ex, ey, 17); eg.addColorStop(0, '#9fd0ff'); eg.addColorStop(1, '#1f4f9a');
+    g.fillStyle = eg; g.beginPath(); g.arc(ex, ey, 16, 0, TAU); g.fill();
+    moonGround(g, w / 2, w, gy, h);
+    g.fillStyle = withAlpha('#ffffff', 0.5); g.fillRect(w / 2 - 1, 0, 2, h);
+    return;
+  }
+  if (kind === 'sea') {
+    skyscape(g, 0, 0, w, gy + 16, { far: 'none', clouds: 4, seed: 21 });
+    water(g, 0, w, gy + 14, h, { phase: now() / 2600 });
+    return;
+  }
+  skyscape(g, 0, 0, w, gy, { far: kind === 'road' ? 'skyline' : kind === 'ice' ? 'none' : 'hills', clouds: 3, seed: kind === 'road' ? 14 : 8 });
+  if (kind === 'ice') {
+    const sg = g.createLinearGradient(0, gy, 0, h); sg.addColorStop(0, n ? '#56627c' : '#f3f8fb'); sg.addColorStop(1, n ? '#39425a' : '#cfdde9');
+    g.fillStyle = sg; g.fillRect(0, gy, w, h - gy);
+    // two lanes: the far one dry tarmac, the near one sheet ice
+    g.fillStyle = n ? '#2b2e35' : '#4a4f57'; g.fillRect(0, gy - 3, w, 15);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; for (let x = 10; x < w; x += 46) g.fillRect(x, gy + 11, 22, 1.5);
+    const ig = g.createLinearGradient(0, gy + 13, 0, gy + 36); ig.addColorStop(0, n ? '#8fb3d6' : '#cfe6f6'); ig.addColorStop(1, n ? '#6f93b6' : '#eaf5fc');
+    g.fillStyle = ig; g.fillRect(0, gy + 13, w, 22);
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; for (let x = 30; x < w; x += 120) { g.beginPath(); g.moveTo(x, gy + 20); g.lineTo(x + 40, gy + 17); g.stroke(); }
+    return;
+  }
+  grass(g, 0, w, gy, h, { seed: 6 });
+  if (kind === 'road') tarmac(g, 0, w, gy, {});
+}
+
+/* ── the things that stand there ──────────────────────────────────────── */
+
+function drawProps(g, f, F, w, h, t, P, n, done) {
+  const { X, Y, k } = F, gy = Y(0);
+  const stone = n ? '#5a5f6b' : '#9a958c', dark = n ? '#3c404a' : '#6f6a62';
+  for (const p of f.scene.props) {
+    if (p.when === 'end' && !done) continue;
+    if (p.kind === 'cliff') {
+      const x = X(p.x), y = Y(p.h);
+      const cg = g.createLinearGradient(0, y, 0, gy); cg.addColorStop(0, n ? '#5b5348' : '#b3a085'); cg.addColorStop(1, n ? '#39342d' : '#7a6a55');
+      g.fillStyle = cg; g.beginPath(); g.moveTo(-10, y); g.lineTo(x, y); g.lineTo(x - 6, y + (gy - y) * 0.3); g.lineTo(x + 3, y + (gy - y) * 0.62); g.lineTo(x - 4, gy); g.lineTo(-10, gy); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.2)'; g.lineWidth = 1; for (let i = 1; i < 6; i++) { const yy = y + ((gy - y) * i) / 6; g.beginPath(); g.moveTo(-10, yy); g.lineTo(x - 8 + (i % 2) * 6, yy + 4); g.stroke(); }
+      g.fillStyle = n ? '#4f5a37' : '#7fa14e'; g.fillRect(-10, y - 4, x + 12, 6);
+    } else if (p.kind === 'tower') {
+      const x1 = X(p.x), ww = Math.max(26, p.w * k), x0 = x1 - ww, y = Y(p.h);
+      const tg = g.createLinearGradient(x0, 0, x1, 0); tg.addColorStop(0, stone); tg.addColorStop(1, dark);
+      g.fillStyle = tg; g.fillRect(x0, y, ww, gy - y);
+      g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1;
+      for (let yy = y + 10, row = 0; yy < gy; yy += 10, row++) { g.beginPath(); g.moveTo(x0, yy); g.lineTo(x1, yy); g.stroke(); for (let xx = x0 + (row % 2 ? 9 : 0); xx < x1; xx += 18) { g.beginPath(); g.moveTo(xx, yy - 10); g.lineTo(xx, yy); g.stroke(); } }
+      g.fillStyle = tg; for (let xx = x0 - 3; xx < x1; xx += 12) g.fillRect(xx, y - 8, 7, 8);
+      g.fillStyle = 'rgba(0,0,0,0.5)'; for (const fy of [0.25, 0.55, 0.8]) g.fillRect(x0 + ww * 0.4, y + (gy - y) * fy, Math.max(4, ww * 0.16), 12);
+    } else if (p.kind === 'table') {
+      table(g, -20, X(p.x), Y(p.h), gy);
+    } else if (p.kind === 'wire') {
+      g.strokeStyle = n ? '#c9ced6' : '#5a606a'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(X(p.x0), Y(p.y0)); g.lineTo(X(p.x1), Y(p.y1)); g.stroke();
+    } else if (p.kind === 'ring') {
+      g.strokeStyle = n ? '#e3c066' : '#9a7226'; g.lineWidth = 4; g.beginPath(); g.arc(X(p.cx), Y(p.cy), p.r * k, 0, TAU); g.stroke();
+      g.fillStyle = '#2b2628'; g.beginPath(); g.arc(X(p.cx), Y(p.cy + p.r), 5, 0, TAU); g.fill();
+    } else if (p.kind === 'ramp') {
+      const wg = g.createLinearGradient(0, Y(p.y0), 0, gy); wg.addColorStop(0, n ? '#8a6a44' : '#d7b07a'); wg.addColorStop(1, n ? '#5a4329' : '#a67c48');
+      g.fillStyle = wg; g.beginPath(); g.moveTo(X(p.x0), Y(p.y0)); g.lineTo(X(p.x1), gy); g.lineTo(X(p.x0), gy); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(40,24,6,0.6)'; g.lineWidth = 1.4; g.stroke();
+    } else if (p.kind === 'flag') {
+      const x = X(p.x); g.strokeStyle = n ? '#c9ced6' : '#3a3e46'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, gy + 2); g.lineTo(x, gy - 34); g.stroke();
+      g.fillStyle = p.when === 'end' ? P.mark : '#e5484d'; g.beginPath(); g.moveTo(x, gy - 34); g.lineTo(x + 16, gy - 28); g.lineTo(x, gy - 22); g.closePath(); g.fill();
+    } else if (p.kind === 'level') {
+      const mid = X((f.scene.box.xLo + f.scene.box.xHi) / 2), x0 = p.short ? mid - 4 : p.side === 1 ? mid : X(f.scene.box.xLo), x1 = p.short ? mid + 46 : p.side === -1 ? mid : X(f.scene.box.xHi);
+      g.save(); g.strokeStyle = withAlpha(P.disp, 0.8); g.setLineDash([5, 5]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, Y(p.y)); g.lineTo(x1, Y(p.y)); g.stroke(); g.restore();
+    } else if (p.kind === 'pulley') {
+      const px = X(p.x), py = Y(p.y), r = clamp(k * 0.2, 12, 26);
+      const a = f.bodies.find((b) => b.key === p.a).pos(t), b = f.bodies.find((q) => q.key === p.b).pos(t);
+      g.strokeStyle = n ? '#aab3c0' : '#4a4f57'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(px, py - r - 26); g.stroke();
+      g.fillStyle = n ? '#3a3e46' : '#6e757e'; g.fillRect(px - 44, py - r - 30, 88, 6);
+      g.strokeStyle = n ? '#efe9d8' : '#2f3742'; g.lineWidth = 1.6; g.beginPath();
+      g.moveTo(X(a.x), Y(a.y) - 26); g.lineTo(px - r, py); g.arc(px, py, r, Math.PI, 0); g.lineTo(X(b.x), Y(b.y) - 26); g.stroke();
+      const wg = g.createRadialGradient(px - 3, py - 3, 2, px, py, r); wg.addColorStop(0, '#f1d27c'); wg.addColorStop(1, '#8a6420');
+      g.fillStyle = wg; g.beginPath(); g.arc(px, py, r - 2, 0, TAU); g.fill();
+      const spin = (a.y * k) / r; g.strokeStyle = 'rgba(60,40,8,0.7)'; g.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { const q = spin + (i * TAU) / 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(q) * (r - 4), py + Math.sin(q) * (r - 4)); g.stroke(); }
+      g.fillStyle = '#2b2628'; g.beginPath(); g.arc(px, py, 3, 0, TAU); g.fill();
+    } else if (p.kind === 'gap') {
+      const y = Y(p.h), xa = X(p.x0), xb = X(p.x1), kick = clamp(k * 3, 40, 90);
+      const eg = g.createLinearGradient(0, y, 0, gy); eg.addColorStop(0, n ? '#5b5348' : '#b3a085'); eg.addColorStop(1, n ? '#39342d' : '#7a6a55');
+      g.fillStyle = eg; g.fillRect(-10, y, xa + 10, gy - y); g.fillRect(xb, y, w - xb + 10, gy - y);
+      g.fillStyle = n ? '#4f5a37' : '#7fa14e'; g.fillRect(-10, y - 3, xa + 10, 5); g.fillRect(xb, y - 3, w - xb + 10, 5);
+      // the kicker: a timber ramp up to the edge, at the launch angle
+      g.fillStyle = n ? '#8a6a44' : '#d7b07a'; g.beginPath(); g.moveTo(xa - kick, y); g.lineTo(xa, y - kick * Math.tan(p.th * RAD) * 0.5); g.lineTo(xa, y); g.closePath(); g.fill(); g.strokeStyle = 'rgba(40,24,6,0.6)'; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(xa, gy - 6, xb - xa, 6);
+    } else if (p.kind === 'person') {
+      const H = Math.max(k * 1.75, 46);
+      thrower(g, X(p.x), Y(p.y || 0), H, P, { pose: done || t > 0 ? 1 : 0.3, aim: 80 });
+    }
+  }
+}
+
+/* ── the movers ───────────────────────────────────────────────────────── */
+
+function ship(g, x, y, mastTop, k, n) {
+  const L = clamp(k * 14, 90, 190), hh = L * 0.13;
+  g.fillStyle = n ? '#5a4329' : '#8a5a34'; g.beginPath(); g.moveTo(x - L * 0.62, y); g.lineTo(x + L * 0.5, y); g.quadraticCurveTo(x + L * 0.44, y + hh * 1.5, x + L * 0.3, y + hh * 1.6); g.lineTo(x - L * 0.5, y + hh * 1.6); g.quadraticCurveTo(x - L * 0.6, y + hh, x - L * 0.62, y); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(30,18,6,0.7)'; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = n ? '#c9b48a' : '#f1e3c2'; g.fillRect(x - L * 0.6, y - 3, L * 1.08, 4);
+  g.strokeStyle = n ? '#8a6a44' : '#5a3a22'; g.lineWidth = Math.max(3, L * 0.022); g.beginPath(); g.moveTo(x, y); g.lineTo(x, mastTop); g.stroke();
+  // a sail, set behind the mast so the ball's fall is in clear air
+  g.fillStyle = n ? 'rgba(220,214,200,0.55)' : 'rgba(250,246,236,0.9)'; g.beginPath(); g.moveTo(x - 4, mastTop + (y - mastTop) * 0.12); g.quadraticCurveTo(x - L * 0.36, mastTop + (y - mastTop) * 0.5, x - 4, y - (y - mastTop) * 0.12); g.closePath(); g.fill();
+  g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(x, mastTop); g.lineTo(x - 16, mastTop + 5); g.lineTo(x, mastTop + 10); g.closePath(); g.fill();
+  g.fillStyle = n ? '#5a4329' : '#8a5a34'; g.fillRect(x - 9, mastTop + 8, 18, 4);     // the top: where the ball is let go from
+}
+
+function drawBody(g, b, F, t, P, n, f) {
+  const { X, Y, k } = F, p = b.pos(t), x = X(p.x), yb = Y(p.y) + (b.lane || 0) * 20, ring = b.second ? P.second : null;
+  if (BALLS.has(b.sprite)) { const R = clamp(k * 0.22, 6, 10); drawProp(g, b.sprite, x, yb - R, R, p.x * 0.6, ring); return { x, y: yb - R, r: R }; }
+  if (CARS[b.sprite]) {
+    const kind = CARS[b.sprite], L = b.sprite === 'runner' ? Math.max(k * 1.8, 50) : b.sprite === 'motorcycle' ? clamp(k * 2.2, 54, 90) : b.sprite === 'truck' || b.sprite === 'bus' ? clamp(k * 9, 96, 170) : clamp(k * 4.4, 64, 112);
+    // (the truck's tail is where the ball leaves it; the bus's door, at its back, is what the runner is after)
+    const cx = b.sprite === 'truck' || b.sprite === 'bus' ? x + L / 2 : x;
+    softShadow(g, cx, yb + 3, L * 0.45, 4, 0.5);
+    g.save();
+    if (b.sprite === 'motorcycle') { const tilt = Math.atan2(b.vel(t).y, Math.max(b.vel(t).x, 0.1)); g.translate(cx, yb); g.rotate(-tilt * 0.8); g.translate(-cx, -yb); }
+    drawFigure(g, kind, cx, yb, L, P, { dir: 1, phase: phaseFor(kind, L, p.x * k), ring, brake: (b.ax || 0) < 0 && t > 0 && t < b.tEnd });
+    g.restore();
+    if (b.sprite === 'police') { g.fillStyle = Math.floor(now() / 220) % 2 ? '#3e8ed0' : '#e5484d'; g.fillRect(cx - 7, yb - L * 0.36 - 5, 14, 5); }
+    return { x: cx, y: yb - L * 0.2, r: L * 0.4, top: yb - L * (b.sprite === 'runner' ? 1 : 0.42) };
+  }
+  if (b.sprite === 'ship') { ship(g, x, yb, Y(b.mast), k, n); return { x, y: yb, r: 30, top: Y(b.mast) }; }
+  if (b.sprite === 'bead') { const R = 7; const bg = g.createRadialGradient(x - 2, yb - 2, 1, x, yb, R); bg.addColorStop(0, '#fff3c4'); bg.addColorStop(1, b.second ? '#b03a6a' : '#b8862e'); g.fillStyle = bg; g.beginPath(); g.arc(x, yb, R, 0, TAU); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.stroke(); return { x, y: yb, r: R }; }
+  if (b.sprite === 'block') {
+    const s = clamp(k * 0.32, 14, 22);
+    g.save(); g.translate(x, yb); g.rotate(b.dir * b.th * RAD);
+    g.fillStyle = b.second ? '#c2457a' : '#3f79c4'; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(-s / 2, -s, s, s, 3); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(-s / 2 + 2, -s + 2, s - 4, 2); g.restore();
+    return { x, y: yb - s * 0.6, r: s * 0.7 };
+  }
+  if (b.sprite === 'mass') {
+    const s = clamp(k * 0.26 * Math.cbrt(b.kg), 20, 46);
+    g.strokeStyle = n ? '#c9ced6' : '#4a4f57'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, yb - 26); g.lineTo(x, yb - s); g.stroke();
+    const mg = g.createLinearGradient(x - s / 2, 0, x + s / 2, 0); mg.addColorStop(0, '#c9ced6'); mg.addColorStop(0.5, '#eef0f3'); mg.addColorStop(1, '#7a808a');
+    g.fillStyle = mg; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x - s / 2, yb - s, s, s, 4); g.fill(); g.stroke();
+    return { x, y: yb - s / 2, r: s * 0.6, kg: b.kg };
+  }
+  // a person who jumps: the feet are the point
+  const H = Math.max(k * 1.75, 46);
+  softShadow(g, x, Y(0) + 3, H * 0.22, 3, 0.5);
+  thrower(g, x, yb, H, P, { pose: 0.2, aim: 60, suit: b.sprite === 'astronaut', ring });
+  return { x, y: yb - H * 0.5, r: H * 0.4, top: yb - H };
+}
+
+function chip(g, x, y, text, on) {
+  g.save();
+  g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
+  const w = g.measureText(text).width + 26, h = 34;
+  const ink = cssVar('--ink', '#f4f1ee'), paper = cssVar('--surface', '#131210');
+  g.fillStyle = on ? ink : withAlpha(paper, 0.72); g.beginPath(); g.roundRect(x, y - h / 2, w, h, h / 2); g.fill();
+  g.strokeStyle = withAlpha(ink, on ? 0 : 0.35); g.lineWidth = 1.4; g.stroke();
+  g.fillStyle = on ? paper : ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x + w / 2, y + 1);
+  g.restore();
+  return { x, y: y - h / 2, w, h };
+}
+const chipText = (v, unit) => (unit === '°' ? T`${num(v, 1, { trim: true })}°` : T`${num(v, 2, { trim: true })} [${unit}]`);
+
+export function render(canvas, cam, o) {
+  const { traj: f, t: tRaw, fired = true } = o;
+  if (!f || f.kind !== 'lab') return null;
+  const { ctx: g, w, h } = fitCanvas(canvas);
+  const P = palette(), L = labels(), E = env(), phone = w < 520, n = E.night;
+  const waiting = pending();
+  const t = fired && !waiting ? clamp(tRaw, 0, f.tMax) : 0;
+  const done = fired && !waiting && t >= f.tMax - 1e-9;
+  const HUD = hudBoxes(w, phone ? 2 : Math.min(3, f.units.length));
+  for (const b of HUD) L.reserve(b);
+
+  const box = f.scene.box, band = phone ? 70 : 92;
+  const area = { left: phone ? 8 : 26, right: w - (phone ? 8 : 26), top: phone ? 204 : 168, bottom: h - band };
+  const F = fitSide(box, area, { sky: f.scene.backdrop === 'lab' ? 0.5 : phone ? 0.5 : 0.8 });
+  const { X, Y, k } = F, gy = Y(0);
+  const dark = f.scene.backdrop === 'earthmoon' || n;
+
+  backdrop(g, f.scene.backdrop, w, h, gy, n);
+  drawProps(g, f, F, w, h, t, P, n, done);
+
+  // ── the ground's scale
+  const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => s * k >= 62) || 200;
+  if (box.xHi - box.xLo > 3 * stepM) for (let xm = Math.ceil(box.xLo / stepM) * stepM; xm <= box.xHi; xm += stepM) {
+    if (xm < 0) continue;
+    g.fillStyle = withAlpha(P.ink, 0.55); g.fillRect(X(xm) - 0.6, gy + 30, 1.2, 8);
+    L.add(T`${num(xm, 1, { trim: true })} [m]`, X(xm), gy + 52, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
+  }
+
+  // ── what each mover leaves behind: its path, and where it was at equal times
+  const flown = fired && !waiting && t > 0;
+  const hue = (b) => (b.second ? P.second : P.disp);
+  if (flown) for (const b of f.bodies) {
+    if (b.sprite === 'ship' || b.sprite === 'mass') continue;
+    const t1 = Math.min(t, b.tEnd), pts = [];
+    if (t1 <= b.t0) continue;
+    for (let i = 0; i <= 50; i++) { const q = b.pos(b.t0 + ((t1 - b.t0) * i) / 50); pts.push({ x: X(q.x), y: Y(q.y) + (b.lane || 0) * 20 - (BALLS.has(b.sprite) ? clamp(k * 0.22, 6, 10) : CARS[b.sprite] ? -6 : 0) }); }
+    stroke(g, pts, { color: hue(b), width: 2.2, dash: CARS[b.sprite] && !b.ay ? [6, 4] : null });
+    if (CARS[b.sprite]) continue;
+    const dtS = f.tMax / 10;
+    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS); g.fillStyle = withAlpha(hue(b), 0.55); g.beginPath(); g.arc(X(q.x), Y(q.y) - (BALLS.has(b.sprite) ? clamp(k * 0.22, 6, 10) : 0), 3.2, 0, TAU); g.fill(); }
+  }
+
+  // ── the movers, the far lane first
+  const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = 50 / vmax;
+  for (const b of [...f.bodies].sort((p, q) => (p.lane || 0) - (q.lane || 0))) {
+    const at = drawBody(g, b, F, t, P, n, f);
+    if (at.kg) L.add(T`${num(at.kg, 2, { trim: true })} [kg]`, at.x, at.y, { color: '#1b1e23', size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0, halo: false });
+    if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, at.x, (at.top ?? at.y - at.r) - 14, { color: b.second ? P.second : P.ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
+    // its velocity now, in its two parts: across dashed, up or down solid (rule 2)
+    const v = b.vel(t);
+    if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
+      const ax = v.x * vs, ay = v.y * vs;
+      if (Math.abs(ax) > 8) arrow(g, at.x + Math.sign(ax) * (at.r + 4), at.y, at.x + Math.sign(ax) * (at.r + 4) + ax, at.y, { color: P.vel, width: 2.4, head: 9, dash: [6, 4] });
+      if (Math.abs(ay) > 8) arrow(g, at.x, at.y - Math.sign(ay) * (at.r + 4), at.x, at.y - Math.sign(ay) * (at.r + 4) - ay, { color: P.vel, width: 2.4, head: 9 });
+      noteMover(g, at.x, at.y, 18, { strong: true });
+    }
+  }
+
+  // ── how it ended
+  if (done) {
+    const age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.5;
+    const e = f.bodies[0].pos(f.tMax);
+    pulse(g, X(e.x), Y(e.y) - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
+    L.add(f.title, w / 2, phone ? 190 : 150, { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
+  }
+
+  // ── the student's turn: the chips, and the start
+  rig.hits.chips = [];
+  if (rig.phase !== 'running' && rig.phase !== 'auto') {
+    const x0 = phone ? 12 : HUD[0].w + 26;
+    let x = x0, cy = phone ? 164 : 112;
+    g.save(); g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
+    for (const c of f.ui?.chips || []) {
+      // a group that would run off the edge starts a row of its own
+      const need = c.values.reduce((sum, v) => sum + g.measureText(chipText(v, c.unit)).width + 34, 0);
+      if (x > x0 && x + need > w - 8) { x = x0; cy += 42; }
+      if (!phone) { g.save(); g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.fillStyle = dark ? '#d8d8dc' : P.muted; g.textBaseline = 'middle'; const tw = g.measureText(c.name).width; g.fillText(c.name, x, cy + 1); g.restore(); x += tw + 12; }
+      for (const v of c.values) { const r = chip(g, x, cy, chipText(v, c.unit), Math.abs((f[c.key] ?? NaN) - v) < 1e-9); rig.hits.chips.push({ ...r, key: c.key, v }); x += r.w + 8; }
+      x += 14;
+    }
+    g.restore();
+    for (const c of rig.hits.chips) L.reserve(c);
+  }
+  if (rig.phase === 'armed') {
+    const yy = (phone ? 204 : 152) + (rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y)) - (phone ? 147 : 95) : 0);
+    L.add(f.ui?.prompt || 'Start it', w / 2, yy, { color: dark && f.scene.backdrop === 'earthmoon' ? '#ffffff' : P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
+    L.add(phone ? 'tap anywhere' : 'click anywhere, or press Space', w / 2, yy + 24, { color: dark && f.scene.backdrop === 'earthmoon' ? '#d8d8dc' : P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
+  }
+
+  L.draw(g, w, h);
+  unview(g);
+  return null;
+}

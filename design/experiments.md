@@ -351,6 +351,70 @@ ending card. The suite holds each to its length.
 | Aim above the apple | Aim straight at it and you miss. |
 | The human cannonball | The net is in place before the bang. |
 
+## The going-over, and twenty more, 22 December 2026
+
+The user watched the first seven and said three things. Everything is over
+too quickly to see the point of it. Catch the ruler is a game and Galileo's
+bells are music: take them out. And find twenty more, physics ones, with the
+same care, the punchline first.
+
+**What an experiment ends on.** Not a card over the stage any more. The stage
+is given room beside a card headed "Let's see what happened" and the motion
+is gone over again slowly, a beat at a time (js/recap.js). A beat moves the
+stage to its instant, says one thing in a sentence, shows the line of physics
+if there is one, and adds a row to a table of what the engine had worked out
+by then, with the cells the punchline is about picked out. The last beat is
+the punchline. It plays through once by itself; the student can step, go
+back, press a row to jump to it, or play it again. A kit gives its beats as
+`recap(solved)`; the monkey's and the bullet's are in js/app.js. The cart's
+first beat is the gate: what the launcher does there, and why firing the ball
+upwards takes nothing from the speed it already had.
+
+**Removed:** Catch the ruler, Galileo's bells (engines, kits, stages, sound).
+
+**Twenty more.** Chosen for a punchline a student would not have predicted,
+from the demonstration catalogues (PIRA 1C and 1D; Maryland's C2), Galileo's
+*Two New Sciences* (the ship, the chords, the odd numbers, the slopes), and
+the standard surprises of a kinematics course. No games, no sound.
+
+| Experiment | Punchline | Where it comes from |
+|---|---|---|
+| The ball from the mast | Dropped from the mast, it lands at its foot. | Galileo's ship; Maryland C2-28, ball dropped by a walker |
+| Fired backwards off a truck | Fired back at the truck's speed, it just drops. | the MythBusters test, 2010 |
+| What goes up | It comes back as fast as it left. | symmetry of a vertical throw |
+| Two angles, one landing | 30° and 60° land in the same place. | complementary angles |
+| The farthest throw | 45° throws it farthest. | range against angle |
+| Up, flat or down | Up, flat or down: the same landing speed. | v² = u² + 2gh off a cliff |
+| Twice the speed | Twice the speed, four times the stopping distance. | braking distance, the Highway Code's square law |
+| The chase | Level at last, and going twice as fast. | the police car and the speeder |
+| Run for the bus | A little too slow and you never catch it. | the runner and the bus |
+| Galileo's chords | Every wire takes the same time. | Galileo's theorem of chords; an apparatus for it is in the Museo Galileo |
+| Steep or gentle | Steep or gentle, the same speed at the bottom. | Galileo's inclined planes |
+| Thrown twice as hard | Twice the speed up, four times the height. | H = u²/2g |
+| Further every second | Each second it falls further: 1, 3, 5, 7. | Galileo's odd-number rule |
+| The same jump, on the Moon | The same jump, six times as high. | g on the Moon |
+| Gravity, slowed down | A near-equal partner makes a fall slow. | Atwood's machine |
+| Faster off the table | Twice as fast off the edge, same time down. | PIRA 1D60.20, in two speeds |
+| A second apart | Dropped a second apart, they drift further apart. | two drops, one delay |
+| Thrown after it | Thrown too gently, it never catches up. | the same, with a throw |
+| The gap jump | Speed clears the gap. Mass has no say. | range; no m in it |
+| Braking on ice | On ice, stopping takes seven times as far. | a = μg |
+
+**How they are built.** Not twenty engines and twenty stages: that was two
+days' work for seven. Every one of these is two or three particles, each at
+rest, steady or accelerating at a constant rate between a start and an end.
+So there is one engine file, js/core/labs.js, with one `mover` and twenty
+short solvers; one stage, js/render/lab.js, that draws whatever place and
+movers a solver names, with the site's own figures, props and backdrops; one
+kit factory, js/kits/lab.js; and the list, js/labs.js. A cover is drawn from
+the experiment's own motion. The hand is the same for all: chips on the stage
+change the one number the experiment is about, and a press starts it.
+
+**Checked, and not.** Every solver against its own numbers and every value
+its chips offer; the notation sweep in English and Arabic; each stage drawn
+without a browser, mid-run, armed and ended. The ending card, being part of
+the page, cannot be drawn that way: it has to be seen in a browser.
+
 ## Where they live on the site
 
 - A place of their own: **Experiments** in the sidebar (G then E), every

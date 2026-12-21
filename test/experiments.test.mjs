@@ -23,6 +23,9 @@ import { solveBow, aimFor } from '../js/core/bow.js';
 import { solveCannonball } from '../js/core/cannonball.js';
 import * as bowStage from '../js/render/bow.js';
 import * as cannonStage from '../js/render/cannonball.js';
+import { LAB_SOLVERS as LS } from '../js/core/labs.js';
+import { LABS } from '../js/labs.js';
+import * as labStage from '../js/render/lab.js';
 import { KITS as ALL_KITS } from '../js/kits/index.js';
 /** The numbers in a typeset line, in order. */
 const numbers = (html) => (String(html).replace(/<[^>]+>/g, ' ').replace(/−/g, '-').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
@@ -270,6 +273,46 @@ console.log('\nThe human cannonball');
   ok(R.phase === 'flying' && started === 2, 'and Space fires as well');
   delete boxes.d; Hd.reset(ctx, 'launch');
   ok(R.phase === 'auto' && ctx.solved.verdict === 'find', 'from the values screen with no place given, the engine’s own');
+}
+
+console.log('\nThe twenty on one engine (js/core/labs.js)');
+{
+  const g = 9.81, last = (r) => r.f.vals(r.f.tMax);
+  ok(LABS.length === 20 && LABS.every((x) => typeof LS[x.lab] === 'function'), 'twenty, each with its solver');
+  ok([0, 6, 12].every((v) => { const r = LS.ship({ v }); return near(last(r)[0], last(r)[1]) && near(r.f.tMax, Math.sqrt(24 / g)); }), 'the mast: ball and ship go the same distance, at any speed, in the time of a 12 m fall');
+  ok(near(last(LS.backfire({ v: 20, w: 20 }))[0], 0) && LS.backfire({ w: 10 }).verdict === 'forwards' && LS.backfire({ w: 30 }).verdict === 'backwards', 'fired back at the truck’s speed it has no speed across; slower it goes on, faster it goes back');
+  ok(near(last(LS.upback({ u: 10 }))[1], -10) && near(LS.upback({ u: 10 }).f.H, 100 / (2 * g)), 'thrown up at 10 m s⁻¹: back at −10, having risen u²/2g');
+  ok([15, 30, 40].every((a) => { const r = LS.twoangles({ a }); return near(last(r)[0], last(r)[1]) && near(r.f.R, 400 * Math.sin(2 * a * Math.PI / 180) / g); }), 'θ and 90° − θ land together, at u² sin 2θ / g');
+  ok([15, 30, 60, 75].every((th) => LS.bestangle({ theta: th }).f.R < LS.bestangle({ theta: 45 }).f.R) && near(LS.bestangle({ theta: 45 }).f.R, 400 / g) && near(LS.bestangle({ theta: 30 }).f.R, LS.bestangle({ theta: 60 }).f.R), '45° is the farthest, u²/g');
+  ok((() => { const v = last(LS.cliff({})); return near(v[0], v[1]) && near(v[1], v[2]) && near(v[0], Math.sqrt(144 + 2 * g * 20)); })(), 'off the cliff: three landing speeds, all √(u² + 2gh)');
+  ok(near(LS.stopping({ v: 15 }).f.d2 / LS.stopping({ v: 15 }).f.d1, 4) && near(LS.stopping({ v: 15, a: 7 }).f.d1, 225 / 14), 'twice the speed stops in four times the distance, v²/2a');
+  ok([15, 25, 35].every((v) => near(last(LS.chase({ v }))[2], 2 * v) && near(last(LS.chase({ v }))[0], last(LS.chase({ v }))[1])), 'the chase: level, and at twice the speeder’s speed');
+  ok(!LS.bus({ v: 6 }).f.caught && near(LS.bus({ v: 6 }).f.gap, 2) && LS.bus({ v: 7 }).f.caught && near(last(LS.bus({ v: 7 }))[2], 0, 1e-6) && LS.bus({ v: Math.sqrt(40) + 1e-9 }).f.caught, 'the bus: caught only if v² ≥ 2ad; at 6 m s⁻¹ it is 2 m short');
+  ok([1, 2, 3].every((R) => { const r = LS.chords({ R }); return near(r.f.tMax, 2 * Math.sqrt(R / g)) && r.f.bodies.every((b) => near(b.gone(r.f.tMax), b.len) && near(Math.hypot(b.pos(r.f.tMax).x, b.pos(r.f.tMax).y - R), R)); }), 'the chords: every bead is on the rim at 2√(R/g)');
+  ok((() => { const r = LS.ramps({ h: 2 }), v = last(r); return near(v[0], v[1]) && near(v[0], Math.sqrt(4 * g)) && r.f.bodies.every((b) => near(b.pos(b.tEnd).y, 0, 1e-9)) && r.f.bodies[0].tEnd < r.f.bodies[1].tEnd; })(), 'the slopes: the steep one first, both at √(2gh), both at the ground');
+  ok(near(LS.twice({ u: 6 }).f.H2 / LS.twice({ u: 6 }).f.H1, 4) && near(LS.twice({ u: 6 }).f.tMax, 24 / g), 'twice the speed up: four times the height, twice the time');
+  ok((() => { const r = LS.odd({}), d = (i) => r.f.bodies[0].gone(i) - r.f.bodies[0].gone(i - 1); return near(d(2) / d(1), 3) && near(d(3) / d(1), 5) && near(d(4) / d(1), 7); })(), 'each second’s fall in the ratio 1 : 3 : 5 : 7');
+  ok(near(LS.moonjump({ u: 3 }).f.HM / LS.moonjump({ u: 3 }).f.HE, 9.81 / 1.62) && near(LS.moonjump({ u: 3 }).f.HE, 9 / (2 * g)), 'the Moon jump: higher by the ratio of the two g’s');
+  ok(near(LS.atwood({ m1: 1.1, m2: 1 }).f.a, 0.1 * g / 2.1) && near(LS.atwood({ m1: 3, m2: 1 }).f.a, g / 2) && !LS.atwood({ m1: 1, m2: 1 }).ok, 'the pulley: a = (m₁ − m₂)g / (m₁ + m₂), and equal masses do not move');
+  ok((() => { const r = LS.tablespeed({ v: 2, h: 1 }), v = last(r); return near(v[1], 2 * v[0]) && near(r.f.tMax, Math.sqrt(2 / g)) && near(v[2], 0, 1e-9); })(), 'off the table: the same time, twice as far');
+  ok((() => { const r = LS.gap({ tau: 1, h: 60 }), s = (t) => r.f.vals(t)[2]; return near(s(3) - s(2), g) && near(s(2), g * 2 - g / 2); })(), 'a second apart: the gap grows by gτ every second');
+  ok(LS.after({ w: 8 }).verdict === 'never' && LS.after({ w: 12 }).verdict === 'caught' && near(last(LS.after({ w: 12 }))[2], 0, 1e-6) && LS.after({ w: 10.5, h: 20 }).verdict === 'ground', 'thrown after it: never if slower than gτ, caught if faster, unless the ground comes first');
+  ok(LS.stunt({ v: 18 }).f.clear && !LS.stunt({ v: 15 }).f.clear && near(LS.stunt({ v: 18, m: 60 }).f.R, LS.stunt({ v: 18, m: 150 }).f.R) && near(LS.stunt({ v: 18 }).f.R, 324 * Math.sin(40 * Math.PI / 180) / g), 'the gap jump: range v² sin 2θ / g, the same for any mass');
+  ok(near(LS.ice({ v: 15 }).f.di / LS.ice({ v: 15 }).f.dr, 7) && near(LS.ice({ v: 15 }).f.dr, 225 / (1.4 * g)), 'on ice: seven times the distance, v²/2μg');
+  ok(['ship', 'backfire', 'upback', 'twoangles', 'cliff', 'chords', 'ramps', 'odd', 'atwood', 'gap', 'stunt', 'ice'].every((id) => !LS[id]({ g: 0 }).ok), 'where gravity does the work, no gravity is refused');
+  // the rig, which all twenty share
+  const R = labStage.rig, H = labStage.hand; let started = 0; const boxes = { v: 6, h: 12 };
+  const ctx = { get values() { return { ...boxes }; }, get solved() { return LS.ship(boxes); }, t: 0, playing: false, rate: 1, set(v) { Object.assign(boxes, v); return true; }, start() { started++; } };
+  ok(H.reset(ctx, 'card') && R.phase === 'armed', 'it opens set and waiting');
+  R.hits.chips = [{ x: 0, y: 0, w: 20, h: 20, key: 'v', v: 12 }];
+  H.pointer('down', 5, 5, null, ctx);
+  ok(boxes.v === 12 && R.phase === 'armed' && started === 0, 'a chip changes the number, and does not start it');
+  H.pointer('down', 300, 300, null, ctx);
+  ok(R.phase === 'running' && started === 1, 'a press anywhere else starts it');
+  ctx.t = ctx.solved.f.tMax; H.step(0.02, ctx);
+  ok(R.phase === 'done' && H.pointer('down', 300, 300, null, ctx) === false, 'when it is over the stage is the page’s again');
+  H.pointer('down', 5, 5, null, ctx);
+  ok(R.phase === 'armed', 'and a chip sets it up for another go');
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

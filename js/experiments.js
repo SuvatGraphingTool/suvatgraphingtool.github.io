@@ -18,6 +18,8 @@
 //   hands   opens straight onto the stage, armed
 //   cover   its picture, by name, in js/render/covers.js
 
+import { LABS } from './labs.js';
+
 const REAL = 'Where this stops being the real thing';
 const LEAD = 'The model is the A-level one, as everywhere on this site, and each of these is something it leaves out. None of it was computed.';
 
@@ -133,4 +135,18 @@ export const EXPERIMENTS = [
       ],
       caveat: 'What the engine did compute: the acceleration in the barrel, the two parts of the launch velocity, the height of the flight, where it comes back down to the net’s height, and, if the net is not there, where it reaches the ground.',
     } },
+  // the twenty built on one engine file and one stage (js/labs.js, js/core/labs.js, js/render/lab.js)
+  ...LABS.map((x) => ({ id: x.id, group: 'fun', kit: `lab-${x.lab}`, hands: true, cover: `lab:${x.lab}`,
+    name: x.name, sub: x.sub, you: x.you, claim: x.claim, note: x.note, params: x.example, place: x.place, example: x.example,
+    ending: {
+      close: 'See the stage',
+      realTitle: REAL,
+      realLead: LEAD,
+      why: [
+        ['Air resistance', 'nothing here is slowed by the air. Real things are, a little or a lot, and the faster and lighter they are the more it shows.'],
+        ['Points, not things', 'each mover is taken as a single point, with no size, no spin and nothing that bends or slips.'],
+        ['One g, flat ground', 'gravity is taken as the same everywhere on the stage, and the ground as level.'],
+      ],
+      caveat: 'What the engine did compute: every time, distance and speed on the stage, in the table and in the working.',
+    } })),
 ];

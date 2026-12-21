@@ -8,6 +8,8 @@
 //
 // 320 × 180, drawn to be cropped a little at either side.
 
+import { LAB_SOLVERS } from '../core/labs.js';
+
 const svg = (body) => `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
 
 /** A hand side on: forefinger behind, thumb in front; (x, y) the pinch, dir −1 arm to the left. */
@@ -231,7 +233,41 @@ const COVERS = {
     cover is on Home and on the experiments page, one of them always hidden, and a
     gradient inside what is hidden paints nothing. */
 let copies = 0;
+/* A cover for one of the twenty (js/labs.js), drawn from its own motion: the place's colours, what
+   stands there in outline, and each mover's path as the engine gives it, with where it ends. */
+const LAB_SKY = { field: ['#8fb8de', '#e3eef5', '#7ea257'], road: ['#9bbbd8', '#e6edf2', '#4a4f57'], ice: ['#a9c6e0', '#eef4f8', '#dfe9f1'], sea: ['#7fb1d8', '#dcebf5', '#2f6f9f'], lab: ['#e2e0d2', '#cfccba', '#a37f59'], earthmoon: ['#0a0e18', '#1b2233', '#8a8d94'] };
+function labCover(id) {
+  const r = LAB_SOLVERS[id]?.({});
+  if (!r?.ok) return COVERS.cart();
+  const f = r.f, b = f.scene.box, [top, low, ground] = LAB_SKY[f.scene.backdrop] || LAB_SKY.field;
+  const k = Math.min(292 / (b.xHi - b.xLo), 124 / (b.yHi - Math.min(b.yLo, 0))), ox = 14 + (292 - (b.xHi - b.xLo) * k) / 2;
+  const X = (x) => +(ox + (x - b.xLo) * k).toFixed(1), Y = (y) => +(150 - y * k).toFixed(1);
+  const out = [`<defs><linearGradient id="cv-lb-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>`,
+    '<rect width="320" height="180" fill="url(#cv-lb-s)"/>', `<rect y="150" width="320" height="30" fill="${ground}"/>`];
+  for (const p of f.scene.props) {
+    if (p.kind === 'cliff') out.push(`<path d="M-4 ${Y(p.h)} H${X(p.x)} V150 H-4z" fill="#9a8a70"/><path d="M-4 ${Y(p.h)} H${X(p.x)}" stroke="#6f9a48" stroke-width="4"/>`);
+    else if (p.kind === 'tower') out.push(`<rect x="${X(p.x) - 20}" y="${Y(p.h)}" width="20" height="${150 - Y(p.h)}" fill="#8f8a80" stroke="#5f5b54"/>`);
+    else if (p.kind === 'table') out.push(`<path d="M-4 ${Y(p.h)} H${X(p.x)} v6 H-4z" fill="#8a6a44"/><path d="M${X(p.x) - 10} ${Y(p.h) + 6} V150" stroke="#6a4f30" stroke-width="5"/>`);
+    else if (p.kind === 'ramp') out.push(`<path d="M${X(p.x0)} ${Y(p.y0)} L${X(p.x1)} 150 H${X(p.x0)}z" fill="#c79a5e" stroke="#7a5a2c"/>`);
+    else if (p.kind === 'ring') out.push(`<circle cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${(p.r * k).toFixed(1)}" fill="none" stroke="#9a7226" stroke-width="3"/>`);
+    else if (p.kind === 'wire') out.push(`<path d="M${X(p.x0)} ${Y(p.y0)} L${X(p.x1)} ${Y(p.y1)}" stroke="#4a505a" stroke-width="1.6"/>`);
+    else if (p.kind === 'gap') out.push(`<path d="M-4 ${Y(p.h)} H${X(p.x0)} V150 H-4z M${X(p.x1)} ${Y(p.h)} H324 V150 H${X(p.x1)}z" fill="#9a8a70"/>`);
+    else if (p.kind === 'pulley') out.push(`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="9" fill="#d9a441" stroke="#7a5a1c" stroke-width="1.5"/><path d="M${X(p.x)} ${Y(p.y) - 9} V8" stroke="#4a4f57" stroke-width="3"/>`);
+  }
+  if (f.scene.backdrop === 'earthmoon') out.push('<rect width="160" height="150" fill="#9cc3e4"/><rect y="150" width="160" height="30" fill="#7ea257"/><path d="M160 0 V180" stroke="#fff" stroke-width="1.5" opacity=".6"/>');
+  for (const m of f.bodies) {
+    const hue = m.second ? 'var(--second)' : 'var(--disp)', t1 = Math.min(m.tEnd, f.tMax), pts = [];
+    for (let i = 0; i <= 24; i++) { const q = m.pos(m.t0 + ((t1 - m.t0) * i) / 24); pts.push(`${X(q.x)} ${(Y(q.y) - 4 - (m.lane ? -9 : 0)).toFixed(1)}`); }
+    const e = pts[pts.length - 1].split(' '), s0 = pts[0].split(' ');
+    if (m.sprite === 'mass') out.push(`<path d="M${s0[0]} ${s0[1]} V${Y(f.scene.props[0].y)}" stroke="#2f3742" stroke-width="1.2"/>`);
+    out.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${hue}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${m.sprite === 'ship' ? '2 5' : '0'}"/>`,
+      `<circle cx="${s0[0]}" cy="${s0[1]}" r="3" fill="#fff" stroke="${hue}" stroke-width="1.6"/>`, `<circle cx="${e[0]}" cy="${e[1]}" r="5.5" fill="${hue}" stroke="#fff" stroke-width="1.4"/>`);
+  }
+  return svg(out.join(''));
+}
+
 export function cover(name) {
   const n = ++copies;
+  if (name.startsWith('lab:')) return labCover(name.slice(4)).replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
   return (COVERS[name] || COVERS.ruler)().replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
 }

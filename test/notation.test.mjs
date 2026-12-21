@@ -42,6 +42,7 @@ import { KITS } from '../js/kits/index.js';
 import { resolveKit } from '../js/kitresolve.js';
 import { LIBRARY } from '../js/library.js';
 import { EXPERIMENTS } from '../js/experiments.js';
+import { LABS } from '../js/labs.js';
 import { givenHTML, answersHTML, workingHTML, noteHTML } from '../js/board/frames.js';
 
 // THE SAME SWEEP, IN ARABIC. Run a second time with SUVAT_LANG=ar (the end of this
@@ -1674,7 +1675,11 @@ group('The experiments: everything each one says', () => {
     for (const x of [e.name, e.sub, e.you, e.claim, e.note, e.place, e.ending.close, e.ending.realTitle, e.ending.realLead, e.ending.caveat, ...e.ending.why.flat()]) { said++; check('card', x, bag); }
     for (const f of K.fields) { check('box', `${f.label}<br>${f.hint || ''}<br>${f.placeholder || ''}`, bag); for (const o of f.options || []) check('choice', o.label, bag); }
     for (const x of [K.voice.h, K.voice.sub, K.verb, ...Object.values(K.cols), K.resolveEndWords, K.resolveFrom]) check('voice', x, bag);
-    for (const k of RUNS[e.id] || [{}]) {
+    // one of the twenty (js/labs.js): its own numbers, then every value its chips offer, and what it refuses
+    const lab = LABS.find((x) => x.id === e.id);
+    const labRuns = lab ? [{}, ...(lab.chips || []).flatMap((c) => c.values.map((v) => ({ [c.key]: v }))), { g: 0 }, { [lab.fields[0].key]: -1 },
+      ...(lab.lab === 'atwood' ? [{ m1: 0.5 }] : lab.lab === 'odd' ? [{ h: 10 }] : lab.lab === 'gap' || lab.lab === 'after' ? [{ tau: 9 }] : lab.lab === 'twoangles' ? [{ a: 60 }] : lab.lab === 'bestangle' ? [{ theta: 120 }] : lab.lab === 'after' ? [{ w: 10.5, h: 20 }] : [])] : null;
+    for (const k of RUNS[e.id] || labRuns || [{}]) {
       const r = K.solve(K.read({ ...e.example, ...k }));
       for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : []), r.convention]) { said++; check('said', x, bag); }
       if (!r.ok) continue;

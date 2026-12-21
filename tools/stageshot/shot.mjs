@@ -22,10 +22,11 @@ if (o.lang === 'ar') { const { useDictionary } = await import(`${ROOT}/js/i18n.j
 const { KITS } = await import(`${ROOT}/js/kits/index.js`);
 const K = KITS[kitName];
 const boxes = { ...(o.values || {}) };
+if (!o.values) { const { EXPERIMENTS } = await import(`${ROOT}/js/experiments.js`); Object.assign(boxes, EXPERIMENTS.find((e) => e.kit === kitName)?.example || {}); }
 let started = 0;
 const ctx = { get values() { return { ...boxes }; }, get solved() { return K.solve(K.read(boxes)); }, t: 0, playing: false, rate: o.rate ?? 1,
   set(v) { for (const [k, x] of Object.entries(v)) { if (x == null) delete boxes[k]; else boxes[k] = x; } return true; }, start() { started++; ctx.playing = true; }, finish() {}, redraw() {} };
-const stage = await import(`${ROOT}/js/render/${o.stage || kitName}.js`);
+const stage = await import(`${ROOT}/js/render/${o.stage || (kitName.startsWith('lab-') ? 'lab' : kitName)}.js`);
 const canvas = makeCanvas(o.w || 1100, o.h || 640);
 const draw = (t) => { canvas.reset(); const s = ctx.solved; if (!s.ok) throw new Error(s.reason); K.render(canvas, null, { traj: s.f, t, fired: true, playing: ctx.playing, solved: s }); };
 if (o.reset !== false) K.hand.reset(ctx, o.why || 'card');
