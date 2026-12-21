@@ -1,0 +1,98 @@
+// kits/cart.js — The cart that catches its own ball, wired for the app: a ball
+// fired straight up from a cart rolling along a track. The engine is
+// js/core/cart.js; the stage, and the rig the student works it with,
+// js/render/cart.js. This file says which boxes to show, reads them, and lays
+// out what the engine answered (rule 4).
+
+import { solveCart, cartWorking } from '../core/cart.js';
+import * as stage from '../render/cart.js';
+import { cover } from '../render/covers.js';
+import { M, num } from '../notation.js';
+
+const d2 = (x) => num(x, 2);
+
+export const cart = {
+  id: 'cart',
+  verb: 'Set it on the track',
+  voice: {
+    h: 'How fast is the cart, and how hard is the ball fired?',
+    sub: 'A cart rolls along a level track and fires a ball straight up as it passes a gate. Give the cart’s speed and the ball’s. Leave the cart’s acceleration at 0 for a smooth track; a negative number is the cart slowing.',
+  },
+  fields: [
+    { key: 'v', col: 'C', label: 'The cart’s speed at the gate (m s⁻¹)', hint: 'On the stage, pull the cart back against the plunger to set this.' },
+    { key: 'a', col: 'C', label: 'The cart’s acceleration after the gate (m s⁻²)', placeholder: '0', optional: true, hint: '0: a smooth track. −0.6: a strip of felt.' },
+    { key: 'u', col: 'B', label: 'The ball’s speed straight up, from the cart (m s⁻¹)', hint: '' },
+    { key: 'funnel', col: 'B', label: 'Half the funnel’s width (m)', placeholder: '0.04', optional: true, hint: 'How near counts as landing in it.' },
+  ],
+  cols: { C: 'The cart', B: 'The ball' },
+  rows: [],
+  g: [9.8, 9.81, 10],
+  hides: { shows: ['apex', 'ruler', 'range', 'grid', 'ticks', 'path'], extras: ['energy'], bounce: true },
+  settle: 1.0,
+
+  hand: stage.hand,
+  busy: () => stage.pending() || stage.rig.phase === 'flying',
+
+  resolveEnds: true,
+  resolveEndWords: 'The ball is down: the engine follows it no further.',
+  resolveFrom: 'the gate',
+  resolveObjects: (f) => [
+    { name: 'The ball', pos: (t) => f.ball(t), vel: (t) => f.vel(t), acc: () => ({ x: 0, y: -f.g }) },
+    { name: 'The cart', pos: (t) => ({ x: f.cartX(t), y: 0 }), vel: (t) => ({ x: f.cartV(t), y: 0 }), acc: (t) => (t < f.tStop ? f.a : 0), axis: 'along', from: 'the gate' },
+  ],
+
+  read(v) { return { v: v.v, u: v.u, a: v.a, funnel: v.funnel, g: v.g }; },
+  solve: solveCart,
+  working: (s) => cartWorking(s),
+  render: stage.render,
+
+  hud(f, t) {
+    const tt = stage.pending() ? 0 : t;
+    const phone = typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches;
+    const b = f.ball(tt);
+    return {
+      left: [
+        { k: 'Ball, along the track', v: d2(b.x), unit: 'm', hue: 'disp' },
+        { k: 'Cart, along the track', v: d2(f.cartX(tt)), unit: 'm', hue: 'disp' },
+        ...(phone ? [] : [{ k: 'Ball, above the funnel', v: d2(b.y), unit: 'm', hue: 'disp' }]),
+      ],
+      right: [{ k: 'Time', v: num(tt, 2), unit: 's' }],
+    };
+  },
+
+  /* Across dashed, up solid (rule 2). On the first graph the ball's and the
+     cart's lines along the track lie on top of each other: that is the result. */
+  graphs(f, t, P) {
+    const tt = stage.pending() ? 0 : t;
+    return [
+      { canvas: 'g-s', title: 'Displacement–time', unit: 'm', tMax: f.tMax, t: tt, series: [
+        { label: 'cart, along', tag: 'c', fn: (x) => f.cartX(x), color: P.second, dash: [6, 4] },
+        { label: 'ball, along', tag: 'x', fn: (x) => f.v * x, color: P.disp, dash: [6, 4] },
+        { label: 'ball, up', tag: 'y', fn: (x) => f.ball(x).y, color: P.disp, dash: null }] },
+      { canvas: 'g-v', title: 'Velocity–time', unit: 'm s⁻¹', tMax: f.tMax, t: tt, series: [
+        { label: 'cart, along', tag: 'c', fn: (x) => f.cartV(x), color: P.second, dash: [6, 4] },
+        { label: 'ball, along', tag: 'x', fn: () => f.v, color: P.vel, dash: [6, 4] },
+        { label: 'ball, up', tag: 'y', fn: (x) => f.u - f.g * x, color: P.vel, dash: null }] },
+      { canvas: 'g-a', title: 'Acceleration–time', unit: 'm s⁻²', tMax: f.tMax, t: tt, series: [
+        { label: 'ball, along', tag: 'x', fn: () => 0, color: P.acc, dash: [6, 4] },
+        { label: 'ball, up', tag: 'y', fn: () => -f.g, color: P.acc, dash: null }] },
+    ];
+  },
+
+  thumb: () => cover('cart'),
+
+  ending(s) {
+    const cm = num(Math.abs(s.gap) * 100, 1);
+    const title = s.caught ? 'Back in the funnel.' : `${cm} cm ${s.gap > 0 ? 'ahead of' : 'behind'} the cart.`;
+    const lead = s.caught && s.a === 0
+      ? '<p>The ball never stopped moving along with the cart. It only looked as if it went straight up, to someone riding on the cart; from the room it flew in an arc, and the cart kept pace underneath.</p>'
+      : s.caught ? '<p>The cart changed its speed a little, and not by enough to carry the funnel out from under the ball.</p>'
+      : '<p>The ball kept the speed it left with. The cart did not, so it was not underneath any more. This is the limit of the rule: it needs the cart’s velocity to stay the same.</p>';
+    return {
+      eyebrow: `Cart at ${M`${d2(s.v)} [m s^-1]`}, ball fired up at ${M`${d2(s.u)} [m s^-1]`}`,
+      title,
+      body: lead + s.notes.map((x) => `<p>${x}</p>`).join(''),
+      real: true,
+    };
+  },
+};
