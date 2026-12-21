@@ -38,16 +38,17 @@ const aimAt = (f, hWall) => Math.round((Math.atan2(hWall - f.h, f.D) / RAD) * 10
    flying   the arrow is in the air: the clock is running
    done     it has arrived
    shown    an instant being looked at */
-export const rig = { phase: 'shown', grab: 0, base: 0, wait: 0, at: 0, byHand: true, moved: false, again: false, hits: { archer: null } };
+export const rig = { phase: 'shown', grab: 0, base: 0, wait: 0, at: 0, byHand: true, moved: false, again: false, shots: 0, hits: { archer: null } };
 export const pending = () => rig.phase === 'armed' || rig.phase === 'held' || rig.phase === 'auto';
 
-function loose(ctx) { rig.phase = 'flying'; ctx.start(); }
+function loose(ctx) { rig.phase = 'flying'; rig.shots++; ctx.start(); }
 
 export const hand = {
   reset(ctx, why) {
     const f = ctx.solved?.f; if (!f) return false;
     if (why === 'launch' || (why === 'replay' && !rig.byHand)) { rig.byHand = false; rig.phase = 'auto'; rig.wait = 0.8; return true; }
     rig.byHand = true; rig.phase = 'armed'; rig.moved = false;
+    if (why === 'card') rig.shots = 0;
     // with no aim given yet, it opens pointing straight at the apple
     if (ctx.values.theta == null) ctx.set({ theta: aimAt(f, f.H) });
     return true;
@@ -64,7 +65,7 @@ export const hand = {
     if (rig.phase !== 'held') return false;
     if (kind === 'move') {
       if (Math.abs(y - rig.grab) > 2) rig.moved = true;
-      if (rig.moved) ctx.set({ theta: aimAt(f, clamp(rig.base - (y - rig.grab) * PER_PX, 0.2, f.top - 0.2)) });
+      if (rig.moved) ctx.set({ theta: aimAt(f, clamp(rig.base - (y - rig.grab) * PER_PX, 0.2, f.aimMax)) });
       return 'ns-resize';
     }
     if (kind === 'cancel' || (rig.again && !rig.moved)) { rig.phase = 'armed'; return 'default'; }
@@ -180,7 +181,8 @@ export function render(canvas, cam, o) {
   for (const b of HUD) L.reserve(b);
 
   // ── the frame: the archer, the yard, the barn's end wall and enough of the barn to know it
-  const box = { xLo: phone ? -1.2 : -1.8, xHi: f.D + (phone ? 1.6 : 3.4), yLo: 0, yHi: f.top + 0.5 };
+  // (at a low speed the aim that hits passes over the barn's roof: the picture is as tall as that needs)
+  const box = { xLo: phone ? -2.1 : -1.8, xHi: f.D + (phone ? 1.6 : 3.4), yLo: 0, yHi: Math.max(f.top + 0.5, f.aimMax + 0.7, f.aimH + 0.6) };
   const band = phone ? 76 : 96;
   const area = { left: phone ? 6 : 24, right: w, top: phone ? 150 : 104, bottom: h - band };
   const F = fitSide(box, area, { sky: phone ? 0.6 : 0.85 });
@@ -206,14 +208,16 @@ export function render(canvas, cam, o) {
   // a height scale up the post, in metres, to judge the aim by
   for (let m = 1; m < f.top - 0.2; m++) {
     g.fillStyle = withAlpha('#1a1208', 0.75); g.fillRect(wx, Y(m) - 0.8, post * 0.7, 1.6);
-    if (!phone || m % 2 === 0) L.add(`${m} m`, wx + post + 6, Y(m), { color: P.ink, size: 13, weight: 600, pri: 2, maxPush: 0 });
+    if (!phone || m % 2 === 0) L.add(T`${num(m, 0)} [m]`, wx + post + 6, Y(m), { color: P.ink, size: 13, weight: 600, pri: 2, maxPush: 0 });
   }
+  // above the roof, the wall's own line carried on up: where an aim over the barn is read
+  if (f.aimH > f.top) { g.save(); g.strokeStyle = withAlpha(P.ink, 0.4); g.setLineDash([2, 5]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(wx, Y(f.top) - 4); g.lineTo(wx, Y(f.aimH) - 14); g.stroke(); g.restore(); }
 
   // ── the ground's scale, from the archer
   const stepM = [2, 3, 6, 9].find((s) => s * k >= 62) || 18;
   for (let xm = stepM; xm < f.D - 0.01; xm += stepM) {
     g.fillStyle = withAlpha(P.ink, 0.55); g.fillRect(X(xm) - 0.6, gy + 4, 1.2, 9);
-    L.add(`${xm} m`, X(xm), gy + 26, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
+    L.add(T`${num(xm, 0)} [m]`, X(xm), gy + 26, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
   }
   L.add(T`${num(f.D, 1, { trim: true })} [m]`, wx - 4, gy + 26, { color: P.ink, size: 13, weight: 700, align: 'right', pri: 3, maxPush: 0 });
 
@@ -227,7 +231,7 @@ export function render(canvas, cam, o) {
   if (!down) L.add(phone && !waiting ? 'aimed here' : aimWords, wx - 16, ay - 16, { color: P.ink, size: waiting ? 15 : 13, weight: waiting ? 800 : 700, align: 'right', pri: 9 });
 
   // ── the apple on its peg, just proud of the post
-  const ar = clamp(f.r * k, 4.5, 9), apx = wx - ar - 2, apy = Y(f.H);
+  const ar = clamp(f.r * k, phone ? 3.2 : 4.5, 9), apx = wx - ar - 2, apy = Y(f.H);
   g.strokeStyle = '#3a2a16'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(wx + 2, apy - ar * 1.5); g.lineTo(apx, apy - ar * 1.5); g.stroke();
   apple(g, apx, apy, ar);
   if (waiting || !flown) L.add('the apple', wx - ar * 2 - 10, apy + 2, { color: P.ink, size: 13, weight: 700, align: 'right', pri: 6, maxPush: 26 });
@@ -243,7 +247,7 @@ export function render(canvas, cam, o) {
       const q = f.pos(i * dtS), a = f.aimed(i * dtS);
       g.save(); g.strokeStyle = P.disp; g.lineWidth = 1.6; g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(q.x), Y(q.y)); g.stroke();
       g.fillStyle = withAlpha(P.ink, 0.6); g.beginPath(); g.arc(X(a.x), Y(a.y), 2.2, 0, TAU); g.fill(); g.restore();
-      shaft(g, X(q.x), Y(q.y), f.tilt(i * dtS), aLen * 0.8, 0.42);
+      shaft(g, X(q.x), Y(q.y), f.tilt(i * dtS), aLen * 0.85, 0.62);
     }
   }
 
@@ -253,7 +257,7 @@ export function render(canvas, cam, o) {
   const fx = sx - rest.x, fy = sy + rest.y;
   softShadow(g, fx, Math.max(fy, gy) + 2, Hpx * 0.3, 4, 0.5);
   archer(g, fx, fy, Hpx, P, { pose: flown || rig.phase === 'flying' ? 1 : 0, aim: f.theta });
-  rig.hits.archer = { x0: fx - Hpx * 0.5, x1: fx + Hpx * 0.75, y0: fy - Hpx * 1.15, y1: fy + 8 };
+  rig.hits.archer = { x0: Math.min(fx - Hpx * 0.5, fx - 44), x1: Math.max(fx + Hpx * 0.75, fx + 56), y0: fy - Math.max(Hpx * 1.15, 96), y1: fy + 14 };
   if (!flown) shaft(g, fx + hold.x + Math.cos(f.theta * RAD) * aLen * 0.12, fy - hold.y - Math.sin(f.theta * RAD) * aLen * 0.12, f.theta, aLen);
 
   // ── the arrow itself
@@ -280,6 +284,7 @@ export function render(canvas, cam, o) {
   }
 
   // ── the arrival: the fall, bracketed on the wall between the aim and the arrow
+  const hitWords = f.centre ? 'through the middle of the apple' : T`"through the apple," ${num(f.missCm ?? 0, 0)} [cm] "${f.miss > 0 ? 'above' : 'below'} its middle"`;
   if (down) {
     if (!f.short) {
       const by = Y(f.y), bx = wx - (phone ? 22 : 34);
@@ -289,16 +294,18 @@ export function render(canvas, cam, o) {
       }
       // a hit is said under the lens, where it can be seen; a miss beside where the arrow stands
       if (!f.hit) L.add(T`${d2(Math.abs(f.miss))} [m] "${f.miss < 0 ? 'under' : 'over'} the apple"`, wx - ar * 2 - 14, f.miss < 0 ? Math.min(by + 22, gy - 12) : by - 20, { color: P.mark, size: 16, weight: 800, align: 'right', pri: 10 });
-      else if (phone) L.add('through the apple', wx - ar * 2 - 14, apy + 26, { color: P.mark, size: 15, weight: 800, align: 'right', pri: 10 });
+      else if (phone) L.add(hitWords, wx - ar * 2 - 14, apy + 26, { color: P.mark, size: 15, weight: 800, align: 'right', pri: 10 });
     } else {
       L.add(T`${d2(f.shortBy)} [m] "short of the barn"`, X(f.reach), gy - 30, { color: P.mark, size: 16, weight: 800, align: 'center', pri: 10 });
     }
   }
 
-  // ── the lens: the apple close to
-  if (!phone) {
-    const R = 50, lx = wx - 210, ly = clamp(apy - 120, 150, gy - 220), kl = R / 0.24;
-    g.save(); g.strokeStyle = withAlpha(P.ink, 0.45); g.lineWidth = 1.2; g.beginPath(); g.moveTo(lx + R * 0.72, ly + R * 0.72); g.lineTo(apx - ar, apy - ar); g.stroke(); g.restore();
+  // ── the lens: the apple close to. Over the barn's roof on a laptop, in the grass on a phone:
+  //    clear of the aim line wherever it points
+  {
+    const R = phone ? 32 : 50, lx = phone ? wx - R - 12 : Math.min(w - R - 20, wx + 92), ly = phone ? gy + R + 44 : Math.max(88 + R + 18, Y(f.top) - R - 30), kl = R / 0.24;
+    const from = phone ? { x: lx + R * 0.5, y: ly - R * 0.86 } : { x: lx - R * 0.8, y: ly + R * 0.6 };
+    g.save(); g.strokeStyle = withAlpha(P.ink, 0.45); g.lineWidth = 1.2; g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(apx, apy + (phone ? ar : -ar)); g.stroke(); g.restore();
     lens(g, lx, ly, R, () => {
       g.fillStyle = n ? '#18222e' : '#cfe0ee'; g.fillRect(lx - R, ly - R, R * 2, R * 2);
       const px = lx + R * 0.42;
@@ -310,17 +317,17 @@ export function render(canvas, cam, o) {
       if (down && !f.short && Math.abs(f.miss) < 0.3) shaft(g, px + 6, ly - f.miss * kl, f.tilt(f.T), 0.75 * kl);
     });
     L.reserve({ x: lx - R - 4, y: ly - R - 4, w: R * 2 + 8, h: R * 2 + 8 });
-    if (down && f.hit) {
-      L.add('through the apple', lx, ly - R - 42, { color: P.mark, size: 16, weight: 800, align: 'center', pri: 10 });
-      L.add(Math.abs(f.miss) < 0.005 ? 'dead centre' : T`${num(Math.abs(f.miss) * 100, 0)} [cm] "${f.miss > 0 ? 'above' : 'below'} its middle"`, lx, ly - R - 20, { color: P.mark, size: 13, weight: 700, align: 'center', pri: 9 });
-    }
+    if (down && f.hit && !phone) L.add(hitWords, w - 14, ly + R + 20, { color: P.mark, size: 15, weight: 800, align: 'right', pri: 10 });
   }
 
   // ── the student's turn
   if (rig.phase === 'armed' || rig.phase === 'held') {
     const cx = phone ? w / 2 : X(f.D * 0.46), yy = phone ? Math.max(164, Y(f.top) - 76) : 134;
-    L.add(rig.phase === 'held' ? 'Let go to shoot' : 'Aim at the apple and let go', cx, yy, { color: P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
+    L.add(rig.phase === 'held' ? 'Let go to shoot' : rig.shots ? 'Aim again, and let go' : 'Aim at the apple and let go', cx, yy, { color: P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
     L.add(rig.phase === 'held' ? 'move up or down to change the aim' : phone ? 'hold, slide up or down, let go' : 'press and hold, move up or down to aim, let go', cx, yy + 26, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
+  } else if (rig.phase === 'done' && now() - rig.at > 900 && !f.hit) {
+    // how to go again, said where the hand goes
+    L.add('hold the archer to aim again', Math.max(fx + 6, 12), fy - Math.max(Hpx * 1.15, 96) - 12, { color: P.ink, size: 13, weight: 700, pri: 7 });
   } else if (rig.phase === 'auto') {
     L.add('Aimed where the values say', phone ? w / 2 : X(f.D * 0.46), phone ? Math.max(164, Y(f.top) - 76) : 134, { color: P.ink, size: 15, weight: 700, align: 'center', pri: 10 });
   }

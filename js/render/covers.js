@@ -162,7 +162,7 @@ const COVERS = {
       <path d="M60 105 L84 104" stroke="#d8c39a" stroke-width="1.8"/><path d="M84 104 l-4 -2 v4z" fill="#c9ced6" stroke="none"/>
     </g>`),
 
-  /* a showground at dusk: the cannon, the dummy at the top of its arc, the net where the range says */
+  /* a showground, the light going: the cannon, the dummy at the top of its arc, the net where the range says */
   cannonball: () => svg(`
     <defs><linearGradient id="cv-cb-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27335c"/><stop offset=".6" stop-color="#b2648a"/><stop offset="1" stop-color="#f3b27a"/></linearGradient>
       <linearGradient id="cv-cb-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a7ad0"/><stop offset="1" stop-color="#1c2c5e"/></linearGradient></defs>
@@ -175,17 +175,17 @@ const COVERS = {
     <rect x="-10" y="144" width="340" height="40" fill="#3f5a3a"/><ellipse cx="46" cy="150" rx="44" ry="5" fill="#c9a46a" opacity=".6"/>
     <path d="M146 68 Q200 88 310 60" fill="none" stroke="#f1ece0" stroke-width=".8" opacity=".7"/>
     <g><path d="M160 74 l8 2 l-5 8z" fill="#e5484d"/><path d="M182 80 l8 1 l-4 8z" fill="#e8c547"/><path d="M206 82 l8 0 l-4 8z" fill="#3e8ed0"/><path d="M232 81 l8 -1 l-3 9z" fill="#f1ece0"/><path d="M258 77 l8 -2 l-3 9z" fill="#30a46c"/><path d="M284 70 l8 -2 l-2 9z" fill="#e5484d"/></g>
-    <path d="M76 108 Q176 -34 262 118" fill="none" stroke="var(--disp)" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="M76 108 Q168 -2 262 118" fill="none" stroke="var(--disp)" stroke-width="2" stroke-dasharray="5 4"/>
     <g transform="translate(46 132) rotate(-40)"><path d="M-8 -9 L52 -7 V7 L-8 9 A9 9 0 0 1 -8 -9z" fill="url(#cv-cb-b)" stroke="#0f1838" stroke-width="1"/>
       <path d="M2 -9 v18 M28 -8 v16 M49 -7 v14" stroke="#e8c547" stroke-width="3"/><path d="M15 -3 l1.6 3.4 l3.6 .3 l-2.8 2.4 l.9 3.6 l-3.3 -2 l-3.3 2 l.9 -3.6 l-2.8 -2.4 l3.6 -.3z" fill="#f2d27a"/><ellipse cx="52" cy="0" rx="2.4" ry="6.4" fill="#0a0a0c"/></g>
     <rect x="22" y="140" width="40" height="9" rx="2" fill="#2a3a6a"/><g fill="none" stroke="#e8c547" stroke-width="2"><circle cx="30" cy="150" r="6.5"/><circle cx="54" cy="150" r="6.5"/></g>
-    <g transform="translate(176 36) rotate(-4)" stroke-linecap="round">
+    <g transform="translate(170 50) rotate(-2)" stroke-linecap="round">
       <path d="M-4 1 L-22 4 M-4 -1 L-22 -3" stroke="#1d2733" stroke-width="6.5"/><path d="M-4 1 L-22 4" stroke="#b4bcc8" stroke-width="4.2"/><path d="M-4 -1 L-22 -3" stroke="#f4f5f7" stroke-width="4.2"/>
       <path d="M-6 0 H10" stroke="#1d2733" stroke-width="10"/><path d="M-6 0 H10" stroke="#f4f5f7" stroke-width="7.6"/><path d="M-7 0 H10" stroke="#d2452f" stroke-width="1.8"/>
       <path d="M8 0 L22 -3 M8 1 L21 4" stroke="#1d2733" stroke-width="5.4"/><path d="M8 0 L22 -3 M8 1 L21 4" stroke="#f4f5f7" stroke-width="3.2"/>
       <circle cx="15" cy="0" r="5" fill="#d2452f" stroke="#1d2733" stroke-width="1"/><path d="M11.5 -1.5 a3.6 3.6 0 0 1 7 0" fill="none" stroke="#f6f2e8" stroke-width="1.5"/>
     </g>
-    <path d="M203 36 h18" stroke="var(--vel)" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M219 31 l9 5 l-9 5z" fill="var(--vel)"/>
+    <path d="M197 50 h18" stroke="var(--vel)" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M213 45 l9 5 l-9 5z" fill="var(--vel)"/>
     <g stroke="#e3e6ea" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M236 146 L242 116 L248 146 M276 146 L282 116 L288 146"/></g>
     <path d="M242 118 Q262 126 282 118" fill="none" stroke="#fbf7ea" stroke-width="2"/>
     <path d="M242 118 l5 7 l5 -5 l5 7 l5 -6 l5 6 l5 -7 l5 5 l5 -7" fill="none" stroke="#fbf7ea" stroke-width="1" opacity=".8"/>

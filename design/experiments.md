@@ -308,6 +308,29 @@ button. Both were looked at as drawn frames (the canvas recorded to SVG in
 node and rasterised), laptop and phone, both themes and in Arabic; neither
 has yet been driven in a real browser.
 
+### After their critic
+
+One critic, as the gate says, and it failed both. Fixed from its list. The
+cannonball: the net could not be dragged far enough to be too far (now it
+can, and it opens somewhere that is never a catch); a centimetre outside the
+net was printed as "0.0 m" (the catch is judged, and printed, to the
+centimetre); a net above the muzzle, a barrel longer than its muzzle is high
+and a net on top of the cannon are refused, and a blank muzzle height is as
+much as the barrel needs; the top of the flight is two lines, the rise and
+then the muzzle's height. The bow: the ending said "Closer." with nothing to
+compare (it now says what the aim was: below, above but short, too much, or
+straight, with a finger's wobble still counted straight); the line "aimed at
+− fallen = arrives at" is worked from the numbers printed in it; at a low
+speed the aim that hits passes over the roof and the hand may now take it;
+the lens is kept on a phone, and moved off the aim line on a laptop; the
+claim no longer says the first fall is exactly the aim-off; the sight is
+described the right way up. Both: the ending card no longer opens over a rig
+the student has taken hold of again, and each stage says how to go again.
+
+Left: neither can be aimed or moved from the keyboard, only fired; on a
+phone each stage is a strip across the middle of the screen, because the
+scale is true and the motion is wide.
+
 ## Where they live on the site
 
 - A place of their own: **Experiments** in the sidebar (G then E), every

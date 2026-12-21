@@ -10,6 +10,8 @@ import { cover } from '../render/covers.js';
 import { M, num } from '../notation.js';
 
 const d1 = (x) => num(x, 1);
+/** A distance in a sentence: a metre or more to one place, less than that to the centimetre. */
+const near = (x) => num(x, Math.abs(x) < 1 ? 2 : 1);
 
 export const cannonball = {
   id: 'cannonball',
@@ -21,10 +23,10 @@ export const cannonball = {
   fields: [
     { key: 'u', col: 'C', label: 'The speed leaving the barrel (m s⁻¹)', hint: '' },
     { key: 'theta', col: 'C', label: 'The barrel’s angle, above the horizontal (°)', hint: '' },
-    { key: 'h', col: 'C', label: 'The muzzle’s height (m)', placeholder: '4', optional: true, hint: '' },
+    { key: 'h', col: 'C', label: 'The muzzle’s height (m)', placeholder: '4', optional: true, hint: 'Blank: 4 m, or as much more as the barrel needs to stand on the ground.' },
     { key: 'L', col: 'C', label: 'The barrel’s length (m)', placeholder: '6', optional: true, hint: 'For the acceleration inside it.' },
     { key: 'd', col: 'N', label: 'The middle of the net, from the muzzle (m)', optional: true, hint: 'Blank: find where it belongs. On the stage, drag the net to set this.' },
-    { key: 'n', col: 'N', label: 'The net’s height (m)', placeholder: '3', optional: true, hint: '' },
+    { key: 'n', col: 'N', label: 'The net’s height (m)', placeholder: '3', optional: true, hint: 'No higher than the muzzle.' },
     { key: 'half', col: 'N', label: 'Half the net’s length (m)', placeholder: '4', optional: true, hint: 'How far from its middle is still caught.' },
   ],
   cols: { C: 'The cannon', N: 'The net' },
@@ -78,7 +80,7 @@ export const cannonball = {
   thumb: () => cover('cannonball'),
 
   ending(s) {
-    const title = s.caught ? 'In the net.' : `${d1(s.outside)} m ${s.miss > 0 ? 'beyond' : 'short of'} the net.`;
+    const title = s.caught ? 'In the net.' : `${near(s.outside)} m ${s.miss > 0 ? 'beyond' : 'short of'} the net.`;
     const lead = s.caught
       ? '<p>The net was standing where the flight comes back down to its height. None of that was luck: from the speed and the angle, the place is known before the cannon is fired.</p>'
       : s.miss > 0

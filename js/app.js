@@ -2320,7 +2320,7 @@ const handCtx = {
     if (!traj) return;
     state.t = traj.tMax; state.playing = false; setPlayIcon(false); dirty = true;
     const settle = kit()?.settle;
-    setTimeout(() => { if (!state.playing && traj && state.t >= traj.tMax && state.step === 'flight') showEnding(); }, (settle || 0) * 1000);
+    setTimeout(() => { if (!state.playing && traj && state.t >= traj.tMax && state.step === 'flight' && !kit()?.busy?.()) showEnding(); }, (settle || 0) * 1000);
   },
   redraw() { dirty = true; },
 };
@@ -3199,7 +3199,7 @@ function frame(now) {
       // a kit whose landing plays on after the motion stops (a composed
       // scene's splash) opens the ending once it has, not over it
       const settle = kit()?.settle;
-      if (settle) setTimeout(() => { if (!state.playing && state.t >= tStop) showEnding(); }, settle * 1000);
+      if (settle) setTimeout(() => { if (!state.playing && state.t >= tStop && !kit()?.busy?.()) showEnding(); }, settle * 1000);
       else showEnding();                // only ever on a flight that ran its course
     }
     dirty = true;

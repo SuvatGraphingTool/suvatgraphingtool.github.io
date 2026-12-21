@@ -21,7 +21,8 @@ import { T, num } from '../notation.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-const m1 = (x) => num(x, 1);
+/** A distance: a metre or more to one place, less than that to the centimetre, so a near thing is never drawn as nothing. */
+const m1 = (x) => num(x, Math.abs(x) < 1 ? 2 : 1);
 /** One hex colour a fraction t of the way to another. */
 function mix(c1, c2, t) {
   const h = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c.trim()); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
@@ -39,8 +40,6 @@ function mix(c1, c2, t) {
 export const rig = { phase: 'shown', grab: 0, wait: 0, at: 0, fired: 0, byHand: true, hot: null, hits: { net: null, cannon: null }, map: null };
 export const pending = () => rig.phase === 'armed' || rig.phase === 'dragging' || rig.phase === 'auto';
 const inBox = (b, x, y) => b && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
-/** Where a net may stand: clear of the cannon, and inside the picture. */
-const span = (f) => [f.half + 3, Math.floor((f.xg + 5 - f.half) * 10) / 10];
 
 function fire(ctx) { rig.phase = 'flying'; rig.fired = now(); ctx.start(); }
 
@@ -50,14 +49,17 @@ export const hand = {
     if (why === 'launch' || (why === 'replay' && !rig.byHand)) { rig.byHand = false; rig.phase = 'auto'; rig.wait = 0.9; return true; }
     rig.byHand = true; rig.phase = 'armed';
     // with no place given yet, the net opens well short: somewhere a guess might put it
-    if (ctx.values.d == null) ctx.set({ d: Math.max(span(f)[0], Math.round(f.xn * 0.62)) });
+    if (ctx.values.d == null) ctx.set({ d: f.guess });
     return true;
   },
   pointer(kind, x, y, e, ctx) {
     const f = ctx.solved?.f; if (!f) return false;
     if (kind === 'down') {
       const onNet = inBox(rig.hits.net, x, y);
-      if (rig.phase === 'armed' && inBox(rig.hits.cannon, x, y) && !onNet) { fire(ctx); return 'default'; }
+      const onCannon = inBox(rig.hits.cannon, x, y) && !onNet;
+      if (rig.phase === 'armed' && onCannon) { fire(ctx); return 'default'; }
+      // after a shot, a press on the cannon loads it again: the next press fires
+      if (onCannon && (rig.phase === 'done' || rig.phase === 'shown')) { rig.byHand = true; rig.phase = 'armed'; return 'pointer'; }
       // the net can be taken hold of before the shot, or after one, to try again
       if (onNet && (rig.phase === 'armed' || rig.phase === 'done' || rig.phase === 'shown') && rig.map) {
         rig.byHand = true; rig.phase = 'dragging'; rig.grab = x - rig.map.X(f.dist);
@@ -67,15 +69,15 @@ export const hand = {
     }
     if (rig.phase === 'dragging') {
       if (kind === 'move' && rig.map) {
-        const [lo, hi] = span(f);
-        ctx.set({ d: Math.round(clamp((x - rig.grab - rig.map.ox) / rig.map.k, lo, hi) * 10) / 10 });
+        ctx.set({ d: Math.round(clamp((x - rig.grab - rig.map.ox) / rig.map.k, f.stand[0], f.stand[1]) * 10) / 10 });
         return 'grabbing';
       }
       rig.phase = 'armed';
       return 'grab';
     }
     if (kind === 'move') {
-      const hot = inBox(rig.hits.net, x, y) && rig.phase !== 'flying' && rig.phase !== 'auto' ? 'net' : rig.phase === 'armed' && inBox(rig.hits.cannon, x, y) ? 'cannon' : null;
+      const idle = rig.phase !== 'flying' && rig.phase !== 'auto';
+      const hot = idle && inBox(rig.hits.net, x, y) ? 'net' : idle && inBox(rig.hits.cannon, x, y) ? 'cannon' : null;
       if (hot !== rig.hot) { rig.hot = hot; return hot === 'net' ? 'grab' : hot === 'cannon' ? 'pointer' : 'default'; }
     }
     return false;
@@ -208,7 +210,8 @@ export function render(canvas, cam, o) {
   // ── the frame: the cannon behind its muzzle, and as far as an uncaught flight reaches
   // (on a phone the cannon is drawn larger than life, and needs the room)
   const back = phone ? Math.max(f.L * Math.cos(f.theta * RAD) + 2, 0.2 * f.xg + 2) : f.L * Math.cos(f.theta * RAD) + 3.5;
-  const box = { xLo: -back, xHi: f.xg + 5.5, yLo: 0, yHi: f.top + (phone ? 2 : 2.6) };
+  // (as far as a net can be dragged, or was typed: it is always in the picture)
+  const box = { xLo: -back, xHi: Math.max(f.stand[1], f.dist) + f.half + 1.5, yLo: 0, yHi: f.top + (phone ? 2 : 2.6) };
   const band = phone ? 78 : 96;
   const area = { left: phone ? 6 : 22, right: w - (phone ? 6 : 22), top: phone ? 150 : 108, bottom: h - band };
   const F = fitSide(box, area, { sky: phone ? 0.62 : 0.8 });
@@ -219,7 +222,7 @@ export function render(canvas, cam, o) {
   skyscape(g, 0, 0, w, gy, { far: 'hills', clouds: phone ? 2 : 4, seed: 27, sun: !phone });
   const tw = clamp(k * 20, 110, 360), tcx = X(f.xn * 0.36);
   bigTop(g, tcx, gy, tw, n);
-  const poleX = X(f.xg + 3), poleH = clamp(k * 6, 60, 120);
+  const poleX = X(box.xHi - 1), poleH = clamp(k * 6, 60, 120);
   g.strokeStyle = n ? '#aab3c0' : '#4a4f57'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(poleX, gy); g.lineTo(poleX, gy - poleH); g.stroke();
   bunting(g, tcx + tw * 0.17, gy - tw * 0.56 * 1.16, poleX, gy - poleH, n);
   if (!phone) bunting(g, tcx - tw * 0.17, gy - tw * 0.56 * 1.16, -10, gy - poleH * 0.9, n);
@@ -282,7 +285,8 @@ export function render(canvas, cam, o) {
   }
 
   // ── the cannon, the dummy's helmet at its mouth until it goes
-  const s = Math.max((f.L * k) / 1.5, phone ? 40 : 46);
+  // (drawn at a size you can see, but never so long that its breech would be under the grass)
+  const s = Math.max(26, Math.min(Math.max((f.L * k) / 1.5, phone ? 40 : 46), (f.h * k) / (1.5 * Math.sin(f.theta * RAD)) - 4));
   const since = rig.phase === 'flying' || rig.phase === 'done' ? (now() - rig.fired) / 1000 : flown ? 9 : -1;
   if (!flown) dummy(g, mx - Math.cos(f.theta * RAD) * Hd * 0.3, my + Math.sin(f.theta * RAD) * Hd * 0.3, f.theta, Hd);
   cannon(g, mx, my, s, P, { aim: f.theta, t: since, circus: true, gy });
@@ -294,8 +298,10 @@ export function render(canvas, cam, o) {
     const sway = Math.sin(now() / 420) * 2.5, tx = bx - s * 0.5 + sway, ty = by - s * 0.05;
     g.save(); g.strokeStyle = n ? '#efe9d8' : '#3a3a3a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(bx, by - s * 0.1); g.quadraticCurveTo(bx - s * 0.3, by - s * 0.42, tx, ty); g.stroke();
     g.fillStyle = '#e5484d'; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.beginPath(); g.roundRect(tx - 4, ty, 8, 14, 3); g.fill(); g.stroke(); g.restore();
-    L.add(T`${num(f.u, 1, { trim: true })} [m s^-1] "at" ${num(f.theta, 1, { trim: true })}°`, mx + 14, my - 24, { color: P.vel, size: 14, weight: 800, pri: 8 });
-    if (!phone) L.add(T`"muzzle" ${num(f.h, 1, { trim: true })} [m] "up, net" ${num(f.n, 1, { trim: true })} [m] "up"`, mx + 14, my - 2, { color: P.muted, size: 13, weight: 600, pri: 5 });
+    L.add(T`${num(f.u, 1, { trim: true })} [m s^-1] "at" ${num(f.theta, 1, { trim: true })}°`, mx + 14, my - 48, { color: P.vel, size: 14, weight: 800, pri: 8 });
+    // (on a phone there is no room beside the cannon: it goes under the ground's scale)
+    if (phone) L.add(T`"muzzle" ${num(f.h, 1, { trim: true })} [m] "up, net" ${num(f.n, 1, { trim: true })} [m] "up"`, w / 2, gy + 52, { color: P.ink, size: 13, weight: 600, align: 'center', pri: 7, maxPush: 0 });
+    else L.add(T`"muzzle" ${num(f.h, 1, { trim: true })} [m] "up, net" ${num(f.n, 1, { trim: true })} [m] "up"`, mx + 14, my - 26, { color: P.ink, size: 13, weight: 600, pri: 7 });
   }
 
   // ── the dummy now
@@ -304,17 +310,17 @@ export function render(canvas, cam, o) {
       if (f.caught) {
         dummy(g, qx, yAt(qx) - Hd * 0.1, 4, Hd);
         pulse(g, qx, ny, Math.max(age, 0.001), 1.0, P.mark, { radius: 60 });
-        L.add(Math.abs(f.miss) < 0.05 ? 'in the middle of the net' : T`"in the net," ${m1(Math.abs(f.miss))} [m] "${f.miss > 0 ? 'beyond' : 'short of'} its middle"`, qx, ny - 40, { color: P.mark, size: 16, weight: 800, align: 'center', pri: 10 });
+        L.add(f.middle ? 'in the middle of the net' : T`"in the net," ${m1(Math.abs(f.miss))} [m] "${f.miss > 0 ? 'beyond' : 'short of'} its middle"`, qx, ny - 40, { color: P.mark, size: 16, weight: 800, align: 'center', pri: 10 });
       } else {
         dummy(g, qx, gy + 2 - Hd * 0.08, -3, Hd);
         dust(g, qx, gy + 4, Math.max(age, 0.001), 1.1, { color: n ? '#b9a67a' : '#e6d3a4', size: 1.3, n: 16 });
         // where it came down through the net's level: where the net belonged
         const bx = X(f.xn);
-        g.save(); g.strokeStyle = P.mark; g.setLineDash([4, 4]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx, ny - 22); g.lineTo(bx, gy + 4); g.stroke(); g.restore();
+        g.save(); g.strokeStyle = P.mark; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx, ny - 22); g.lineTo(bx, gy + 4); g.stroke(); g.restore();
         g.fillStyle = P.mark; g.beginPath(); g.arc(bx, ny, 4.5, 0, TAU); g.fill();
         L.add(phone ? T`${m1(f.xn)} [m]` : T`"down to the net’s level here:" ${m1(f.xn)} [m]`, bx, ny - 36, { color: P.mark, size: 13, weight: 700, align: phone || f.miss > 0 ? 'center' : 'right', pri: 8 });
         const edge = nx + Math.sign(f.miss) * halfPx, yy = ny - 10;
-        g.save(); g.strokeStyle = P.mark; g.lineWidth = 2; g.beginPath(); g.moveTo(edge, yy); g.lineTo(bx, yy); g.moveTo(edge, yy - 5); g.lineTo(edge, yy + 5); g.moveTo(bx, yy - 5); g.lineTo(bx, yy + 5); g.stroke(); g.restore();
+        g.save(); g.strokeStyle = P.mark; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(edge, yy); g.lineTo(bx, yy); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(edge, yy - 5); g.lineTo(edge, yy + 5); g.moveTo(bx, yy - 5); g.lineTo(bx, yy + 5); g.stroke(); g.restore();
         L.add(T`${m1(f.outside)} [m] "${f.miss > 0 ? 'beyond' : 'short of'} the net"`, (edge + bx) / 2, gy - (phone ? 18 : 22), { color: P.mark, size: 16, weight: 800, align: 'center', pri: 10 });
       }
     } else {
@@ -333,6 +339,9 @@ export function render(canvas, cam, o) {
     const cx = phone ? w / 2 : Math.max(HUD[0].w + 250, w * 0.5), yy = phone ? Math.max(166, Y(box.yHi) - 58) : 132;
     L.add(phone ? 'Place the net, then fire' : 'Put the net where the dummy will come down, then fire', cx, yy, { color: P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
     L.add(phone ? 'drag the net; tap the cannon' : 'drag the net along the ground; click the cannon or press Space', cx, yy + 26, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
+  } else if (rig.phase === 'done' && now() - rig.at > 900 && !f.caught) {
+    // how to go again, said where the hand goes
+    L.add('drag the net to try again', nx, ny - 26, { color: P.ink, size: 13, weight: 700, align: 'center', pri: 7 });
   } else if (rig.phase === 'auto') {
     L.add(T`"The net is set at" ${m1(f.dist)} [m]`, w / 2, phone ? Math.max(166, Y(box.yHi) - 58) : 132, { color: P.ink, size: 15, weight: 700, align: 'center', pri: 10 });
   }

@@ -18,7 +18,7 @@ export const bow = {
     sub: 'An archer shoots at an apple hung on the end wall of a barn. Give the arrow’s speed, the distance and the apple’s height. Leave the aim blank to have the engine find the one that hits.',
   },
   fields: [
-    { key: 'u', col: 'A', label: 'The arrow’s speed off the string (m s⁻¹)', hint: '30 is a light bow. A hunting bow is twice that.' },
+    { key: 'u', col: 'A', label: 'The arrow’s speed off the string (m s⁻¹)', hint: '30 is a light bow. A modern hunting bow is two or three times that.' },
     { key: 'theta', col: 'A', label: 'The aim, above the horizontal (°)', optional: true, hint: 'Blank: find the aim that hits. On the stage, hold and move to set this.' },
     { key: 'h', col: 'A', label: 'The height the arrow leaves at (m)', placeholder: '1.4', optional: true, hint: '' },
     { key: 'D', col: 'B', label: 'The distance to the barn (m)', hint: '' },
@@ -38,7 +38,7 @@ export const bow = {
   resolveEndWords: 'The arrow has arrived: the engine follows it no further.',
   resolveFrom: 'the archer',
 
-  read(v) { return { u: v.u, theta: v.theta, h: v.h, D: v.D, H: v.H, r: v.r ?? 0.045, g: v.g }; },
+  read(v) { return { u: v.u, theta: v.theta, h: v.h, D: v.D, H: v.H, r: v.r, g: v.g }; },
   solve: solveBow,
   working: (s) => bowWorking(s),
   render: stage.render,
@@ -83,12 +83,16 @@ export const bow = {
       : `${num(Math.abs(s.miss), 2)} m ${s.miss < 0 ? 'under' : 'over'} the apple.`;
     const lead = s.verdict === 'short'
       ? '<p>The arrow came down before it reached the barn. It falls from the moment it leaves the string, whichever way it is pointed.</p>'
+      : s.hit && s.straight
+      ? '<p>From this close, at this speed, the arrow falls less than the apple’s own radius on the way, so the straight aim is near enough. Move the archer back, or slow the arrow, and it is not.</p>'
       : s.hit
-      ? '<p>The arrow was never going to follow its aim. It left along that line and fell away from it all the way across, so the aim had to be above the apple by exactly the fall.</p>'
+      ? '<p>The arrow was never going to follow its aim. It left along that line and fell away from it all the way across, so the aim had to be above the apple by the fall.</p>'
       : s.straight
       ? '<p>You aimed straight at it, and the arrow left along that line. But an arrow is a projectile like any other: from the moment it is let go it falls, and by the time it had crossed the yard it was that far below where it was pointed.</p>'
+      : s.miss < 0 && s.aimOff < 0
+      ? '<p>The aim was below the apple, and the arrow fell further below that.</p>'
       : s.miss < 0
-      ? '<p>Closer. The arrow still fell further on the way than the aim allowed for.</p>'
+      ? '<p>Above the apple, but not by enough. A higher aim is also a slightly longer flight, so the arrow falls a little further than it did on the straight shot.</p>'
       : '<p>Too much. The aim was above the apple by more than the arrow falls on the way.</p>';
     return {
       eyebrow: `An arrow at ${M`${d2(s.u)} [m s^-1]`}, an apple ${M`${num(s.D, 1, { trim: true })} [m]`} away`,
