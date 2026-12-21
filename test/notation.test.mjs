@@ -1664,6 +1664,8 @@ group('The experiments: everything each one says', () => {
     'galileos-bells': [{}, { spacing: 'squares' }, { b1: 0.5, b2: 0.6, b3: 3, b4: 3.5 }, { b1: 3, b2: 2, b3: 1, b4: 0.5 }, { theta: 30, L: 2 }, { b1: 9 }, { theta: 0 }, { theta: 2, spacing: 'squares', g: 1.62 }, { b2: -1 }],
     'hammer-and-feather': [{}, { h: 0.9 }, { h: 1.6, g: 9.81 }, { h: 1.6, g: 3.71 }, { h: 30, mh: 5, mf: 5 }, { h: 0 }, { mh: -1 }, { g: 0 }],
     'ballistic-cart': [{}, { a: -0.6 }, { v: 0 }, { v: 2, a: 0.5 }, { v: 0.3, a: -0.6 }, { a: -0.01 }, { v: -1 }, { u: 0 }, { u: 6, v: 2.5, g: 1.62 }, { funnel: 0 }],
+    'aim-above-the-apple': [{}, { theta: 3.18 }, { theta: 8.87 }, { theta: 8.7 }, { theta: 8.4 }, { theta: 12 }, { theta: -3 }, { theta: 0 }, { theta: 40 }, { theta: 95 }, { u: 8 }, { u: 8, theta: 10 }, { u: 0 }, { D: -1 }, { H: 9 }, { h: 0 }, { r: 0 }, { g: 0 }, { u: 60, D: 50, H: 1.2, h: 1.6, g: 1.62 }],
+    'human-cannonball': [{}, { d: 26 }, { d: 41.3 }, { d: 43 }, { d: 38.5 }, { d: 55 }, { d: 0 }, { u: 0 }, { theta: 0 }, { theta: 60, d: 30 }, { u: 5, theta: 10, h: 2 }, { h: 0 }, { n: 0 }, { half: 0 }, { L: 0 }, { g: 0 }, { u: 30, theta: 45, L: 9, h: 5, n: 4, half: 5, g: 1.62 }],
   };
   const P = { disp: '#000', vel: '#000', acc: '#000', mark: '#000', second: '#000' };
   const bag = []; let said = 0;

@@ -23,6 +23,10 @@ import * as dropStage from '../js/render/airdrop.js';
 import * as bellStage from '../js/render/bells.js';
 import * as moonStage from '../js/render/moondrop.js';
 import * as cartStage from '../js/render/cart.js';
+import { solveBow, aimFor } from '../js/core/bow.js';
+import { solveCannonball } from '../js/core/cannonball.js';
+import * as bowStage from '../js/render/bow.js';
+import * as cannonStage from '../js/render/cannonball.js';
 
 let pass = 0, fail = 0;
 const ok = (c, label, more = '') => (c ? (pass++, console.log(`  ok   ${label}`)) : (fail++, console.log(`  FAIL ${label}${more ? `\n         ${more}` : ''}`)));
@@ -31,7 +35,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 
 console.log('\nThe list');
 {
-  ok(EXPERIMENTS.length === 5, `five built since the first two (${EXPERIMENTS.length})`);
+  ok(EXPERIMENTS.length === 7, `seven built since the first two (${EXPERIMENTS.length})`);
   ok(new Set(EXPERIMENTS.map((e) => e.id)).size === EXPERIMENTS.length, 'every id is its own');
   ok(EXPERIMENTS.every((e) => !SCENARIOS.some((s) => s.id === e.id) && !LIBRARY.some((s) => s.id === e.id)), 'none is one of the twelve, and none is in the library');
   ok(SCENARIOS.length === 12, 'the twelve are still twelve');
@@ -204,6 +208,103 @@ console.log('\nThe cart that catches its own ball');
   H.reset(ctx, 'replay'); R.hits.chips = [{ id: 'felt', x: 0, y: 0, w: 10, h: 10 }];
   H.pointer('down', 5, 5, null, ctx);
   ok(boxes.a < 0 && solveCart(boxes).verdict === 'ahead', 'felt on the track is one press away, and the ball then lands ahead');
+}
+
+console.log('\nAim above the apple');
+{
+  const base = { u: 30, D: 18, H: 2.4, g: 9.81 };
+  const sight = Math.atan2(1, 18) * 180 / Math.PI;
+  const r = solveBow({ ...base, theta: sight });
+  const T = 18 / (30 * Math.cos(sight * Math.PI / 180));
+  ok(r.ok && near(r.T, T) && near(r.drop, 0.5 * 9.81 * T * T) && near(r.sight, sight), 'aimed straight at it from 18 m at 30 m s⁻¹: 0.601 s, and 1.77 m of fall', `${r.T} ${r.drop}`);
+  ok(r.verdict === 'under' && r.straight && near(r.miss, -r.drop) && near(r.y, 2.4 - r.drop), 'so it goes into the wall that far under the apple');
+  ok([-2, 0, 3, 7.5, 11].every((th) => { const q = solveBow({ ...base, theta: th }); return q.short || near(q.y, q.aimH - q.drop, 1e-9); }), 'however it is aimed, it arrives ½gT² below where it was aimed');
+  const find = solveBow(base);
+  ok(find.verdict === 'find' && find.hit && near(find.miss, 0, 1e-6) && near(find.needOff, 0.5 * 9.81 * find.needT ** 2), 'the aim that hits is above the apple by the fall at that aim', `${find.need} ${find.needOff}`);
+  ok(near(aimFor({ u: 30, D: 18, H: 2.4, h: 1.4, g: 9.81 }), find.need) && solveBow({ ...base, theta: find.need }).verdict === 'hit', 'and given back to the engine as an aim, it hits');
+  const second = solveBow({ ...base, r: 0.045, theta: Math.atan2(2.4 + r.drop - 1.4, 18) * 180 / Math.PI });
+  ok(second.hit && Math.abs(second.miss) < 0.045, 'aim above by what the first shot fell, and the second is in the apple', `${second.miss}`);
+  ok(solveBow({ ...base, theta: 12 }).verdict === 'over' && solveBow({ ...base, theta: 8.4 }).verdict === 'under', 'too much aim goes over, too little still under');
+  const short = solveBow({ ...base, theta: -3 });
+  ok(short.verdict === 'short' && short.reach < 18 && short.y === 0 && short.miss === null && near(short.f.pos(short.T).y, 0, 1e-6), 'aimed at the ground, it comes down in the grass before the barn', `${short.reach}`);
+  ok(near(solveBow({ ...base, theta: 5, g: 1.62 }).drop / solveBow({ ...base, theta: 5 }).drop, 1.62 / 9.81), 'on the Moon the same shot falls a sixth as far');
+  ok(near(r.f.fallen(0.3), 0.5 * 9.81 * 0.09) && near(r.f.aimed(0.3).y - r.f.pos(0.3).y, r.f.fallen(0.3)) && near(r.f.tilt(0), sight), 'in flight: below its aim line by ½gt², pointing along its path');
+  ok(!solveBow({ D: 18, H: 2 }).ok && !solveBow({ u: 30, H: 2 }).ok && !solveBow({ u: 30, D: 18 }).ok && !solveBow({ ...base, H: 9 }).ok && !solveBow({ ...base, g: 0 }).ok
+    && !solveBow({ u: 8, D: 18, H: 2.4 }).ok && !solveBow({ ...base, theta: 40 }).ok, 'no speed, distance or apple, an apple above the wall, no gravity, a bow too weak to reach and an aim over the barn are refused');
+  ok(solveBow({ u: 8, D: 18, H: 2.4, theta: 10 }).verdict === 'short' && solveBow({ u: 8, D: 18, H: 2.4, theta: 10 }).need === null, 'a weak bow can still be shot: it falls short, and no aim is offered');
+  // the rig
+  const R = bowStage.rig, Hd = bowStage.hand;
+  const boxes = { ...base }; let started = 0;
+  const ctx = { get values() { return { ...boxes }; }, get solved() { return solveBow({ r: 0.045, ...boxes }); }, t: 0, playing: false, rate: 1,
+    set(v) { for (const [k, x] of Object.entries(v)) { if (x == null) delete boxes[k]; else boxes[k] = x; } return true; }, start() { started++; } };
+  ok(Hd.reset(ctx, 'card') === true && R.phase === 'armed' && near(boxes.theta, sight, 0.006), 'it opens at full draw, pointing straight at the apple');
+  Hd.pointer('down', 400, 300, null, ctx);
+  ok(R.phase === 'held' && started === 0, 'taking the aim does not shoot');
+  Hd.pointer('move', 400, 200, null, ctx);
+  ok(near(ctx.solved.aimH, 2.4 + 1.5, 0.01), 'moving up a hundred pixels raises the aim a metre and a half up the wall', `${ctx.solved.aimH}`);
+  Hd.pointer('move', 400, -4000, null, ctx);
+  ok(ctx.solved.ok && ctx.solved.aimH < ctx.solved.top, 'and it cannot be aimed over the barn');
+  Hd.pointer('move', 400, 300 - (r.drop / 0.015), null, ctx); Hd.pointer('up', 400, 180, null, ctx);
+  ok(R.phase === 'flying' && started === 1 && ctx.solved.verdict === 'hit', 'letting go shoots; aimed above by the first fall, it hits');
+  Hd.reset(ctx, 'replay');
+  ok(R.phase === 'armed' && ctx.solved.verdict === 'hit', 'the next shot starts from the last aim');
+  delete boxes.theta; Hd.reset(ctx, 'card'); Hd.pointer('down', 10, 10, null, ctx); Hd.pointer('up', 10, 10, null, ctx);
+  ok(R.phase === 'flying' && started === 2 && ctx.solved.verdict === 'under' && ctx.solved.straight, 'a press with no move shoots straight at it, and goes under');
+  ctx.t = ctx.solved.f.tMax; Hd.step(0.02, ctx);
+  R.hits.archer = { x0: 0, x1: 100, y0: 200, y1: 400 };
+  ok(R.phase === 'done' && Hd.pointer('down', 500, 300, null, ctx) === false, 'after the shot the yard is not the rig’s: a press on it is left to the stage');
+  Hd.pointer('down', 50, 300, null, ctx); Hd.pointer('up', 50, 300, null, ctx);
+  ok(R.phase === 'armed' && started === 2, 'taking hold of the archer takes the aim again, and a press that does not move shoots nothing');
+  delete boxes.theta; Hd.reset(ctx, 'launch');
+  ok(R.phase === 'auto' && ctx.solved.verdict === 'find', 'from the values screen with no aim, the engine’s own');
+  for (let i = 0; i < 100 && R.phase === 'auto'; i++) Hd.step(0.02, ctx);
+  ok(R.phase === 'flying' && started === 3, 'and it lets go by itself');
+}
+
+console.log('\nThe human cannonball');
+{
+  const base = { u: 20, theta: 40, g: 9.81 };
+  const vx = 20 * Math.cos(40 * Math.PI / 180), vy = 20 * Math.sin(40 * Math.PI / 180);
+  const r = solveCannonball(base);
+  ok(r.ok && near(4 + vy * r.Tn - 0.5 * 9.81 * r.Tn ** 2, 3, 1e-6) && near(r.xn, vx * r.Tn) && r.Tn > vy / 9.81, 'from 4 m up at 40°: back down to the net’s 3 m after 2.697 s, 41.3 m out', `${r.Tn} ${r.xn}`);
+  ok(near(r.top, 4 + vy * vy / 19.62) && near(r.tTop, vy / 9.81), 'the top of the flight, 12.4 m up');
+  ok(near(r.aB, 400 / 12) && near(r.tB, 0.6) && near(r.gs, 400 / 12 / 9.81), 'in a 6 m barrel: 33.3 m s⁻², 3.4 g, for 0.6 s');
+  ok(r.verdict === 'find' && near(r.dist, r.xn) && r.caught, 'with no place given, the net goes where the flight comes down');
+  const edge = solveCannonball({ ...base, d: r.xn + 4 }), far = solveCannonball({ ...base, d: r.xn + 4.2 }), nearNet = solveCannonball({ ...base, d: r.xn - 4.2 });
+  ok(edge.verdict === 'net' && near(edge.miss, -4) && far.verdict === 'short' && near(far.outside, 0.2) && nearNet.verdict === 'long' && near(nearNet.outside, 0.2), 'half the net’s length either way is caught; a little more is not');
+  ok(near(far.T, far.Tg) && near(far.f.pos(far.T).y, 0, 1e-6) && near(far.land, vx * far.Tg) && near(4 + vy * far.Tg - 0.5 * 9.81 * far.Tg ** 2, 0, 1e-6), 'uncaught, the same flight carries on to the ground');
+  ok(near(edge.T, edge.Tn) && near(edge.f.pos(edge.T).y, 3, 1e-6) && edge.f.pos(edge.T + 1).y === 3, 'caught, it stops at the net’s height and stays there');
+  ok(near(solveCannonball({ ...base, n: 4 }).xn, 2 * vx * vy / 9.81), 'a net level with the muzzle stands at the level range, u² sin 2θ over g');
+  ok(solveCannonball({ ...base, g: 1.62 }).xn > 5 * r.xn && near(solveCannonball({ ...base, L: 3 }).aB, 2 * r.aB), 'weaker gravity carries it further; half the barrel is twice the acceleration');
+  ok(!solveCannonball({ theta: 40 }).ok && !solveCannonball({ u: 20 }).ok && !solveCannonball({ u: 20, theta: 0 }).ok && !solveCannonball({ u: 20, theta: 90 }).ok
+    && !solveCannonball({ u: 5, theta: 10, h: 2 }).ok && !solveCannonball({ ...base, d: 0 }).ok && !solveCannonball({ ...base, g: 0 }).ok, 'no speed, no angle, a barrel flat or straight up, a net above the flight, a net at the cannon and no gravity are refused');
+  // the rig
+  const R = cannonStage.rig, Hd = cannonStage.hand;
+  const boxes = { ...base }; let started = 0;
+  const ctx = { get values() { return { ...boxes }; }, get solved() { return solveCannonball(boxes); }, t: 0, playing: false, rate: 1,
+    set(v) { for (const [k, x] of Object.entries(v)) { if (x == null) delete boxes[k]; else boxes[k] = x; } return true; }, start() { started++; } };
+  ok(Hd.reset(ctx, 'card') === true && R.phase === 'armed' && boxes.d > 0 && ctx.solved.verdict === 'long', `it opens with the net somewhere a guess might put it, and that is wrong (${boxes.d} m)`);
+  const k = 20, X = (x) => 100 + x * k;
+  R.map = { k, ox: 100, X };
+  const hit = () => { const f = ctx.solved.f; R.hits.net = { x0: X(f.dist - f.half), x1: X(f.dist + f.half), y0: 300, y1: 400 }; R.hits.cannon = { x0: 0, x1: 110, y0: 250, y1: 420 }; };
+  hit(); Hd.pointer('down', X(boxes.d) + 10, 350, null, ctx);
+  ok(R.phase === 'dragging' && started === 0, 'taking hold of the net does not fire');
+  Hd.pointer('move', X(boxes.d) + 10 + 5 * k, 350, null, ctx);
+  ok(near(boxes.d, 31), 'dragging it moves it: a hundred pixels at this scale is five metres', `${boxes.d}`);
+  Hd.pointer('move', 99999, 350, null, ctx);
+  ok(boxes.d <= ctx.solved.f.xg + 5 - 4 + 1e-9, 'no further than the picture goes');
+  Hd.pointer('move', X(41.3) + 10, 350, null, ctx); Hd.pointer('up', X(41.3) + 10, 350, null, ctx);
+  ok(R.phase === 'armed' && near(boxes.d, 41.3) && ctx.solved.verdict === 'net', 'put where the flight comes down, it is a catch');
+  hit(); Hd.pointer('down', 50, 300, null, ctx);
+  ok(R.phase === 'flying' && started === 1, 'a press on the cannon fires it');
+  ctx.t = ctx.solved.f.tMax; Hd.step(0.02, ctx);
+  ok(R.phase === 'done', 'and the flight ends');
+  hit(); Hd.pointer('down', X(boxes.d), 350, null, ctx);
+  ok(R.phase === 'dragging', 'after a shot the net can be taken hold of again');
+  Hd.pointer('up', X(boxes.d), 350, null, ctx); Hd.press(ctx);
+  ok(R.phase === 'flying' && started === 2, 'and Space fires as well');
+  delete boxes.d; Hd.reset(ctx, 'launch');
+  ok(R.phase === 'auto' && ctx.solved.verdict === 'find', 'from the values screen with no place given, the engine’s own');
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

@@ -46,8 +46,8 @@ constant-acceleration motion:
 | Galileo's inclined plane with bells (Museo Galileo inv. 1041; string-and-weights 1C20.20) | s ∝ t², the odd-number rule | built: Galileo's bells |
 | Hammer and feather, Apollo 15 | g is the same for every mass | built: Hammer and feather |
 | Ballistic cart (1D60.10) | a ball fired up from a moving cart lands back in it | built: The cart that catches its own ball |
-| Arrow at a fixed target | aim above it by exactly the fall | reserve: Aim above the apple |
-| Human cannonball into a net | range decides where the net goes | reserve: Human cannonball |
+| Arrow at a fixed target | aim above it by exactly the fall | built: Aim above the apple |
+| Human cannonball into a net | range decides where the net goes | built: The human cannonball |
 
 Facts checked for the pieces that quote the real thing:
 
@@ -222,12 +222,63 @@ Replay arms it again, exactly as the bullet's string does.
 - **Ending.** "Back in the funnel." or "4 cm ahead of the cart."
 - **Cover.** The cart, the ball's arc over it, the funnel under the end.
 
-### Reserve
+### 6 · Aim above the apple — straight at it goes under
 
-**Aim above the apple** (draw a bow: pull back and let go; aim straight at
-it and the arrow passes ½gt² under). **Human cannonball** (drag the net,
-pull the lanyard; the record is 59.43 m). Planned to the same pattern, not
-built in the first pass.
+The other half of the monkey. Built second, from the reserve.
+
+- **Claim.** An arrow aimed straight at an apple that stays put passes under
+  it by exactly ½gT², the distance it fell on the way. Aim that far above
+  and it hits.
+- **You.** *Aim and let go.* The archer stands at full draw. Press and hold
+  to take the aim, move up or down to raise or lower it (1.5 cm up the wall
+  for each pixel, fine enough to split an apple on a phone), let go to
+  shoot. A press with no move shoots straight at the apple: the first thing
+  everyone does, and the lesson's first half.
+- **Engine.** `js/core/bow.js`. Speed off the string, distance, the apple's
+  height, the aim. Across gives T; ½gT² is the fall below the aim line; the
+  arrow arrives that far under where it was aimed, always. Also the aim that
+  hits (the flatter root), and the shot that comes down in the grass first.
+- **It can fail.** Under, over, or short of the barn. Aiming above by what
+  the first shot fell is a hit on a 9 cm apple, by a few millimetres' margin
+  less than its radius: the rule is exact only at the aim that hits, because
+  a higher aim is a slightly longer flight. The ending says so.
+- **Stage.** A farmyard, side on at true scale: 18 m of yard, the barn's end
+  wall edge on, the apple on a peg on its corner post, a height scale up the
+  post. The aim line is drawn to the wall. In flight, the drop from the aim
+  line to the arrow at equal times; at the end, ½gT² bracketed on the wall.
+  A brass lens shows the apple close to, where a hit and a near miss are two
+  pixels apart.
+- **Ending.** "1.77 m under the apple." or "Through the apple."
+- **Not the real thing.** Drag and fletching; a real bow's sight, which is
+  this aim-off built in; the arrow as a point; one speed however it is aimed.
+- **Cover.** The archer, the dashed aim to the apple, the arrow's curve
+  under it, the fall bracketed.
+
+### 7 · The human cannonball — where does the net go?
+
+- **Claim.** Whatever leaves a cannon is a projectile, so where it comes
+  down is known before it is fired. The net has to be there already.
+- **You.** *Place the net.* Drag the net along the ground, then fire: click
+  the cannon, or Space. It opens with the net well short, where a guess
+  might put it. After a shot the net can be taken hold of again.
+- **Engine.** `js/core/cannonball.js`. In the barrel, v² = u² + 2as: from
+  rest to 20 m s⁻¹ in 6 m is 33 m s⁻², 3.4 g. Then the two parts of the
+  launch, the time down to the net's height (the quadratic's positive root),
+  the distance that gives, the top of the flight, and if the net is not
+  within half its length of that, the same flight on to the ground.
+- **It can fail.** Too near and it sails over; too far and it is already
+  below the net. A miss leaves a mark where it came down through the net's
+  level, which is where the net belonged.
+- **Stage.** A showground: a big top paled into the distance, bunting, the
+  circus cannon from `launchers.js`, a catch net on its frame, a ground scale
+  from the muzzle. What flies is a test dummy in a crash helmet, which is
+  what a real crew fires first. Strobe positions, the top marked, velocity
+  in its two parts.
+- **Ending.** "In the net." or "11.3 m beyond the net."
+- **Not the real thing.** Air resistance (why the dummy goes first); the
+  cannon is a spring or compressed air, the bang is for show, and its push
+  is not even; a body, not a point; the record, 59.43 m, 13 March 2018.
+- **Cover.** Dusk, the cannon, the dummy at the top of its arc, the net.
 
 ## As built, 21 December 2026
 
@@ -245,6 +296,17 @@ rule is gone in 0.32 s; a catch under 0.1 s is called a guess by the engine.
 The bells' gaps are counted from the knock as the peg lifts, which is heard
 and marked on the tape, so 1 : 4 : 9 : 16 is the steady beat and nothing else
 is. The supply drop says "over the camp" only when it was.
+
+## The two from the reserve, 21–22 December 2026
+
+Built the same night at the user's word, to the pattern above. Differences
+from the one-line plan: the bow is not pulled back with the pointer. A pull
+gave an aim too coarse to hit an apple (a pixel of pointer was 10 cm at the
+wall), so the archer stands drawn and the hand only raises or lowers the aim,
+geared down. The cannon's lanyard is drawn but the whole cannon is the
+button. Both were looked at as drawn frames (the canvas recorded to SVG in
+node and rasterised), laptop and phone, both themes and in Arabic; neither
+has yet been driven in a real browser.
 
 ## Where they live on the site
 
@@ -274,3 +336,5 @@ one at a time, as the build rules say.
 - Simon Fraser University, 1C20.20 Equal Time Equal Distance Drop — sfu.ca/physics/demos/demos-experiments/equal-time-equal-distance-burnaby.html
 - The Physics Classroom, The Plane and The Package — physicsclassroom.com/mmedia/vectors/pap
 - Guinness World Records, farthest human cannonball — guinnessworldrecords.com/world-records/68721-human-cannonball-farthest-distance
+- HowStuffWorks, How a Human Cannonball Works — entertainment.howstuffworks.com/arts/circus-arts/human-cannonball.htm
+- Wikipedia, Human cannonball — en.wikipedia.org/wiki/Human_cannonball

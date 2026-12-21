@@ -64,7 +64,9 @@ import { airdrop } from './airdrop.js';
 import { bells } from './bells.js';
 import { moondrop } from './moondrop.js';
 import { cart } from './cart.js';
+import { bow } from './bow.js';
+import { cannonball } from './cannonball.js';
 
 export const KITS = { pair, journey, lanes, plane, target, bounce, height, catcher, trip, jump, twoplane, models, bench, clears, chain, collide, snapshots, xtgraph, robots, letters, twotrains, posts, vtgraph, marks, towards, ceiling, flighttime, apples, bridge, heightrange, together, roof, lift, rocket, runway, river, wind, heli, ice, twin, wall, hill, rough, sink, slide, cable, rope, runout, drive, tank, lastfall, course, slopedrop, bicycle, slopegates, airdrag, dropramp, force, boundary,
   // the experiments (js/experiments.js): each of these has a `hand`
-  ruler, airdrop, bells, moondrop, cart };
+  ruler, airdrop, bells, moondrop, cart, bow, cannonball };
