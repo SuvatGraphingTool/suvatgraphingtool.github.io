@@ -238,7 +238,7 @@ export function render(canvas, cam, o) {
     const ye = Y(f.yEarth(t)), off = k * 0.3;
     hammer(g, hx - off, ye, HL, 0.3); feather(g, fx + off, ye, FL, 0.3);
     g.save(); g.setLineDash([3, 5]); g.strokeStyle = withAlpha(P.second, 0.8); g.lineWidth = 1.2; g.beginPath(); g.moveTo(hx - off - 14, ye); g.lineTo(hx - off + 14, ye); g.moveTo(fx + off - 14, ye); g.lineTo(fx + off + 14, ye); g.stroke(); g.restore();
-    L.add(T`"at the Earth's g:" ${d2(Math.min(t, f.TE))} [s]`, fx + off + 18, Math.min(ye, gy - 16) - 14, { color: P.second, size: 13, weight: 700, pri: 4, maxPush: 40 });
+    L.add(T`"at the Earth’s g:" ${d2(Math.min(t, f.TE))} [s]`, fx + off + 18, Math.min(ye, gy - 16) - 14, { color: P.second, size: 13, weight: 700, pri: 4, maxPush: 40 });
   }
 
   // level: one line through both, all the way down

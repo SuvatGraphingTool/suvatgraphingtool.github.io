@@ -27,7 +27,7 @@ export const EXPERIMENTS = [
     sub: 'how fast are you?',
     you: 'Catch it',
     claim: 'A falling ruler is a clock. Where you catch it is how long you took to react.',
-    note: 'A ruler is let go without warning and you catch it. It fell from rest, so the length that slipped through your fingers is s in s = ½gt², and the time you took is √(2s/g). About 20 cm is 0.2 s.',
+    note: 'A ruler is let go without warning and you catch it. It fell from rest, so the length that slipped through your fingers is s in s = ½gt², and that gives the time you took. About 20 cm is 0.2 s.',
     params: { L: 50, g: 9.81 },
     place: 'A school laboratory: a half-metre rule, and your hand',
     example: { L: '50', g: 9.81 },
