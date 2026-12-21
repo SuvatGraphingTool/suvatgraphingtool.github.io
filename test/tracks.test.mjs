@@ -12,6 +12,7 @@ import { recordTracks, trackAt, resetTracks, OWN_PATH, moving } from '../js/rend
 import { wantsOwn, saysNumber } from '../js/compose/sense.js';
 import { answered } from '../worker/src/composeplace.js';
 import { LIBRARY } from '../js/library.js';
+import { EXPERIMENTS } from '../js/experiments.js';
 
 let pass = 0, fail = 0;
 function ok(cond, label) {
@@ -59,7 +60,7 @@ console.log('\nA motion leaves its line, and every point of it has its moment');
   c._view = { tx: 0, ty: 0, s: 1 };
   ok(near(trackAt(c, 25, 90).t, 5), 'it stays on the place through a pan and a zoom');
 }
-const ids = new Set(LIBRARY.map((s) => s.id));
+const ids = new Set([...LIBRARY, ...EXPERIMENTS].map((s) => s.id));
 ok([...OWN_PATH].every((id) => ids.has(id) || ['road', 'bullet', 'monkey'].includes(id)), `every stage listed as drawing its own path exists (${OWN_PATH.size})`);
 ok(!OWN_PATH.has('two-apples') && !OWN_PATH.has('freewheeling'), 'the falling apples and the slope get the line');
 
