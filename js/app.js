@@ -199,7 +199,8 @@ function buildScenarioScreen() {
 }
 
 /* ── the experiments ─────────────────────────────────────────────────────
-   Each one is started by the student's own hand, and its cover says how. The
+   Each one is started by the student's own hand, and its cover says how, and
+   under its name is its punchline: what you see happen, in a few words. The
    two that were here first (the bullet's string, the banana) are on the page
    beside the ones built since; those two are still the twelve's, so their
    cover presses the card they always had. See js/experiments.js. */
@@ -210,8 +211,7 @@ function buildExperiments() {
       <span class="xc-art">${cover(s.cover || s.id)}</span>
       <span class="xc-you"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 10V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M15 10V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 13a1.5 1.5 0 0 1 2.5-1.6L9 14"/></svg>${s.you}</span>
       <b>${s.name}</b>
-      <span class="pc-sub">${s.sub}</span>
-      ${small ? '' : `<p class="pc-note">${s.claim || s.note}</p>`}
+      <span class="pc-sub">${s.claim || s.sub}</span>
     </button>`;
   const wire = (host) => {
     for (const b of host.querySelectorAll('.xcard')) {

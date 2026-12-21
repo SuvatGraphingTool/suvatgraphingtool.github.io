@@ -49,6 +49,7 @@ console.log('\nThe list');
     ok(K.hides?.bounce === true, `${e.id}: offers no bounce`);
   }
   for (const id of ['monkey', 'bullet']) ok(!!byId(id).you && !!byId(id).claim && cover(id).includes('<svg'), `${id}: the first two have a cover and say what the student does`);
+  for (const e of [byId('monkey'), byId('bullet'), ...EXPERIMENTS]) ok(e.claim.split(/\s+/).length <= 9 && /\.$/.test(e.claim), `${e.id}: its punchline is short (“${e.claim}”)`);
   const plan = fs.readFileSync(path.join(ROOT, 'design/experiments.md'), 'utf8');
   for (const e of EXPERIMENTS) ok(plan.includes(e.name.replace('’', '’')) || plan.includes(e.name.split(' ').slice(-1)[0]), `${e.id}: is in the plan`);
 }
