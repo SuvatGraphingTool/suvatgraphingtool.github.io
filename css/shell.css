@@ -302,10 +302,12 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
 #screen-scenario { scroll-padding-top: var(--sp-6); }
 .app:not([data-view='home']) .v-home,
 .app:not([data-view='scenarios']) .v-scenarios,
-.app:not([data-view='library']) .v-library { display: none !important; }
+.app:not([data-view='library']) .v-library,
+.app:not([data-view='experiments']) .v-experiments { display: none !important; }
 .app[data-step='scenario'] #screen-scenario .v-home,
 .app[data-step='scenario'] #screen-scenario .v-scenarios,
-.app[data-step='scenario'] #screen-scenario .v-library { animation: view-in var(--dur-3) var(--ease-out) both; }
+.app[data-step='scenario'] #screen-scenario .v-library,
+.app[data-step='scenario'] #screen-scenario .v-experiments { animation: view-in var(--dur-3) var(--ease-out) both; }
 @keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes fade-in { from { opacity: 0; } }
 
@@ -394,6 +396,53 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
 .app[data-offline='true'] .pbox { opacity: .7; }
 
 .home-more { max-width: 1080px; margin: 0 auto; padding: 0 var(--sp-6) var(--sp-20); }
+.home-fun { max-width: 1080px; margin: 0 auto; padding: 0 var(--sp-6) var(--sp-12); }
+.sec-tag { margin-inline-start: var(--sp-2); font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0; color: var(--ink-faint); }
+
+/* ── the experiments: a cover each, and on it what you do ───────────────
+   The cover is the place it opens into; the chip on it is the student's own
+   part (catch it, let it go). Chrome stays monochrome: the chip is ink on
+   glass, and the only colour is the picture's. */
+.fun-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.fun-row {
+  display: grid; gap: var(--sp-3); grid-auto-flow: column; grid-auto-columns: minmax(210px, 1fr);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  padding: 2px 2px var(--sp-3); margin: -2px -2px 0; scrollbar-width: thin;
+}
+.xcard {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 4px; text-align: start;
+  padding: var(--sp-3) var(--sp-3) var(--sp-4); border-radius: var(--r-2xl); scroll-snap-align: start;
+  background: var(--card); border: 1px solid var(--border-soft); box-shadow: var(--highlight); color: var(--ink);
+  transition: border-color var(--dur-1) var(--ease), transform var(--dur-3) var(--spring), background var(--dur-1) var(--ease);
+}
+.xcard:hover { border-color: var(--border); transform: translateY(-2px); background: var(--card-hover); }
+.xcard:active { transform: translateY(0) scale(.985); transition-duration: 80ms; }
+.xcard:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.xc-art {
+  display: block; aspect-ratio: 16 / 9; border-radius: var(--r-lg); overflow: hidden; margin-bottom: var(--sp-3);
+  background: var(--input); border: 1px solid var(--border-soft);
+}
+.xc-art svg { display: block; width: 100%; height: 100%; transition: transform var(--dur-4, 420ms) var(--ease-out); }
+.xcard:hover .xc-art svg { transform: scale(1.035); }
+.xc-you {
+  position: absolute; inset-inline-start: calc(var(--sp-3) + 8px); top: calc(var(--sp-3) + 8px);
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 8px; border-radius: 999px;
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: -0.005em; color: #fff;
+  background: rgba(18,16,14,0.62); border: 1px solid rgba(255,255,255,0.22);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
+}
+.xc-you .ic { width: 15px; height: 15px; }
+.xcard > b { padding: 0 var(--sp-1); font-size: var(--fs-md, 17px); font-weight: 600; letter-spacing: -0.015em; }
+.xcard .pc-sub { padding: 0 var(--sp-1); color: var(--ink-muted); font-size: var(--fs-sm); }
+.xcard .pc-note { margin: 4px 0 0; padding: 0 var(--sp-1); color: var(--ink-faint); font-size: var(--fs-xs); line-height: 1.55; }
+.xcard-s > b { font-size: var(--fs-base); }
+.xcard-s .pc-sub { font-size: var(--fs-xs); }
+@media (max-width: 640px) {
+  .home-fun { padding-inline-start: var(--sp-4); padding-inline-end: var(--sp-4); }
+  .fun-grid { grid-template-columns: minmax(0, 1fr); }
+  .fun-row { grid-auto-columns: 72%; }
+}
+@media (prefers-reduced-motion: reduce) { .xcard:hover .xc-art svg { transform: none; } }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-4); }
 .sec-h { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
 
