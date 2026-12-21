@@ -63,6 +63,7 @@
 <link rel="modulepreload" href="./js/shell.js">
 <link rel="modulepreload" href="./js/compose/arabicwords.js">
 <link rel="modulepreload" href="./js/account.js">
+<link rel="modulepreload" href="./js/recap.js">
 <link rel="modulepreload" href="./js/core/suvat.js">
 <link rel="modulepreload" href="./js/core/numeric.js">
 <link rel="modulepreload" href="./js/compose/things.js">
@@ -130,9 +131,7 @@
 <link rel="modulepreload" href="./js/kits/dropramp.js">
 <link rel="modulepreload" href="./js/kits/twin.js">
 <link rel="modulepreload" href="./js/kits/boundary.js">
-<link rel="modulepreload" href="./js/kits/ruler.js">
 <link rel="modulepreload" href="./js/kits/airdrop.js">
-<link rel="modulepreload" href="./js/kits/bells.js">
 <link rel="modulepreload" href="./js/kits/moondrop.js">
 <link rel="modulepreload" href="./js/kits/cart.js">
 <link rel="modulepreload" href="./js/kits/bow.js">
@@ -268,12 +267,8 @@
 <link rel="modulepreload" href="./js/core/twin.js">
 <link rel="modulepreload" href="./js/core/boundary.js">
 <link rel="modulepreload" href="./js/render/boundary.js">
-<link rel="modulepreload" href="./js/core/ruler.js">
-<link rel="modulepreload" href="./js/render/ruler.js">
 <link rel="modulepreload" href="./js/core/airdrop.js">
 <link rel="modulepreload" href="./js/render/airdrop.js">
-<link rel="modulepreload" href="./js/core/bells.js">
-<link rel="modulepreload" href="./js/render/bells.js">
 <link rel="modulepreload" href="./js/core/moondrop.js">
 <link rel="modulepreload" href="./js/render/moondrop.js">
 <link rel="modulepreload" href="./js/core/cart.js">
@@ -286,7 +281,6 @@
 <link rel="modulepreload" href="./js/core/stages.js">
 <link rel="modulepreload" href="./js/core/impulse.js">
 <link rel="modulepreload" href="./js/render/cricket.js">
-<link rel="modulepreload" href="./js/render/chime.js">
 <!-- modulepreload:end -->
 <link rel="stylesheet" href="./css/tokens.css">
 <link rel="stylesheet" href="./css/app.css">
@@ -783,6 +777,32 @@
                 <button class="tbtn" id="exdone-all">Show me everything</button>
                 <button class="fire sm" id="exdone-replay">Replay</button>
               </div>
+            </div>
+          </div>
+
+        <!-- LET'S SEE WHAT HAPPENED: what an experiment ends on. The stage is
+             given room beside this card and gone over again slowly, a beat at
+             a time, each adding a row to the table; the last is the punchline.
+             js/recap.js -->
+          <div class="recap" id="recap" hidden>
+            <div class="recap-card" role="dialog" aria-labelledby="recap-title" tabindex="-1">
+              <button type="button" class="done-back" id="recap-close" aria-label="Back to the stage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <p class="done-eyebrow">Let’s see what happened</p>
+              <h2 class="recap-h" id="recap-title"></h2>
+              <ol class="recap-dots" id="recap-dots"></ol>
+              <div class="recap-beat" id="recap-beat" aria-live="polite"></div>
+              <div class="recap-data"><table class="recap-table" id="recap-table"></table></div>
+              <p class="recap-punch" id="recap-punch" hidden></p>
+              <div class="recap-acts">
+                <button type="button" class="tbtn sm" id="recap-back">Back</button>
+                <button type="button" class="tbtn sm" id="recap-auto" aria-pressed="false">Play it slowly</button>
+                <button type="button" class="fire sm" id="recap-next">Next</button>
+                <button type="button" class="fire sm" id="recap-again" hidden>Try again</button>
+              </div>
+              <details class="recap-real" id="recap-real">
+                <summary id="recap-real-h"></summary>
+                <div class="recap-why" id="recap-why"></div>
+              </details>
             </div>
           </div>
         </div>

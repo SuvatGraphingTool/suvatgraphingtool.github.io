@@ -1202,3 +1202,57 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
    fielder can catch it"): it wraps in a column of its own width, and the question
    keeps the rest of the strip. */
 .pans:has(.exam-verdict) { white-space: normal; max-width: 46ch; font-size: var(--fs-base); line-height: 1.45; text-align: start; }
+
+/* ── LET'S SEE WHAT HAPPENED: an experiment's ending (js/recap.js) ──────────
+   The stage is not covered: it is given the room beside the card (below it
+   on a phone), re-fits itself there, and is gone over again slowly. */
+.recap { position: absolute; top: var(--sp-3); bottom: var(--sp-3); inset-inline-end: var(--sp-3); width: min(400px, 46%); z-index: 5; display: flex; flex-direction: column; animation: res-in 220ms ease-out both; }
+.recap[hidden] { display: none; }
+.recap-card {
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; max-height: 100%; overflow-y: auto;
+  background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-xl); box-shadow: var(--shadow-lg);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+}
+.recap-card .done-back { position: absolute; top: var(--sp-3); inset-inline-end: var(--sp-3); }
+.recap-card .done-eyebrow { margin: 0; padding-inline-end: var(--sp-10); }
+.recap-h { font-size: var(--fs-xl); line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+.recap-dots { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; }
+.recap-dots li { flex: 1; }
+.recap-dots button { display: block; width: 100%; height: 14px; padding: 5px 0; background: none; }
+.recap-dots button::before { content: ''; display: block; height: 4px; border-radius: 2px; background: var(--border); transition: background var(--dur-1) var(--ease); }
+.recap-dots button[aria-current='true']::before { background: var(--accent); }
+.recap-step { margin: 0 0 2px; font-size: var(--fs-xs); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.recap-bh { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); }
+.recap-say { margin: 0; font-size: var(--fs-base); line-height: 1.5; color: var(--ink-strong); }
+.recap-eq { margin: var(--sp-2) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); background: var(--input); border: 1px solid var(--border-soft); font-size: var(--fs-base); overflow-x: auto; }
+.recap-beat { animation: res-in 200ms ease-out both; min-height: 7.5em; }
+.recap-data { overflow-x: auto; }
+.recap-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.recap-table th { text-align: start; font-weight: var(--w-semi); font-size: var(--fs-xs); color: var(--ink-muted); padding: 0 var(--sp-2) var(--sp-1) 0; vertical-align: bottom; line-height: 1.25; }
+.recap-table td { padding: 6px var(--sp-2) 6px 0; border-top: 1px solid var(--border-soft); white-space: nowrap; }
+.recap-table tr { cursor: pointer; transition: opacity var(--dur-2) var(--ease); }
+.recap-table tbody tr[data-on='false'] { opacity: 0.18; }
+.recap-table tbody tr[aria-current='true'] td { color: var(--ink); font-weight: var(--w-semi); }
+.recap-table td[data-hot='true'] { color: var(--accent); font-weight: var(--w-bold); }
+.recap-punch { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); background: var(--accent-soft); border: 1px solid var(--accent); font-size: var(--fs-lg); font-weight: var(--w-bold); line-height: 1.3; animation: done-rise 320ms cubic-bezier(.2,.8,.25,1) both; }
+.recap-punch[hidden] { display: none; }
+.recap-acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.recap-acts .fire { margin-inline-start: auto; }
+.recap-real { font-size: var(--fs-sm); color: var(--ink-muted); border-top: 1px solid var(--border-soft); padding-top: var(--sp-3); }
+.recap-real[hidden] { display: none; }
+.recap-real summary { cursor: pointer; font-weight: var(--w-semi); color: var(--ink-strong); }
+.recap-why ul { margin: var(--sp-2) 0; padding-inline-start: var(--sp-5); }
+.recap-why li { margin: var(--sp-1) 0; line-height: 1.5; }
+.recap-why p { margin: var(--sp-2) 0 0; line-height: 1.5; }
+/* the stage, given the room that is left, where it fits itself again */
+.canvas-wrap[data-recap='on'] #scene { width: calc(100% - min(400px, 46%) - var(--sp-3) * 2); }
+[dir='rtl'] .canvas-wrap[data-recap='on'] #scene { inset-inline-start: auto; left: auto; right: 0; }
+.canvas-wrap[data-recap='on'] .hud-r { display: none; }
+@media (max-width: 760px) {
+  .recap { top: auto; inset-inline: var(--sp-2); bottom: var(--sp-2); width: auto; height: 56%; }
+  .recap-card { padding: var(--sp-4); gap: var(--sp-2); }
+  .recap-beat { min-height: 0; }
+  .canvas-wrap[data-recap='on'] #scene { width: 100%; height: 43%; }
+  .canvas-wrap[data-recap='on'] .hud { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .recap, .recap-beat, .recap-punch { animation: none; } }

@@ -79,6 +79,22 @@ export const cannonball = {
 
   thumb: () => cover('cannonball'),
 
+  /* Let's see what happened (js/recap.js): out of the barrel, the top, the net's height, and the ground if it gets there. */
+  recap(s) {
+    const f = s.f, m = (x) => M`${num(x, 1)} [m]`, sec = (t) => M`${num(t, 2)} [s]`, v = (x) => M`${num(x, 1)} [m s^-1]`;
+    const row = (t) => [sec(t), { v: m(f.free(t).x), hot: true }, m(f.free(t).y), v(f.up(t))];
+    return {
+      cols: ['Time', 'Across', 'Height', 'Speed upwards'],
+      beats: [
+        { t: 0, h: 'Out of the barrel', say: `It leaves at ${v(f.u)}, ${M`${num(f.theta, 1, { trim: true })}°`} above the horizontal. That is ${v(f.vx)} across and ${v(f.vy)} upwards, and from here the two are worked separately.`, row: row(0) },
+        { t: f.tTop, h: 'The top', say: `Its upward speed has run out, ${m(f.top)} up. Its speed across has not changed at all.`, row: row(f.tTop) },
+        { t: Math.min(f.Tn, f.T), h: s.caught ? 'Into the net' : 'Down to the net’s height', say: `After ${sec(f.Tn)} it is back down at the net’s height, ${m(f.xn)} from the muzzle. That is the one place a net at this height can catch it.`,
+          eq: M`x = u_x T = ${num(f.vx, 2)} × ${num(f.Tn, 2)} = ${num(f.xn, 1)} [m]`, row: row(f.Tn) },
+        ...(s.caught ? [] : [{ t: f.T, h: 'On the ground', say: s.miss > 0 ? 'The net was standing nearer than that, so the dummy went over it and on down to the ground.' : 'The net was standing further off than that, so the dummy came down in front of it.', row: row(f.T) }]),
+      ],
+    };
+  },
+
   ending(s) {
     const title = s.caught ? 'In the net.' : `${near(s.outside)} m ${s.miss > 0 ? 'beyond' : 'short of'} the net.`;
     const lead = s.caught

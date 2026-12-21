@@ -80,6 +80,21 @@ export const airdrop = {
 
   thumb: () => cover('airdrop'),
 
+  /* Let's see what happened (js/recap.js): let go, half way down, landed. */
+  recap(s) {
+    const f = s.f, m = (x) => M`${num(x, 1)} [m]`, sec = (t) => M`${num(t, 2)} [s]`;
+    const row = (t) => [sec(t), m(f.fallen(t)), { v: m(f.across(t)), hot: true }, { v: m(f.across(t)), hot: true }];
+    return {
+      cols: ['Time', 'Crate: fallen', 'Crate: across', 'Aircraft: across'],
+      beats: [
+        { t: 0, h: 'Let go', say: `The crate leaves with the aircraft’s ${M`${num(f.v, 1, { trim: true })} [m s^-1]`} across, and no speed downwards at all.`, row: row(0) },
+        { t: f.T / 2, h: 'Half way down', say: 'Nothing pushes it across, so it keeps that speed. It is still directly under the aircraft.', row: row(f.T / 2) },
+        { t: f.T, h: 'Landed', say: `It fell for ${sec(f.T)}, and in that time carried ${m(f.carry)} across. So that is how far before the target it has to be let go.`,
+          eq: M`x = vT = ${num(f.v, 1, { trim: true })} × ${num(f.T, 2)} = ${num(f.carry, 1)} [m]`, row: row(f.T) },
+      ],
+    };
+  },
+
   ending(s) {
     const v = s.verdict;
     const title = v === 'find' ? `Let go ${m1(s.carry)} m before the target.`

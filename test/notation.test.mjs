@@ -1659,9 +1659,7 @@ group('The whiteboard: every frame it builds, for every kind of board', () => {
 group('The experiments: everything each one says', () => {
   // each experiment's own numbers, then the values a student's hand or the values screen can give it
   const RUNS = {
-    'catch-the-ruler': [{}, { s: 20.4 }, { s: 3 }, { s: 49.9 }, { s: 20, L: '30' }, { s: 60 }, { s: -2 }, { s: 12, g: 1.62 }, { L: '100' }, { g: 0 }],
     'supply-drop': [{}, { d: 0 }, { d: 173.1 }, { d: 170 }, { d: 300 }, { d: -20 }, { v: 0 }, { h: -5 }, { v: 80, h: 500, d: 400, g: 10 }, { zone: 0 }],
-    'galileos-bells': [{}, { spacing: 'squares' }, { b1: 0.5, b2: 0.6, b3: 3, b4: 3.5 }, { b1: 3, b2: 2, b3: 1, b4: 0.5 }, { theta: 30, L: 2 }, { b1: 9 }, { theta: 0 }, { theta: 2, spacing: 'squares', g: 1.62 }, { b2: -1 }],
     'hammer-and-feather': [{}, { h: 0.9 }, { h: 1.6, g: 9.81 }, { h: 1.6, g: 3.71 }, { h: 30, mh: 5, mf: 5 }, { h: 0 }, { mh: -1 }, { g: 0 }],
     'ballistic-cart': [{}, { a: -0.6 }, { v: 0 }, { v: 2, a: 0.5 }, { v: 0.3, a: -0.6 }, { a: -0.01 }, { v: -1 }, { u: 0 }, { u: 6, v: 2.5, g: 1.62 }, { funnel: 0 }],
     'aim-above-the-apple': [{}, { theta: 3.18 }, { theta: 3.32 }, { theta: 1.5 }, { theta: 8.87 }, { theta: 8.7 }, { theta: 8.4 }, { theta: 12 }, { theta: -3 }, { theta: 0 }, { theta: 40 }, { theta: 95 }, { u: 8 }, { u: 8, theta: 10 }, { u: 13, theta: 40 },
@@ -1682,6 +1680,7 @@ group('The experiments: everything each one says', () => {
       if (!r.ok) continue;
       for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) { said++; check('row', x, bag); } }
       const end = K.ending(r, e.ending); for (const x of [end.eyebrow, end.title, end.body]) { said++; check('ending', x, bag); }
+      if (K.recap) { const rc = K.recap(r); for (const x of [...rc.cols, ...rc.beats.flatMap((b) => [b.h, b.say, b.eq || '', ...b.row.map((c) => (typeof c === 'object' ? c.v : c))])]) { said++; check('recap', x, bag); } }
       for (const tt of [0, r.f.tMax / 2, r.f.tMax]) {
         const H = K.hud(r.f, tt); for (const row of [...H.left, ...H.right]) check('hud', `${row.k} ${row.v} ${row.unit}`, bag);
         const R = resolveKit(K, r, r.f, tt);
@@ -1691,7 +1690,7 @@ group('The experiments: everything each one says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) { check('graph', `${gr.title} ${gr.unit}`, bag); for (const sr of gr.series) check('series', sr.label, bag); }
     }
   }
-  ok(EXPERIMENTS.length >= 5 && said > 600, `the sweep reaches every experiment (${EXPERIMENTS.length}, ${said} lines)`);
+  ok(EXPERIMENTS.length >= 5 && said > 500, `the sweep reaches every experiment (${EXPERIMENTS.length}, ${said} lines)`);
   ok(bag.length === 0, 'nothing an experiment says is written as code', [...new Set(bag)].join('\n         '));
 });
 
