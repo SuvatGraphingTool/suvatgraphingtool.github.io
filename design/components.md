@@ -109,6 +109,38 @@ A kit is an object with:
 | `flighttime` — `js/kits/flighttime.js` | `in-the-air-over-a-wall` (engine js/core/flighttime.js; stage, readouts and graphs borrowed from `clears`, in the letter d) |
 | `bounce` — `js/kits/bounce.js` | `bounce`, `back-past-the-start` (the rebound found from a later time: `T` with `y`) |
 
+## The experiments — a kit with a `hand` (`js/experiments.js`, design/experiments.md)
+
+An experiment is a kit like any other, with one more field: `hand`, the rig on
+its stage that the student works. `js/app.js` reaches it through `armHand`, the
+way it reaches the bullet's string, and holds the clock at t = 0 until the
+student has done their part.
+
+| `hand` field | what it is |
+|---|---|
+| `reset(ctx, why)` | arm it (`why`: `'card'`, `'launch'`, `'replay'`); false to decline and simply play (a reading typed on the values screen) |
+| `pointer(kind, x, y, e, ctx)` | `'down'`, `'move'`, `'up'`, `'cancel'` in the stage's own pixels, whatever the pan and zoom; truthy if it was the rig's (a string is the cursor) |
+| `press(ctx)` | Space and the ▶ button do what the hand does |
+| `step(dt, ctx)` | every frame: the staging in front of the clock |
+| `live()` | true while the clock must run in real seconds, whatever the playback speed |
+| `look()` | an instant was named on the scrubber: stop waiting |
+
+`ctx.set(values)` puts numbers in the kit's boxes and solves again (`undefined`
+clears one); `ctx.start()` starts the clock; `ctx.finish()` ends it at the
+motion's new end; `ctx.values`, `ctx.solved`, `ctx.t`, `ctx.playing`, `ctx.rate`.
+The hand is staging: it says when, and with what numbers. The engine does the rest.
+
+| kit | experiment |
+|---|---|
+| `ruler` — `js/kits/ruler.js` | `catch-the-ruler` (engine js/core/ruler.js: t = √(2s/g) from the reading, the speed, twice the distance, a car's distance in that time; stage js/render/ruler.js: `labWall`, `labBench`, two hands drawn in two passes round the rule, a paper strip of seconds, a brass lens enlarging the reading) |
+| `airdrop` — `js/kits/airdrop.js` | `supply-drop` (engine js/core/airdrop.js: the fall from the height alone, the carry across, the miss, the release that hits; stage js/render/airdrop.js: `skiPlane` is exported; a snowfield, a camp, a marked drop zone, a scale back from the target) |
+| `bells` — `js/kits/bells.js` | `galileos-bells` (engine js/core/bells.js: a = g sin θ, each ring's time, the gaps, a steady beat or not, where the squares put the bells; stage js/render/bells.js: a study, a beam on trestles, bells on hoops that drag, a pendulum, a tape of the rhythm; js/render/chime.js is the sound, at the engine's times) |
+| `moondrop` — `js/kits/moondrop.js` | `hammer-and-feather` (engine js/core/moondrop.js: a = mg ÷ m for each, the fall, the same drop at the Earth's g; stage js/render/moondrop.js: Hadley plain, the lander, an astronaut whose arms follow the height) |
+| `cart` — `js/kits/cart.js` | `ballistic-cart` (engine js/core/cart.js: 2u/g in the air, how far the ball and the cart each go, the gap; stage js/render/cart.js: `labWall`, `labBench`, a rail, a sprung plunger, a light gate, a card of the flight as the cart sees it) |
+
+Their covers are in `js/render/covers.js`, by name; `test/experiments.test.mjs`
+works each rig as a student would.
+
 ## A question in parts — `parts` on a scenario, `js/parts/`
 
 Most papers ask two, three or four things about one motion. A library

@@ -24,6 +24,8 @@ import { setStandIn, ownWords } from './render/standin.js';
 import { stillFrame, useStill, forgetStill } from './render/still.js';
 import { standInFor } from './compose/standins.js';
 import { LIBRARY } from './library.js';
+import { EXPERIMENTS } from './experiments.js';
+import { cover } from './render/covers.js';
 import { KITS } from './kits/index.js';
 import { buildWorking, obstacleCheck, resolveAt } from './working.js';
 import { resolveKit } from './kitresolve.js';
@@ -169,6 +171,9 @@ const windowed = () => !!scenario?.descent;
 /** A library scenario's kit — its engine, stage, graphs and working, wired
     once (js/kits/, design/components.md) — or null for the original twelve. */
 const kit = () => (scenario?.kit ? KITS[scenario.kit] : null);
+/** The part the student does (design/experiments.md): an experiment's kit has
+    a `hand` — the rig on its stage that starts it — or null everywhere else. */
+const hand = () => kit()?.hand || null;
 
 /* ── step 1 · scenario ──────────────────────────────────────────────── */
 function buildScenarioScreen() {
@@ -190,6 +195,36 @@ function buildScenarioScreen() {
   }
   wireSpotlight();
   buildLibrary();
+  buildExperiments();
+}
+
+/* ── the experiments ─────────────────────────────────────────────────────
+   Each one is started by the student's own hand, and its cover says how. The
+   two that were here first (the bullet's string, the banana) are on the page
+   beside the ones built since; those two are still the twelve's, so their
+   cover presses the card they always had. See js/experiments.js. */
+const FUN = () => [...['monkey', 'bullet'].map(byId), ...EXPERIMENTS];
+function buildExperiments() {
+  const card = (s, small) => `
+    <button class="xcard${small ? ' xcard-s' : ''}" data-id="${s.id}">
+      <span class="xc-art">${cover(s.cover || s.id)}</span>
+      <span class="xc-you"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 10V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M15 10V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 13a1.5 1.5 0 0 1 2.5-1.6L9 14"/></svg>${s.you}</span>
+      <b>${s.name}</b>
+      <span class="pc-sub">${s.sub}</span>
+      ${small ? '' : `<p class="pc-note">${s.claim || s.note}</p>`}
+    </button>`;
+  const wire = (host) => {
+    for (const b of host.querySelectorAll('.xcard')) {
+      b.addEventListener('click', () => {
+        const own = document.querySelector(`#pgrid .pcard[data-id="${b.dataset.id}"]`);
+        if (own) own.click(); else chooseScenario(b.dataset.id, { example: true });
+      });
+    }
+  };
+  const grid = $('fun-grid'), row = $('home-fun');
+  if (grid) { grid.innerHTML = FUN().map((s) => card(s, false)).join(''); wire(grid); }
+  if (row) { row.innerHTML = FUN().map((s) => card(s, true)).join(''); wire(row); }
+  if ($('fun-count')) $('fun-count').textContent = `${FUN().length} experiments`;
 }
 
 /* ── the Past-paper library ──────────────────────────────────────────────
@@ -457,7 +492,7 @@ function chooseScenario(id, { example = false } = {}) {
   state.readerParts = null;          // the parts Ask Suvat read, when they replace the scenario's own
   renderParts();
   state.markers = JSON.parse(JSON.stringify(scenario.markers || {}));
-  if (PREFILL && example && !scenario.exhibit) applyExample(scenario.example);
+  if ((PREFILL || scenario.hands) && example && !scenario.exhibit) applyExample(scenario.example);
   $('ask-at').hidden = false;
   // by speed only where the projectile engine can find the instants: elsewhere, by time
   $('at-v').closest('.askat-row').hidden = !!(scenario.road || scenario.kit || scenario.descent);
@@ -491,6 +526,15 @@ function chooseScenario(id, { example = false } = {}) {
     if (traj) { state.launched = true; state.firedBefore = false; state.t = 0; state.playing = false; }
     buildLive();
     if (!stayPut) { go('flight'); if (scenario.intro) openIntro(); }
+  } else if (scenario.hands && !stayPut && traj) {
+    // AN EXPERIMENT OPENS ON THE EXPERIMENT, with its rig set and waiting for
+    // the student's hand — never on a form (design/experiments.md). Its
+    // numbers are its own (`example`), put in above whatever PREFILL says.
+    buildLive();
+    state.rate = scenario.rate ?? recommend(traj.tMax) / 100; state.rateTouched = false; syncRate();
+    state.launched = true; state.firedBefore = false;
+    armHand('card');
+    go('flight');
   } else {
     // buildLive() runs for EVERY scenario now, not only the exhibits. It is
     // the one place that decides which stage controls this situation can
@@ -2230,6 +2274,7 @@ function runFlight() {
   setPlayIcon(true);
   hideDone();
   if (armRange()) { go('flight'); return; }
+  if (armHand('launch')) { go('flight'); return; }
   go('flight');
 }
 
@@ -2240,6 +2285,51 @@ function armRange() {
   if (scenario?.stage !== 'range') return false;
   state.t = 0; state.playing = false; state.pre = null; setPlayIcon(false);
   range.rigReset(); dirty = true;
+  return true;
+}
+
+/* EVERY EXPERIMENT WAITS FOR ITS HAND, the same way. A kit's `hand` is the
+   rig on its stage: armed, it holds the clock at t = 0 until the student does
+   their part — catches the ruler, lets the crate go, lifts the gate. The hand
+   is staging (rule 4): it says WHEN, and with what numbers (`set` puts them
+   in the experiment's boxes and the engine solves again); everything after
+   that is the engine's. `why` is 'card', 'launch' or 'replay'; a hand may
+   decline (numbers typed for it to play as they are), and then it just plays. */
+const handCtx = {
+  get values() { return { ...state.kit }; },
+  get solved() { return solved; },
+  get t() { return state.t; },
+  get playing() { return state.playing; },
+  get rate() { return state.rate; },
+  /** Numbers from the student's own action, into the boxes; undefined clears one. */
+  set(values) {
+    for (const [k, v] of Object.entries(values)) { if (v === undefined || v === null) delete state.kit[k]; else state.kit[k] = v; }
+    buildKitScreen();
+    return !!traj;
+  },
+  /** The clock starts now, from zero. */
+  start() {
+    if (!traj) return;
+    hideDone(); closeResolve(); closePace();
+    resetTracks($('scene'));
+    state.launched = true; state.t = 0; state.pre = null; state.stopAt = null;
+    state.playing = true; setPlayIcon(true); dirty = true;
+  },
+  /** The motion is over at the moment the engine now says it ends (a catch). */
+  finish() {
+    if (!traj) return;
+    state.t = traj.tMax; state.playing = false; setPlayIcon(false); dirty = true;
+    const settle = kit()?.settle;
+    setTimeout(() => { if (!state.playing && traj && state.t >= traj.tMax && state.step === 'flight') showEnding(); }, (settle || 0) * 1000);
+  },
+  redraw() { dirty = true; },
+};
+function armHand(why) {
+  const H = hand();
+  if (!H || !traj) return false;
+  hideDone(); closeResolve();
+  if (!H.reset(handCtx, why)) return false;
+  state.t = 0; state.playing = false; state.pre = null; setPlayIcon(false); dirty = true;
   return true;
 }
 
@@ -2316,6 +2406,12 @@ function togglePlay() {
   if (scenario?.stage === 'range') {
     if (state.t >= traj.tMax) { state.t = 0; state.playing = false; setPlayIcon(false); range.rigReset(); dirty = true; return; }
     if (!state.playing && state.t === 0 && range.rigArmed()) range.rigTrip();
+  }
+  // AN EXPERIMENT'S HAND TAKES THE KEY. Play, and Space, do what a press on
+  // its rig does: get ready, let go, catch. After the end it sets it again.
+  if (hand()) {
+    if (hand().press?.(handCtx)) { dirty = true; return; }
+    if (state.t >= traj.tMax && armHand('replay')) return;
   }
   if (state.t >= traj.tMax) { state.t = 0; state.pre = windowed() ? 0 : null; }
   state.playing = !state.playing; setPlayIcon(state.playing); dirty = true;
@@ -3091,7 +3187,7 @@ function frame(now) {
   } else if (state.step === 'flight' && state.playing && traj) {
     // A kit whose motion lasts minutes plays it as a time-lapse, said on the
     // stage (js/kits/journey.js); every other scenario plays at state.rate.
-    state.t += dt * state.rate * (kit()?.lapse?.(traj) ?? 1);
+    state.t += dt * (hand()?.live?.() ? 1 : state.rate * (kit()?.lapse?.(traj) ?? 1));
     // "Show me part (b)" stops at part (b)'s moment, not at the end
     if (state.stopAt != null && state.t >= state.stopAt) {
       state.t = state.stopAt; state.stopAt = null; state.playing = false; setPlayIcon(false);
@@ -3109,6 +3205,8 @@ function frame(now) {
     dirty = true;
   }
   if (kit()?.busy?.()) dirty = true;    // and keeps drawing while it does
+  // an experiment's rig moves between frames too, and may start the clock
+  if (state.step === 'flight' && hand() && traj) { if (hand().step?.(dt, handCtx) !== false) dirty = true; }
   // The angle figure travels too, on its own screen, and it is the only thing
   // on that screen that moves — so it is asked every frame rather than being
   // hung off `dirty`, which belongs to the canvas.
@@ -3197,6 +3295,7 @@ const replay = () => {
   hideDone(); closeResolve(); closePace();
   state.launched = true; state.stopAt = null;
   if (armRange()) return;
+  if (armHand('replay')) return;
   state.t = 0; state.pre = windowed() ? 0 : null;
   state.playing = true; setPlayIcon(true); dirty = true;
 };
@@ -3222,6 +3321,7 @@ $('scrub').addEventListener('input', (e) => {
   // time, and every time there is belongs to the flight.
   state.pre = null; state.stopAt = null;
   state.playing = false; setPlayIcon(false);
+  hand()?.look?.(handCtx);    // and an experiment's rig stops waiting: this is looking, not doing
   state.t = parseFloat(e.target.value) * traj.tMax; dirty = true;
 });
 $('res-close').addEventListener('click', closeResolve);
@@ -3348,6 +3448,30 @@ const resolveHooks = {
         el.style.cursor = kind === 'up' ? 'grab' : 'grabbing';
         dirty = true;
       } else if (kind === 'move' && range.rigHover()) el.style.cursor = 'grab';
+    }, { capture: true });
+  }
+}
+/* And an experiment's rig comes first in the same way: a press on what the
+   student is meant to take hold of is the rig's, not a pan. The stage is told
+   where in its own layout the pointer is, whatever the pan and zoom. */
+{
+  const el = $('scene');
+  const on = () => !!hand() && state.step === 'flight' && !!traj && !state.resolve;
+  const at = (e) => {
+    const r = el.getBoundingClientRect(), v = el._shown;
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    return v ? [(x - v.tx) / v.s, (y - v.ty) / v.s] : [x, y];
+  };
+  for (const [type, kind] of [['pointerdown', 'down'], ['pointermove', 'move'], ['pointerup', 'up'], ['pointercancel', 'cancel']]) {
+    el.addEventListener(type, (e) => {
+      if (!on()) return;
+      const used = hand().pointer?.(kind, ...at(e), e, handCtx);
+      if (used) {
+        e.stopImmediatePropagation();
+        if (kind === 'down') el.setPointerCapture?.(e.pointerId);
+        if (typeof used === 'string') el.style.cursor = used;
+        dirty = true;
+      }
     }, { capture: true });
   }
 }
@@ -3924,6 +4048,6 @@ window.SUVAT = { state, get traj() { return traj; }, get solved() { return solve
 // The redesign's chrome — the sidebar's views, the command menu, the
 // shortcuts, the toasts. It reads state and presses the app's own buttons;
 // it calculates nothing (rule 4).
-initShell(window.SUVAT, { scenarios: SCENARIOS, library: LIBRARY, byId });
+initShell(window.SUVAT, { scenarios: SCENARIOS, library: LIBRARY, experiments: FUN(), byId });
 // Signing in, and the chats kept in the account — only once the site has it on.
 initAccount();

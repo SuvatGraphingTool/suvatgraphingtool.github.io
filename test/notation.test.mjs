@@ -41,6 +41,7 @@ import { solveBounce, bounceWorking } from '../js/core/bounce.js';
 import { KITS } from '../js/kits/index.js';
 import { resolveKit } from '../js/kitresolve.js';
 import { LIBRARY } from '../js/library.js';
+import { EXPERIMENTS } from '../js/experiments.js';
 import { givenHTML, answersHTML, workingHTML, noteHTML } from '../js/board/frames.js';
 
 // THE SAME SWEEP, IN ARABIC. Run a second time with SUVAT_LANG=ar (the end of this
@@ -1654,6 +1655,41 @@ group('The whiteboard: every frame it builds, for every kind of board', () => {
     ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
   });
 }
+
+group('The experiments: everything each one says', () => {
+  // each experiment's own numbers, then the values a student's hand or the values screen can give it
+  const RUNS = {
+    'catch-the-ruler': [{}, { s: 20.4 }, { s: 3 }, { s: 49.9 }, { s: 20, L: '30' }, { s: 60 }, { s: -2 }, { s: 12, g: 1.62 }, { L: '100' }, { g: 0 }],
+    'supply-drop': [{}, { d: 0 }, { d: 173.1 }, { d: 170 }, { d: 300 }, { d: -20 }, { v: 0 }, { h: -5 }, { v: 80, h: 500, d: 400, g: 10 }, { zone: 0 }],
+    'galileos-bells': [{}, { spacing: 'squares' }, { b1: 0.5, b2: 0.6, b3: 3, b4: 3.5 }, { b1: 3, b2: 2, b3: 1, b4: 0.5 }, { theta: 30, L: 2 }, { b1: 9 }, { theta: 0 }, { theta: 2, spacing: 'squares', g: 1.62 }, { b2: -1 }],
+    'hammer-and-feather': [{}, { h: 0.9 }, { h: 1.6, g: 9.81 }, { h: 1.6, g: 3.71 }, { h: 30, mh: 5, mf: 5 }, { h: 0 }, { mh: -1 }, { g: 0 }],
+    'ballistic-cart': [{}, { a: -0.6 }, { v: 0 }, { v: 2, a: 0.5 }, { v: 0.3, a: -0.6 }, { a: -0.01 }, { v: -1 }, { u: 0 }, { u: 6, v: 2.5, g: 1.62 }, { funnel: 0 }],
+  };
+  const P = { disp: '#000', vel: '#000', acc: '#000', mark: '#000', second: '#000' };
+  const bag = []; let said = 0;
+  for (const e of EXPERIMENTS) {
+    const K = KITS[e.kit];
+    for (const x of [e.name, e.sub, e.you, e.claim, e.note, e.place, e.ending.close, e.ending.realTitle, e.ending.realLead, e.ending.caveat, ...e.ending.why.flat()]) { said++; check('card', x, bag); }
+    for (const f of K.fields) { check('box', `${f.label}<br>${f.hint || ''}<br>${f.placeholder || ''}`, bag); for (const o of f.options || []) check('choice', o.label, bag); }
+    for (const x of [K.voice.h, K.voice.sub, K.verb, ...Object.values(K.cols), K.resolveEndWords, K.resolveFrom]) check('voice', x, bag);
+    for (const k of RUNS[e.id] || [{}]) {
+      const r = K.solve(K.read({ ...e.example, ...k }));
+      for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : []), r.convention]) { said++; check('said', x, bag); }
+      if (!r.ok) continue;
+      for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) { said++; check('row', x, bag); } }
+      const end = K.ending(r, e.ending); for (const x of [end.eyebrow, end.title, end.body]) { said++; check('ending', x, bag); }
+      for (const tt of [0, r.f.tMax / 2, r.f.tMax]) {
+        const H = K.hud(r.f, tt); for (const row of [...H.left, ...H.right]) check('hud', `${row.k} ${row.v} ${row.unit}`, bag);
+        const R = resolveKit(K, r, r.f, tt);
+        check('resolve', `${R.note}<br>${R.tUnit || ''}`, bag);
+        for (const b of R.blocks) for (const q of b.rows) { said++; check('resolve', `${b.name}<br>${q.name}<br>${q.unit}<br>${q.formula}<br>=<br>${q.sub}<br>${q.note}`, bag); }
+      }
+      for (const gr of K.graphs(r.f, r.f.tMax, P)) { check('graph', `${gr.title} ${gr.unit}`, bag); for (const sr of gr.series) check('series', sr.label, bag); }
+    }
+  }
+  ok(EXPERIMENTS.length >= 5 && said > 600, `the sweep reaches every experiment (${EXPERIMENTS.length}, ${said} lines)`);
+  ok(bag.length === 0, 'nothing an experiment says is written as code', [...new Set(bag)].join('\n         '));
+});
 
 group('Resolve on a library stage: every card it can show', () => {
   const bag = []; let said = 0;
