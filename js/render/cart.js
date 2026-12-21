@@ -161,7 +161,8 @@ export function render(canvas, cam, o) {
   rig.map = { k };
 
   // ── the room and the bench
-  labWall(g, w, h + 60, h + 60, { window: phone ? null : { x: w * 0.6, y: 110, w: Math.min(170, w * 0.16), h: 110 } });
+  labWall(g, w, h + 60, h + 60, { window: phone ? null : { x: w * 0.6, y: 110, w: Math.min(170, w * 0.16), h: 110 },
+    shelf: phone ? null : { x0: w * 0.26, x1: w * 0.52, y: Math.max(200, (190 + h - 150) / 2 - 40) } });
   const railT = clamp(k * 0.018, 8, 12);
   labBench(g, -30, w + 60, railY + railT + 6, h + 80);
   // the track: an aluminium rail on feet, a lit top edge
@@ -175,13 +176,13 @@ export function render(canvas, cam, o) {
   if (f.a < 0) {
     g.fillStyle = n ? '#3f6a48' : '#4f8a5a'; g.fillRect(X(0), railY - 3, tx1 - 6 - X(0), 4);
     g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = X(0) + 3; x < tx1 - 8; x += 7) g.fillRect(x, railY - 3, 2, 1.5);
-    L.add('felt', (X(0) + tx1) / 2, railY + railT + 22, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
+    L.add('felt', X(0) + 34, railY - 16, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 20 });
   }
   // a scale under the rail, in tenths of a metre from the gate
   for (let m = Math.ceil(box.xLo * 10) / 10; m <= box.xHi; m += 0.1) {
     const whole = Math.abs(m * 2 - Math.round(m * 2)) < 1e-6;
     g.fillStyle = withAlpha(P.ink, whole ? 0.75 : 0.4); g.fillRect(X(m) - 0.6, railY + railT + 7, 1.2, whole ? 8 : 5);
-    if (whole && Math.abs(m) > 1e-6 && m > box.xLo + 0.1) L.add(`${num(m, 1)} m`, X(m), railY + railT + 44, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 1, maxPush: 0 });
+    if (whole && m > box.xLo + 0.1) L.add(`${num(m, 1, { trim: true })} m`, X(m), railY + railT + 26, { color: P.ink, size: 13, weight: 600, align: 'center', pri: 3, maxPush: 0 });
   }
 
   // ── the light gate at x = 0: the ball is fired as the cart passes it
@@ -199,7 +200,7 @@ export function render(canvas, cam, o) {
   // the plunger: a post at the track's end, a spring, a pad on the cart's tail, and its scale of speeds
   const postX = X(-RUN - PULL) - CL * 0.5 - 16, padX = Math.min(cpx, X(-RUN)) - CL * 0.5 - 3, sy = railY - CL * 0.3;
   g.fillStyle = n ? '#2e3036' : '#3c4048'; g.fillRect(postX - 8, sy - 22, 10, railY - sy + 22 + railT);
-  g.strokeStyle = '#c9ced6'; g.lineWidth = 2; g.beginPath(); g.moveTo(postX + 2, sy);
+  g.strokeStyle = n ? '#c9ced6' : '#4a5058'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(postX + 2, sy);
   const coils = 9; for (let i = 1; i <= coils; i++) g.lineTo(postX + 2 + ((padX - postX - 2) * i) / coils, sy + (i === coils ? 0 : i % 2 ? -8 : 8));
   g.stroke();
   g.fillStyle = '#7a808a'; g.fillRect(padX - 3, sy - 13, 6, 26);
@@ -223,7 +224,8 @@ export function render(canvas, cam, o) {
     for (let i = 1; i * dtS < t - 1e-9; i++) {
       const q = f.ball(i * dtS), qc = f.cartX(i * dtS);
       steelBall(g, X(q.x), Y(q.y), clamp(k * 0.02, 5, 8) * 0.85, 0.4);
-      cart(g, X(qc), railY, CL, 0, 0.13);
+      // where the funnel's mouth was at that moment: a tick under the ball, not the whole cart again
+      g.save(); g.strokeStyle = withAlpha(P.second, 0.75); g.lineWidth = 2; g.beginPath(); g.moveTo(X(qc) - CL * 0.2, railY - mouth); g.lineTo(X(qc) + CL * 0.2, railY - mouth); g.stroke(); g.restore();
       g.save(); g.strokeStyle = withAlpha(P.ink, 0.22); g.setLineDash([2, 5]); g.lineWidth = 1; g.beginPath(); g.moveTo(X(q.x), Y(q.y) + 8); g.lineTo(X(q.x), railY - mouth); g.stroke(); g.restore();
     }
   }
@@ -239,15 +241,15 @@ export function render(canvas, cam, o) {
   steelBall(g, bx, down && !f.caught ? railY - rb : by, rb);
   if (flown && !down) {
     const vs = clamp(k * 0.09, 20, 60);
-    const vy = (f.u - f.g * t) * vs, vx = f.v * vs;
-    if (Math.abs(vx) > 8) { g.save(); g.setLineDash([6, 4]); arrow(g, bx + rb + 3, by, bx + rb + 3 + vx, by, { color: P.vel, width: 2.4, head: 9 }); g.restore(); }
+    const vy = f.up(t) * vs, vx = f.v * vs;
+    if (Math.abs(vx) > 8) arrow(g, bx + rb + 3, by, bx + rb + 3 + vx, by, { color: P.vel, width: 2.4, head: 9, dash: [6, 4] });
     if (Math.abs(vy) > 8) arrow(g, bx, by - Math.sign(vy) * (rb + 3), bx, by - Math.sign(vy) * (rb + 3) - vy, { color: P.vel, width: 2.4, head: 9 });
     noteMover(g, bx, by, 18, { strong: true });
   }
   // the cart's own speed, dashed: across
   if (!down && (flown || rig.phase === 'rollin')) {
     const cv = flown ? f.cartV(t) : f.v, vs = clamp(k * 0.09, 20, 60);
-    if (cv * vs > 8) { g.save(); g.setLineDash([6, 4]); arrow(g, cpx + CL * 0.5 + 4, railY - mouth * 0.42, cpx + CL * 0.5 + 4 + cv * vs, railY - mouth * 0.42, { color: P.vel, width: 2.4, head: 9 }); g.restore(); }
+    if (cv * vs > 8) arrow(g, cpx + CL * 0.5 + 4, railY - mouth * 0.42, cpx + CL * 0.5 + 4 + cv * vs, railY - mouth * 0.42, { color: P.vel, width: 2.4, head: 9, dash: [6, 4] });
   }
   // ── the landing
   if (down) {
@@ -259,7 +261,7 @@ export function render(canvas, cam, o) {
   }
 
   // ── as the cart sees it: a card, the cart still and only the ball moving
-  const cw = phone ? 112 : 168, ch = phone ? 112 : 150, cX = w - cw - 16, cY = phone ? 188 : HUD[1].h + 14;
+  const cw = phone ? 104 : 168, ch = phone ? 96 : 150, cX = w - cw - (phone ? 8 : 16), cY = phone ? h - ch - 8 : HUD[1].h + 14;
   g.save();
   g.fillStyle = withAlpha(cssVar('--surface', '#131210'), 0.86); g.strokeStyle = withAlpha(P.ink, 0.22); g.lineWidth = 1;
   g.beginPath(); g.roundRect(cX, cY, cw, ch, 12); g.fill(); g.stroke();
@@ -292,7 +294,7 @@ export function render(canvas, cam, o) {
   if (rig.phase === 'armed') {
     const bob = Math.sin(now() / 300) * 3;
     L.add('Pull the cart back and let it go', cpx + CL * 0.2, railY - mouth - 98 + bob, { color: P.ink, size: phone ? 14 : 16, weight: 800, pri: 10 });
-    L.add('drag it, or press Space', cpx + CL * 0.2, railY - mouth - 74 + bob, { color: P.muted, size: 13, weight: 600, pri: 8 });
+    L.add(phone ? 'drag it, then let go' : 'drag it, or press Space', cpx + CL * 0.2, railY - mouth - 74 + bob, { color: P.muted, size: 13, weight: 600, pri: 9 });
   }
 
   L.draw(g, w, h);

@@ -239,6 +239,13 @@ too hard to control), and its brake is a strip of felt after the gate. The
 moon drop takes the two masses as boxes, so that changing them can be seen
 to change nothing.
 
+After the critic's round (the same day): the ruler is a metre rule by default,
+because a reaction on a screen is nearer 0.25 s than 0.2 s and a half-metre
+rule is gone in 0.32 s; a catch under 0.1 s is called a guess by the engine.
+The bells' gaps are counted from the knock as the peg lifts, which is heard
+and marked on the tape, so 1 : 4 : 9 : 16 is the steady beat and nothing else
+is. The supply drop says "over the camp" only when it was.
+
 ## Where they live on the site
 
 - A place of their own: **Experiments** in the sidebar (G then E), every

@@ -69,8 +69,8 @@ export const hand = {
 /* ── the pieces ───────────────────────────────────────────────────────── */
 
 /** A geological hammer, its lowest point at (x, y): head up, L px long. */
-function hammer(g, x, y, L, ghost = 0) {
-  g.save(); g.translate(x, y);
+function hammer(g, x, y, L, ghost = 0, tilt = 0) {
+  g.save(); g.translate(x, y); g.rotate(tilt);
   if (ghost) { g.globalAlpha = ghost; }
   const hg = g.createLinearGradient(-L * 0.04, 0, L * 0.04, 0); hg.addColorStop(0, '#c9a06a'); hg.addColorStop(1, '#8a6332');
   g.fillStyle = hg; g.beginPath(); g.roundRect(-L * 0.035, -L * 0.86, L * 0.07, L * 0.86, L * 0.03); g.fill();
@@ -81,8 +81,8 @@ function hammer(g, x, y, L, ghost = 0) {
   g.restore();
 }
 /** A falcon's feather, its lowest point (the quill's tip) at (x, y), L px long. */
-function feather(g, x, y, L, ghost = 0) {
-  g.save(); g.translate(x, y); g.rotate(0.1);
+function feather(g, x, y, L, ghost = 0, tilt = 0) {
+  g.save(); g.translate(x, y); g.rotate(0.1 + tilt);
   if (ghost) g.globalAlpha = ghost;
   g.strokeStyle = '#efe6d2'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.03, -L * 0.5, 0, -L); g.stroke();
   const fg = g.createLinearGradient(-L * 0.16, 0, L * 0.16, 0); fg.addColorStop(0, '#8d7a5c'); fg.addColorStop(0.5, '#c9b796'); fg.addColorStop(1, '#6f5f46');
@@ -176,6 +176,8 @@ export function render(canvas, cam, o) {
   const P = palette(), L = labels(), E = env(), phone = w < 520;
   const waiting = pending();
   const t = fired && !waiting ? clamp(tRaw, 0, f.tMax) : 0;
+  // the sky is black in either theme: words on it are light, and in the day theme have no pale halo
+  const INK = '#f3f1ee', sky = E.night ? {} : { bg: false };
   const HUD = hudBoxes(w, 2);
   for (const b of HUD) L.reserve(b);
 
@@ -223,7 +225,8 @@ export function render(canvas, cam, o) {
   g.fillStyle = 'rgba(40,42,50,0.42)';
   for (let i = 0; i < 9; i++) { const bx = cx - k * 0.2 - i * k * 0.26, by = gy + 10 + i * 5 + (i % 2) * 7; g.beginPath(); g.ellipse(bx, by, k * 0.07, k * 0.022, -0.15, 0, TAU); g.fill(); }
   // the lander, back along the tracks
-  if (!phone) lander(g, cx - k * 2.6 < 150 ? w * 0.14 : cx - k * 2.6, gy + 3, clamp(k * 0.75, 80, 150));
+  // the lander, far back on the rise: small, because it is a long way off
+  if (!phone) lander(g, w * 0.13, gy - Math.min(34, gy * 0.05), clamp(k * 0.4, 52, 84));
 
   // ── the astronaut, and what was in the gloves
   const released = !waiting && fired && (t > 0 || rig.phase === 'falling' || rig.phase === 'done');
@@ -238,7 +241,7 @@ export function render(canvas, cam, o) {
     const ye = Y(f.yEarth(t)), off = k * 0.3;
     hammer(g, hx - off, ye, HL, 0.3); feather(g, fx + off, ye, FL, 0.3);
     g.save(); g.setLineDash([3, 5]); g.strokeStyle = withAlpha(P.second, 0.8); g.lineWidth = 1.2; g.beginPath(); g.moveTo(hx - off - 14, ye); g.lineTo(hx - off + 14, ye); g.moveTo(fx + off - 14, ye); g.lineTo(fx + off + 14, ye); g.stroke(); g.restore();
-    L.add(T`"at the Earth’s g:" ${d2(Math.min(t, f.TE))} [s]`, fx + off + 18, Math.min(ye, gy - 16) - 14, { color: P.second, size: 13, weight: 700, pri: 4, maxPush: 40 });
+    L.add(T`"at the Earth’s g:" ${d2(Math.min(t, f.TE))} [s]`, hx - off - 20, Math.min(ye, gy - 16) - HL * 0.5, { color: withAlpha(INK, 0.72), size: 13, weight: 700, align: 'right', pri: 4, maxPush: 40, ...sky });
   }
 
   // level: one line through both, all the way down
@@ -248,10 +251,10 @@ export function render(canvas, cam, o) {
   g.save(); g.strokeStyle = withAlpha(P.ink, 0.5); g.setLineDash([3, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(fx + FL * 0.3, Y(f.h)); g.lineTo(rx + 14, Y(f.h)); g.stroke(); g.restore();
   if (released && Y(f.h) < yy - 12) {
     arrow(g, rx, Y(f.h), rx, yy, { color: P.disp, width: 2.6, head: 9 });
-    L.add(T`${d2(f.h - y)} [m] "fallen"`, rx + 10, (Y(f.h) + yy) / 2, { color: P.disp, size: 13, weight: 700, pri: 6, maxPush: 20 });
+    L.add(T`${d2(f.fallen(t))} [m] "fallen"`, rx + 10, (Y(f.h) + yy) / 2, { color: P.disp, size: 13, weight: 700, pri: 6, maxPush: 20, ...sky });
   } else if (!released) {
     g.save(); g.strokeStyle = P.disp; g.lineWidth = 2; g.beginPath(); g.moveTo(rx, gy); g.lineTo(rx, Y(f.h)); g.moveTo(rx - 5, gy); g.lineTo(rx + 5, gy); g.moveTo(rx - 5, Y(f.h)); g.lineTo(rx + 5, Y(f.h)); g.stroke(); g.restore();
-    L.add(T`h = ${d2(f.h)} [m]`, rx + 10, (gy + Y(f.h)) / 2, { color: P.disp, size: 14, weight: 700, pri: 8 });
+    L.add(T`h = ${d2(f.h)} [m]`, rx + 10, (gy + Y(f.h)) / 2, { color: P.disp, size: 14, weight: 700, pri: 8, ...sky });
   }
 
   // ── the two of them, and their dust
@@ -260,26 +263,31 @@ export function render(canvas, cam, o) {
     for (const [dx, sd] of [[hx, 31], [fx, 37]]) dust(g, dx, gy + 2, Math.max(age, 0.001), 1.2, { color: '#d5d7dc', size: 0.9, n: 12, seed: sd });
     L.add(T`"together, after" ${num(f.T, 2)} [s]`, cx, gy + (phone ? 30 : 44), { color: P.mark, size: 16, weight: 800, align: 'center', pri: 10 });
   }
-  hammer(g, hx, yy, HL); feather(g, fx, yy, FL);
+  // on the ground they lie where they fell
+  const lain = released && t >= f.tMax - 1e-9;
+  hammer(g, hx, lain ? yy - 3 : yy, HL, 0, lain ? 1.42 : 0); feather(g, fx, lain ? yy - 2 : yy, FL, 0, lain ? -1.5 : 0);
   if (released && t > 0 && t < f.tMax - 1e-9) {
     const vl = clamp((f.speed(t) / Math.max(f.v, 1e-9)) * k * 0.34, 0, k * 0.34);
     if (vl > 10) {
       for (const ax of [hx + HL * 0.34, fx - FL * 0.3]) arrow(g, ax, yy - HL * 0.3, ax, yy - HL * 0.3 + vl, { color: P.vel, width: 2.6, head: 9 });
-      L.add(T`${d2(f.speed(t))} [m s^-1]`, hx - HL * 0.3, yy - HL * 0.2 + vl * 0.5, { color: P.vel, size: 13, weight: 700, align: 'right', pri: 6, maxPush: 20 });
+      L.add(T`${d2(f.speed(t))} [m s^-1]`, hx - HL * 0.3, yy - HL * 0.2 + vl * 0.5, { color: P.vel, size: 13, weight: 700, align: 'right', pri: 6, maxPush: 20, ...sky });
     }
     noteMover(g, hx, yy - HL * 0.5, 30, { strong: true });
     noteMover(g, fx, yy - FL * 0.5, 30, { strong: true });
   }
-  L.add(T`"hammer," ${num(f.mh, 2, { trim: true })} [kg]`, hx, Y(f.h) - HL - 16, { color: P.ink, size: 13, weight: 700, align: 'center', pri: 5, maxPush: 20 });
-  L.add('feather', fx, Y(f.h) - FL - 16, { color: P.ink, size: 13, weight: 700, align: 'center', pri: 5, maxPush: 20 });
+  // each one's name goes down with it
+  if (!lain) {
+    L.add(T`"hammer," ${num(f.mh, 2, { trim: true })} [kg]`, hx, yy - HL - 18, { color: INK, size: 13, weight: 700, align: 'center', pri: 5, maxPush: 20, ...sky });
+    L.add('feather', fx, yy - FL - 18, { color: INK, size: 13, weight: 700, align: 'center', pri: 5, maxPush: 20, ...sky });
+  }
 
   // ── the student's turn
   if (rig.phase === 'armed') {
     const bob = Math.sin(now() / 300) * 3, py = phone ? 112 : 124;
-    L.add('Take hold of them, lift, and let go', w / 2, py + bob, { color: P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
-    L.add('drag either one, or press Space to drop them', w / 2, py + 26 + bob, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
+    L.add('Take hold of them, lift, and let go', w / 2, py + bob, { color: INK, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10, ...sky });
+    L.add(phone ? 'drag either one' : 'drag either one, or press Space to drop them', w / 2, py + 26 + bob, { color: withAlpha(INK, 0.7), size: 13, weight: 600, align: 'center', pri: 9, ...sky });
   } else if (rig.phase === 'held') {
-    L.add('Let go', w / 2, phone ? 112 : 124, { color: P.ink, size: 18, weight: 800, align: 'center', pri: 10 });
+    L.add('Let go', w / 2, phone ? 112 : 124, { color: INK, size: 18, weight: 800, align: 'center', pri: 10, ...sky });
   }
 
   L.draw(g, w, h);

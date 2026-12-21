@@ -17,7 +17,7 @@ import { env, softShadow, fitSide, floorboards, rng } from './scenery.js';
 import { pulse } from './effects.js';
 import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, cssVar, hudBoxes, noteMover } from './util.js';
 import { KEYS } from '../core/bells.js';
-import { arm, strike, hush, soundOn, setSound } from './chime.js';
+import { arm, strike, knock, hush, soundOn, setSound } from './chime.js';
 import { T, num } from '../notation.js';
 
 const TAU = Math.PI * 2;
@@ -40,6 +40,7 @@ function go(ctx) {
 }
 function schedule(ctx) {
   const f = ctx.solved?.f; if (!f) return;
+  if (ctx.t < 1e-6) knock(0);          // the peg lifting: where the count of the gaps begins
   for (const b of f.bells) if (b.t > ctx.t + 1e-6) strike(PITCH[b.order - 1], (b.t - ctx.t) / Math.max(0.05, ctx.rate));
 }
 const near = (p, x, y, r) => p && Math.hypot(p.x - x, p.y - y) <= r;
@@ -196,11 +197,13 @@ export function render(canvas, cam, o) {
   // ── the pendulum on the wall: one swing to each beat of a steady rhythm
   const pl = clamp((floorY - 120) * 0.42, 70, 190), pvx = w - (phone ? 56 : 120), pvy = phone ? 150 : 108;
   const swing = 0.3 * Math.cos((Math.PI * t) / f.beat);
-  g.fillStyle = n ? '#5a4d3e' : '#7a5a34'; g.fillRect(pvx - 22, pvy - 8, 44, 8); g.fillRect(pvx - 3, pvy - 8, 6, 14);
-  const bob = { x: pvx + Math.sin(swing) * pl, y: pvy + Math.cos(swing) * pl };
-  g.strokeStyle = n ? '#b9b0a2' : '#5c4a30'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(pvx, pvy + 4); g.lineTo(bob.x, bob.y); g.stroke();
-  ball(g, bob.x, bob.y, clamp(k * 0.05, 9, 14));
-  if (!phone) L.add(T`"one swing:" ${d2(f.beat)} [s]`, pvx, pvy + pl + 30, { color: P.muted, size: 13, weight: 600, align: 'center', pri: 3 });
+  if (!phone) {
+    g.fillStyle = n ? '#5a4d3e' : '#7a5a34'; g.fillRect(pvx - 22, pvy - 8, 44, 8); g.fillRect(pvx - 3, pvy - 8, 6, 14);
+    const bob = { x: pvx + Math.sin(swing) * pl, y: pvy + Math.cos(swing) * pl };
+    g.strokeStyle = n ? '#b9b0a2' : '#5c4a30'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(pvx, pvy + 4); g.lineTo(bob.x, bob.y); g.stroke();
+    ball(g, bob.x, bob.y, clamp(k * 0.05, 9, 14));
+    L.add(T`"one swing:" ${d2(f.beat)} [s]`, pvx - 64, pvy + 16, { color: P.muted, size: 13, weight: 600, align: 'right', pri: 3 });
+  }
 
   // ── the trestles, then the beam on them
   const wood = n ? '#6a5040' : '#a8794a', woodLo = n ? '#46352b' : '#6e4d2a', woodHi = n ? '#8a6b54' : '#d9ad75';
@@ -290,25 +293,24 @@ export function render(canvas, cam, o) {
   L.add(T`${num(f.theta, 1, { trim: true })}°`, top.x + ar + 8, top.y + 6 + ar * Math.sin(ang / 2), { color: P.ink, size: 13, weight: 700, pri: 4 });
 
   // ── the tape along the floor: a mark at each ring, over the marks of a steady beat
-  const tx0 = phone ? 16 : 196, tx1 = w - (phone ? 16 : 40), ty = h - tape / 2 - 2;
+  const tx0 = phone ? 18 : 214, tx1 = w - (phone ? 16 : 40), ty = h - tape / 2 - 2;
   g.fillStyle = n ? '#d8ceb8' : '#fbf5e4'; g.beginPath(); g.roundRect(tx0 - 12, ty - 17, tx1 - tx0 + 24, 34, 4); g.fill();
   g.strokeStyle = 'rgba(60,40,10,0.35)'; g.lineWidth = 1; g.stroke();
   const tX = (tt) => tx0 + (tt / f.tMax) * (tx1 - tx0);
   g.strokeStyle = 'rgba(60,40,10,0.35)'; g.beginPath(); g.moveTo(tx0, ty); g.lineTo(tx1, ty); g.stroke();
   for (let i = 1; i <= 4; i++) { g.strokeStyle = 'rgba(60,40,10,0.5)'; g.lineWidth = 1.4; g.beginPath(); g.arc(tX(i * f.beat), ty, 7, 0, TAU); g.stroke(); }
+  // the knock as the ball is let go: where the count begins
+  g.fillStyle = fired && !armed && (t > 0 || rig.phase === 'rolling') ? '#2a7a3a' : 'rgba(60,40,10,0.5)'; g.fillRect(tx0 - 3, ty - 8, 6, 16);
   f.bells.forEach((b, i) => {
     if (!(fired && !armed && t >= b.t)) return;
     g.fillStyle = '#2a7a3a'; g.beginPath(); g.arc(tX(b.t), ty, 5, 0, TAU); g.fill();
     const from = i ? f.bells[i - 1].t : 0;
-    if (tX(b.t) - tX(from) > 54) {
-      g.fillStyle = '#2b2b33'; g.font = `700 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(`${d2(f.gaps[i])} s`, (tX(b.t) + tX(from)) / 2, ty - 8);
-    }
+    if (tX(b.t) - tX(from) > 54) L.add(`${d2(f.gaps[i])} s`, (tX(b.t) + tX(from)) / 2, ty - 30, { color: P.ink, size: 13, weight: 700, align: 'center', pri: 7, maxPush: 0 });
   });
   if (t > 0) { g.strokeStyle = '#b3402c'; g.lineWidth = 2; g.beginPath(); g.moveTo(tX(t), ty - 14); g.lineTo(tX(t), ty + 14); g.stroke(); }
   if (!phone) {
-    L.add('what you hear', 26, ty - 9, { color: P.ink, size: 13, weight: 700, pri: 6, maxPush: 0 });
-    L.add('circles: a steady beat', 26, ty + 10, { color: P.muted, size: 13, weight: 600, pri: 5, maxPush: 0 });
+    L.add('what you hear', 22, ty - 13, { color: P.ink, size: 13, weight: 700, pri: 9, maxPush: 0 });
+    L.add('circles: a steady beat', 22, ty + 12, { color: P.ink, size: 13, weight: 600, pri: 9, maxPush: 0 });
   }
 
   // ── the verdict, at the foot
@@ -330,9 +332,10 @@ export function render(canvas, cam, o) {
   }
   if (armed) {
     const bobY = Math.sin(now() / 300) * 3;
-    L.add('Drag the bells, then let the ball go', bp.x + 14, bp.y - rb - 96 + bobY, { color: P.ink, size: phone ? 14 : 16, weight: 800, pri: 10 });
-    L.add('click the ball, or press Space', bp.x + 14, bp.y - rb - 72 + bobY, { color: P.muted, size: 13, weight: 600, pri: 9 });
-    g.strokeStyle = withAlpha(P.ink, 0.7); g.lineWidth = 1.6; g.beginPath(); g.moveTo(bp.x + 6, bp.y - rb - 58 + bobY); g.lineTo(bp.x + 2, bp.y - rb - 10 + bobY); g.stroke();
+    const up = hoop + bs * 0.9;
+    L.add('Drag the bells, then let the ball go', bp.x - 8, bp.y - up - 34 + bobY, { color: P.ink, size: phone ? 14 : 16, weight: 800, pri: 10 });
+    L.add(phone ? 'tap the ball' : 'click the ball, or press Space', bp.x - 8, bp.y - up - 10 + bobY, { color: P.muted, size: 13, weight: 600, pri: 9 });
+    g.strokeStyle = withAlpha(P.ink, 0.7); g.lineWidth = 1.6; g.beginPath(); g.moveTo(bp.x + 2, bp.y - up + 6 + bobY); g.lineTo(bp.x + 2, bp.y - rb - 10 + bobY); g.stroke();
     g.fillStyle = withAlpha(P.ink, 0.7); g.beginPath(); g.moveTo(bp.x + 1, bp.y - rb - 4 + bobY); g.lineTo(bp.x - 3.5, bp.y - rb - 14 + bobY); g.lineTo(bp.x + 6.5, bp.y - rb - 13 + bobY); g.closePath(); g.fill();
   }
 

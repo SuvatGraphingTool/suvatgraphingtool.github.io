@@ -74,7 +74,7 @@ export function solveBells(k = {}) {
   const say = { even: 'a steady beat', faster: 'faster and faster', slower: 'slower and slower', uneven: 'an uneven beat' }[verdict];
   const notes = [
     `Down a smooth slope at ${M`${d(theta)}°`} the ball speeds up at ${M`g sin theta = ${d(a)} [m s^-2]`}.`,
-    `The bells ring at ${bells.map((b) => M`${d(b.t)} [s]`).join(', ')}: ${say}. The gaps between rings are ${gaps.map((x) => M`${d(x)} [s]`).join(', ')}.`,
+    `The bells ring at ${bells.map((b) => M`${d(b.t)} [s]`).join(', ')}: ${say}. The gaps, counted from the knock as the ball is let go, are ${gaps.map((x) => M`${d(x)} [s]`).join(', ')}.`,
     even
       ? `The distance goes as the square of the time, so a steady beat needs the bells at 1 : 4 : 9 : 16 down the plane. The gaps between them then run 1 : 3 : 5 : 7, the odd numbers.`
       : `For a steady beat of ${M`${d(beat)} [s]`} on this plane the bells go at ${squares.map((s) => M`${d(s)} [m]`).join(', ')}: in the ratio 1 : 4 : 9 : 16, because the distance goes as the square of the time.`,
@@ -100,7 +100,7 @@ export function bellsWorking(r) {
   return [
     { title: 'The slope', rows: r.slope, note: 'On a smooth slope the only force along it is the weight’s component, mg sin θ.' },
     { title: 'When each bell rings', rows: r.rings, note: 'From rest, so u = 0: each bell’s distance down the plane gives its time.' },
-    { title: 'The gaps between rings', rows: r.between, note: r.even ? 'Equal, to within a few hundredths: a steady beat.' : 'What you hear: equal gaps would be a steady beat.' },
+    { title: 'The gaps, from the knock of letting go', rows: r.between, note: r.even ? 'Equal, to within a few hundredths: a steady beat.' : 'What you hear is the knock as the ball is let go, then each bell. Equal gaps would be a steady beat.' },
     { title: 'Where a steady beat puts them', rows: r.steady, note: 'One, two, three and four beats: the distances are 1, 4, 9 and 16 times the first, and the steps between them 1, 3, 5, 7 times it.' },
   ];
 }

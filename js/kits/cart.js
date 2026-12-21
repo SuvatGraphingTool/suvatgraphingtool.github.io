@@ -38,7 +38,7 @@ export const cart = {
   resolveFrom: 'the gate',
   resolveObjects: (f) => [
     { name: 'The ball', pos: (t) => f.ball(t), vel: (t) => f.vel(t), acc: () => ({ x: 0, y: -f.g }) },
-    { name: 'The cart', pos: (t) => ({ x: f.cartX(t), y: 0 }), vel: (t) => ({ x: f.cartV(t), y: 0 }), acc: (t) => (t < f.tStop ? f.a : 0), axis: 'along', from: 'the gate' },
+    { name: 'The cart', pos: (t) => ({ x: f.cartX(t), y: 0 }), vel: (t) => ({ x: f.cartV(t), y: 0 }), acc: (t) => f.cartA(t), axis: 'along', from: 'the gate' },
   ],
 
   read(v) { return { v: v.v, u: v.u, a: v.a, funnel: v.funnel, g: v.g }; },
@@ -72,8 +72,9 @@ export const cart = {
       { canvas: 'g-v', title: 'Velocity–time', unit: 'm s⁻¹', tMax: f.tMax, t: tt, series: [
         { label: 'cart, along', tag: 'c', fn: (x) => f.cartV(x), color: P.second, dash: [6, 4] },
         { label: 'ball, along', tag: 'x', fn: () => f.v, color: P.vel, dash: [6, 4] },
-        { label: 'ball, up', tag: 'y', fn: (x) => f.u - f.g * x, color: P.vel, dash: null }] },
+        { label: 'ball, up', tag: 'y', fn: f.up, color: P.vel, dash: null }] },
       { canvas: 'g-a', title: 'Acceleration–time', unit: 'm s⁻²', tMax: f.tMax, t: tt, series: [
+        { label: 'cart, along', tag: 'c', fn: f.cartA, color: P.second, dash: [6, 4] },
         { label: 'ball, along', tag: 'x', fn: () => 0, color: P.acc, dash: [6, 4] },
         { label: 'ball, up', tag: 'y', fn: () => -f.g, color: P.acc, dash: null }] },
     ];
@@ -84,7 +85,9 @@ export const cart = {
   ending(s) {
     const cm = num(Math.abs(s.gap) * 100, 1);
     const title = s.caught ? 'Back in the funnel.' : `${cm} cm ${s.gap > 0 ? 'ahead of' : 'behind'} the cart.`;
-    const lead = s.caught && s.a === 0
+    const lead = s.v === 0
+      ? '<p>With the cart at rest this is only a ball thrown straight up, and it comes straight back down. Send the cart off and the same thing happens, seen from the cart.</p>'
+      : s.caught && s.a === 0
       ? '<p>The ball never stopped moving along with the cart. It only looked as if it went straight up, to someone riding on the cart; from the room it flew in an arc, and the cart kept pace underneath.</p>'
       : s.caught ? '<p>The cart changed its speed a little, and not by enough to carry the funnel out from under the ball.</p>'
       : '<p>The ball kept the speed it left with. The cart did not, so it was not underneath any more. This is the limit of the rule: it needs the cart’s velocity to stay the same.</p>';

@@ -22,6 +22,8 @@ import { M, num } from '../notation.js';
 
 const have = (x) => typeof x === 'number' && isFinite(x);
 const d = (x, p = 3) => num(x, p, { trim: true });
+/** Three significant figures, for two weights that may be thousands of times apart. */
+const sig = (x) => num(x, Math.max(0, 2 - Math.floor(Math.log10(Math.abs(x) || 1))), { trim: true });
 export const EARTH = 9.81;
 /** g at the surface of each, m s⁻²: the Moon, Mars, the Earth. */
 export const WORLDS = [1.62, 3.71, 9.81];
@@ -59,7 +61,7 @@ export function solveMoondrop(k = {}) {
     { f: M`v = u + at`, s: M`v = 0 + ${d(EARTH)} × ${d(TE)}`, r: M`v = ${d(vE, 2)} [m s^-1]` },
   ];
   const notes = [
-    `The hammer weighs ${M`${d(Wh)} [N]`} here and the feather ${M`${d(Wf, 4)} [N]`}, but each force has its own mass to move: ${M`a = (mg)/m = g`}, for both. The mass cancels.`,
+    `The hammer weighs ${M`${sig(Wh)} [N]`} here and the feather ${M`${sig(Wf)} [N]`}, but each force has its own mass to move: ${M`a = (mg)/m = g`}, for both. The mass cancels.`,
     `From ${M`${d(h)} [m]`} at ${M`g = ${d(g)} [m s^-2]`} the fall takes ${M`${d(T)} [s]`}, and they land together at ${M`${d(v, 2)} [m s^-1]`}.`,
     onEarth
       ? 'This is the Earth’s g: with the air taken away, as in a vacuum chamber, they land together here too.'
@@ -69,7 +71,7 @@ export function solveMoondrop(k = {}) {
   const y = (t) => Math.max(0, h - 0.5 * g * t * t);
   const f = {
     kind: 'moondrop', tMax: T, tFlight: T, T, v, h, g, mh, mf, TE, vE, times, onEarth,
-    y, speed: (t) => g * Math.min(t, T),
+    y, speed: (t) => g * Math.min(t, T), fallen: (t) => h - y(t),
     yEarth: (t) => Math.max(0, h - 0.5 * EARTH * t * t), speedEarth: (t) => EARTH * Math.min(t, TE),
     pos: (t) => ({ x: 0, y: y(t) }), vel: (t) => ({ x: 0, y: -g * Math.min(t, T) }),
     params: { u: 0, theta: -90, h, g }, bounces: 0, segments: [], horiz: null, kineticEnergy: () => 0, momentum: () => 0,

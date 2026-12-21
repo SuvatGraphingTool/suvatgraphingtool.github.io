@@ -28,9 +28,9 @@ export const EXPERIMENTS = [
     you: 'Catch it',
     claim: 'A falling ruler is a clock. Where you catch it is how long you took to react.',
     note: 'A ruler is let go without warning and you catch it. It fell from rest, so the length that slipped through your fingers is s in s = ½gt², and that gives the time you took. About 20 cm is 0.2 s.',
-    params: { L: 50, g: 9.81 },
-    place: 'A school laboratory: a half-metre rule, and your hand',
-    example: { L: '50', g: 9.81 },
+    params: { L: 100, g: 9.81 },
+    place: 'A school laboratory: a metre rule, and your hand',
+    example: { L: '100', g: 9.81 },
     rate: 1,
     ending: {
       close: 'See the ruler',
@@ -60,7 +60,7 @@ export const EXPERIMENTS = [
       realTitle: REAL,
       realLead: LEAD,
       why: [
-        ['Air resistance', 'a real crate is slowed across as well as down, so it falls behind the aircraft and lands short of where this says. It is also why real supply drops use a parachute.'],
+        ['Air resistance', 'a real crate is slowed across as well as down, so it falls behind the aircraft and lands short of where this says. Real supply drops also use a parachute, which slows the fall and changes all of this.'],
         ['Wind', 'a steady wind carries the crate with it for the whole fall. Nothing here has any.'],
         ['The aircraft holds its line', 'level, at one speed, straight at the target. A real pilot is climbing, turning or slowing as the load goes.'],
         ['A point, on flat ground', 'the crate has no size and does not tumble, bounce or slide, and the snow is level.'],
@@ -82,10 +82,10 @@ export const EXPERIMENTS = [
       realTitle: REAL,
       realLead: LEAD,
       why: [
-        ['A real ball rolls', 'so some of what it gains goes into spinning, and it speeds up at five sevenths of g sin θ. Every time is longer by the same factor, so the rhythm, and the ratios 1 : 4 : 9 : 16, are exactly as here.'],
+        ['A real ball rolls', 'so some of what it gains goes into spinning. On a flat track it speeds up at five sevenths of g sin θ, and in a groove at less still. Every time is longer by the same factor, so the rhythm, and the ratios 1 : 4 : 9 : 16, are exactly as here.'],
         ['Friction, and the bells', 'the groove takes a little from the ball and so does each bell it strikes. On a real plane the last gaps come out slightly long.'],
         ['The history', 'the plane with bells that survives in Florence was made in the early nineteenth century. No document shows Galileo ran it in this form; he timed his own with a water clock, and wrote that the distances went as the squares of the times.'],
-        ['The beat is judged by ear', 'a listener can hear a gap that is out by about a fifth. Steady here means within six parts in a hundred.'],
+        ['The beat is judged by ear', 'a real plane is tuned by listening, and moving a bell until the rhythm sounds right. Steady here means the gaps agree to within six parts in a hundred.'],
       ],
       caveat: 'What the engine did compute: the acceleration down the slope, the time each bell rings, the gaps between rings, and where the bells would hang for a steady beat on this plane.',
     } },
@@ -127,7 +127,7 @@ export const EXPERIMENTS = [
       realLead: LEAD,
       why: [
         ['The cart keeps its speed', 'on a real track it slows a little all the time, from friction at its axles, so a real ball lands a few millimetres ahead even on bare rail. The funnel is wide enough to forgive that.'],
-        ['Straight up', 'the launcher is taken to fire exactly at right angles to the track. A tilt of a degree or two sends the ball forwards or back by a centimetre.'],
+        ['Straight up', 'the launcher is taken to fire exactly at right angles to the track. A tilt of a single degree sends the ball forwards or back by a few centimetres, most of the funnel’s width.'],
         ['Air resistance', 'at these speeds, over half a second, it changes the landing by less than the ball’s own width.'],
         ['A level track', 'on a tilted one both the ball and the cart gain speed down the slope, and it still lands in the cart. That is another experiment.'],
       ],

@@ -17,8 +17,8 @@ export const ruler = {
   },
   fields: [
     { key: 's', col: 'R', label: 'Caught at (cm)', placeholder: 'catch it yourself', optional: true,
-      hint: 'Blank: you catch it on the stage. Or type a reading: 20 cm is about what most people manage.' },
-    { key: 'L', col: 'R', type: 'choice', label: 'The ruler', default: '50',
+      hint: 'Blank: you catch it on the stage. Or type a reading: about 20 cm is what most people manage with a real ruler.' },
+    { key: 'L', col: 'R', type: 'choice', label: 'The ruler', default: '100',
       options: LENGTHS.map((x) => ({ v: String(x), label: `${x} cm` })),
       hint: 'A longer ruler gives a slower catch somewhere to land.' },
   ],
@@ -72,7 +72,15 @@ export const ruler = {
   thumb: () => cover('ruler'),
 
   ending(s) {
-    const band = { quick: 'Quick. About 0.2 s is typical.', typical: 'About what most people manage: 0.2 s is typical.', slow: 'Slower than most: about 0.2 s is typical, and it comes down with practice.' }[s.band];
+    const band = { quick: 'Quick. About 0.2 s is typical with a real ruler, and a little more on a screen.',
+      typical: 'About what most people manage: 0.2 s with a real ruler, a little more on a screen.',
+      slow: 'On the slow side: about 0.2 s is typical with a real ruler, a little more on a screen, and it comes down with practice.' }[s.band];
+    if (s.caught && s.band === 'guess') return {
+      eyebrow: `Caught at ${M`${num(s.scm, 1, { trim: true })} [cm]`}`,
+      title: `${num(s.t, 3)} s: too quick to be a reaction.`,
+      body: '<p>Nobody reacts to something they see in under a tenth of a second. That catch was made before the drop was seen: a guess that came off. Try again, and wait for it.</p>' + s.notes.slice(0, 2).map((x) => `<p>${x}</p>`).join(''),
+      real: true,
+    };
     return s.caught ? {
       eyebrow: `Caught at ${M`${num(s.scm, 1, { trim: true })} [cm]`}`,
       title: `${num(s.t, 3)} s to react.`,
