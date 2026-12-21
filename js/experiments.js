@@ -14,7 +14,7 @@
 // are in design/experiments.md.
 //
 //   you     what the student does, in three words: on the cover
-//   claim   what it shows, in a sentence: on the cover
+//   claim   its punchline, what you see happen, in nine words at most: on the cover
 //   hands   opens straight onto the stage, armed
 //   cover   its picture, by name, in js/render/covers.js
 
@@ -26,7 +26,7 @@ export const EXPERIMENTS = [
     name: 'Catch the ruler',
     sub: 'how fast are you?',
     you: 'Catch it',
-    claim: 'A falling ruler is a clock. Where you catch it is how long you took to react.',
+    claim: 'Where you catch it is your reaction time.',
     note: 'A ruler is let go without warning and you catch it. It fell from rest, so the length that slipped through your fingers is s in s = ½gt², and that gives the time you took. About 20 cm is 0.2 s.',
     params: { L: 100, g: 9.81 },
     place: 'A school laboratory: a metre rule, and your hand',
@@ -49,7 +49,7 @@ export const EXPERIMENTS = [
     name: 'The supply drop',
     sub: 'let it go early',
     you: 'Let it go',
-    claim: 'A crate let go from an aircraft keeps the aircraft’s speed, so it lands far beyond the point it was let go over.',
+    claim: 'Let go overhead and you miss.',
     note: 'An aircraft flies level over a snowfield towards a camp, and you let its crate go. It falls as if dropped from rest, and all the way down it carries on across at the aircraft’s speed, staying directly underneath. To hit the camp it has to go early.',
     params: { v: 35, h: 120, g: 9.81 },
     place: 'A snowfield, a research camp, and a supply plane coming in',
@@ -71,7 +71,7 @@ export const EXPERIMENTS = [
     name: 'Galileo’s bells',
     sub: 'hear acceleration',
     you: 'Place the bells',
-    claim: 'A ball let go down a slope rings bells as it passes. Space them evenly and they ring faster and faster; space them 1, 4, 9, 16 and the beat is steady.',
+    claim: 'Evenly spaced bells ring faster and faster.',
     note: 'A ball is let go from rest down a gentle slope, under four bells you can move. It covers s = ½at², so in one, two, three and four beats it has gone 1, 4, 9 and 16 units. Bells at those marks ring a steady beat; the gaps between them run 1, 3, 5, 7.',
     params: { theta: 6, L: 4, g: 9.81 },
     place: 'A study in Tuscany: a grooved beam, four bells and a pendulum',
@@ -93,7 +93,7 @@ export const EXPERIMENTS = [
     name: 'Hammer and feather',
     sub: 'on the Moon',
     you: 'Lift and let go',
-    claim: 'With no air, a hammer and a feather let go together land together. Apollo 15 did it on the Moon in 1971.',
+    claim: 'With no air, feather and hammer land together.',
     note: 'An astronaut holds out a 1.32 kg hammer and a falcon’s feather and lets both go. Each one’s weight is mg and the same m is what has to be moved, so a = g for both: one free fall, twice, and they land together.',
     params: { h: 1.6, g: 1.62 },
     place: 'The plain at Hadley, on the Moon, 2 August 1971',
@@ -115,7 +115,7 @@ export const EXPERIMENTS = [
     name: 'The cart that catches its own ball',
     sub: 'fired straight up, from a moving cart',
     you: 'Send the cart off',
-    claim: 'A ball fired straight up from a rolling cart comes down into the cart, however fast the cart is going. Unless the cart slows.',
+    claim: 'Fire the ball up. The cart catches it.',
     note: 'A cart rolls along a track and fires a ball straight up as it passes a gate. The ball leaves with the cart’s speed along the track as well, and keeps it, so it comes down where the cart has got to. Put felt on the track and the cart slows, the ball does not, and it lands ahead.',
     params: { v: 1.2, u: 3.2, g: 9.81 },
     place: 'A laboratory bench: a track, a cart with a funnel, and a light gate',
