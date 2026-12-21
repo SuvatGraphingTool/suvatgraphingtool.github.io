@@ -41,11 +41,11 @@ constant-acceleration motion:
 |---|---|---|
 | Monkey and hunter (PIRA 1D60.30) | both fall the same ½gt² | built |
 | Simultaneous fall: dropped and fired (1D60.20) | the components are independent | built |
-| Ruler-drop reaction time (1C30.55) | s = ½gt² read backwards gives t | **new: Catch the ruler** |
-| The plane and the package | the package keeps the plane's velocity | **new: The supply drop** |
-| Galileo's inclined plane with bells (Museo Galileo inv. 1041; string-and-weights 1C20.20) | s ∝ t², the odd-number rule | **new: Galileo's bells** |
-| Hammer and feather, Apollo 15 | g is the same for every mass | **new: Hammer and feather** |
-| Ballistic cart (1D60.10) | a ball fired up from a moving cart lands back in it | **new: The cart that catches its own ball** |
+| Ruler-drop reaction time (1C30.55) | s = ½gt² read backwards gives t | built: Catch the ruler |
+| The plane and the package | the package keeps the plane's velocity | built: The supply drop |
+| Galileo's inclined plane with bells (Museo Galileo inv. 1041; string-and-weights 1C20.20) | s ∝ t², the odd-number rule | built: Galileo's bells |
+| Hammer and feather, Apollo 15 | g is the same for every mass | built: Hammer and feather |
+| Ballistic cart (1D60.10) | a ball fired up from a moving cart lands back in it | built: The cart that catches its own ball |
 | Arrow at a fixed target | aim above it by exactly the fall | reserve: Aim above the apple |
 | Human cannonball into a net | range decides where the net goes | reserve: Human cannonball |
 
@@ -228,6 +228,16 @@ Replay arms it again, exactly as the bullet's string does.
 it and the arrow passes ½gt² under). **Human cannonball** (drag the net,
 pull the lanyard; the record is 59.43 m). Planned to the same pattern, not
 built in the first pass.
+
+## As built, 21 December 2026
+
+All five are built as planned, with these differences. The ruler's bands
+became a paper strip of seconds stuck to the rule, and a lens on the reading.
+The supply drop's plane comes round again until the crate is let go. The
+cart is sent off by a sprung plunger whose travel is its speed (a flick was
+too hard to control), and its brake is a strip of felt after the gate. The
+moon drop takes the two masses as boxes, so that changing them can be seen
+to change nothing.
 
 ## Where they live on the site
 

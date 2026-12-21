@@ -97,6 +97,7 @@ js/core/plane.js        a particle in a plane with a constant acceleration vecto
 js/core/target.js       a projectile that has to pass one point: over a wall, a net, a tree, or through a target
 js/core/numeric.js      snap and fractions, shared by every engine
 js/library.js           the Past-paper library: new scenarios, each naming its papers
+js/experiments.js       the experiments: each one started by the student's own hand — see design/experiments.md
 js/kits/                a library scenario's pieces wired for the app — see design/components.md
 js/core/question.js     exam question -> engine parameters
 js/board/               the whiteboard: describe a motion, get a board of the app's own pieces
@@ -106,7 +107,8 @@ js/render/              the scene, the graphs, canvas helpers
 js/world/               the stadium — and nothing outside it
 worker/                 Cloudflare Worker for reading a photo of a question
 design/                 tokens, notation, scenario research, preset list,
-                        components.md (the library's reusable pieces), library/catalogue.md
+                        components.md (the library's reusable pieces), library/catalogue.md,
+                        experiments.md (the experiments: the research, the rules, the plan)
 ```
 
 ## Tests
@@ -124,6 +126,7 @@ node test/blueprint.test.mjs    # the whiteboard: the model lays out, the engine
 node test/compose.test.mjs      # the composer: recipes held to the registry, played by the engine's kit
 node test/anything.test.mjs     # draw anything: the ladder, the word, the sender, the sanitiser, /draw, materials
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
+node test/experiments.test.mjs  # the experiments: each engine, each verdict, each rig worked as a student would
 node test/chats.test.mjs       # Ask Suvat's chats, kept in this browser
 node test/account.test.mjs     # accounts: sign-in, sessions, chats kept per account (site/)
 node test/sense.test.mjs       # common sense: everyday sentences always run, and what is assumed is said
