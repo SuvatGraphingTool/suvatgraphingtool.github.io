@@ -93,6 +93,7 @@ A kit is an object with:
 | `airdrag` — `js/kits/airdrag.js` | `with-air-resistance` (engine js/core/airdrag.js: one fall with no air resistance and with a constant one — mg − R = ma, or R from a or the landing speed; stage js/render/airdrag.js: `PLACE_ART.city` from js/render/places.js, the ball and its ghost side by side, its forces on it, `dust` from js/render/effects.js) |
 | `dropramp` — `js/kits/dropramp.js` | `drop-or-ramp` (engine js/core/dropramp.js: a drop at g and a slide down a rough ramp from the same height — R, F, mg sin θ − F = ma, its length; stage js/render/dropramp.js: `loadingBay` from js/render/runout.js, a ramp, a conveyor, two flatbed trolleys, `parcel` from js/render/figures.js, a forces card) |
 | `force` — `js/kits/force.js` | `pushed-by-a-force` (engine js/core/force.js: a from two velocities, the force or as given; F = ma, |F|, its angle with i; then js/core/plane.js; stage js/render/hovercraft.js: `frozenLake`, `pineAbove`, `hovercraftTop`, on `drawPlane` from js/render/vectors.js; the readouts, graphs and asks are the `plane` kit's) |
+| `boundary` — `js/kits/boundary.js` | `boundary-catch` (engine js/core/boundary.js on target.js's `flight`: the hit read at the boundary, caught under the reach L, over it, or back down short; H, T, R on level ground; p = mv. Stage js/render/boundary.js: the composer's `cricket` ground, the batter and the fielder from js/render/cricket.js, the reach as a band at the rope, two lenses enlarging the batter and the boundary) |
 | `rope` — `js/kits/rope.js` | `pulled-by-a-rope` (engine js/core/rope.js: R + T sin θ = m g cos α, F = μR, T cos θ − m g sin α − F = ma, then let go to rest and, on a slope, back; stage js/render/rope.js: a snowfield, the sledge and pines from js/render/rough.js, a person walking ahead with the rope, a free-body diagram on a card) |
 | `cable` — `js/kits/cable.js` | `lift-cable-floor` (engine js/core/cable.js: the journey's three stages, then T − (M + m)g = (M + m)a and R − mg = ma in each; stage js/render/cable.js: the lift's stage, with free-body diagrams of lift and passenger on a card) |
 | `slide` — `js/kits/slide.js` | `down-a-rough-slope` (engine js/core/slide.js: from rest down a rough slope, a from R, F = μR, F = ma — or μ from the run; stage js/render/slide.js: a lifeboat slipway into the sea, a house roof, a wedge on a lab bench, the forces on a card) |
@@ -107,6 +108,38 @@ A kit is an object with:
 | `apples` — `js/kits/apples.js` | `two-apples` (engine js/core/apples.js; stage js/render/apples.js: an orchard, an apple tree to scale, a shaded apple with a stem and leaf) |
 | `flighttime` — `js/kits/flighttime.js` | `in-the-air-over-a-wall` (engine js/core/flighttime.js; stage, readouts and graphs borrowed from `clears`, in the letter d) |
 | `bounce` — `js/kits/bounce.js` | `bounce`, `back-past-the-start` (the rebound found from a later time: `T` with `y`) |
+
+## The experiments — a kit with a `hand` (`js/experiments.js`, design/experiments.md)
+
+An experiment is a kit like any other, with one more field: `hand`, the rig on
+its stage that the student works. `js/app.js` reaches it through `armHand`, the
+way it reaches the bullet's string, and holds the clock at t = 0 until the
+student has done their part.
+
+| `hand` field | what it is |
+|---|---|
+| `reset(ctx, why)` | arm it (`why`: `'card'`, `'launch'`, `'replay'`); false to decline and simply play (a reading typed on the values screen) |
+| `pointer(kind, x, y, e, ctx)` | `'down'`, `'move'`, `'up'`, `'cancel'` in the stage's own pixels, whatever the pan and zoom; truthy if it was the rig's (a string is the cursor) |
+| `press(ctx)` | Space and the ▶ button do what the hand does |
+| `step(dt, ctx)` | every frame: the staging in front of the clock |
+| `live()` | true while the clock must run in real seconds, whatever the playback speed |
+| `look()` | an instant was named on the scrubber: stop waiting |
+
+`ctx.set(values)` puts numbers in the kit's boxes and solves again (`undefined`
+clears one); `ctx.start()` starts the clock; `ctx.finish()` ends it at the
+motion's new end; `ctx.values`, `ctx.solved`, `ctx.t`, `ctx.playing`, `ctx.rate`.
+The hand is staging: it says when, and with what numbers. The engine does the rest.
+
+| kit | experiment |
+|---|---|
+| `ruler` — `js/kits/ruler.js` | `catch-the-ruler` (engine js/core/ruler.js: t = √(2s/g) from the reading, the speed, twice the distance, a car's distance in that time; stage js/render/ruler.js: `labWall`, `labBench`, two hands drawn in two passes round the rule, a paper strip of seconds, a brass lens enlarging the reading) |
+| `airdrop` — `js/kits/airdrop.js` | `supply-drop` (engine js/core/airdrop.js: the fall from the height alone, the carry across, the miss, the release that hits; stage js/render/airdrop.js: `skiPlane` is exported; a snowfield, a camp, a marked drop zone, a scale back from the target) |
+| `bells` — `js/kits/bells.js` | `galileos-bells` (engine js/core/bells.js: a = g sin θ, each ring's time, the gaps, a steady beat or not, where the squares put the bells; stage js/render/bells.js: a study, a beam on trestles, bells on hoops that drag, a pendulum, a tape of the rhythm; js/render/chime.js is the sound, at the engine's times) |
+| `moondrop` — `js/kits/moondrop.js` | `hammer-and-feather` (engine js/core/moondrop.js: a = mg ÷ m for each, the fall, the same drop at the Earth's g; stage js/render/moondrop.js: Hadley plain, the lander, an astronaut whose arms follow the height) |
+| `cart` — `js/kits/cart.js` | `ballistic-cart` (engine js/core/cart.js: 2u/g in the air, how far the ball and the cart each go, the gap; stage js/render/cart.js: `labWall`, `labBench`, a rail, a sprung plunger, a light gate, a card of the flight as the cart sees it) |
+
+Their covers are in `js/render/covers.js`, by name; `test/experiments.test.mjs`
+works each rig as a student would.
 
 ## A question in parts — `parts` on a scenario, `js/parts/`
 
@@ -698,6 +731,16 @@ mark, and where a wall that high is cleared.
 
 Used by: `over-the-wall`.
 
+### A ball struck towards a fielder on the boundary — `js/core/boundary.js`
+
+`solveBoundary({ u, theta, d, L, m?, g })` → `{ ok, verdict: 'catch' | 'over' | 'short', at: { t, y, speed, margin }, tShow, R, H, T, p, verdictHTML, f, … }`.
+The projectile of `flight` (js/core/target.js) read at the boundary: t = d ÷ uₓ, y = u_y t − ½gt².
+Caught when 0 ≤ y < L (strictly under the reach), over when y ≥ L, short when it is back at the
+height it was struck from before the boundary. Then H, T and R on level ground, and p = mv with v
+the speed it is struck at. `verdictHTML` is the exam answer, typeset by the engine. The motion `f`
+ends at the catch (the ball at rest in the hands after it) or where it comes down. Used by:
+`boundary-catch`.
+
 ### An impulse — `js/core/impulse.js`
 
 `impulseLink({ m, I, u, v })` — the one momentum step a SUVAT motion takes,
@@ -1248,6 +1291,28 @@ One scale both ways; the thing at the point drawn by its kind with its height
 and distance as dimension lines; a second answer's path faint; at the point,
 the clearance or the hit. Used by: `over-the-wall`.
 
+
+### A catch on the boundary, side on — `js/render/boundary.js`, `js/render/cricket.js`
+
+`render(canvas, cam, { traj, t, show, fired })` with `traj.kind === 'boundary'`. One scale both
+ways on the composer's `cricket` ground (js/render/places.js, which now takes `c.pavilionX` and
+exports `placeSky`, `crown`, `crowd`, `mownTurf`). The 55 m (d) is a dimension along the ground; the
+reach a band at the rope; the height there a dimension in the displacement's hue; a caught ball's
+unflown path dotted to where it would have come down. Two round lenses enlarge the batter (the
+swing, θ) and the boundary (the reach, the fielder, the catch). The ball reports itself with
+`noteMover(…, { strong: true })`, so the trajectory resolves anywhere after the first run.
+
+js/render/cricket.js, for any cricket stage: `cricketBatter(g, X, Y, H, { pose })` (whites, pads
+with canes and straps, gloves, a helmet with its grille, a bat with grip, splice and blade; pose 0
+up behind, 0.5 through the ball, 1 the follow-through) and `batContact(H)`, where the bat meets
+the ball, and `smear` (the downswing just gone, as faint bats along its arc); `fielder(g, X, Y, H,
+{ hands, closed, leap, crouch, gait, look, onKnees, holding })` (whites and a sun hat, a shoulder
+block and a neck, facing −x: ready with knees bent, two short steps, reaching, leaping and landing,
+hands on knees; mitts with thumbs whose fingers curl round a ball `holding` draws) with
+`FIELDER_REACH`; `boundaryRope(g, x, oy, h, horizon, { back })`, an arc of the oval out to the
+line of the motion; `boundaryStand(g, x0, oy, w, k)`, the boards, a walkway and a raked stand with
+its crowd, roof and floodlight, rising away to the right; `crack(g, x, y, u, R)`, the flash of the
+bat on the ball. Used by: `boundary-catch`.
 
 ### A map in i and j — `js/render/vectors.js`
 

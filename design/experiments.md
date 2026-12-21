@@ -1,0 +1,276 @@
+# Fun experiments — the plan
+
+The headline on Home says "Fun experiments!" and until now the site had two:
+Monkey vs Hunter and Dropping vs Firing a Bullet. This is the research, the
+rules those two taught us, and the plan for the rest.
+
+Asked for by the user on 21 December 2026: research the classic experiments,
+decide where the "you doing it" part is in each (throwing the banana, pulling
+the string), plan the covers and the looks in detail, follow the way the first
+two were made, and put them on the site.
+
+## What the first two taught us
+
+Read off their commits (127629f, cba7719, 735e87f, cfc560a, b0894f5, c5a2ec4).
+Every new experiment keeps all eight.
+
+1. **A toy, not a menu.** Monkey vs Hunter first opened on a card offering
+   three speeds. It was rebuilt so you move something and the answer moves.
+2. **It can fail.** Two scenarios were removed because they were built so they
+   could not fail. The verdict comes from the engine, and a miss is a real,
+   tested outcome with its own explanation.
+3. **You start it by hand.** The bullet waits for its string: the clock starts
+   on the frame your pull trips the rod. The rig is staging, not physics.
+4. **It explains the corners.** Where the picture seems to contradict the rule
+   (too fast to see, too slow to arrive, g = 0), the ending says why.
+5. **A real place, at a true scale.** A jungle with a tree whose branches are
+   data; a night workshop drawn 1:1. Never a blank stage.
+6. **The cover looks like the place it opens into.**
+7. **It opens on the experiment, not on a form.** The values screen is one
+   click away for anyone who wants to type numbers.
+8. **An ending worth reading.** What happened, in your own numbers, then
+   "where this stops being the real thing": each simplification named.
+
+## The research
+
+Sources are at the foot. What the university demonstration catalogues (PIRA
+numbers 1C and 1D) and the school practicals agree are the classics of
+constant-acceleration motion:
+
+| Demonstration | What it shows | Status |
+|---|---|---|
+| Monkey and hunter (PIRA 1D60.30) | both fall the same ½gt² | built |
+| Simultaneous fall: dropped and fired (1D60.20) | the components are independent | built |
+| Ruler-drop reaction time (1C30.55) | s = ½gt² read backwards gives t | built: Catch the ruler |
+| The plane and the package | the package keeps the plane's velocity | built: The supply drop |
+| Galileo's inclined plane with bells (Museo Galileo inv. 1041; string-and-weights 1C20.20) | s ∝ t², the odd-number rule | built: Galileo's bells |
+| Hammer and feather, Apollo 15 | g is the same for every mass | built: Hammer and feather |
+| Ballistic cart (1D60.10) | a ball fired up from a moving cart lands back in it | built: The cart that catches its own ball |
+| Arrow at a fixed target | aim above it by exactly the fall | reserve: Aim above the apple |
+| Human cannonball into a net | range decides where the net goes | reserve: Human cannonball |
+
+Facts checked for the pieces that quote the real thing:
+
+- **Ruler drop.** t = √(2s/g). A typical reaction is about 0.2 s, which is
+  19.6 cm at g = 9.8. The distance goes as the square of the time, so twice
+  the distance is not twice the time. A banknote (15.6 cm) falls its own
+  length in 0.18 s, which is why almost nobody catches one.
+- **Apollo 15, 2 August 1971.** David Scott let go of a 1.32 kg geological
+  hammer and a falcon feather from about 1.6 m. They reached the surface
+  together. At the Moon's 1.62 m s⁻² that fall takes about 1.4 s. NASA's
+  report prints the feather as 0.03 kg; NSSDC notes that is probably a typo
+  for a few grams. We quote the hammer's mass only.
+- **Galileo's bells.** The Museo Galileo's plane (early 19th century, maker
+  unknown) has five bells and a pendulum; the ball strikes a bell at each
+  swing, the gaps between bells growing as the odd numbers. No document
+  proves Galileo ran it in this form, and the ending says so. One
+  reconstruction uses a 6.7 m beam. The string-and-weights version of the
+  same idea puts weights at 10, 40, 90, 160, 250 cm and they land 0.14 s apart.
+- **Ballistic cart.** Works at any steady speed; the practical limit is that
+  the cart keeps a constant velocity while the ball is in the air. That limit
+  is our failure mode.
+- **Supply drop.** The package stays directly under the aircraft all the way
+  down, so it must be let go v√(2h/g) before the target.
+
+## How an experiment is built
+
+The same way as a library scenario (design/library/build-rules.md), with one
+addition.
+
+```
+js/experiments.js     the experiments, as data (never in SCENARIOS: the twelve stay twelve;
+                      never in LIBRARY: these name no paper, and the reader's catalogue is untouched)
+js/core/<name>.js     the engine: the motion, the verdict, the working (rule 4)
+js/kits/<name>.js     boxes, readouts, graphs, ending, and its `hand`
+js/render/<name>.js   the stage and the rig you start it with
+js/render/covers.js   the cover of each one
+test/experiments.test.mjs
+```
+
+**The hand.** A kit may have a `hand`: the part you do. `js/app.js` reaches it
+the way it reaches the bullet's string, and for every experiment the same way:
+
+| | |
+|---|---|
+| `reset(ctx)` | arm it: wait at t = 0 for the student |
+| `pointer(kind, x, y, e, ctx)` | a press, a drag or a release on the stage, in the stage's own pixels; true if it was the rig's |
+| `press(ctx)` | the keyboard and the ▶ button do the same thing as the hand |
+| `step(dt, ctx)` | every frame: the staging before the clock starts |
+| `live()` | true while the clock must run in real seconds (the ruler: your reaction is real time) |
+
+`ctx.set(values)` puts numbers into the experiment's boxes and solves again;
+`ctx.start()` starts the clock. The hand is staging: it decides WHEN and WITH
+WHAT numbers, and the engine decides everything that happens next.
+
+Replay arms it again, exactly as the bullet's string does.
+
+## The experiments
+
+### 1 · Catch the ruler — how fast are you?
+
+- **The claim.** A falling ruler is a clock. Where you catch it is how long
+  you took: t = √(2s/g).
+- **You.** Press Ready. The fingers above let go after a random wait (1.2 to
+  3.5 s, so it cannot be anticipated). Click, tap or press Space to pinch it.
+  The catch is timed from the event's own timestamp, not from a frame.
+- **Engine** `js/core/ruler.js`: s (cm, where the ruler was caught), the
+  ruler's length L, g. Gives t; the speed it had reached; how much of the
+  ruler was left; and the same reading as a braking car's thinking distance
+  at 30 mph and 70 mph (v × t, constant speed: one more line of SUVAT).
+- **It can fail.** Too soon (a press before it drops: "that was a guess");
+  too late (all 50 cm through: slower than 0.32 s).
+- **Stage.** A lab bench end on, a hand above holding a 50 cm rule, yours
+  below, open. The rule's own scale is the readout: the reading sits between
+  the finger and thumb. A row of "where people catch it" bands on the rule:
+  under 15 cm, 15 to 25, over 25.
+- **Readouts.** Fallen (cm), your time (ms), speed at the catch.
+- **Graphs.** s–t (the curve: twice the distance is √2 times the time),
+  v–t, a–t.
+- **Ending.** "0.204 s." Then what that is in metres at 30 and 70 mph.
+- **Not the real thing.** The screen and the mouse add a few hundredths of a
+  second; a real ruler read by eye is good to a few millimetres; anticipating
+  the drop; air; the ruler starts between the fingers, not above them.
+- **Cover.** The rule mid-fall between two fingers, the scale readable.
+
+### 2 · The supply drop — let it go early
+
+- **The claim.** The crate leaves the aircraft with the aircraft's velocity
+  and keeps it, so it stays under the aircraft all the way down and lands
+  v√(2h/g) beyond where it was let go.
+- **You.** The aircraft flies in. Press the release (click the stage, Space
+  or ▶) when you judge it. Let go over the camp and it lands far beyond.
+- **Engine** `js/core/airdrop.js`: v, h, d (how far before the target it was
+  released), g, and the target's half-width. Gives the time of fall, where it
+  lands, the miss (signed: short or long), the right d, the speed and angle
+  it lands at.
+- **It can fail.** Short, long, or on the mark. The first instinct (release
+  overhead) always overshoots by exactly v√(2h/g): the ending says so.
+- **Stage.** A snowfield and research camp (tents, a flag, a marked drop
+  zone), mountains behind, a ski-equipped supply plane crossing. The crate
+  falls with a strobe trail; a dashed plumb line from the plane to the crate
+  shows it stays underneath. Snow bursts on landing.
+- **Readouts.** Time, height, distance to the target, the crate's speed.
+- **Graphs.** x–t and y–t, vx (dashed, flat) and vy (solid), a–t.
+- **Ending.** "12 m long." and the release point that would have done it.
+- **Not the real thing.** Air resistance (a real crate drifts back and needs
+  a parachute), wind, the aircraft's own height and speed changing.
+- **Cover.** The plane, the crate under it on its plumb line, the camp ahead.
+
+### 3 · Galileo's bells — hear acceleration
+
+- **The claim.** A ball let go down a slope covers 1, 4, 9, 16 units by the
+  1st, 2nd, 3rd, 4th beat: s ∝ t². Bells spaced evenly ring faster and
+  faster; bells at 1, 4, 9, 16 ring a steady beat.
+- **You.** Drag the four bells along the plane, then lift the gate (click
+  the ball, Space or ▶). You hear the rhythm you built. One press sets
+  Galileo's spacing; another sets them evenly.
+- **Engine** `js/core/bells.js`: slope angle, the four bell positions, g.
+  a = g sin θ (a smooth slope, the A-level model). Gives each ring's time,
+  the gaps between rings, whether the beat is even (within 4%), and the
+  spacing that would make it so.
+- **It can fail.** An uneven beat is the usual first result, and the ending
+  gives the gaps in seconds.
+- **Stage.** A 17th-century study: plaster wall, a window, a long grooved
+  beam on trestles, brass bells on arches over the groove, a bronze ball, a
+  pendulum beside it swinging the beat. Each bell swings and flashes when
+  struck. Sound: a struck bell, synthesised, only after the student's own
+  press.
+- **Readouts.** Distance down the plane, speed, time; the last gap.
+- **Graphs.** s–t with a tick at each bell, v–t, a–t.
+- **Ending.** "A steady beat." or "Faster and faster.", with the four gaps.
+- **Not the real thing.** A real ball rolls, so it gains spin as well as
+  speed and a = (5/7) g sin θ: every time is longer by the same factor, and
+  the ratios 1:4:9:16 are untouched. Friction; the bells take a little from
+  the ball; whether Galileo ran it with bells at all.
+- **Cover.** The beam, four bells at the odd-number gaps, the ball.
+
+### 4 · Hammer and feather — on the Moon
+
+- **The claim.** With no air, everything falls at the same rate.
+- **You.** Take hold of the hammer and feather, lift them as high as you
+  like, and let go. Releasing the pointer releases them.
+- **Engine** `js/core/moondrop.js`: h, g. Gives the time, the landing speed,
+  and the same drop at Earth's g for comparison (drawn as a faint pair).
+- **It can fail.** It cannot, and that is the experiment; so the corner it
+  explains is the other one: "the feather would lose on Earth" is air, not
+  gravity. The Earth pair falling beside it lands 2.5 times sooner.
+- **Stage.** Hadley plain: black sky, the Earth, the Apennine front, the
+  lander, a suited astronaut with both arms out, grey regolith with boot
+  prints. Dust puffs low and falls straight back (no air).
+- **Readouts.** Height, speed, time. g chips: Moon, Mars, Earth.
+- **Graphs.** h–t, v–t, a–t, the Earth pair as a second line.
+- **Ending.** "Together, after 1.41 s." Scott's words are not quoted.
+- **Not the real thing.** On Earth, air; the feather's flutter; the hammer
+  is not a point; g taken as uniform.
+- **Cover.** The astronaut, the two objects level, half-way down.
+
+### 5 · The cart that catches its own ball
+
+- **The claim.** A ball fired straight up from a moving cart keeps the
+  cart's sideways velocity, so it comes down into the cart.
+- **You.** Shove the cart: drag it and let go, and your flick is its speed.
+  It fires as it passes the gate.
+- **Engine** `js/core/cart.js`: the cart's speed v, the ball's launch speed
+  u, the cart's acceleration a (0, or negative with the brake on), g. Gives
+  the flight time 2u/g, the height, how far both travel, and the gap between
+  them at the landing: ½|a|T².
+- **It can fail.** Brake on: the cart slows, the ball does not, and it lands
+  ahead. That is the rule's own limit.
+- **Stage.** A lab bench, an aluminium track, a brass-funnelled cart, a
+  light gate. The ball's path drawn in the room; a small inset drawn riding
+  with the cart, where the ball only goes up and down.
+- **Ending.** "Back in the funnel." or "4 cm ahead of the cart."
+- **Cover.** The cart, the ball's arc over it, the funnel under the end.
+
+### Reserve
+
+**Aim above the apple** (draw a bow: pull back and let go; aim straight at
+it and the arrow passes ½gt² under). **Human cannonball** (drag the net,
+pull the lanyard; the record is 59.43 m). Planned to the same pattern, not
+built in the first pass.
+
+## As built, 21 December 2026
+
+All five are built as planned, with these differences. The ruler's bands
+became a paper strip of seconds stuck to the rule, and a lens on the reading.
+The supply drop's plane comes round again until the crate is let go. The
+cart is sent off by a sprung plunger whose travel is its speed (a flick was
+too hard to control), and its brake is a strip of felt after the gate. The
+moon drop takes the two masses as boxes, so that changing them can be seen
+to change nothing.
+
+After the critic's round (the same day): the ruler is a metre rule by default,
+because a reaction on a screen is nearer 0.25 s than 0.2 s and a half-metre
+rule is gone in 0.32 s; a catch under 0.1 s is called a guess by the engine.
+The bells' gaps are counted from the knock as the peg lifts, which is heard
+and marked on the tape, so 1 : 4 : 9 : 16 is the steady beat and nothing else
+is. The supply drop says "over the camp" only when it was.
+
+## Where they live on the site
+
+- A place of their own: **Experiments** in the sidebar (G then E), every
+  experiment as a large cover with its "you" line on it.
+- A row on Home, above "Or start from a scenario".
+- The command menu finds each one by name.
+- Monkey vs Hunter and Dropping vs Firing a Bullet are on the same page, and
+  stay where they were in Scenarios.
+
+## The gate
+
+Every suite, plus `test/experiments.test.mjs`: each engine against hand
+calculations, each verdict, the notation sweep over everything each one can
+say (in Arabic too), the rule that an experiment opens armed. Then a critic,
+one at a time, as the build rules say.
+
+## Sources
+
+- Harvard Natural Sciences Lecture Demonstrations, Shoot the Monkey — sciencedemonstrations.fas.harvard.edu/presentations/shoot-monkey
+- University of Colorado, Cart with Cannon — physicslabs.colorado.edu/demos/mechanics/motion-in-two-dimensions/projectile-motion/cart-with-cannon/
+- UCSB lecture demonstrations, Ball over tunnel — web.physics.ucsb.edu/~lecturedemonstrations/Composer/Pages/08.24.html
+- NASA NSSDC, Apollo 15 Hammer-Feather Drop — nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html
+- NRICH, How do you react? — nrich.maths.org/7033
+- University of Iowa, 1C30.55 Reaction Times — instructional-resources.physics.uiowa.edu/demos/1c3055-reaction-times
+- Museo Galileo, Inclined plane (inv. 1041) — catalogue.museogalileo.it/object/ModelInclinedPlane.html
+- Simon Fraser University, 1C20.20 Equal Time Equal Distance Drop — sfu.ca/physics/demos/demos-experiments/equal-time-equal-distance-burnaby.html
+- The Physics Classroom, The Plane and The Package — physicsclassroom.com/mmedia/vectors/pap
+- Guinness World Records, farthest human cannonball — guinnessworldrecords.com/world-records/68721-human-cannonball-farthest-distance

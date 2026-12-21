@@ -41,7 +41,23 @@ import { solveBounce, bounceWorking } from '../js/core/bounce.js';
 import { KITS } from '../js/kits/index.js';
 import { resolveKit } from '../js/kitresolve.js';
 import { LIBRARY } from '../js/library.js';
+import { EXPERIMENTS } from '../js/experiments.js';
 import { givenHTML, answersHTML, workingHTML, noteHTML } from '../js/board/frames.js';
+
+// THE SAME SWEEP, IN ARABIC. Run a second time with SUVAT_LANG=ar (the end of this
+// file does it): everything the app can display, turned Arabic as the page turns
+// it, must hold no Latin letter, no hyphen minus and no computer maths. Only the
+// digits stay. The groups that test the English table sit out.
+const ARABIC_RUN = process.env.SUVAT_LANG === 'ar';
+if (ARABIC_RUN) {
+  const { useDictionary } = await import('../js/i18n.js');
+  const { default: AR, GENERIC } = await import('../js/i18n/ar.js');
+  useDictionary('ar', AR, GENERIC);
+}
+const { localizeHTML } = await import('../js/i18n.js');
+const ENGLISH_ONLY = /^(Unicode output|HTML output|Numbers|Nothing that can hold|The four panes say|The scenarios say)/;
+const latinLeft = new Set();
+if (ARABIC_RUN && process.env.SWEEP_OUT) globalThis.__i18nMissed = new Set();
 
 let pass = 0, fail = 0;
 
@@ -53,7 +69,10 @@ function ok(cond, label, detail) {
   if (cond) { pass++; console.log(`  ok   ${label}`); }
   else { fail++; console.log(`  FAIL ${label}${detail ? `\n         ${detail}` : ''}`); }
 }
-function group(name, fn) { console.log(`\n${name}`); fn(); }
+function group(name, fn) {
+  if (ARABIC_RUN && ENGLISH_ONLY.test(name)) return;
+  console.log(`\n${name}`); fn();
+}
 
 /* == 1 · the notation itself ========================================== */
 
@@ -123,6 +142,8 @@ const BANNED = [
   { re: /\bInfinity\b|\bNaN\b|\bundefined\b/, why: 'a raw JavaScript value' },
 ];
 
+const BANNED_AR = [{ re: /[A-Za-z]/, why: 'a Latin letter in Arabic mode' }, ...BANNED];
+
 // The notation module emits markup. Tags become spaces rather than vanishing,
 // so stripping them can never fuse two tokens into a word that reads clean.
 const visible = (html) => String(html)
@@ -131,6 +152,12 @@ const visible = (html) => String(html)
 
 function check(label, html, bag) {
   if (html == null) return;
+  if (ARABIC_RUN) {
+    const said = visible(localizeHTML(html));
+    const bad = BANNED_AR.find((b) => b.re.test(said.replace(/م\/ث|كم\/س/g, '')));
+    if (bad) { latinLeft.add(said.replace(/\s+/g, ' ').trim()); bag.push(`${label}: ${bad.why}\n           ${said.replace(/\s+/g, ' ').trim()}`); }
+    return;
+  }
   const text = visible(html);
   for (const b of BANNED) {
     if (b.re.test(text)) bag.push(`${label}: ${b.why}\n           ${text.replace(/\s+/g, ' ').trim()}`);
@@ -290,7 +317,7 @@ group('The Past-paper library: over the wall, everything it says', () => {
       }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 150, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -323,7 +350,7 @@ group('The Past-paper library: from a cliff or a tower, everything it says', () 
       for (const t of [0, r.f.tMax / 2, r.f.tMax]) for (const b of [...K.hud(r.f, t).left, ...K.hud(r.f, t).right]) { said++; check('hud', `${b.k} ${b.v} ${b.unit}`, bag); }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 100, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -350,7 +377,7 @@ group('The Past-paper library: thrown, chased and caught, everything it says', (
       for (const t of [0, r.f.tMax / 2, r.f.tMax]) for (const b of [...K.hud(r.f, t).left, ...K.hud(r.f, t).right]) { said++; check('hud', `${b.k} ${b.v} ${b.unit}`, bag); }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 60, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -377,7 +404,7 @@ group('The Past-paper library: there and back, everything it says', () => {
       for (const t of [0, r.f.tMax / 2, r.f.tMax]) for (const b of [...K.hud(r.f, t).left, ...K.hud(r.f, t).right]) { said++; check('hud', `${b.k} ${b.v} ${b.unit}`, bag); }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 60, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -399,7 +426,7 @@ group('The Past-paper library: a parachute jump, everything it says', () => {
       for (const t of [0, r.f.tMax / 2, r.f.tMax]) for (const b of [...K.hud(r.f, t).left, ...K.hud(r.f, t).right]) { said++; check('hud', `${b.k} ${b.v} ${b.unit}`, bag); }
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 30, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -423,7 +450,7 @@ group('The Past-paper library: two ships, everything it says', () => {
       for (const x of [e.eyebrow, e.title, e.body]) { said++; check('ending', x, bag); }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 30, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -440,7 +467,7 @@ group('The Past-paper library: three models, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
 
@@ -456,7 +483,7 @@ group('The Past-paper library: off the bench, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -472,7 +499,7 @@ group('The Past-paper library: over the wall in a letter, everything it says', (
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -489,7 +516,7 @@ group('The Past-paper library: stage by stage, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -507,7 +534,7 @@ group('The Past-paper library: do they collide, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -525,7 +552,7 @@ group('The Past-paper library: known from two moments, everything it says', () =
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -543,7 +570,7 @@ group('The Past-paper library: the displacement–time graph, everything it says
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -561,7 +588,7 @@ group('The Past-paper library: two robots, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -577,7 +604,7 @@ group('The Past-paper library: two thrown up in letters, everything it says', ()
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -595,7 +622,7 @@ group('The Past-paper library: two trains, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -612,7 +639,7 @@ group('The Past-paper library: past the posts, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -629,7 +656,7 @@ group('The Past-paper library: the velocity–time graph, everything it says', (
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -646,7 +673,7 @@ group('The Past-paper library: falling past two marks, everything it says', () =
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -663,7 +690,7 @@ group('The Past-paper library: thrown towards each other, everything it says', (
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -679,7 +706,7 @@ group('The Past-paper library: under the ceiling, everything it says', () => {
       const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -698,7 +725,7 @@ group('The Past-paper library: up a rough slope, everything it says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -717,7 +744,7 @@ group('The Past-paper library: down the slope and across the flat, everything it
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -735,7 +762,27 @@ group('The Past-paper library: dropped, or slid down a ramp, everything it says'
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
+  check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
+  ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
+});
+
+group('The Past-paper library: a catch on the boundary, everything it says', () => {
+  const K = KITS.boundary, P = { disp: '#000', vel: '#000', acc: '#000', mark: '#000', second: '#000' };
+  const bag = [];
+  const base = { u: 23.8, theta: 50, d: 55, L: 3, m: 0.14 };
+  for (const k of [base, { ...base, u: 26 }, { ...base, u: 20 }, { ...base, m: undefined }, { ...base, d: 10 }, { ...base, L: 0 }, { ...base, theta: 90 }, { ...base, u: -1 }, { ...base, d: -5 }, { ...base, m: -2 }, {}]) {
+    const r = K.solve(K.read({ g: 9.81, ...k }));
+    for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : []), ...(r.verdictHTML ? [r.verdictHTML] : [])]) check('said', x, bag);
+    if (r.ok) {
+      for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) check('row', x, bag); }
+      const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check('ending', x, bag);
+      for (const tt of [0, r.f.tMax / 2, r.f.tMax]) for (const row of K.hud(r.f, tt).left) check('hud', `${row.k} ${row.v} ${row.unit}`, bag);
+      for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
+    }
+  }
+  // the label and the hint are two elements on the page, each its own run
+  for (const f of K.fields) { check('box', f.label, bag); check('hint', f.hint, bag); }
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -753,7 +800,7 @@ group('The Past-paper library: with and without air resistance, everything it sa
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -771,7 +818,7 @@ group('The Past-paper library: up a rough slope, timed, everything it says', () 
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -790,7 +837,7 @@ group('The Past-paper library: two travellers, one bicycle, everything it says',
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -808,7 +855,7 @@ group('The Past-paper library: down the slope and straight down, everything it s
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -827,7 +874,7 @@ group('The Past-paper library: a change of course, everything it says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -845,7 +892,7 @@ group('The Past-paper library: the last stretch of a fall, everything it says', 
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -864,7 +911,7 @@ group('The Past-paper library: into the water, everything it says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -884,7 +931,7 @@ group('The Past-paper library: up the hill and down it, everything it says', () 
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -903,7 +950,7 @@ group('The Past-paper library: pulled by a rope, everything it says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -921,7 +968,7 @@ group('The Past-paper library: the lift, its cable and its floor, everything it 
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -940,7 +987,7 @@ group('The Past-paper library: down a rough slope, everything it says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) check('graph', `${gr.title} ${gr.unit}`, bag);
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -960,7 +1007,7 @@ group('The Past-paper library: into soft ground, everything it says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) { check('graph', `${gr.title} ${gr.unit}`, bag); if (gr.note) check('graph note', gr.note, bag); }
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint || ''}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
@@ -1068,7 +1115,7 @@ group('The Past-paper library: two in one vertical line, everything it says', ()
       }
     }
   }
-  for (const f of K.fields) check('box', `${f.label} ${f.hint}`, bag);
+  for (const f of K.fields) check('box', `${f.label}<br>${f.hint}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   for (const s of LIBRARY) check('card', `${s.name} ${s.sub} ${s.note}`, bag);
   ok(said > 60, `the sweep reaches the scenario's own words (${said} lines)`);
@@ -1123,7 +1170,7 @@ group('The Past-paper library: a journey in stages, everything it says', () => {
     }
   }
   const vals = { n: '4', k1: 'up', k2: 'hold', k3: 'down', k4: 'up' };
-  for (const f of [...K.fields, ...K.rows(vals).flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${f.aria || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows(vals).flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${f.aria || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   for (const r of K.rows(vals)) check('row', `${r.title} ${r.hint || ''}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 150, `the sweep reaches the scenario's own words (${said} lines)`);
@@ -1175,7 +1222,7 @@ group('The Past-paper library: two on one road, everything it says', () => {
       }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 150, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -1217,7 +1264,7 @@ group('The Past-paper library: moving in a plane, everything it says', () => {
       }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 100, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -1261,7 +1308,7 @@ group('The Past-paper library: a ball that bounces, everything it says', () => {
       }
     }
   }
-  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label} ${f.hint || ''} ${(f.options || []).map((o) => o.label).join(' ')}`, bag);
+  for (const f of [...K.fields, ...K.rows.flatMap((r) => r.fields)]) check('box', `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
   check('voice', `${K.voice.h} ${K.voice.sub}`, bag);
   ok(said > 150, `the sweep reaches the scenario's own words (${said} lines)`);
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
@@ -1609,6 +1656,41 @@ group('The whiteboard: every frame it builds, for every kind of board', () => {
   });
 }
 
+group('The experiments: everything each one says', () => {
+  // each experiment's own numbers, then the values a student's hand or the values screen can give it
+  const RUNS = {
+    'catch-the-ruler': [{}, { s: 20.4 }, { s: 3 }, { s: 49.9 }, { s: 20, L: '30' }, { s: 60 }, { s: -2 }, { s: 12, g: 1.62 }, { L: '100' }, { g: 0 }],
+    'supply-drop': [{}, { d: 0 }, { d: 173.1 }, { d: 170 }, { d: 300 }, { d: -20 }, { v: 0 }, { h: -5 }, { v: 80, h: 500, d: 400, g: 10 }, { zone: 0 }],
+    'galileos-bells': [{}, { spacing: 'squares' }, { b1: 0.5, b2: 0.6, b3: 3, b4: 3.5 }, { b1: 3, b2: 2, b3: 1, b4: 0.5 }, { theta: 30, L: 2 }, { b1: 9 }, { theta: 0 }, { theta: 2, spacing: 'squares', g: 1.62 }, { b2: -1 }],
+    'hammer-and-feather': [{}, { h: 0.9 }, { h: 1.6, g: 9.81 }, { h: 1.6, g: 3.71 }, { h: 30, mh: 5, mf: 5 }, { h: 0 }, { mh: -1 }, { g: 0 }],
+    'ballistic-cart': [{}, { a: -0.6 }, { v: 0 }, { v: 2, a: 0.5 }, { v: 0.3, a: -0.6 }, { a: -0.01 }, { v: -1 }, { u: 0 }, { u: 6, v: 2.5, g: 1.62 }, { funnel: 0 }],
+  };
+  const P = { disp: '#000', vel: '#000', acc: '#000', mark: '#000', second: '#000' };
+  const bag = []; let said = 0;
+  for (const e of EXPERIMENTS) {
+    const K = KITS[e.kit];
+    for (const x of [e.name, e.sub, e.you, e.claim, e.note, e.place, e.ending.close, e.ending.realTitle, e.ending.realLead, e.ending.caveat, ...e.ending.why.flat()]) { said++; check('card', x, bag); }
+    for (const f of K.fields) { check('box', `${f.label}<br>${f.hint || ''}<br>${f.placeholder || ''}`, bag); for (const o of f.options || []) check('choice', o.label, bag); }
+    for (const x of [K.voice.h, K.voice.sub, K.verb, ...Object.values(K.cols), K.resolveEndWords, K.resolveFrom]) check('voice', x, bag);
+    for (const k of RUNS[e.id] || [{}]) {
+      const r = K.solve(K.read({ ...e.example, ...k }));
+      for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : []), r.convention]) { said++; check('said', x, bag); }
+      if (!r.ok) continue;
+      for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) { said++; check('row', x, bag); } }
+      const end = K.ending(r, e.ending); for (const x of [end.eyebrow, end.title, end.body]) { said++; check('ending', x, bag); }
+      for (const tt of [0, r.f.tMax / 2, r.f.tMax]) {
+        const H = K.hud(r.f, tt); for (const row of [...H.left, ...H.right]) check('hud', `${row.k} ${row.v} ${row.unit}`, bag);
+        const R = resolveKit(K, r, r.f, tt);
+        check('resolve', `${R.note}<br>${R.tUnit || ''}`, bag);
+        for (const b of R.blocks) for (const q of b.rows) { said++; check('resolve', `${b.name}<br>${q.name}<br>${q.unit}<br>${q.formula}<br>=<br>${q.sub}<br>${q.note}`, bag); }
+      }
+      for (const gr of K.graphs(r.f, r.f.tMax, P)) { check('graph', `${gr.title} ${gr.unit}`, bag); for (const sr of gr.series) check('series', sr.label, bag); }
+    }
+  }
+  ok(EXPERIMENTS.length >= 5 && said > 600, `the sweep reaches every experiment (${EXPERIMENTS.length}, ${said} lines)`);
+  ok(bag.length === 0, 'nothing an experiment says is written as code', [...new Set(bag)].join('\n         '));
+});
+
 group('Resolve on a library stage: every card it can show', () => {
   const bag = []; let said = 0;
   for (const e of LIBRARY) {
@@ -1616,8 +1698,8 @@ group('Resolve on a library stage: every card it can show', () => {
     if (!r.ok) continue;
     for (const t of [0, r.f.tMax / 2, r.f.tMax]) {
       const R = resolveKit(K, r, r.f, t);
-      check('resolve', `${R.note} ${R.tUnit || ''}`, bag);
-      for (const b of R.blocks) for (const q of b.rows) { said++; check('resolve', `${b.name} ${q.name} ${q.unit} ${q.formula} = ${q.sub} ${q.note}`, bag); }
+      check('resolve', `${R.note}<br>${R.tUnit || ''}`, bag);
+      for (const b of R.blocks) for (const q of b.rows) { said++; check('resolve', `${b.name}<br>${q.name}<br>${q.unit}<br>${q.formula}<br>=<br>${q.sub}<br>${q.note}`, bag); }
     }
   }
   ok(said > 300, `the sweep reaches every row (${said})`);
@@ -1625,4 +1707,14 @@ group('Resolve on a library stage: every card it can show', () => {
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+if (ARABIC_RUN) {
+  if (process.env.SWEEP_OUT) (await import('node:fs')).writeFileSync(process.env.SWEEP_OUT, [...(globalThis.__i18nMissed || latinLeft)].join('\n'));
+  process.exit(fail ? 1 : 0);
+}
+// and the whole sweep again, in Arabic
+const { spawnSync } = await import('node:child_process');
+const again = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, SUVAT_LANG: 'ar' }, encoding: 'utf8', maxBuffer: 1 << 28 });
+const tail = (again.stdout || '').trim().split('\n');
+for (const l of tail.filter((x) => x.startsWith('  FAIL')).slice(0, 40)) console.log(`arabic${l}`);
+console.log(`In Arabic: ${tail.at(-1)}`);
+process.exit(fail || again.status ? 1 : 0);

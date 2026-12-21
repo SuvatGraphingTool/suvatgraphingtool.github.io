@@ -20,7 +20,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* The few ways in that Home offers before the full grid: one of each kind of
    motion, the first one large. Ids that are missing are simply skipped. */
-const FEATURED = ['arc', 'platform-angle', 'parachute', 'monkey', 'road'];
+const FEATURED = ['arc', 'platform-angle', 'parachute', 'time-above', 'road'];
 
 /** The headline's sayings, one fading into the next. It rests on the first when motion is unwelcome. */
 const SAYINGS = ['Visualize anything.', 'See the maths move.', 'Fun experiments!'];
@@ -42,7 +42,7 @@ function heroSayings(view) {
   }, 3600);
 }
 
-export function initShell(SUVAT, { scenarios, library, byId }) {
+export function initShell(SUVAT, { scenarios, library, experiments = [], byId }) {
   const app = $('app');
   const view = () => app.dataset.view || 'home';
   heroSayings(view);
@@ -58,9 +58,10 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
   }
   $('nav-scenarios').addEventListener('click', () => setView('scenarios'));
   $('nav-library').addEventListener('click', () => setView('library', { focus: true }));
+  $('nav-fun')?.addEventListener('click', () => setView('experiments'));
   // app.js opens the box (or the chat) on these; the view is ours
   $('ask-top').addEventListener('click', () => { app.dataset.view = 'home'; closeSide(); sync(); });
-  $('brand').addEventListener('click', () => { app.dataset.view = 'home'; closeSide(); sync(); });
+  $('brand').addEventListener('click', () => $('ask-top').click());
   $('board-top').addEventListener('click', closeSide);
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-goto]');
@@ -96,6 +97,8 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
     if (st === 'chat') return 'home';
     if (st === 'scenario') return view();
     const s = byId(SUVAT.state.id);
+    // the two experiments among the twelve are reached from either page: they go back to the one they were opened from
+    if (s && (s.hands || (experiments.includes(s) && view() === 'experiments'))) return 'experiments';
     return s && library.includes(s) ? 'library' : 'scenarios';
   };
   const ind = $('nav-ind');
@@ -114,11 +117,11 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
   const SEP = '<svg class="crumb-sep" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function crumbs() {
     const st = SUVAT.state.step, s = byId(SUVAT.state.id);
-    const home = { home: 'Ask Suvat', scenarios: 'Scenarios', library: 'Past papers', board: 'Whiteboard' };
+    const home = { home: 'Home', scenarios: 'Scenarios', experiments: 'Experiments', library: 'Past papers', board: 'Whiteboard' };
     let parts;
     if (st === 'scenario') parts = [crumb(home[view()], '', true)];
     else if (st === 'board') parts = [crumb('Whiteboard', '', true)];
-    else if (st === 'chat') parts = [crumb('Ask Suvat', 'home'), crumb('Conversation', '', true)];
+    else if (st === 'chat') parts = [crumb('Home', 'home'), crumb('Conversation', '', true)];
     else {
       const root = navFor();
       parts = [crumb(home[root], root)];
@@ -127,7 +130,7 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
     }
     $('crumbs').innerHTML = parts.join(SEP);
     // the tab says where you are, then the name: "Whiteboard | SUVAT"
-    const here = st === 'scenario' ? home[view()] : st === 'board' ? 'Whiteboard' : st === 'chat' ? 'Ask Suvat'
+    const here = st === 'scenario' ? home[view()] : st === 'board' ? 'Whiteboard' : st === 'chat' ? 'Chat'
       : s ? s.name.replace(/<[^>]+>/g, '') : home[navFor()];
     document.title = here ? `${here} | SUVAT` : 'SUVAT';
   }
@@ -144,7 +147,7 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
     const known = boxes.filter((i) => i.value.trim() !== '').length;
     $('sub-values').textContent = !s ? 'Any three of five'
       : boxes.length ? `${known} of ${boxes.length} known` : 'Set up';
-    $('sub-flight').textContent = SUVAT.state.launched && SUVAT.traj ? 'Flown — replay any time'
+    $('sub-flight').textContent = SUVAT.traj && (SUVAT.state.firedBefore || (SUVAT.state.launched && SUVAT.state.t > 0)) ? 'Flown — replay any time'
       : SUVAT.traj ? 'Ready to launch' : 'Needs values';
     for (const li of $('steps').children) {
       const b = li.querySelector('.navstep');
@@ -208,6 +211,7 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
     nav: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     ask: null,
     scen: '<path d="M4 19C6 10 10 6 18 5"/><circle cx="18.5" cy="5" r="2" fill="currentColor" stroke="none"/>',
+    fun: '<path d="M9.5 3h5"/><path d="M10 3v6.2L4.6 18.4A1.7 1.7 0 0 0 6.1 21h11.8a1.7 1.7 0 0 0 1.5-2.6L14 9.2V3"/><path d="M7.5 14.5h9"/>',
     lib: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14z"/>',
     board: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="17" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/>',
     play: '<path d="M7 5v14l11-7z"/>',
@@ -238,14 +242,16 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
       );
     }
     list.push(
-      { g: 'Go to', t: 'Ask Suvat', i: 'ask', k: 'G H', run: press('ask-top') },
+      { g: 'Go to', t: 'Home', i: 'ask', k: 'G H', run: press('ask-top') },
       { g: 'Go to', t: 'Scenarios', i: 'scen', k: 'G S', run: () => setView('scenarios') },
+      { g: 'Go to', t: 'Experiments', i: 'fun', k: 'G E', run: () => setView('experiments') },
       { g: 'Go to', t: 'Past papers', i: 'lib', k: 'G P', run: () => setView('library', { focus: true }) },
       { g: 'Go to', t: 'Whiteboard', i: 'board', k: 'G W', run: () => { if (SUVAT.state.step !== 'board') $('board-top').click(); } },
       { g: 'Settings', t: `Switch to ${document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'} theme`, i: 'theme', k: 'T', run: press('theme-btn') },
       { g: 'Settings', t: 'Keyboard shortcuts', i: 'keys', k: '?', run: () => keys(true) },
       { g: 'Settings', t: lang() === 'ar' ? 'English' : 'العربية', i: 'lang', words: 'arabic english language عربي لغة', run: press('lang-btn') },
     );
+    for (const s of experiments) list.push({ g: 'Experiments', t: s.name, sub: s.you ? `${s.sub} · ${s.you.toLowerCase()}` : s.sub, i: 'fun', words: `${plain(s.note || '')} ${plain(s.claim || '')} experiment fun`, run: () => document.querySelector(`#fun-grid .xcard[data-id="${s.id}"]`)?.click() });
     for (const s of scenarios) list.push({ g: 'Scenarios', t: s.name, sub: s.sub, i: 'scen', words: plain(s.note || ''), run: pickCard(s.id) });
     for (const s of library) {
       const src = (s.sources || []).map((x) => `${x.board} ${x.paper} ${x.session} Q${x.q}`).join(' · ');
@@ -352,7 +358,7 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
 
   /* ── the shortcuts sheet ────────────────────────────────────────────── */
   const KEYS = [
-    ['Anywhere', [[`${MAC ? '⌘' : 'Ctrl'} K`, 'Search or jump to'], ['/', 'Search'], ['G then H', 'Ask Suvat'], ['G then S', 'Scenarios'],
+    ['Anywhere', [[`${MAC ? '⌘' : 'Ctrl'} K`, 'Search or jump to'], ['/', 'Search'], ['G then H', 'Home'], ['G then S', 'Scenarios'], ['G then E', 'Experiments'],
       ['G then P', 'Past papers'], ['G then W', 'Whiteboard'], ['T', 'Switch theme'], ['?', 'This sheet']]],
     ['Values', [['Enter', 'Launch']]],
     ['Whiteboard', [['V', 'Move the board'], ['P', 'Pen'], ['H', 'Highlighter'], ['A', 'Arrow'], ['E', 'Eraser'],
@@ -397,7 +403,7 @@ export function initShell(SUVAT, { scenarios, library, byId }) {
     const k = e.key.toLowerCase();
     if (gAt && Date.now() - gAt < 900) {
       gAt = 0;
-      const to = { h: () => $('ask-top').click(), s: () => setView('scenarios'), p: () => setView('library', { focus: true }),
+      const to = { h: () => $('ask-top').click(), s: () => setView('scenarios'), e: () => setView('experiments'), p: () => setView('library', { focus: true }),
                    w: () => { if (SUVAT.state.step !== 'board') $('board-top').click(); } }[k];
       if (to) { e.preventDefault(); to(); }
       return;

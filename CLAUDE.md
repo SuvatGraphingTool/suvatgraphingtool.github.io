@@ -80,7 +80,8 @@ css/app.css             laptop-first three-column layout
 css/math.css            how a typeset equation looks
 css/rtl.css             Arabic mode only: the face, and what mirrors and what does not
 js/notation.js          maths set as maths — the source notation and its output
-js/i18n.js              the language: lang(), t(), the switch; js/i18n/ar.js, loaded only in Arabic (design/arabic-glossary.md)
+js/i18n.js              the language: lang(), t(), the switch, the page and canvas turned Arabic; js/i18n/ar.js, loaded only in Arabic (design/arabic-glossary.md)
+js/compose/arabicwords.js  an Arabic question, read for the stages that match English
 js/scenarios.js         the scenarios, as data
 js/working.js           the working out, with real numbers substituted
 js/core/suvat.js        the five equations and a solver that shows its working
@@ -96,6 +97,7 @@ js/core/plane.js        a particle in a plane with a constant acceleration vecto
 js/core/target.js       a projectile that has to pass one point: over a wall, a net, a tree, or through a target
 js/core/numeric.js      snap and fractions, shared by every engine
 js/library.js           the Past-paper library: new scenarios, each naming its papers
+js/experiments.js       the experiments: each one started by the student's own hand — see design/experiments.md
 js/kits/                a library scenario's pieces wired for the app — see design/components.md
 js/core/question.js     exam question -> engine parameters
 js/board/               the whiteboard: describe a motion, get a board of the app's own pieces
@@ -105,7 +107,8 @@ js/render/              the scene, the graphs, canvas helpers
 js/world/               the stadium — and nothing outside it
 worker/                 Cloudflare Worker for reading a photo of a question
 design/                 tokens, notation, scenario research, preset list,
-                        components.md (the library's reusable pieces), library/catalogue.md
+                        components.md (the library's reusable pieces), library/catalogue.md,
+                        experiments.md (the experiments: the research, the rules, the plan)
 ```
 
 ## Tests
@@ -114,6 +117,7 @@ design/                 tokens, notation, scenario research, preset list,
 node test/engine.test.mjs       # the physics
 node test/solve.test.mjs        # what the engine does with partial information
 node test/question.test.mjs     # the question reader
+node test/fit.test.mjs          # a reading fits its question: each number in a box of its own kind
 node test/pace.test.mjs         # how fast a flight should be played back
 node test/scenarios.test.mjs    # the scenarios, as data
 node test/preload.test.mjs      # the modulepreload hints match the real graph
@@ -122,9 +126,14 @@ node test/blueprint.test.mjs    # the whiteboard: the model lays out, the engine
 node test/compose.test.mjs      # the composer: recipes held to the registry, played by the engine's kit
 node test/anything.test.mjs     # draw anything: the ladder, the word, the sender, the sanitiser, /draw, materials
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
+node test/experiments.test.mjs  # the experiments: each engine, each verdict, each rig worked as a student would
 node test/chats.test.mjs       # Ask Suvat's chats, kept in this browser
 node test/account.test.mjs     # accounts: sign-in, sessions, chats kept per account (site/)
 node test/sense.test.mjs       # common sense: everyday sentences always run, and what is assumed is said
+node test/standin.test.mjs     # a library scene draws the student's own object, never a bystander's
+node test/still.test.mjs       # the unchanging part of a stage is kept, not repainted
+node test/tracks.test.mjs      # every moving thing leaves a trajectory, and all of it resolves
 node test/focus.test.mjs       # the reader sends each question only the catalogue it needs (worker/src/focus.js)
-node test/i18n.test.mjs        # Arabic mode: the dictionary, templates, maths left to right, the toggle, the reader told the language
+node test/i18n.test.mjs        # Arabic mode: the dictionary, symbols and units, templates, the toggle, the reader told the language and reading Arabic
+# (node test/notation.test.mjs sweeps everything twice, the second time in Arabic. In a browser: tools/verify/arabic-sweep.cjs)
 ```
