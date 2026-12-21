@@ -170,7 +170,11 @@ const COVERS = {
     ${[[0.25, 6], [0.5, 23], [0.75, 52], [1, 93]].map(([u, d]) => `<circle cx="${100 + u * 200}" cy="${55 + d}" r="4" fill="#e3b341"/><circle cx="112" cy="${55 + d}" r="4" fill="#d9d2c4"/><path d="M116 ${55 + d} H${96 + u * 200}" stroke="#fff" stroke-width=".8" stroke-dasharray="2 4" opacity=".45"/>`).join('')}`),
 };
 
-/** The cover named, as an SVG string. */
+/** The cover named, as an SVG string. Each copy's gradients get ids of their own: the same
+    cover is on Home and on the experiments page, one of them always hidden, and a
+    gradient inside what is hidden paints nothing. */
+let copies = 0;
 export function cover(name) {
-  return (COVERS[name] || COVERS.ruler)();
+  const n = ++copies;
+  return (COVERS[name] || COVERS.ruler)().replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
 }

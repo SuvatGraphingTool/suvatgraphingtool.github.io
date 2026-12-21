@@ -307,9 +307,8 @@ export function render(canvas, cam, o) {
   });
   if (t > 0) { g.strokeStyle = '#b3402c'; g.lineWidth = 2; g.beginPath(); g.moveTo(tX(t), ty - 14); g.lineTo(tX(t), ty + 14); g.stroke(); }
   if (!phone) {
-    g.fillStyle = P.ink; g.font = `700 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 4; g.fillText('what you hear', 26, ty - 8);
-    g.fillStyle = P.muted; g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.fillText('circles: a steady beat', 26, ty + 9); g.restore();
+    L.add('what you hear', 26, ty - 9, { color: P.ink, size: 13, weight: 700, pri: 6, maxPush: 0 });
+    L.add('circles: a steady beat', 26, ty + 10, { color: P.muted, size: 13, weight: 600, pri: 5, maxPush: 0 });
   }
 
   // ── the verdict, at the foot

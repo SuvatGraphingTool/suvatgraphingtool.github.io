@@ -406,7 +406,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
 .fun-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .fun-row {
   display: grid; gap: var(--sp-3); grid-auto-flow: column; grid-auto-columns: minmax(210px, 1fr);
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  align-items: start; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
   padding: 2px 2px var(--sp-3); margin: -2px -2px 0; scrollbar-width: thin;
 }
 .xcard {

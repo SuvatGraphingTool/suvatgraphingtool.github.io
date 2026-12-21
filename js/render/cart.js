@@ -259,7 +259,7 @@ export function render(canvas, cam, o) {
   }
 
   // ── as the cart sees it: a card, the cart still and only the ball moving
-  const cw = phone ? 122 : 168, ch = phone ? 122 : 150, cX = w - cw - 16, cY = HUD[1].h + 14;
+  const cw = phone ? 112 : 168, ch = phone ? 112 : 150, cX = w - cw - 16, cY = phone ? 188 : HUD[1].h + 14;
   g.save();
   g.fillStyle = withAlpha(cssVar('--surface', '#131210'), 0.86); g.strokeStyle = withAlpha(P.ink, 0.22); g.lineWidth = 1;
   g.beginPath(); g.roundRect(cX, cY, cw, ch, 12); g.fill(); g.stroke();
