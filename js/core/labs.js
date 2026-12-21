@@ -51,12 +51,12 @@ function lab(o) {
     const cell = M`${num(x, o.dp?.[i] ?? 1)} [${o.units[i]}]`;
     return o.hot?.includes(i) ? { v: cell, hot: true } : cell;
   })];
-  const beats = o.beats.map((x) => ({ ...x, row: row(x.t) }));
+  const beats = o.beats.map((x) => ({ ...x, row: row(x.t), nums: o.vals(x.t) }));
   const f = { kind: 'lab', tFlight: o.tMax, ...o, beats, row,
     pos: b.pos, vel: b.vel, accel: () => ({ x: b.ax || 0, y: b.ay || 0 }),
     params: { u: 0, theta: 0, h: 0, g: o.g }, bounces: 0, segments: [], horiz: null, kineticEnergy: () => 0, momentum: () => 0,
     path(k = 60, tEnd = o.tMax) { const out = []; for (let i = 0; i <= k; i++) { const t = (i / k) * tEnd; out.push({ t, ...b.pos(t) }); } return out; } };
-  return { ok: true, mode: 'lab', f, id: o.id, title: o.title, verdict: o.verdict || 'done', cols: o.cols, beats, work: o.work || [],
+  return { ok: true, mode: 'lab', f, id: o.id, title: o.title, verdict: o.verdict || 'done', cols: o.cols, units: o.units, beats, work: o.work || [],
     notes: beats.map((x) => x.say), derived: [], params: f.params,
     convention: 'Across is measured from where it starts, up from the ground.' };
 }

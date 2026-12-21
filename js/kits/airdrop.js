@@ -84,13 +84,15 @@ export const airdrop = {
   recap(s) {
     const f = s.f, m = (x) => M`${num(x, 1)} [m]`, sec = (t) => M`${num(t, 2)} [s]`;
     const row = (t) => [sec(t), m(f.fallen(t)), { v: m(f.across(t)), hot: true }, { v: m(f.across(t)), hot: true }];
+    const nums = (t) => [f.fallen(t), f.across(t), f.across(t)];
     return {
       cols: ['Time', 'Crate: fallen', 'Crate: across', 'Aircraft: across'],
+      units: ['m', 'm', 'm'],
       beats: [
-        { t: 0, h: 'Let go', say: `The crate leaves with the aircraft’s ${M`${num(f.v, 1, { trim: true })} [m s^-1]`} across, and no speed downwards at all.`, row: row(0) },
-        { t: f.T / 2, h: 'Half way down', say: 'Nothing pushes it across, so it keeps that speed. It is still directly under the aircraft.', row: row(f.T / 2) },
+        { t: 0, h: 'Let go', say: `The crate leaves with the aircraft’s ${M`${num(f.v, 1, { trim: true })} [m s^-1]`} across, and no speed downwards at all.`, row: row(0), nums: nums(0) },
+        { t: f.T / 2, h: 'Half way down', say: 'Nothing pushes it across, so it keeps that speed. It is still directly under the aircraft.', row: row(f.T / 2), nums: nums(f.T / 2) },
         { t: f.T, h: 'Landed', say: `It fell for ${sec(f.T)}, and in that time carried ${m(f.carry)} across. So that is how far before the target it has to be let go.`,
-          eq: M`x = vT = ${num(f.v, 1, { trim: true })} × ${num(f.T, 2)} = ${num(f.carry, 1)} [m]`, row: row(f.T) },
+          eq: M`x = vT = ${num(f.v, 1, { trim: true })} × ${num(f.T, 2)} = ${num(f.carry, 1)} [m]`, row: row(f.T), nums: nums(f.T) },
       ],
     };
   },

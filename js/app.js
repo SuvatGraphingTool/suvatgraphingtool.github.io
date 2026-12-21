@@ -2797,14 +2797,15 @@ function recapBullet() {
   if (!second?.pos) return null;
   const p = solved.params, tF = traj.tFlight ?? traj.tMax, m = (x) => M`${num(x, 2)} [m]`;
   const row = (t) => [M`${num(t, 2)} [s]`, { v: m(second.pos(t).y), hot: true }, { v: m(traj.pos(t).y), hot: true }, m(traj.pos(t).x)];
+  const nums = (t) => [second.pos(t).y, traj.pos(t).y, traj.pos(t).x];
   return {
     title: scenario.ending.title, punch: scenario.claim,
-    cols: ['Time', 'Dropped: height', 'Fired: height', 'Fired: across'],
+    cols: ['Time', 'Dropped: height', 'Fired: height', 'Fired: across'], units: ['m', 'm', 'range'],
     beats: [
-      { t: 0, h: 'Let go at the same instant', say: `One round is dropped. The other is fired flat at ${M`${num(p.u, 0)} [m s^-1]`}. Neither is moving downwards yet.`, row: row(0) },
-      { t: tF / 3, h: 'A third of the way through', say: 'The fired round is already far across. Now look at the two heights.', row: row(tF / 3) },
-      { t: (2 * tF) / 3, h: 'Still level', say: 'Each has fallen the same distance: both began with no downward speed, and g is the same for both.', eq: M`s = 1/2 gt^2`, row: row((2 * tF) / 3) },
-      { t: tF, h: 'Down, together', say: 'The time to fall depends on the height and on g. The speed across is not in it.', eq: M`t = sqrt((2h)/g) = ${num(tF, 2)} [s]`, row: row(tF) },
+      { t: 0, h: 'Let go at the same instant', say: `One round is dropped. The other is fired flat at ${M`${num(p.u, 0)} [m s^-1]`}. Neither is moving downwards yet.`, row: row(0), nums: nums(0) },
+      { t: tF / 3, h: 'A third of the way through', say: 'The fired round is already far across. Now look at the two heights.', row: row(tF / 3), nums: nums(tF / 3) },
+      { t: (2 * tF) / 3, h: 'Still level', say: 'Each has fallen the same distance: both began with no downward speed, and g is the same for both.', eq: M`s = 1/2 gt^2`, row: row((2 * tF) / 3), nums: nums((2 * tF) / 3) },
+      { t: tF, h: 'Down, together', say: 'The time to fall depends on the height and on g. The speed across is not in it.', eq: M`t = sqrt((2h)/g) = ${num(tF, 2)} [s]`, row: row(tF), nums: nums(tF) },
     ],
   };
 }
@@ -2813,16 +2814,17 @@ function recapMonkey() {
   if (!v || !second?.pos) return null;
   const g = solved.params.g, tE = traj.tMax, m = (x) => M`${num(x, 2)} [m]`;
   const row = (t) => [M`${num(t, 2)} [s]`, { v: m(fallen(g, t)), hot: true }, { v: m(dropOf(second, t)), hot: true }];
+  const nums = (t) => [fallen(g, t), dropOf(second, t)];
   const head = e[v.kind] || e.caught;
   return {
     title: head.title, punch: v.kind === 'caught' ? scenario.claim : head.title,
-    cols: ['Time', 'Banana: fallen below its aim', 'Monkey: fallen'],
+    cols: ['Time', 'Banana: fallen below its aim', 'Monkey: fallen'], units: ['m', 'm'],
     beats: [
-      { t: 0, h: 'Thrown, and let go', say: state.aimed ? 'The banana is thrown straight at the monkey. At that instant the monkey lets go.' : 'The banana is thrown, and at that instant the monkey lets go.', row: row(0) },
-      { t: tE / 2, h: 'Half way there', say: 'With no gravity the banana would be on its aim line and the monkey still on the branch. Each is below that by the same amount.', eq: M`s = 1/2 gt^2`, row: row(tE / 2) },
+      { t: 0, h: 'Thrown, and let go', say: state.aimed ? 'The banana is thrown straight at the monkey. At that instant the monkey lets go.' : 'The banana is thrown, and at that instant the monkey lets go.', row: row(0), nums: nums(0) },
+      { t: tE / 2, h: 'Half way there', say: 'With no gravity the banana would be on its aim line and the monkey still on the branch. Each is below that by the same amount.', eq: M`s = 1/2 gt^2`, row: row(tE / 2), nums: nums(tE / 2) },
       { t: tE, h: head.title, say: v.kind === 'caught' ? 'The same fall for both, so the banana is still pointed at the monkey when it gets there.'
         : v.kind === 'short' ? 'The monkey was on the ground before the banana could arrive. Throw it faster.'
-        : 'Both fell the same distance. What it missed by is what the aim was off by.', row: row(tE) },
+        : 'Both fell the same distance. What it missed by is what the aim was off by.', row: row(tE), nums: nums(tE) },
     ],
   };
 }

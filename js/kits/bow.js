@@ -81,14 +81,16 @@ export const bow = {
   recap(s) {
     const f = s.f, m = (x) => M`${num(x, 2)} [m]`, sec = (t) => M`${num(t, 2)} [s]`;
     const row = (t) => [sec(t), m(f.aimed(t).y), m(f.pos(t).y), { v: m(f.fallen(t)), hot: true }];
+    const nums = (t) => [f.aimed(t).y, f.pos(t).y, f.fallen(t)];
     return {
       cols: ['Time', 'Aim line: height', 'Arrow: height', 'Fallen below its aim'],
+      units: ['m', 'm', 'm'],
       beats: [
-        { t: 0, h: 'Let go', say: `The arrow leaves along its aim line at ${M`${d2(f.u)} [m s^-1]`}. With no gravity it would stay on that line all the way.`, row: row(0) },
-        { t: f.T / 2, h: 'Half way', say: 'It is already below the line. It starts to fall the instant it is let go, however fast it is moving across.', eq: M`s = 1/2 gt^2`, row: row(f.T / 2) },
+        { t: 0, h: 'Let go', say: `The arrow leaves along its aim line at ${M`${d2(f.u)} [m s^-1]`}. With no gravity it would stay on that line all the way.`, row: row(0), nums: nums(0) },
+        { t: f.T / 2, h: 'Half way', say: 'It is already below the line. It starts to fall the instant it is let go, however fast it is moving across.', eq: M`s = 1/2 gt^2`, row: row(f.T / 2), nums: nums(f.T / 2) },
         { t: f.T, h: s.short ? 'Down in the grass' : 'At the barn', say: s.short ? 'It fell to the ground before it had crossed the yard.'
           : `After ${sec(f.T)} it is ${m(f.drop)} below where it was pointed. ${s.hit ? 'The aim was above the apple by that much.' : s.straight ? 'Pointed straight at the apple, that is how far under it goes.' : 'For a hit, the aim has to be above the apple by the fall.'}`,
-          eq: M`1/2 gT^2 = ${num(f.drop, 2)} [m]`, row: row(f.T) },
+          eq: M`1/2 gT^2 = ${num(f.drop, 2)} [m]`, row: row(f.T), nums: nums(f.T) },
       ],
     };
   },

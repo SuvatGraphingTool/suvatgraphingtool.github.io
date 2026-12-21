@@ -12,14 +12,17 @@
 // built in js/app.js. Nothing is calculated here (rule 4): every number in a
 // beat came from an engine, already typeset.
 //
-//   { title, cols: [heading…], beats: [{ t, h, say, eq?, row?: [cell…] }], punch, why? }
+//   { title, cols: [heading…], units?, beats: [{ t, h, say, eq?, row?: [cell…], nums? }], punch, why? }
 //
 // A cell is a string, or { v, hot: true } for the cells the punchline is about.
+// `nums` are the same numbers bare (without the time), and `units` what each is in:
+// given those, each column is also drawn as a bar that grows from beat to beat, on
+// one scale for every column in the same unit, so that two that are equal look it.
 
 const SLOW = 1500;      // ms the stage takes to go from one beat to the next, whatever the real time between them
 
 export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
-  let data = null, at = 0, raf = 0, auto = false, autoTimer = 0;
+  let data = null, at = 0, raf = 0, auto = false, autoTimer = 0, scale = [];
   const root = $('recap'), wrap = root.closest('.canvas-wrap');
   const say = (el, html) => { el.innerHTML = html; };   // (in Arabic the page's own observer turns it)
 
@@ -45,6 +48,12 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
     say($('recap-table'), rows.length ? `<thead><tr>${data.cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(({ i, row }) =>
       `<tr data-beat="${i}" data-on="${i <= at}" aria-current="${i === at}">${row.map((c) => (typeof c === 'object' ? `<td data-hot="${!!c.hot}">${c.v}</td>` : `<td>${c}</td>`)).join('')}</tr>`).join('')}</tbody>` : '');
     $('recap-table').hidden = !rows.length;
+    // the bars: how long each is is only a picture of the engine's number, on a scale shared by a unit
+    for (const el of $('recap-bars').children) {
+      const j = +el.dataset.col, v = b.nums?.[j], cell = b.row?.[j + 1];
+      el.querySelector('i').style.width = `${v == null ? 0 : Math.max(1.5, (Math.abs(v) / scale[j]) * 100)}%`;
+      el.querySelector('.rbar-v').innerHTML = cell == null ? '' : typeof cell === 'object' ? cell.v : cell;
+    }
     const p = $('recap-punch'); p.hidden = !last; if (last) say(p, data.punch);
     $('recap-back').disabled = at === 0;
     $('recap-next').hidden = last; $('recap-again').hidden = !last;
@@ -70,6 +79,11 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
   function open(d) {
     stop(); data = d; at = 0; auto = false;
     say($('recap-title'), d.title);
+    // one bar for each column, made once so that its length can glide from beat to beat
+    const hasNums = d.beats.some((x) => x.nums) && d.units;
+    scale = (d.units || []).map((u, j) => Math.max(1e-9, ...d.beats.flatMap((x) => (x.nums || []).filter((_, i) => d.units[i] === u).map(Math.abs))));
+    $('recap-bars').hidden = !hasNums;
+    $('recap-bars').innerHTML = hasNums ? d.units.map((u, j) => `<div class="rbar" data-col="${j}" data-hot="${d.beats.some((x) => typeof x.row?.[j + 1] === 'object' && x.row[j + 1].hot)}"><span class="rbar-k">${d.cols[j + 1]}</span><span class="rbar-track"><i></i></span><span class="rbar-v"></span></div>`).join('') : '';
     const real = $('recap-real');
     real.hidden = !d.why; real.open = false;
     if (d.why) say($('recap-why'), `<p>${d.why.lead || ''}</p><ul>${(d.why.items || []).map(([k, v]) => `<li><b>${k}</b> — ${v}</li>`).join('')}</ul><p>${d.why.caveat || ''}</p>`);

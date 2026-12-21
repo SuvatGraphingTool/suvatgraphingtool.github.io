@@ -76,13 +76,15 @@ export const moondrop = {
   recap(s) {
     const f = s.f, m = (x) => M`${num(x, 2)} [m]`, sec = (t) => M`${num(t, 2)} [s]`;
     const row = (t) => [sec(t), { v: m(f.fallen(t)), hot: true }, { v: m(f.fallen(t)), hot: true }, M`${num(f.speed(t), 2)} [m s^-1]`];
+    const nums = (t) => [f.fallen(t), f.fallen(t), f.speed(t)];
     return {
       cols: ['Time', 'Hammer: fallen', 'Feather: fallen', 'Speed of each'],
+      units: ['m', 'm', 'm s^-1'],
       beats: [
-        { t: 0, h: 'Let go together', say: `The hammer has ${num(s.ratio, 0)} times the feather’s mass, so gravity pulls on it ${num(s.ratio, 0)} times as hard.`, row: row(0) },
-        { t: f.T / 2, h: 'Half way down', say: 'But it also has that many times as much mass to get moving. Weight divided by mass comes to g for both.', eq: M`a = (mg)/m = g`, row: row(f.T / 2) },
+        { t: 0, h: 'Let go together', say: `The hammer has ${num(s.ratio, 0)} times the feather’s mass, so gravity pulls on it ${num(s.ratio, 0)} times as hard.`, row: row(0), nums: nums(0) },
+        { t: f.T / 2, h: 'Half way down', say: 'But it also has that many times as much mass to get moving. Weight divided by mass comes to g for both.', eq: M`a = (mg)/m = g`, row: row(f.T / 2), nums: nums(f.T / 2) },
         { t: f.T, h: 'Down, together', say: 'There is no air to hold the feather back, so the same acceleration from the same height takes the same time.',
-          eq: M`t = sqrt((2h)/g) = ${num(f.T, 2)} [s]`, row: row(f.T) },
+          eq: M`t = sqrt((2h)/g) = ${num(f.T, 2)} [s]`, row: row(f.T), nums: nums(f.T) },
       ],
     };
   },

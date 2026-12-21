@@ -1256,3 +1256,14 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
   .canvas-wrap[data-recap='on'] .hud { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .recap, .recap-beat, .recap-punch { animation: none; } }
+
+/* the bars in the going-over: each column of the table as a length, gliding from beat to beat */
+.recap-bars { display: grid; gap: 6px; }
+.recap-bars[hidden] { display: none; }
+.rbar { display: grid; grid-template-columns: minmax(0, 11em) minmax(40px, 1fr) auto; align-items: center; gap: var(--sp-2); font-size: var(--fs-xs); }
+.rbar-k { color: var(--ink-muted); line-height: 1.2; }
+.rbar-track { height: 10px; border-radius: 5px; background: var(--input); border: 1px solid var(--border-soft); overflow: hidden; }
+.rbar-track i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--ink-faint); transition: width 900ms cubic-bezier(.3,.7,.3,1); }
+.rbar[data-hot='true'] .rbar-track i { background: var(--accent); }
+.rbar-v { font-variant-numeric: tabular-nums; color: var(--ink-strong); white-space: nowrap; min-width: 5.5em; text-align: end; }
+@media (prefers-reduced-motion: reduce) { .rbar-track i { transition: none; } }

@@ -73,7 +73,7 @@ function labKit(spec) {
     ending(s) {
       return { eyebrow: spec.name, title: s.title, body: s.notes.map((x) => `<p>${x}</p>`).join(''), real: true };
     },
-    recap: (s) => ({ title: s.title, cols: s.cols, beats: s.beats }),
+    recap: (s) => ({ title: s.title, cols: s.cols, units: s.units, beats: s.beats }),
   };
 }
 
