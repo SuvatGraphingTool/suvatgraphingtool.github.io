@@ -8805,7 +8805,8 @@ export default {
   "{0} short: never reaches the fielder": "قبل الحدّ بـ{0}: لا تصل إلى لاعب الميدان",
   // ── the experiments (js/experiments.js, design/experiments.md) ──
   // (the two built after the first five: Aim above the apple, The human cannonball)
-  "An arrow aimed straight at an apple passes under it, by exactly the distance it fell on the way. To hit, the aim has to be above the apple by the fall.": "السهم المصوَّب مباشرة نحو تفاحة يمرّ من تحتها، بمقدار المسافة التي سقطها في الطريق تمامًا. ولكي يصيب، لا بدّ أن يكون التصويب أعلى من التفاحة بمقدار الهبوط.",
+  "Aim straight at it and you miss.": "صوّب نحوها مباشرة فتخطئها.",
+  "The net is in place before the bang.": "الشبكة في مكانها قبل الدويّ.",
   "An archer shoots at an apple hung on a barn wall. The arrow leaves along the line it is aimed on and falls away from that line the whole way across: by ½gT², where T is the time it takes to get there. The apple stays where it is, so the aim has to be above it by that much. (The monkey, in its own experiment, let go and fell with the shot; an apple on a wall does not.)": "يرمي رامٍ سهمًا نحو تفاحة معلّقة على جدار حظيرة. ينطلق السهم على خط تصويبه ثم يهبط عن ذلك الخط طوال الطريق: بمقدار ½ جـ ز²، حيث ز هو الزمن اللازم للوصول. والتفاحة تبقى في مكانها، فلا بدّ أن يكون التصويب أعلى منها بهذا المقدار. (القرد، في تجربته، أفلت الغصن وسقط مع الرمية؛ أما تفاحة على جدار فلا تسقط.)",
   "What the engine did compute: how long the arrow is in the air, how far it falls below its aim in that time, where it arrives, and, when there is one, the aim that hits.": "ما حسبه المحرّك فعلًا: مدة بقاء السهم في الهواء، ومقدار هبوطه عن خط تصويبه في تلك المدة، وموضع وصوله، والتصويب الذي يصيب إن وُجد.",
   "a real archer does not point the arrow at the target either. A bow’s sight is set so that when the eye, the sight and the target are in line, the arrow is already pointing a little above. It is reset for each distance, for exactly this reason.": "الرامي الحقيقي لا يوجّه السهم نفسه نحو الهدف أيضًا. يُضبط مِهداف القوس بحيث إذا كانت العين والمِهداف والهدف على خط واحد كان السهم متجهًا إلى أعلى قليلًا. ولهذا السبب بالذات يُعاد ضبطه لكل مسافة.",
@@ -8937,7 +8938,6 @@ export default {
   "The human cannonball": "القذيفة البشرية",
   "where does the net go?": "أين توضع الشبكة؟",
   "Place the net": "ضع الشبكة",
-  "Whatever leaves a cannon is a projectile, so the place it comes down is known before it is fired. The net has to be standing there already.": "كل ما يخرج من مدفع مقذوف، فموضع هبوطه معروف قبل الإطلاق. ولا بدّ أن تكون الشبكة منصوبة هناك سلفًا.",
   "Before a performer climbs into the cannon, a dummy of the same weight is fired to check where the net belongs. It leaves the barrel at a known speed and angle, and from there it is a projectile: up and across are worked separately, and the flight comes back down to the net’s height at one distance only.": "قبل أن يصعد المؤدّي إلى المدفع، تُطلق دمية بالوزن نفسه للتحقق من موضع الشبكة. تغادر السبطانة بسرعة وزاوية معلومتين، ومن هناك تصير مقذوفًا: تُحسب الحركة الرأسية والأفقية كل على حدة، ويعود المسار إلى ارتفاع الشبكة عند مسافة واحدة فقط.",
   "What the engine did compute: the acceleration in the barrel, the two parts of the launch velocity, the height of the flight, where it comes back down to the net’s height, and, if the net is not there, where it reaches the ground.": "ما حسبه المحرّك فعلًا: التسارع داخل السبطانة، ومركّبتا سرعة الإطلاق، وارتفاع المسار، وموضع عودته إلى ارتفاع الشبكة، وموضع بلوغه الأرض إن لم تكن الشبكة هناك.",
   "The cannon": "المدفع",

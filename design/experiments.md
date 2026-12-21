@@ -331,6 +331,26 @@ Left: neither can be aimed or moved from the keyboard, only fired; on a
 phone each stage is a strip across the middle of the screen, because the
 scale is true and the motion is wide.
 
+## The punchline, 22 December 2026
+
+The user asked what the point of each one is, the thing you see happen, and
+for it to be on the site, short. So `claim` is now that and nothing else: nine
+words at most, under the name on every cover, in place of the teaser and the
+sentence that used to sit there. The longer explanation is the `note` and the
+ending card. The suite holds each to its length.
+
+| | Punchline |
+|---|---|
+| Dropping vs Firing a Bullet | Dropped or fired, they land together. |
+| Monkey vs Hunter | It lets go. You hit it anyway. |
+| Catch the ruler | Where you catch it is your reaction time. |
+| The supply drop | Let go overhead and you miss. |
+| Galileo's bells | Evenly spaced bells ring faster and faster. |
+| Hammer and feather | With no air, feather and hammer land together. |
+| The cart that catches its own ball | Fire the ball up. The cart catches it. |
+| Aim above the apple | Aim straight at it and you miss. |
+| The human cannonball | The net is in place before the bang. |
+
 ## Where they live on the site
 
 - A place of their own: **Experiments** in the sidebar (G then E), every
