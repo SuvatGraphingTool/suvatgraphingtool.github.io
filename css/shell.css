@@ -1368,3 +1368,77 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 :root[data-look='scoreboard'] #chat-dock .pbox,
 :root[data-look='scoreboard'] #screen-chat .ask-mine .ask-bubble { border-radius: 0; }
 :root[data-look='scoreboard'] #chat-dock .pbox { border-top: 2px solid var(--rule); }
+
+/* ── SCOREBOARD, second pass: the board itself ────────────────────────────
+   LAMPS. A scoreboard is a field of lamps, so the home screen and each
+   readout carry a faint matrix of dots: one gradient, in ink at a few per
+   cent, under the text and never in its way. Texture, not content.
+
+   THE SCORE LINE. The heavy rule over a readout takes its quantity's colour:
+   teal over a displacement, orange over a velocity, violet over an
+   acceleration. That is rule 2 said once more, not a new use of colour.
+
+   THE CLOCK. On a board the time is the biggest number, so it is here.
+
+   A PRESS ANSWERS IN INK. Hover turns a button over, white for black; a card
+   draws its rule across the top. Nothing glows and nothing lifts. */
+:root[data-look='scoreboard'] { --lamps: radial-gradient(circle, color-mix(in srgb, var(--ink) 11%, transparent) 0 1px, transparent 1.4px); }
+
+/* home: a poster of type over the lamps */
+:root[data-look='scoreboard'] .app[data-view='home'] #screen-scenario {
+  background:
+    radial-gradient(64% 50% at 50% -8%, color-mix(in srgb, var(--accent-fill) 15%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent 0, var(--surface) 620px),
+    var(--lamps) 0 0 / 7px 7px;
+}
+:root[data-look='scoreboard']:not([lang='ar']) .hero-h { font-size: clamp(52px, 8.6vw, 108px); line-height: 0.94; letter-spacing: 0.012em; }
+:root[data-look='scoreboard']:not([lang='ar']) .hero-say { text-wrap: balance; }
+:root[data-look='scoreboard'] .hero-sub { color: var(--ink-strong); }
+:root[data-look='scoreboard'] .sec-head { border-top: 2px solid var(--rule); padding-top: var(--sp-3); }
+:root[data-look='scoreboard']:not([lang='ar']) .page-h { font-size: clamp(40px, 5vw, 64px); line-height: 1; }
+:root[data-look='scoreboard']:not([lang='ar']) .xc-you {
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-sm);
+}
+:root[data-look='scoreboard'] .xc-you { background: #000; border-color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* a card draws its rule across the top */
+:root[data-look='scoreboard'] :is(.pcard, .xcard) { position: relative; }
+:root[data-look='scoreboard'] :is(.pcard, .xcard)::before {
+  content: ''; position: absolute; inset-inline: -1px; top: -1px; height: 3px; z-index: 2; pointer-events: none;
+  background: var(--rule); transform: scaleX(0); transform-origin: 0 50%;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+:root[data-look='scoreboard'][dir='rtl'] :is(.pcard, .xcard)::before { transform-origin: 100% 50%; }
+:root[data-look='scoreboard'] :is(.pcard, .xcard):is(:hover, :focus-visible)::before { transform: scaleX(1); }
+
+/* a press answers in ink */
+:root[data-look='scoreboard'] .tbtn:hover:not(:disabled) { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+:root[data-look='scoreboard'] .fire:hover:not(:disabled) { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--rule); }
+:root[data-look='scoreboard'] .play { width: 44px; height: 44px; }
+:root[data-look='scoreboard'] .play:hover { transform: none; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--rule); }
+:root[data-look='scoreboard'] input[type='range']::-webkit-slider-runnable-track { border-radius: 0; }
+:root[data-look='scoreboard'] input[type='range']::-moz-range-track { border-radius: 0; }
+:root[data-look='scoreboard'] input[type='range']::-webkit-slider-thumb { border-radius: 0; }
+:root[data-look='scoreboard'] input[type='range']::-moz-range-thumb { border-radius: 0; }
+:root[data-look='scoreboard'] .side .steps li .navstep span,
+:root[data-look='scoreboard'] .side .steps li .navstep span::after { border-radius: 0; }
+
+/* the five boxes: a box that holds a value is lit */
+:root[data-look='scoreboard'] .sbox { border-top: 2px solid var(--border-strong); }
+:root[data-look='scoreboard'] .sbox:has(input:not(:placeholder-shown)) { border-top-color: var(--rule); }
+:root[data-look='scoreboard'] .s-sym { font-size: 36px; }
+
+/* the score line and the clock */
+:root[data-look='scoreboard'] .hbox:not(.askat-btn) { background: var(--lamps) 0 0 / 5px 5px, var(--surface); }
+:root[data-look='scoreboard'] .hbox[data-hue='vel'] { border-top-color: var(--vel); }
+:root[data-look='scoreboard'] .hbox[data-hue='disp'] { border-top-color: var(--disp); }
+:root[data-look='scoreboard'] .hbox[data-hue='acc'] { border-top-color: var(--acc); }
+:root[data-look='scoreboard'] .hbox-v { font-size: 34px; font-variant-numeric: tabular-nums; }
+:root[data-look='scoreboard'] .hud-r .hbox:not(.askat-btn) { min-width: 156px; }
+:root[data-look='scoreboard'] .hud-r .hbox:not(.askat-btn) .hbox-v { font-size: 46px; line-height: 1; }
+@media (max-width: 720px) {
+  :root[data-look='scoreboard'] .hbox-v { font-size: 26px; }
+  :root[data-look='scoreboard'] .hud-r .hbox:not(.askat-btn) { min-width: 0; }
+  :root[data-look='scoreboard'] .hud-r .hbox:not(.askat-btn) .hbox-v { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { :root[data-look='scoreboard'] :is(.pcard, .xcard)::before { transition: none; } }
