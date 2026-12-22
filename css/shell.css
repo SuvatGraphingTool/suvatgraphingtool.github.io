@@ -1363,3 +1363,8 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 }
 :root[data-look='scoreboard'] .askat-btn::before, :root[data-look='scoreboard'] .askat-btn::after { display: none; }
 :root[data-look='scoreboard'] .askat-btn:hover { background: var(--primary-hi); box-shadow: none; }
+/* the last round things: the board's examples and its box, the chat's box and bubble, a switch */
+:root[data-look='scoreboard'] :is(.bd-chip, .bd-dock, .ask-mode, .ck .box-ck, .ck .box-ck::after),
+:root[data-look='scoreboard'] #chat-dock .pbox,
+:root[data-look='scoreboard'] #screen-chat .ask-mine .ask-bubble { border-radius: 0; }
+:root[data-look='scoreboard'] #chat-dock .pbox { border-top: 2px solid var(--rule); }
