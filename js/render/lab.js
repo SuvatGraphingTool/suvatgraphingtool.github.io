@@ -33,7 +33,7 @@ const CARS = { car: 'car', police: 'car', truck: 'lorry', bus: 'lorry', runner: 
    running  the clock is running
    done     over
    shown    an instant being looked at */
-export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, drag: null, fit: null, view: 'road', ride: false, hits: { chips: [], view: null, ride: null } };
+export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, drag: null, fit: null, view: 'road', ride: false, wide: null, wideNow: false, cam: { yaw: 0, pitch: 0, zoom: 1 }, grab: null, hits: { chips: [], view: null, ride: null } };
 /** What carries the thing that is let go: a ship, a truck. The stage can be watched from it, as well as from the ground. */
 const carrier = (f) => f.bodies.find((b) => b.sprite === 'ship' || b.sprite === 'truck');
 
@@ -61,49 +61,78 @@ function world3() {
 const can3 = (f) => !f.scene.road3d && f.scene.backdrop !== 'ice' && f.bodies.every((b) => !CARS[b.sprite] || b.sprite === 'truck');
 let ghost = null;   // somewhere for a mover's flat picture to go when the 3D one is on the stage: only where it is, is wanted
 const nowhere = () => (ghost ||= document.createElement('canvas').getContext('2d'));
+const nearTo = (q, x, y) => { const a = rig.fit?.at?.(q.x, q.y); return !!a && Math.hypot(a.x - x, a.y - y) < 24; };
 const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
+export const pending = () => rig.phase === 'armed' || rig.phase === 'auto' || rig.phase === 'lead';
+/* ON THE ROAD THE CARS ARE ALREADY MOVING. Seen from the road, a car does not start at the line: it is on its way to it
+   (the engine's own run-in, js/core/labs.js `runIn`). While the stage waits, the approach is shown over and over, from
+   RUNUP.far seconds before the line to RUNUP.near; on the start it carries on to the line, and there the brakes go on.
+   rig.pre is how many seconds it still is to the line. */
+const RUNUP = { far: 8, near: 2.4, fade: 0.3 };
+const onRoad = (f) => !!(f?.scene.road3d && rig.view === 'road' && road3d);
+const busy = () => rig.phase === 'running' || rig.phase === 'auto' || rig.phase === 'lead';
 const chipAt = (x, y) => rig.hits.chips.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
 function go(ctx) { rig.phase = 'running'; ctx.start(); }
+function begin(ctx) {
+  if (!onRoad(ctx.solved?.f)) { go(ctx); return; }
+  rig.cut = rig.pre > RUNUP.near + 0.05 ? now() : 0;           // (from further back it is a cut, not a wait)
+  rig.pre = Math.min(rig.pre || RUNUP.near, RUNUP.near); rig.phase = 'lead';
+}
 
 export const hand = {
   reset(ctx, why) {
     if (!ctx.solved?.f) return false;
+    // a new experiment is looked at from where its own camera starts, not from where the last one was left
+    if (ctx.solved.f.id !== rig.camFor) { rig.camFor = ctx.solved.f.id; rig.cam = { yaw: 0, pitch: 0, zoom: 1 }; rig.wide = null; rig.grab = null; }
     if (why === 'launch') { rig.phase = 'auto'; rig.wait = 0.7; return true; }
     rig.phase = 'armed';
     return true;
   },
   pointer(kind, x, y, e, ctx) {
     if (kind === 'down') {
-      if (inRect(rig.hits.ride, x, y)) { rig.ride = !rig.ride; return 'pointer'; }
+      if (inRect(rig.hits.ride, x, y)) { rig.wide = !rig.wideNow; return 'pointer'; }
       if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === 'road' ? 'side' : 'road'; return 'pointer'; }
       // the end of a wire, taken hold of: it goes round the rim with the pointer
       const f0 = ctx.solved?.f, idle = rig.phase !== 'running' && rig.phase !== 'auto';
-      const hd = idle && rig.fit && (f0?.scene.handles || []).find((q) => Math.hypot(rig.fit.X(q.x) - x, rig.fit.Y(q.y) - y) < 24);
+      const hd = idle && (f0?.scene.handles || []).find((q) => nearTo(q, x, y));
       if (hd) { rig.drag = hd.key; rig.phase = 'armed'; return 'grabbing'; }
       const c = chipAt(x, y);
-      if (c && rig.phase !== 'running' && rig.phase !== 'auto') { ctx.set({ [c.key]: c.v }); rig.phase = 'armed'; return 'pointer'; }
-      if (rig.phase === 'armed') { go(ctx); return 'default'; }
+      if (c && !busy()) { ctx.set({ [c.key]: c.v }); rig.phase = 'armed'; return 'pointer'; }
+      // in the place itself a press takes hold of the camera: dragged, it goes round; let go where it was pressed, it is the start
+      if (rig.view === 'road' && w3d && f0 && can3(f0)) { rig.grab = { x, y, yaw: rig.cam.yaw, pitch: rig.cam.pitch, moved: false }; return 'grabbing'; }
+      if (rig.phase === 'armed') { begin(ctx); return 'default'; }
       return false;
+    }
+    if (rig.grab) {
+      if (kind === 'move') {
+        const dx = x - rig.grab.x, dy = y - rig.grab.y;
+        if (Math.abs(dx) + Math.abs(dy) > 6) rig.grab.moved = true;
+        if (rig.grab.moved) { rig.cam.yaw = clamp(rig.grab.yaw + dx * 0.3, -110, 110); rig.cam.pitch = clamp(rig.grab.pitch + dy * 0.2, -30, 60); }
+        return 'grabbing';
+      }
+      const tap = !rig.grab.moved; rig.grab = null;
+      if (tap && rig.phase === 'armed') begin(ctx);
+      return 'grab';
     }
     if (rig.drag) {
       const f0 = ctx.solved?.f;
-      if (kind === 'move' && rig.fit && f0?.scene.drag) { ctx.set({ [rig.drag]: f0.scene.drag(rig.drag, (x - rig.fit.X(0)) / rig.fit.k, (rig.fit.Y(0) - y) / rig.fit.k) }); return 'grabbing'; }
+      if (kind === 'move' && rig.fit?.inv && f0?.scene.drag) { const m = rig.fit.inv(x, y); if (m) ctx.set({ [rig.drag]: f0.scene.drag(rig.drag, m.x, m.y) }); return 'grabbing'; }
       rig.drag = null; return 'grab';
     }
-    if (kind === 'move' && rig.fit && rig.phase !== 'running' && (ctx.solved?.f?.scene.handles || []).some((q) => Math.hypot(rig.fit.X(q.x) - x, rig.fit.Y(q.y) - y) < 24)) { rig.hot = 'handle'; return 'grab'; }
+    if (kind === 'move' && rig.phase !== 'running' && (ctx.solved?.f?.scene.handles || []).some((q) => nearTo(q, x, y))) { rig.hot = 'handle'; return 'grab'; }
     if (kind === 'move') { const hot = chipAt(x, y) || inRect(rig.hits.view, x, y) || inRect(rig.hits.ride, x, y) ? 'chip' : null; if (hot !== rig.hot) { rig.hot = hot; return hot ? 'pointer' : 'default'; } }
     return false;
   },
   press(ctx) {
-    if (rig.phase === 'armed' && !rig.drag) { go(ctx); return true; }
-    return rig.phase === 'auto';
+    if (rig.phase === 'armed' && !rig.drag) { begin(ctx); return true; }
+    return rig.phase === 'auto' || rig.phase === 'lead';
   },
   step(dt, ctx) {
     const f = ctx.solved?.f; if (!f) return false;
-    if (rig.phase === 'auto') { rig.wait -= dt; if (rig.wait <= 0) go(ctx); return true; }
+    if (rig.phase === 'auto') { rig.wait -= dt; if (rig.wait <= 0) begin(ctx); return true; }
+    if (rig.phase === 'lead') { rig.pre -= dt; if (rig.pre <= 0) { rig.pre = 0; go(ctx); } return true; }
     if (rig.phase === 'running') { if (!ctx.playing && ctx.t >= f.tMax - 1e-9) { rig.phase = 'done'; rig.at = now(); } return true; }
-    return rig.phase === 'armed' || (rig.phase === 'done' && now() - rig.at < 1200);
+    return rig.phase === 'armed' || !!rig.grab || (rig.phase === 'done' && now() - rig.at < 1200);
   },
   look() { if (pending()) rig.phase = 'shown'; },
 };
@@ -322,6 +351,70 @@ function drawBody(g, b, F, t, P, n, f) {
   return { x, y: yb - H * 0.5, r: H * 0.4, top: yb - H };
 }
 
+/* ── what is said about the motion, laid over the place. The same statements the flat stage makes (the scale along the
+   ground, the paths, where each was at equal times, the velocity in its two parts: across dashed, up or down solid),
+   each set where the camera sees that point of the motion's plane (D.project). Nothing is worked out here. */
+function overlay3(g, f, t, D, P, L, o) {
+  const { flown, done } = o, box = f.scene.box, at = (x, y) => D.project(x, y), ink = '#ffffff', mid = (box.xLo + box.xHi) / 2;
+  const hue = (b) => (b.second ? P.second : P.disp);
+  const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = []; } } if (part.length > 1) stroke(g, part, opt); };
+  const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (box.xHi - box.xLo) / s <= 10) || 200;
+  if (box.xHi - box.xLo > 3 * stepM) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
+    const q = at(xm, 0); if (!q.seen || q.s < 3) continue;
+    g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(q.x - 1, q.y - 5, 2, 10);
+    L.add(T`${num(xm, 1, { trim: true })} [m]`, q.x, q.y + 20, { color: ink, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
+  }
+  for (const p of f.scene.props) {
+    if (p.kind !== 'level' || (p.when === 'end' && !done)) continue;
+    const a = at(p.short ? mid - 0.1 : p.side === 1 ? mid + 0.02 : box.xLo, p.y), b = at(p.short ? mid + 1.5 : p.side === -1 ? mid - 0.02 : box.xHi, p.y);
+    if (!a.seen && !b.seen) continue;
+    g.save(); g.strokeStyle = withAlpha(P.disp, 0.95); g.setLineDash([5, 5]); g.lineWidth = 1.8; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore();
+  }
+  if (flown) for (const b of f.bodies) {
+    if (b.sprite === 'ship' || b.sprite === 'mass') continue;
+    const t1 = Math.min(t, b.tEnd), up = BALLS.has(b.sprite) ? D.sizeOf(b).lift : 0, pts = [];
+    if (t1 <= b.t0) continue;
+    for (let i = 0; i <= 60; i++) { const q = b.pos(b.t0 + ((t1 - b.t0) * i) / 60); pts.push(at(q.x, q.y + up)); }
+    run(pts, { color: hue(b), width: 2.6, dash: CARS[b.sprite] && !b.ay ? [6, 4] : null });
+    if (CARS[b.sprite]) continue;
+    const dtS = f.tMax / 10;
+    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS), a = at(q.x, q.y + up); if (!a.seen) continue; g.fillStyle = withAlpha(hue(b), 0.75); g.beginPath(); g.arc(a.x, a.y, 3.4, 0, TAU); g.fill(); }
+  }
+  if (f.scene.grow && flown) {
+    const c = f.scene.grow(t), pts = []; for (let i = 0; i <= 72; i++) { const a = (i / 72) * TAU; pts.push(at(c.cx + Math.cos(a) * c.r, c.cy + Math.sin(a) * c.r)); }
+    run(pts, { color: P.disp, width: 2.4, dash: [7, 6] });
+  }
+  if (f.scene.handles && !(flown && !done)) {
+    const wires = f.scene.props.filter((p) => p.kind === 'wire'), ring = f.scene.props.find((p) => p.kind === 'ring'), c0 = at(ring.cx, ring.cy);
+    f.scene.handles.forEach((q, i) => {
+      const a = at(q.x, q.y), on = rig.drag === q.key;
+      g.fillStyle = on ? P.mark : '#ffffff'; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.6; g.beginPath(); g.arc(a.x, a.y, on ? 10 : 8, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.beginPath(); g.arc(a.x, a.y, 2.6, 0, TAU); g.fill();
+      const ux = a.x - c0.x, uy = a.y - c0.y, ul = Math.hypot(ux, uy) || 1;
+      L.add(`${T`${num(wires[i].len, 2)} [m]`} · ${T`${num(wires[i].acc, 1)} [m s^-2]`}`, a.x + (ux / ul) * 20, a.y + (uy / ul) * 26, { color: ink, size: 13, weight: 700, align: ux < 0 ? 'right' : 'left', pri: 6, maxPush: 30 });
+    });
+    if (rig.phase === 'armed' && !rig.drag) { const b0 = at(ring.cx, 0); L.add('drag the end of a wire round the hoop', b0.x, b0.y + 34, { color: '#e6e6ea', size: 13, weight: 600, align: 'center', pri: 5 }); }
+  }
+  const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = (0.24 * D.reach) / vmax;
+  for (const b of f.bodies) {
+    const p = b.pos(t), z = D.sizeOf(b), cx = p.x + (z.dx || 0), c = at(cx, p.y + z.lift), top = at(cx, p.y + z.top);
+    if (!c.seen) continue;
+    if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
+    if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
+    const v = b.vel(t);
+    if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
+      const e1 = at(cx + v.x * vs, p.y + z.lift), e2 = at(cx, p.y + z.lift + v.y * vs);
+      if (Math.hypot(e1.x - c.x, e1.y - c.y) > 8) arrow(g, c.x, c.y, e1.x, e1.y, { color: P.vel, width: 2.6, head: 9, dash: [6, 4] });
+      if (Math.hypot(e2.x - c.x, e2.y - c.y) > 8) arrow(g, c.x, c.y, e2.x, e2.y, { color: P.vel, width: 2.6, head: 9 });
+      noteMover(g, c.x, c.y, Math.max(14, z.r * c.s + 6), { strong: true });
+    }
+  }
+  if (done) {
+    const e = f.bodies[0].pos(f.tMax), q = at(e.x, e.y), age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.5;
+    if (q.seen) pulse(g, q.x, q.y - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
+  }
+}
+
 function chip(g, x, y, text, on) {
   g.save();
   g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
@@ -354,26 +447,40 @@ export function render(canvas, cam, o) {
   const car = carrier(f), riding = !!(rig.ride && car), off = (tt) => (riding ? car.pos(tt).x - car.pos(0).x : 0);
   const F = riding ? { ...F0, X: (x) => F0.X(x - off(t)) } : F0;
   const { X, Y, k } = F, gy = Y(0);
-  const dark = f.scene.backdrop === 'earthmoon' || n || (f.scene.road3d && rig.view === 'road' && !!road3d);
+  const dark = f.scene.backdrop === 'earthmoon' || n || (f.scene.road3d && rig.view === 'road' && !!road3d) || (rig.view === 'road' && !!w3d && can3(f));
 
   // ── the view from the road, where the experiment has one and it has arrived
-  let shot = null;
-  if (f.scene.road3d && rig.view === 'road') { try { shot = roadView()?.draw({ f, t, fired: fired && !waiting, night: n, now: now(), w: Math.round(w), h: Math.round(h) }) || null; } catch { shot = null; road3d = null; } }
+  let shot = null, deep = null;
+  if (typeof window !== 'undefined' && window.__cam3d) { Object.assign(rig.cam, window.__cam3d.cam || {}); if ('wide' in window.__cam3d) rig.wide = window.__cam3d.wide; }
+  let dip = 0;
+  if (f.scene.road3d && rig.view === 'road') {
+    // how long it still is to the line: over and over while the stage waits, then counted down by the rig
+    const span = RUNUP.far - RUNUP.near, ph = (now() / 1000) % span, coming = waiting && !!road3d;
+    if (rig.phase === 'armed') { rig.pre = RUNUP.far - ph; dip = Math.max(1 - ph / RUNUP.fade, (ph - (span - RUNUP.fade)) / RUNUP.fade, 0); }
+    else if (rig.phase === 'auto') rig.pre = RUNUP.near + Math.max(rig.wait, 0);
+    else if (rig.phase === 'lead' && rig.cut) dip = Math.max(0, 1 - (now() - rig.cut) / (RUNUP.fade * 1000));
+    try { shot = roadView()?.draw({ f, t: coming ? -rig.pre : t, fired: fired && !waiting, night: n, now: now(), w: Math.round(w), h: Math.round(h) }) || null; } catch { shot = null; road3d = null; }
+  }
   if (shot) {
     g.drawImage(shot.canvas, 0, 0, w, h);
+    if (dip > 0) { g.fillStyle = `rgba(4,6,14,${Math.min(dip, 1)})`; g.fillRect(0, 0, w, h); }
     const fade = g.createLinearGradient(0, 0, 0, 150); fade.addColorStop(0, 'rgba(0,0,0,0.42)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = fade; g.fillRect(0, 0, w, 150);
     for (const m of shot.marks) if (m.seen) L.add(m.name, m.x, m.y, { color: m.second ? P.second : '#ffffff', size: 13, weight: 700, align: 'center', pri: 4, maxPush: 20 });
   } else {
-  // ── the stage in three dimensions, where it has arrived: the painted distance, then the ground and the things
-  let deep = null;
-  if (can3(f) && rig.view === 'road') { try { deep = world3()?.draw({ f, t, done, k, X0: X(0), Y0: gy, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark }) || null; } catch { deep = null; w3d = null; } }
+  // ── the stage as a place to stand in (js/render/world3d.js), where it has arrived: what is said about the motion is laid over its picture
+  if (can3(f) && rig.view === 'road') { try { deep = world3()?.draw({ f, t, done, k, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark, cam: rig.cam, wide: rig.wide }) || null; } catch (e) { console.error(e); deep = null; w3d = null; } }
   if (deep) {
-    backdrop(g, f.scene.backdrop === 'road' ? 'field' : f.scene.backdrop, w, h, deep.horizon, n, f.id);
     g.drawImage(deep.canvas, 0, 0, w, h);
-    // (the corners fall away a little, as through a lens)
-    const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.46, w / 2, h * 0.56, Math.max(w, h) * 0.8); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.36)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
-  } else backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
-  drawProps(g, f, F, w, h, t, P, n, done, !!deep);
+    const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.5, w / 2, h * 0.56, Math.max(w, h) * 0.82); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.3)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+    const top = g.createLinearGradient(0, 0, 0, 130); top.addColorStop(0, 'rgba(0,0,0,0.3)'); top.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = top; g.fillRect(0, 0, w, 130);
+    if (deep.split) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(deep.split - 1, 0, 2, h); }
+    rig.wideNow = deep.wide;
+    rig.fit = { at: (x, y) => deep.project(x, y), inv: (sx, sy) => deep.toPlane(sx, sy) };
+    overlay3(g, f, t, deep, P, L, { flown: fired && !waiting && t > 0, done });
+  } else {
+  backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
+  drawProps(g, f, F, w, h, t, P, n, done);
+  rig.fit = { at: (x, y) => ({ x: X(x), y: Y(y) }), inv: (sx, sy) => ({ x: (sx - X(0)) / k, y: (Y(0) - sy) / k }) };
 
   // ── the ground's scale
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => s * k >= 62) || 200;
@@ -418,7 +525,7 @@ export function render(canvas, cam, o) {
   // ── the movers, the far lane first
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = 50 / vmax;
   for (const b of [...f.bodies].sort((p, q) => (p.lane || 0) - (q.lane || 0))) {
-    const at = drawBody(deep ? nowhere() : g, b, F, t, P, n, f);
+    const at = drawBody(g, b, F, t, P, n, f);
     if (at.kg) L.add(T`${num(at.kg, 2, { trim: true })} [kg]`, at.x, at.y, { color: '#1b1e23', size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0, halo: false });
     if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, at.x, (at.top ?? at.y - at.r) - 14, { color: b.second ? P.second : P.ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     // its velocity now, in its two parts: across dashed, up or down solid (rule 2)
@@ -438,10 +545,11 @@ export function render(canvas, cam, o) {
     pulse(g, X(e.x), Y(e.y) - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
   }
   }
+  }
 
   // ── the student's turn: the chips, and the start
   rig.hits.chips = [];
-  if (rig.phase !== 'running' && rig.phase !== 'auto') {
+  if (!busy()) {
     const x0 = phone ? 12 : HUD[0].w + 26;
     let x = x0, cy = phone ? 164 : 112;
     g.save(); g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
@@ -464,15 +572,12 @@ export function render(canvas, cam, o) {
   rig.hits.view = null;
   if ((f.scene.road3d && (road3d || rig.view === 'side')) || (can3(f) && (w3d || rig.view === 'side'))) {
     g.save(); g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
-    rig.hits.view = chip(g, 14, phone ? h - 26 : h - band + 8, f.scene.road3d ? (rig.view === 'road' ? 'Side view' : 'Road view') : rig.view === 'road' ? 'Flat view' : '3D view', false); L.reserve(rig.hits.view);
+    rig.hits.view = chip(g, 14, phone ? h - 26 : h - band + 8, f.scene.road3d ? (rig.view === 'road' ? 'Side view' : 'Road view') : rig.view === 'road' ? '2D' : '3D', false); L.reserve(rig.hits.view);
     g.restore();
   }
-  // ── and where from: the ground, or the thing that carries it
+  // ── and how close: on the movers and going with them, or back on the whole scene
   rig.hits.ride = null;
-  if (car && !f.scene.road3d) {
-    const ship = car.sprite === 'ship';
-    rig.hits.ride = chip(g, rig.hits.view ? rig.hits.view.x + rig.hits.view.w + 8 : 14, phone ? h - 26 : h - band + 8, riding ? (ship ? 'From the shore' : 'From the road') : ship ? 'From the ship' : 'From the truck', riding); L.reserve(rig.hits.ride);
-  }
+  if (deep) { rig.hits.ride = chip(g, rig.hits.view ? rig.hits.view.x + rig.hits.view.w + 8 : 14, phone ? h - 26 : h - band + 8, deep.wide ? 'Follow' : 'Wide view', false); L.reserve(rig.hits.ride); }
   if (done) {
     // how it ended, in words: under the chips, however many rows they took
     const low = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0;
@@ -480,8 +585,9 @@ export function render(canvas, cam, o) {
   }
   // ── speeds that add: each as an arrow from one line, and under them what they come to
   if (f.scene.sum) {
-    const rows = f.scene.sum, W = Math.min(360, w - 24), left = (w - W) / 2, rh = 28,
-      lowChip = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0, top = Math.max(phone ? 250 : 214, lowChip + 78, done && !phone ? Math.max(...HUD.map((b) => b.y + b.h)) + 36 : 0);
+    // (over the place itself it stands to one side, under the clock, so that the truck is not behind it)
+    const rows = f.scene.sum, W = Math.min(360, w - 24), left = deep && !phone ? w - W - 16 : (w - W) / 2, rh = 28,
+      lowChip = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0, top = deep && !phone ? 92 : Math.max(phone ? 250 : 214, lowChip + 78, done && !phone ? Math.max(...HUD.map((b) => b.y + b.h)) + 36 : 0);
     const axis = left + W * 0.6, sc = (W * 0.2) / Math.max(...rows.map((r) => Math.abs(r.v)), 1e-6), ink = dark ? '#ffffff' : P.ink;
     g.save();
     g.fillStyle = dark ? 'rgba(10,12,20,0.62)' : 'rgba(255,255,255,0.78)'; g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)'; g.lineWidth = 1;
@@ -500,8 +606,8 @@ export function render(canvas, cam, o) {
 
   if (rig.phase === 'armed') {
     const yy = (phone ? 204 : 152) + (rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y)) - (phone ? 147 : 95) : 0);
-    L.add(f.ui?.prompt || 'Start it', w / 2, yy, { color: dark && f.scene.backdrop === 'earthmoon' ? '#ffffff' : P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
-    L.add(phone ? 'tap anywhere' : 'click anywhere, or press Space', w / 2, yy + 24, { color: dark && f.scene.backdrop === 'earthmoon' ? '#d8d8dc' : P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
+    L.add(f.ui?.prompt || 'Start it', w / 2, yy, { color: deep || (dark && f.scene.backdrop === 'earthmoon') ? '#ffffff' : P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
+    L.add(deep ? (phone ? 'tap to start · drag to look round' : 'click to start · drag to look round') : phone ? 'tap anywhere' : 'click anywhere, or press Space', w / 2, yy + 24, { color: deep || (dark && f.scene.backdrop === 'earthmoon') ? '#e6e6ea' : P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
   }
 
   L.draw(g, w, h);
