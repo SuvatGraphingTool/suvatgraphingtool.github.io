@@ -148,7 +148,7 @@ export const SCENARIOS = [
     params: { u: 360, theta: 0, h: 1.5, g: 9.81 }, lockAngle: true,
     exhibit: true, backdrop: 'warehouse', site: FLAT_SITE,
     // what the student does, and what it shows: for its cover on the experiments page
-    you: 'Pull the string', claim: 'Fired flat or simply let go, two rounds from the same height land together. The sideways speed buys no time in the air.',
+    you: 'Pull the string', claim: 'Dropped or fired, they land together.',
     // Its own stage: an indoor range with a rifle, a release clamp and a
     // strobe. See js/render/range.js.
     stage: 'range',
@@ -200,7 +200,7 @@ export const SCENARIOS = [
     // and the graphs rather than instead of them. See fitPlate in
     // js/render/exhibit.js.
     exhibit: true, plate: true, backdrop: 'plain', site: FLAT_SITE,
-    you: 'Aim and throw', claim: 'Aim straight at the monkey and it lets go as you throw. Both fall the same distance in the same time, so the banana arrives.',
+    you: 'Aim and throw', claim: 'It lets go. You hit it anyway.',
     // WITHOUT THIS THE CAPTION READS "The west goal line, aimed down the
     // pitch". An exhibit has no site in js/world/world.js, so siteFor() falls
     // through to the goal kick — see renderHud, whose comment says exactly

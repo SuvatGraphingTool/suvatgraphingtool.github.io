@@ -8,6 +8,9 @@
 //
 // 320 × 180, drawn to be cropped a little at either side.
 
+import { LAB_SOLVERS } from '../core/labs.js';
+import { LAB_COVERS } from './labcovers.js';
+
 const svg = (body) => `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
 
 /** A hand side on: forefinger behind, thumb in front; (x, y) the pinch, dir −1 arm to the left. */
@@ -25,76 +28,7 @@ const thumb = (x, y, dir, closed) => `
   </g>`;
 
 const COVERS = {
-  /* a half-metre rule, let go above, falling through an open hand */
-  ruler: () => {
-    const ticks = [];
-    for (let i = 0; i <= 26; i++) ticks.push(`<path d="M171 ${150 - i * 5} h-${i % 5 ? 4 : 8}" stroke="#2a1d08" stroke-width="${i % 5 ? 0.8 : 1.3}"/>`);
-    return svg(`
-    <defs><linearGradient id="cv-ru-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e0d2"/><stop offset="1" stop-color="#c9c6b5"/></linearGradient>
-      <linearGradient id="cv-ru-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9c877"/><stop offset=".5" stop-color="#f6dc93"/><stop offset="1" stop-color="#cfa652"/></linearGradient></defs>
-    <rect width="320" height="180" fill="url(#cv-ru-w)"/>
-    <rect y="118" width="320" height="62" fill="#aebdb6" opacity=".55"/><rect y="115" width="320" height="4" fill="#a9a691"/>
-    <rect x="34" y="26" width="74" height="62" fill="#f1eee6"/><rect x="39" y="31" width="64" height="52" fill="#a9c6dc"/><path d="M39 70 q16 -14 32 0 t32 0 v13 h-64z" fill="#9fae8a"/><path d="M71 31 v52 M39 55 h64" stroke="#f1eee6" stroke-width="3"/>
-    <rect x="-10" y="128" width="130" height="12" rx="3" fill="#33383e"/><rect x="-10" y="140" width="112" height="40" fill="#a37f59"/>
-    ${hand(160, 28, 1, '#f4f5f7')}
-    ${hand(160, 118, -1, '#35598f')}
-    <rect x="147" y="20" width="26" height="131" fill="url(#cv-ru-r)" stroke="#7a5a1c" stroke-width="1"/>
-    ${ticks.join('')}
-    <rect x="124" y="20" width="23" height="131" fill="#fbf9f2" stroke="#bdb7a6" stroke-width=".8"/>
-    <path d="M147 143 h-6 M147 122 h-6 M147 88 h-6 M147 40 h-6" stroke="#2b2b33" stroke-width="1.1"/>
-    ${thumb(160, 28, 1, false)}
-    ${thumb(160, 118, -1, false)}
-    <path d="M196 118 V148" stroke="var(--disp)" stroke-width="3" stroke-linecap="round"/><path d="M190 142 l6 9 l6 -9z" fill="var(--disp)"/>
-    <path d="M188 118 h16 M188 151 h16" stroke="var(--disp)" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>
-    <path d="M134 158 v10 M160 160 v12 M186 158 v10" stroke="#8b8674" stroke-width="2" stroke-linecap="round" opacity=".7"/>`);
-  },
 
-  /* a supply plane over a snowfield, the crate under it, the camp ahead */
-  airdrop: () => svg(`
-    <defs><linearGradient id="cv-ad-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8fc4"/><stop offset=".7" stop-color="#bcd6ea"/><stop offset="1" stop-color="#e9f1f6"/></linearGradient></defs>
-    <rect width="320" height="180" fill="url(#cv-ad-s)"/>
-    <path d="M-10 132 L40 84 L66 108 L104 62 L150 118 L186 90 L232 126 L270 96 L330 134 V150 H-10z" fill="#8fa9c4"/>
-    <path d="M40 84 L52 96 L44 100 L34 96z M104 62 L120 82 L106 86 L94 78z M186 90 L198 102 L186 106 L178 100z M270 96 L284 108 L270 110 L260 106z" fill="#f6fafc"/>
-    <path d="M-10 140 Q80 126 160 138 T330 136 V180 H-10z" fill="#f4f8fb"/><path d="M-10 158 Q120 146 330 160 V180 H-10z" fill="#e3ecf3"/>
-    <g fill="#d2452f"><path d="M232 146 l12 -16 l12 16z"/><path d="M262 148 l10 -13 l10 13z" fill="#e0a13a"/></g>
-    <path d="M244 130 v16 M272 135 v13" stroke="#7a2a1c" stroke-width="1"/>
-    <path d="M214 146 V118" stroke="#4a4f57" stroke-width="1.6"/><path d="M214 118 h14 l-4 5 l4 5 h-14z" fill="#e5484d"/>
-    <ellipse cx="214" cy="148" rx="20" ry="4.5" fill="none" stroke="var(--mark)" stroke-width="2.2"/><path d="M206 148 h16 M214 145 v6" stroke="var(--mark)" stroke-width="1.6"/>
-    <path d="M52 42 Q140 44 214 146" fill="none" stroke="var(--disp)" stroke-width="2" stroke-dasharray="5 4" opacity=".9"/>
-    <path d="M131 44 V72" stroke="#2b3440" stroke-width="1.2" stroke-dasharray="3 3"/>
-    <g transform="translate(131 34)">
-      <path d="M-34 0 Q-30 -9 -10 -9 H22 Q36 -8 40 0 Q36 6 22 6 H-22 Q-32 5 -34 0z" fill="#f2f4f6" stroke="#48525e" stroke-width="1"/>
-      <path d="M-34 0 L-46 -14 H-38 L-24 -4z" fill="#d2452f"/><path d="M-8 -9 L4 -16 H18 L10 -9z" fill="#c9d1d9" stroke="#48525e" stroke-width=".8"/>
-      <rect x="-16" y="-12" width="40" height="4" rx="2" fill="#d2452f"/>
-      <path d="M20 -5 h10 M2 -5 h10" stroke="#5c7895" stroke-width="3" stroke-linecap="round"/>
-      <path d="M-6 6 v7 M14 6 v7 M-14 14 h36" stroke="#48525e" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="42" cy="0" r="1.6" fill="#48525e"/><path d="M42 -11 V11" stroke="#48525e" stroke-width="1" opacity=".6"/>
-    </g>
-    <g transform="translate(131 80)"><rect x="-8" y="-7" width="16" height="14" fill="#b98a4e" stroke="#6e4d24" stroke-width="1"/><path d="M-8 0 h16 M0 -7 v14" stroke="#6e4d24" stroke-width="1"/></g>
-    <path d="M148 80 h20" stroke="var(--vel)" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M166 75 l9 5 l-9 5z" fill="var(--vel)"/>
-    <path d="M131 92 v15" stroke="var(--vel)" stroke-width="2.4"/><path d="M126 105 l5 9 l5 -9z" fill="var(--vel)"/>`),
-
-  /* a long beam on trestles, four bells over its groove at 1, 4, 9, 16 */
-  bells: () => {
-    const at = (u) => ({ x: 34 + u * 250, y: 58 + u * 64 });
-    const bell = (u) => { const p = at(u); return `<g transform="translate(${p.x} ${p.y}) rotate(14.4)">
-      <path d="M-9 -1 V-22 Q0 -30 9 -22 V-1" fill="none" stroke="#6b5a3a" stroke-width="1.6"/>
-      <path d="M-6.5 -8 Q-6 -19 0 -19 Q6 -19 6.5 -8 L8 -5 H-8z" fill="#d9a441" stroke="#8a6420" stroke-width=".9"/><circle cx="0" cy="-4.5" r="1.8" fill="#8a6420"/>
-      <path d="M-3 -16 Q-4 -11 -4 -8" stroke="#f6dc93" stroke-width="1.2" fill="none"/></g>`; };
-    return svg(`
-    <defs><linearGradient id="cv-be-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d3ac"/><stop offset="1" stop-color="#cdb486"/></linearGradient></defs>
-    <rect width="320" height="180" fill="url(#cv-be-w)"/>
-    <path d="M222 14 h62 v70 h-62z" fill="#6a4a2c"/><path d="M228 20 h50 v58 h-50z" fill="#bfd6e2"/><path d="M228 60 q12 -10 25 0 t25 0 v18 h-50z" fill="#8ea37a"/><path d="M253 20 v58 M228 46 h50" stroke="#6a4a2c" stroke-width="3"/>
-    <rect y="150" width="320" height="30" fill="#8a6a46"/><path d="M0 150 h320" stroke="#5c4226" stroke-width="2"/>
-    <path d="M0 160 h320 M40 150 l-14 30 M120 150 l-6 30 M200 150 l6 30 M280 150 l14 30" stroke="#6f5334" stroke-width="1" opacity=".7"/>
-    <path d="M62 150 L70 74 M78 150 L70 74 M246 150 L254 122 M262 150 L254 122" stroke="#5c4226" stroke-width="5" stroke-linecap="round"/>
-    <path d="M26 52 L300 122 L298 132 L24 62z" fill="#b98a52" stroke="#6e4d24" stroke-width="1"/><path d="M26 52 L300 122" stroke="#e6c48c" stroke-width="2"/>
-    ${[1 / 16, 4 / 16, 9 / 16, 1].map(bell).join('')}
-    <circle cx="${at(0.36).x}" cy="${at(0.36).y - 6}" r="6" fill="#8c6a3a" stroke="#4a3618" stroke-width="1"/><circle cx="${at(0.36).x - 2}" cy="${at(0.36).y - 8}" r="2" fill="#e8c98c"/>
-    <path d="M${at(0.02).x} ${at(0.02).y - 22} L${at(0.3).x} ${at(0.3).y - 22}" stroke="var(--disp)" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M${at(0.3).x - 9} ${at(0.3).y - 30} l11 8 l-13 3z" fill="var(--disp)"/>
-    <path d="M198 26 V96" stroke="#4a3618" stroke-width="1.2"/><circle cx="198" cy="100" r="6" fill="#c9a04a" stroke="#6e4d24"/>`);
-  },
 
   /* Hadley plain: an astronaut, a hammer and a feather level with each other */
   moondrop: () => svg(`
@@ -135,6 +69,34 @@ const COVERS = {
     <path d="M182 50 h22" stroke="var(--vel)" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M202 45 l9 5 l-9 5z" fill="var(--vel)"/>
     <path d="M252 114 h22" stroke="var(--vel)" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M272 109 l9 5 l-9 5z" fill="var(--vel)"/>`),
 
+  /* a farmyard: the archer, the aim straight at the apple, and the arrow passing under it */
+  bow: () => svg(`
+    <defs><linearGradient id="cv-bw-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb8de"/><stop offset=".75" stop-color="#d6e6f2"/><stop offset="1" stop-color="#eef2ea"/></linearGradient>
+      <linearGradient id="cv-bw-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fae5e"/><stop offset="1" stop-color="#6c8f45"/></linearGradient></defs>
+    <rect width="320" height="180" fill="url(#cv-bw-s)"/>
+    <path d="M-10 142 Q50 120 120 136 T250 128 T330 138 V150 H-10z" fill="#a9c39a" opacity=".8"/>
+    <g fill="#5f8a4a"><circle cx="34" cy="112" r="24"/><circle cx="16" cy="124" r="18"/><circle cx="52" cy="124" r="16"/></g><rect x="31" y="126" width="5" height="24" fill="#5a4028"/>
+    <rect x="-10" y="146" width="340" height="40" fill="url(#cv-bw-g)"/>
+    <path d="M70 146 v-10 M110 146 v-10 M150 146 v-10 M190 146 v-10 M230 146 v-10 M62 139 H262 M62 143 H262" stroke="#7a5a3a" stroke-width="1.6" opacity=".8"/>
+    <rect x="262" y="34" width="70" height="38" fill="#5d6776"/><path d="M262 44 h70 M262 54 h70 M262 64 h70" stroke="#3f4753" stroke-width="1"/>
+    <rect x="266" y="72" width="66" height="76" fill="#b5493e"/><path d="M278 72 v76 M290 72 v76 M302 72 v76 M314 72 v76" stroke="#8a342c" stroke-width="1"/>
+    <rect x="262" y="34" width="7" height="114" fill="#ead9b4" stroke="#8d7a55" stroke-width=".8"/>
+    <rect x="284" y="84" width="24" height="22" fill="#5a211c" stroke="#f1ece0" stroke-width="2"/><path d="M284 84 l24 22 M308 84 l-24 22" stroke="#f1ece0" stroke-width="1.4"/>
+    <path d="M70 108 L262 78" stroke="#2b3440" stroke-width="1.3" stroke-dasharray="5 4"/>
+    <path d="M70 108 Q170 92 262 122" fill="none" stroke="var(--disp)" stroke-width="2.2"/>
+    <path d="M250 80 V119" stroke="var(--disp)" stroke-width="2.2"/><path d="M245 80 h10 M245 119 h10" stroke="var(--disp)" stroke-width="2"/>
+    <path d="M246 119 L266 123" stroke="#d8c39a" stroke-width="2.2"/><path d="M246 116 l-6 1.5 l5 4z" fill="#d2452f"/>
+    <path d="M265 72 H258" stroke="#3a2a16" stroke-width="1.4"/><circle cx="257" cy="78" r="5.5" fill="#d8322a" stroke="#7c1410" stroke-width="1"/><ellipse cx="260" cy="71.5" rx="3" ry="1.3" fill="#5c9a3c" transform="rotate(-25 260 71.5)"/><circle cx="255" cy="76" r="1.4" fill="#fff" opacity=".7"/>
+    <g stroke-linecap="round">
+      <path d="M50 150 L56 128 L64 150" stroke="#2f3340" stroke-width="5" fill="none"/>
+      <path d="M56 130 L58 108" stroke="#5f8a6b" stroke-width="9"/>
+      <path d="M58 109 L72 107" stroke="#c98f6a" stroke-width="3.6"/><path d="M58 110 L50 104 L60 103" stroke="#c98f6a" stroke-width="3.4" fill="none"/>
+      <circle cx="60" cy="99" r="5" fill="#c98f6a"/><path d="M55.5 97 q4.5 -6 9 0" fill="#3a2a20" stroke="none"/>
+      <path d="M70 88 Q82 108 74 128" fill="none" stroke="#5a3a22" stroke-width="2.6"/><path d="M70 88 L60 104 L74 128" fill="none" stroke="#f4f1ea" stroke-width=".9"/>
+      <path d="M60 105 L84 104" stroke="#d8c39a" stroke-width="1.8"/><path d="M84 104 l-4 -2 v4z" fill="#c9ced6" stroke="none"/>
+    </g>`),
+
+
   /* dusk in the jungle: the thrower, the line of the aim, the monkey letting go */
   monkey: () => svg(`
     <defs><linearGradient id="cv-mo-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2147"/><stop offset=".6" stop-color="#b4563f"/><stop offset="1" stop-color="#f2a65a"/></linearGradient></defs>
@@ -174,7 +136,42 @@ const COVERS = {
     cover is on Home and on the experiments page, one of them always hidden, and a
     gradient inside what is hidden paints nothing. */
 let copies = 0;
+/* A cover for one of the twenty (js/labs.js), drawn from its own motion: the place's colours, what
+   stands there in outline, and each mover's path as the engine gives it, with where it ends. */
+const LAB_SKY = { field: ['#8fb8de', '#e3eef5', '#7ea257'], road: ['#9bbbd8', '#e6edf2', '#4a4f57'], ice: ['#a9c6e0', '#eef4f8', '#dfe9f1'], sea: ['#7fb1d8', '#dcebf5', '#2f6f9f'], lab: ['#e2e0d2', '#cfccba', '#a37f59'], earthmoon: ['#0a0e18', '#1b2233', '#8a8d94'] };
+function labCover(id) {
+  if (LAB_COVERS[id]) return svg(LAB_COVERS[id]());
+  const r = LAB_SOLVERS[id]?.({});
+  if (!r?.ok) return COVERS.cart();
+  const f = r.f, b = f.scene.box, [top, low, ground] = LAB_SKY[f.scene.backdrop] || LAB_SKY.field;
+  const k = Math.min(292 / (b.xHi - b.xLo), 124 / (b.yHi - Math.min(b.yLo, 0))), ox = 14 + (292 - (b.xHi - b.xLo) * k) / 2;
+  const X = (x) => +(ox + (x - b.xLo) * k).toFixed(1), Y = (y) => +(150 - y * k).toFixed(1);
+  const out = [`<defs><linearGradient id="cv-lb-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>`,
+    '<rect width="320" height="180" fill="url(#cv-lb-s)"/>', `<rect y="150" width="320" height="30" fill="${ground}"/>`];
+  for (const p of f.scene.props) {
+    if (p.kind === 'cliff') out.push(`<path d="M-4 ${Y(p.h)} H${X(p.x)} V150 H-4z" fill="#9a8a70"/><path d="M-4 ${Y(p.h)} H${X(p.x)}" stroke="#6f9a48" stroke-width="4"/>`);
+    else if (p.kind === 'tower') out.push(`<rect x="${X(p.x) - 20}" y="${Y(p.h)}" width="20" height="${150 - Y(p.h)}" fill="#8f8a80" stroke="#5f5b54"/>`);
+    else if (p.kind === 'table') out.push(`<path d="M-4 ${Y(p.h)} H${X(p.x)} v6 H-4z" fill="#8a6a44"/><path d="M${X(p.x) - 10} ${Y(p.h) + 6} V150" stroke="#6a4f30" stroke-width="5"/>`);
+    else if (p.kind === 'ramp') out.push(`<path d="M${X(p.x0)} ${Y(p.y0)} L${X(p.x1)} 150 H${X(p.x0)}z" fill="#c79a5e" stroke="#7a5a2c"/>`);
+    else if (p.kind === 'ring') out.push(`<circle cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${(p.r * k).toFixed(1)}" fill="none" stroke="#9a7226" stroke-width="3"/>`);
+    else if (p.kind === 'wire') out.push(`<path d="M${X(p.x0)} ${Y(p.y0)} L${X(p.x1)} ${Y(p.y1)}" stroke="#4a505a" stroke-width="1.6"/>`);
+    else if (p.kind === 'gap') out.push(`<path d="M-4 ${Y(p.h)} H${X(p.x0)} V150 H-4z M${X(p.x1)} ${Y(p.h)} H324 V150 H${X(p.x1)}z" fill="#9a8a70"/>`);
+    else if (p.kind === 'pulley') out.push(`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="9" fill="#d9a441" stroke="#7a5a1c" stroke-width="1.5"/><path d="M${X(p.x)} ${Y(p.y) - 9} V8" stroke="#4a4f57" stroke-width="3"/>`);
+  }
+  if (f.scene.backdrop === 'earthmoon') out.push('<rect width="160" height="150" fill="#9cc3e4"/><rect y="150" width="160" height="30" fill="#7ea257"/><path d="M160 0 V180" stroke="#fff" stroke-width="1.5" opacity=".6"/>');
+  for (const m of f.bodies) {
+    const hue = m.second ? 'var(--second)' : 'var(--disp)', t1 = Math.min(m.tEnd, f.tMax), pts = [];
+    for (let i = 0; i <= 24; i++) { const q = m.pos(m.t0 + ((t1 - m.t0) * i) / 24); pts.push(`${X(q.x)} ${(Y(q.y) - 4 - (m.lane ? -9 : 0)).toFixed(1)}`); }
+    const e = pts[pts.length - 1].split(' '), s0 = pts[0].split(' ');
+    if (m.sprite === 'mass') out.push(`<path d="M${s0[0]} ${s0[1]} V${Y(f.scene.props[0].y)}" stroke="#2f3742" stroke-width="1.2"/>`);
+    out.push(`<path d="M${pts.join(' L')}" fill="none" stroke="${hue}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${m.sprite === 'ship' ? '2 5' : '0'}"/>`,
+      `<circle cx="${s0[0]}" cy="${s0[1]}" r="3" fill="#fff" stroke="${hue}" stroke-width="1.6"/>`, `<circle cx="${e[0]}" cy="${e[1]}" r="5.5" fill="${hue}" stroke="#fff" stroke-width="1.4"/>`);
+  }
+  return svg(out.join(''));
+}
+
 export function cover(name) {
   const n = ++copies;
-  return (COVERS[name] || COVERS.ruler)().replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
+  if (name.startsWith('lab:')) return labCover(name.slice(4)).replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
+  return (COVERS[name] || COVERS.cart)().replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
 }
