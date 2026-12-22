@@ -7,7 +7,7 @@
 import { kitView, kitViewDone } from './render/kitview.js';
 import { solveLaunch } from './core/solve.js';
 import { trajectory } from './core/trajectory.js';
-import { flight, timeAbove, lineFacts, heightForTime, timeAtSpeed } from './core/projectile.js';
+import { flight, timeAbove, lineFacts, heightForTime, timeAtSpeed, fallen, dropOf } from './core/projectile.js';
 import { descent, solveDescent, descentWorking, resolveDescent } from './core/descent.js';
 import { solveRoad, roadWorking } from './core/road.js';
 import { intercept, corners } from './core/intercept.js';
@@ -55,6 +55,7 @@ import { fromReader, boxesOf } from './parts/answers.js';
 import { initShell } from './shell.js';
 import { readArabic } from './compose/arabicwords.js';
 import { initAccount } from './account.js';
+import { initRecap } from './recap.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -164,6 +165,7 @@ let board = null;                // the whiteboard, made once the page is up —
 const win = panes.createWindow(4);
 let paneSig = null;                 // the solve the panes were last built from
 let scenario = null, solved = null, traj = null, second = null, ghost = null, dirty = true;
+let recap = null;   // the going-over an experiment ends on (js/recap.js), made once the page's handlers are
 let veiled = null;                   // a composed scene's arrival still under way: one at a time, and only its own launch
 
 /** Does this scenario replace the single view with the pane window? */
@@ -2320,7 +2322,7 @@ const handCtx = {
     if (!traj) return;
     state.t = traj.tMax; state.playing = false; setPlayIcon(false); dirty = true;
     const settle = kit()?.settle;
-    setTimeout(() => { if (!state.playing && traj && state.t >= traj.tMax && state.step === 'flight') showEnding(); }, (settle || 0) * 1000);
+    setTimeout(() => { if (!state.playing && traj && state.t >= traj.tMax && state.step === 'flight' && !kit()?.busy?.()) showEnding(); }, (settle || 0) * 1000);
   },
   redraw() { dirty = true; },
 };
@@ -2786,7 +2788,61 @@ function title(r) {
  * a grid makes you hunt for that, and the fact actually worth having is not in
  * the grid at all. So a scenario may bring its own ending.
  */
+/* ── an experiment's ending: let's see what happened (js/recap.js) ────────
+   The motion is gone over again slowly, a beat at a time, beside the stage.
+   A kit says its own beats (kit.recap); the two hand-built ones are said here,
+   from what the engine already worked out. */
+const isFun = () => !!scenario && (scenario.hands || scenario.id === 'monkey' || scenario.id === 'bullet');
+function recapBullet() {
+  if (!second?.pos) return null;
+  const p = solved.params, tF = traj.tFlight ?? traj.tMax, m = (x) => M`${num(x, 2)} [m]`;
+  const row = (t) => [M`${num(t, 2)} [s]`, { v: m(second.pos(t).y), hot: true }, { v: m(traj.pos(t).y), hot: true }, m(traj.pos(t).x)];
+  const nums = (t) => [second.pos(t).y, traj.pos(t).y, traj.pos(t).x];
+  return {
+    title: scenario.ending.title, punch: scenario.claim,
+    cols: ['Time', 'Dropped: height', 'Fired: height', 'Fired: across'], units: ['m', 'm', 'range'],
+    beats: [
+      { t: 0, h: 'Let go at the same instant', say: `One round is dropped. The other is fired flat at ${M`${num(p.u, 0)} [m s^-1]`}. Neither is moving downwards yet.`, row: row(0), nums: nums(0) },
+      { t: tF / 3, h: 'A third of the way through', say: 'The fired round is already far across. Now look at the two heights.', row: row(tF / 3), nums: nums(tF / 3) },
+      { t: (2 * tF) / 3, h: 'Still level', say: 'Each has fallen the same distance: both began with no downward speed, and g is the same for both.', eq: M`s = 1/2 gt^2`, row: row((2 * tF) / 3), nums: nums((2 * tF) / 3) },
+      { t: tF, h: 'Down, together', say: 'The time to fall depends on the height and on g. The speed across is not in it.', eq: M`t = sqrt((2h)/g) = ${num(tF, 2)} [s]`, row: row(tF), nums: nums(tF) },
+    ],
+  };
+}
+function recapMonkey() {
+  const v = state.verdict, e = scenario.ending;
+  if (!v || !second?.pos) return null;
+  const g = solved.params.g, tE = traj.tMax, m = (x) => M`${num(x, 2)} [m]`;
+  const row = (t) => [M`${num(t, 2)} [s]`, { v: m(fallen(g, t)), hot: true }, { v: m(dropOf(second, t)), hot: true }];
+  const nums = (t) => [fallen(g, t), dropOf(second, t)];
+  const head = e[v.kind] || e.caught;
+  return {
+    title: head.title, punch: v.kind === 'caught' ? scenario.claim : head.title,
+    cols: ['Time', 'Banana: fallen below its aim', 'Monkey: fallen'], units: ['m', 'm'],
+    beats: [
+      { t: 0, h: 'Thrown, and let go', say: state.aimed ? 'The banana is thrown straight at the monkey. At that instant the monkey lets go.' : 'The banana is thrown, and at that instant the monkey lets go.', row: row(0), nums: nums(0) },
+      { t: tE / 2, h: 'Half way there', say: 'With no gravity the banana would be on its aim line and the monkey still on the branch. Each is below that by the same amount.', eq: M`s = 1/2 gt^2`, row: row(tE / 2), nums: nums(tE / 2) },
+      { t: tE, h: head.title, say: v.kind === 'caught' ? 'The same fall for both, so the banana is still pointed at the monkey when it gets there.'
+        : v.kind === 'short' ? 'The monkey was on the ground before the banana could arrive. Throw it faster.'
+        : 'Both fell the same distance. What it missed by is what the aim was off by.', row: row(tE), nums: nums(tE) },
+    ],
+  };
+}
+function showRecap() {
+  const e = scenario.ending || {};
+  let d = null;
+  try { d = kit()?.recap ? kit().recap(solved) : scenario.id === 'bullet' ? recapBullet() : scenario.id === 'monkey' ? recapMonkey() : null; } catch (err) { console.warn('recap', err); }
+  if (!d || !d.beats?.length) return false;
+  d.title ??= kit()?.ending ? kit().ending(solved, e).title : e.title || scenario.name;
+  d.punch ??= scenario.claim;
+  const items = Array.isArray(e.why) ? e.why : (state.verdict?.why || []).map((k) => e.why?.[k]).filter(Boolean);
+  if (!recap) return false;
+  recap.open({ ...d, why: items.length ? { title: e.realTitle || 'Why', lead: e.realLead || '', items, caveat: e.caveat || '' } : null });
+  return true;
+}
+
 function showEnding() {
+  if (isFun() && solved?.ok && state.step === 'flight' && showRecap()) return;
   // The parachute has no second object and its answer is not five numbers but
   // three rows of five, so it brings its own card. It is gated on the solve
   // rather than on `second`.
@@ -3033,7 +3089,7 @@ function showRangeDone() {
   $('exdone').hidden = false;
 }
 
-function hideDone() { $('done').hidden = true; $('exdone').hidden = true; }
+function hideDone() { $('done').hidden = true; $('exdone').hidden = true; recap?.close(true); }
 
 function renderWorking() {
   if (!state.extras.working || !traj) return;
@@ -3199,7 +3255,7 @@ function frame(now) {
       // a kit whose landing plays on after the motion stops (a composed
       // scene's splash) opens the ending once it has, not over it
       const settle = kit()?.settle;
-      if (settle) setTimeout(() => { if (!state.playing && state.t >= tStop) showEnding(); }, settle * 1000);
+      if (settle) setTimeout(() => { if (!state.playing && state.t >= tStop && !kit()?.busy?.()) showEnding(); }, settle * 1000);
       else showEnding();                // only ever on a flight that ran its course
     }
     dirty = true;
@@ -3305,6 +3361,20 @@ $('done-close').addEventListener('click', hideDone);
 $('done-values').addEventListener('click', () => { hideDone(); go('values'); });
 
 $('exdone-replay').addEventListener('click', replay);
+// the going-over moves the clock itself: an instant shown, with nothing playing
+recap = initRecap({
+  $,
+  getTime: () => state.t,
+  setTime(t) {
+    if (!traj) return;
+    state.launched = true; state.pre = null; state.stopAt = null;
+    state.playing = false; setPlayIcon(false);
+    state.t = Math.max(0, Math.min(traj.tMax, t)); dirty = true;
+  },
+  onOpen: () => { closeResolve(); dirty = true; },
+  onClose: () => { dirty = true; },
+  again: () => replay(),
+});
 $('exdone-close').addEventListener('click', hideDone);
 // THE PROOF, kept back until the end. One frame, both whole paths, and every
 // exposure of both rounds — so the two columns of flashes are side by side and
@@ -3468,7 +3538,7 @@ const resolveHooks = {
       const used = hand().pointer?.(kind, ...at(e), e, handCtx);
       if (used) {
         e.stopImmediatePropagation();
-        if (kind === 'down') el.setPointerCapture?.(e.pointerId);
+        if (kind === 'down') { el.setPointerCapture?.(e.pointerId); hideDone(); }   // taken hold of again: the going-over steps aside
         if (typeof used === 'string') el.style.cursor = used;
         dirty = true;
       }

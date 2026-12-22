@@ -355,3 +355,8 @@ export function timeAtSpeed(f, want) {
   times.sort((a, b) => a - b);
   return { ok: true, times };
 }
+
+/** How far a thing let go from rest has fallen after t: the ½gt² every experiment keeps meeting. */
+export const fallen = (g, t) => 0.5 * g * t * t;
+/** How far below where it started a motion is at t (down positive). */
+export const dropOf = (f, t) => f.pos(0).y - f.pos(t).y;

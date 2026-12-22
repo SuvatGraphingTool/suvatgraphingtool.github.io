@@ -82,6 +82,25 @@ export const cart = {
 
   thumb: () => cover('cart'),
 
+  /* Let's see what happened (js/recap.js): at the gate, at the top, back down. */
+  recap(s) {
+    const f = s.f, m = (x) => M`${num(x, 2)} [m]`, sec = (t) => M`${num(t, 2)} [s]`;
+    const row = (t) => [sec(t), { v: m(f.ball(t).x), hot: true }, { v: m(f.cartX(t)), hot: true }, m(f.ball(t).y)];
+    const nums = (t) => [f.ball(t).x, f.cartX(t), f.ball(t).y];
+    return {
+      cols: ['Time', 'Ball: along the track', 'Cart: along the track', 'Ball: height'],
+      units: ['m', 'm', 'm'],
+      beats: [
+        { t: 0, h: 'At the gate', say: `As the cart passes the gate, its launcher fires the ball straight up at ${M`${d2(f.u)} [m s^-1]`}. The ball was already moving along with the cart at ${M`${d2(f.v)} [m s^-1]`}, and firing it upwards takes none of that away.`, row: row(0), nums: nums(0) },
+        { t: f.T / 2, h: 'At the top', say: `Its upward speed has run out, ${m(f.H)} above the funnel. Along the track nothing has slowed it. ${f.a === 0 ? 'It is still exactly over the cart.' : 'The cart has changed speed, and is no longer underneath.'}`, row: row(f.T / 2), nums: nums(f.T / 2) },
+        { t: f.T, h: 'Back down', say: f.caught && f.a === 0 ? 'Ball and cart went the same distance along the track in the same time. Seen from the cart, the ball only went up and came down.'
+          : f.caught ? 'The cart changed speed a little, and not by enough to take the funnel out from under the ball.'
+          : 'The ball kept its speed along the track. The cart did not, so the funnel was not there.',
+          eq: M`x = vT = ${d2(f.v)} × ${num(f.T, 2)} = ${num(f.xb, 2)} [m]`, row: row(f.T), nums: nums(f.T) },
+      ],
+    };
+  },
+
   ending(s) {
     const cm = num(Math.abs(s.gap) * 100, 1);
     const title = s.caught ? 'Back in the funnel.' : `${cm} cm ${s.gap > 0 ? 'ahead of' : 'behind'} the cart.`;

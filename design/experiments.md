@@ -46,8 +46,8 @@ constant-acceleration motion:
 | Galileo's inclined plane with bells (Museo Galileo inv. 1041; string-and-weights 1C20.20) | s ∝ t², the odd-number rule | built: Galileo's bells |
 | Hammer and feather, Apollo 15 | g is the same for every mass | built: Hammer and feather |
 | Ballistic cart (1D60.10) | a ball fired up from a moving cart lands back in it | built: The cart that catches its own ball |
-| Arrow at a fixed target | aim above it by exactly the fall | reserve: Aim above the apple |
-| Human cannonball into a net | range decides where the net goes | reserve: Human cannonball |
+| Arrow at a fixed target | aim above it by exactly the fall | built: Aim above the apple |
+| Human cannonball into a net | range decides where the net goes | built: The human cannonball |
 
 Facts checked for the pieces that quote the real thing:
 
@@ -222,12 +222,63 @@ Replay arms it again, exactly as the bullet's string does.
 - **Ending.** "Back in the funnel." or "4 cm ahead of the cart."
 - **Cover.** The cart, the ball's arc over it, the funnel under the end.
 
-### Reserve
+### 6 · Aim above the apple — straight at it goes under
 
-**Aim above the apple** (draw a bow: pull back and let go; aim straight at
-it and the arrow passes ½gt² under). **Human cannonball** (drag the net,
-pull the lanyard; the record is 59.43 m). Planned to the same pattern, not
-built in the first pass.
+The other half of the monkey. Built second, from the reserve.
+
+- **Claim.** An arrow aimed straight at an apple that stays put passes under
+  it by exactly ½gT², the distance it fell on the way. Aim that far above
+  and it hits.
+- **You.** *Aim and let go.* The archer stands at full draw. Press and hold
+  to take the aim, move up or down to raise or lower it (1.5 cm up the wall
+  for each pixel, fine enough to split an apple on a phone), let go to
+  shoot. A press with no move shoots straight at the apple: the first thing
+  everyone does, and the lesson's first half.
+- **Engine.** `js/core/bow.js`. Speed off the string, distance, the apple's
+  height, the aim. Across gives T; ½gT² is the fall below the aim line; the
+  arrow arrives that far under where it was aimed, always. Also the aim that
+  hits (the flatter root), and the shot that comes down in the grass first.
+- **It can fail.** Under, over, or short of the barn. Aiming above by what
+  the first shot fell is a hit on a 9 cm apple, by a few millimetres' margin
+  less than its radius: the rule is exact only at the aim that hits, because
+  a higher aim is a slightly longer flight. The ending says so.
+- **Stage.** A farmyard, side on at true scale: 18 m of yard, the barn's end
+  wall edge on, the apple on a peg on its corner post, a height scale up the
+  post. The aim line is drawn to the wall. In flight, the drop from the aim
+  line to the arrow at equal times; at the end, ½gT² bracketed on the wall.
+  A brass lens shows the apple close to, where a hit and a near miss are two
+  pixels apart.
+- **Ending.** "1.77 m under the apple." or "Through the apple."
+- **Not the real thing.** Drag and fletching; a real bow's sight, which is
+  this aim-off built in; the arrow as a point; one speed however it is aimed.
+- **Cover.** The archer, the dashed aim to the apple, the arrow's curve
+  under it, the fall bracketed.
+
+### 7 · The human cannonball — where does the net go?
+
+- **Claim.** Whatever leaves a cannon is a projectile, so where it comes
+  down is known before it is fired. The net has to be there already.
+- **You.** *Place the net.* Drag the net along the ground, then fire: click
+  the cannon, or Space. It opens with the net well short, where a guess
+  might put it. After a shot the net can be taken hold of again.
+- **Engine.** `js/core/cannonball.js`. In the barrel, v² = u² + 2as: from
+  rest to 20 m s⁻¹ in 6 m is 33 m s⁻², 3.4 g. Then the two parts of the
+  launch, the time down to the net's height (the quadratic's positive root),
+  the distance that gives, the top of the flight, and if the net is not
+  within half its length of that, the same flight on to the ground.
+- **It can fail.** Too near and it sails over; too far and it is already
+  below the net. A miss leaves a mark where it came down through the net's
+  level, which is where the net belonged.
+- **Stage.** A showground: a big top paled into the distance, bunting, the
+  circus cannon from `launchers.js`, a catch net on its frame, a ground scale
+  from the muzzle. What flies is a test dummy in a crash helmet, which is
+  what a real crew fires first. Strobe positions, the top marked, velocity
+  in its two parts.
+- **Ending.** "In the net." or "11.3 m beyond the net."
+- **Not the real thing.** Air resistance (why the dummy goes first); the
+  cannon is a spring or compressed air, the bang is for show, and its push
+  is not even; a body, not a point; the record, 59.43 m, 13 March 2018.
+- **Cover.** Dusk, the cannon, the dummy at the top of its arc, the net.
 
 ## As built, 21 December 2026
 
@@ -245,6 +296,124 @@ rule is gone in 0.32 s; a catch under 0.1 s is called a guess by the engine.
 The bells' gaps are counted from the knock as the peg lifts, which is heard
 and marked on the tape, so 1 : 4 : 9 : 16 is the steady beat and nothing else
 is. The supply drop says "over the camp" only when it was.
+
+## The two from the reserve, 21–22 December 2026
+
+Built the same night at the user's word, to the pattern above. Differences
+from the one-line plan: the bow is not pulled back with the pointer. A pull
+gave an aim too coarse to hit an apple (a pixel of pointer was 10 cm at the
+wall), so the archer stands drawn and the hand only raises or lowers the aim,
+geared down. The cannon's lanyard is drawn but the whole cannon is the
+button. Both were looked at as drawn frames (the canvas recorded to SVG in
+node and rasterised), laptop and phone, both themes and in Arabic; neither
+has yet been driven in a real browser.
+
+### After their critic
+
+One critic, as the gate says, and it failed both. Fixed from its list. The
+cannonball: the net could not be dragged far enough to be too far (now it
+can, and it opens somewhere that is never a catch); a centimetre outside the
+net was printed as "0.0 m" (the catch is judged, and printed, to the
+centimetre); a net above the muzzle, a barrel longer than its muzzle is high
+and a net on top of the cannon are refused, and a blank muzzle height is as
+much as the barrel needs; the top of the flight is two lines, the rise and
+then the muzzle's height. The bow: the ending said "Closer." with nothing to
+compare (it now says what the aim was: below, above but short, too much, or
+straight, with a finger's wobble still counted straight); the line "aimed at
+− fallen = arrives at" is worked from the numbers printed in it; at a low
+speed the aim that hits passes over the roof and the hand may now take it;
+the lens is kept on a phone, and moved off the aim line on a laptop; the
+claim no longer says the first fall is exactly the aim-off; the sight is
+described the right way up. Both: the ending card no longer opens over a rig
+the student has taken hold of again, and each stage says how to go again.
+
+Left: neither can be aimed or moved from the keyboard, only fired; on a
+phone each stage is a strip across the middle of the screen, because the
+scale is true and the motion is wide.
+
+## The punchline, 22 December 2026
+
+The user asked what the point of each one is, the thing you see happen, and
+for it to be on the site, short. So `claim` is now that and nothing else: nine
+words at most, under the name on every cover, in place of the teaser and the
+sentence that used to sit there. The longer explanation is the `note` and the
+ending card. The suite holds each to its length.
+
+| | Punchline |
+|---|---|
+| Dropping vs Firing a Bullet | Dropped or fired, they land together. |
+| Monkey vs Hunter | It lets go. You hit it anyway. |
+| Catch the ruler | Where you catch it is your reaction time. |
+| The supply drop | Let go overhead and you miss. |
+| Galileo's bells | Evenly spaced bells ring faster and faster. |
+| Hammer and feather | With no air, feather and hammer land together. |
+| The cart that catches its own ball | Fire the ball up. The cart catches it. |
+| Aim above the apple | Aim straight at it and you miss. |
+| The human cannonball | The net is in place before the bang. |
+
+## The going-over, and twenty more, 22 December 2026
+
+The user watched the first seven and said three things. Everything is over
+too quickly to see the point of it. Catch the ruler is a game and Galileo's
+bells are music: take them out. And find twenty more, physics ones, with the
+same care, the punchline first.
+
+**What an experiment ends on.** Not a card over the stage any more. The stage
+is given room beside a card headed "Let's see what happened" and the motion
+is gone over again slowly, a beat at a time (js/recap.js). A beat moves the
+stage to its instant, says one thing in a sentence, shows the line of physics
+if there is one, and adds a row to a table of what the engine had worked out
+by then, with the cells the punchline is about picked out. The last beat is
+the punchline. It plays through once by itself; the student can step, go
+back, press a row to jump to it, or play it again. A kit gives its beats as
+`recap(solved)`; the monkey's and the bullet's are in js/app.js. The cart's
+first beat is the gate: what the launcher does there, and why firing the ball
+upwards takes nothing from the speed it already had.
+
+**Removed:** Catch the ruler, Galileo's bells (engines, kits, stages, sound).
+
+**Twenty more.** Chosen for a punchline a student would not have predicted,
+from the demonstration catalogues (PIRA 1C and 1D; Maryland's C2), Galileo's
+*Two New Sciences* (the ship, the chords, the odd numbers, the slopes), and
+the standard surprises of a kinematics course. No games, no sound.
+
+| Experiment | Punchline | Where it comes from |
+|---|---|---|
+| The ball from the mast | Dropped from the mast, it lands at its foot. | Galileo's ship; Maryland C2-28, ball dropped by a walker |
+| Fired backwards off a truck | Fired back at the truck's speed, it just drops. | the MythBusters test, 2010 |
+| What goes up | It comes back as fast as it left. | symmetry of a vertical throw |
+| Two angles, one landing | 30° and 60° land in the same place. | complementary angles |
+| The farthest throw | 45° throws it farthest. | range against angle |
+| Up, flat or down | Up, flat or down: the same landing speed. | v² = u² + 2gh off a cliff |
+| Twice the speed | Twice the speed, four times the stopping distance. | braking distance, the Highway Code's square law |
+| The chase | Level at last, and going twice as fast. | the police car and the speeder |
+| Run for the bus | A little too slow and you never catch it. | the runner and the bus |
+| Galileo's chords | Every wire takes the same time. | Galileo's theorem of chords; an apparatus for it is in the Museo Galileo |
+| Steep or gentle | Steep or gentle, the same speed at the bottom. | Galileo's inclined planes |
+| Thrown twice as hard | Twice the speed up, four times the height. | H = u²/2g |
+| Further every second | Each second it falls further: 1, 3, 5, 7. | Galileo's odd-number rule |
+| The same jump, on the Moon | The same jump, six times as high. | g on the Moon |
+| Gravity, slowed down | A near-equal partner makes a fall slow. | Atwood's machine |
+| Faster off the table | Twice as fast off the edge, same time down. | PIRA 1D60.20, in two speeds |
+| A second apart | Dropped a second apart, they drift further apart. | two drops, one delay |
+| Thrown after it | Thrown too gently, it never catches up. | the same, with a throw |
+| The gap jump | Speed clears the gap. Mass has no say. | range; no m in it |
+| Braking on ice | On ice, stopping takes seven times as far. | a = μg |
+
+**How they are built.** Not twenty engines and twenty stages: that was two
+days' work for seven. Every one of these is two or three particles, each at
+rest, steady or accelerating at a constant rate between a start and an end.
+So there is one engine file, js/core/labs.js, with one `mover` and twenty
+short solvers; one stage, js/render/lab.js, that draws whatever place and
+movers a solver names, with the site's own figures, props and backdrops; one
+kit factory, js/kits/lab.js; and the list, js/labs.js. A cover is drawn from
+the experiment's own motion. The hand is the same for all: chips on the stage
+change the one number the experiment is about, and a press starts it.
+
+**Checked, and not.** Every solver against its own numbers and every value
+its chips offer; the notation sweep in English and Arabic; each stage drawn
+without a browser, mid-run, armed and ended. The ending card, being part of
+the page, cannot be drawn that way: it has to be seen in a browser.
 
 ## Where they live on the site
 
@@ -274,3 +443,5 @@ one at a time, as the build rules say.
 - Simon Fraser University, 1C20.20 Equal Time Equal Distance Drop — sfu.ca/physics/demos/demos-experiments/equal-time-equal-distance-burnaby.html
 - The Physics Classroom, The Plane and The Package — physicsclassroom.com/mmedia/vectors/pap
 - Guinness World Records, farthest human cannonball — guinnessworldrecords.com/world-records/68721-human-cannonball-farthest-distance
+- HowStuffWorks, How a Human Cannonball Works — entertainment.howstuffworks.com/arts/circus-arts/human-cannonball.htm
+- Wikipedia, Human cannonball — en.wikipedia.org/wiki/Human_cannonball

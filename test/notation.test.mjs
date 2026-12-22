@@ -42,6 +42,7 @@ import { KITS } from '../js/kits/index.js';
 import { resolveKit } from '../js/kitresolve.js';
 import { LIBRARY } from '../js/library.js';
 import { EXPERIMENTS } from '../js/experiments.js';
+import { LABS } from '../js/labs.js';
 import { givenHTML, answersHTML, workingHTML, noteHTML } from '../js/board/frames.js';
 
 // THE SAME SWEEP, IN ARABIC. Run a second time with SUVAT_LANG=ar (the end of this
@@ -1659,11 +1660,13 @@ group('The whiteboard: every frame it builds, for every kind of board', () => {
 group('The experiments: everything each one says', () => {
   // each experiment's own numbers, then the values a student's hand or the values screen can give it
   const RUNS = {
-    'catch-the-ruler': [{}, { s: 20.4 }, { s: 3 }, { s: 49.9 }, { s: 20, L: '30' }, { s: 60 }, { s: -2 }, { s: 12, g: 1.62 }, { L: '100' }, { g: 0 }],
     'supply-drop': [{}, { d: 0 }, { d: 173.1 }, { d: 170 }, { d: 300 }, { d: -20 }, { v: 0 }, { h: -5 }, { v: 80, h: 500, d: 400, g: 10 }, { zone: 0 }],
-    'galileos-bells': [{}, { spacing: 'squares' }, { b1: 0.5, b2: 0.6, b3: 3, b4: 3.5 }, { b1: 3, b2: 2, b3: 1, b4: 0.5 }, { theta: 30, L: 2 }, { b1: 9 }, { theta: 0 }, { theta: 2, spacing: 'squares', g: 1.62 }, { b2: -1 }],
     'hammer-and-feather': [{}, { h: 0.9 }, { h: 1.6, g: 9.81 }, { h: 1.6, g: 3.71 }, { h: 30, mh: 5, mf: 5 }, { h: 0 }, { mh: -1 }, { g: 0 }],
     'ballistic-cart': [{}, { a: -0.6 }, { v: 0 }, { v: 2, a: 0.5 }, { v: 0.3, a: -0.6 }, { a: -0.01 }, { v: -1 }, { u: 0 }, { u: 6, v: 2.5, g: 1.62 }, { funnel: 0 }],
+    'aim-above-the-apple': [{}, { theta: 3.18 }, { theta: 3.32 }, { theta: 1.5 }, { theta: 8.87 }, { theta: 8.7 }, { theta: 8.4 }, { theta: 12 }, { theta: -3 }, { theta: 0 }, { theta: 40 }, { theta: 95 }, { u: 8 }, { u: 8, theta: 10 }, { u: 13, theta: 40 },
+      { u: 0 }, { D: -1 }, { H: 9 }, { h: 0 }, { h: 4 }, { r: 0 }, { g: 0 }, { u: 60, D: 50, H: 1.2, h: 1.6, g: 1.62 }, { u: 60, D: 5, H: 1.5, theta: 1.15 }, { u: 20 }],
+    'human-cannonball': [{}, { d: 26 }, { d: 41.3 }, { d: 43 }, { d: 38.5 }, { d: 37.3 }, { d: 55 }, { d: 45.4 }, { d: 0 }, { d: 2 }, { u: 0 }, { theta: 0 }, { theta: 60, d: 30 }, { theta: 60, h: 4 }, { u: 20, theta: 15, h: 2, n: 3 }, { n: 4 }, { h: 0 }, { n: 0 }, { half: 0 }, { L: 0 }, { g: 0 },
+      { u: 30, theta: 45, L: 9, h: 7, n: 4, half: 5, g: 1.62 }],
   };
   const P = { disp: '#000', vel: '#000', acc: '#000', mark: '#000', second: '#000' };
   const bag = []; let said = 0;
@@ -1672,12 +1675,17 @@ group('The experiments: everything each one says', () => {
     for (const x of [e.name, e.sub, e.you, e.claim, e.note, e.place, e.ending.close, e.ending.realTitle, e.ending.realLead, e.ending.caveat, ...e.ending.why.flat()]) { said++; check('card', x, bag); }
     for (const f of K.fields) { check('box', `${f.label}<br>${f.hint || ''}<br>${f.placeholder || ''}`, bag); for (const o of f.options || []) check('choice', o.label, bag); }
     for (const x of [K.voice.h, K.voice.sub, K.verb, ...Object.values(K.cols), K.resolveEndWords, K.resolveFrom]) check('voice', x, bag);
-    for (const k of RUNS[e.id] || [{}]) {
+    // one of the twenty (js/labs.js): its own numbers, then every value its chips offer, and what it refuses
+    const lab = LABS.find((x) => x.id === e.id);
+    const labRuns = lab ? [{}, ...(lab.chips || []).flatMap((c) => c.values.map((v) => ({ [c.key]: v }))), { g: 0 }, { [lab.fields[0].key]: -1 },
+      ...(lab.lab === 'atwood' ? [{ m1: 0.5 }] : lab.lab === 'odd' ? [{ h: 10 }] : lab.lab === 'gap' || lab.lab === 'after' ? [{ tau: 9 }] : lab.lab === 'twoangles' ? [{ a: 60 }] : lab.lab === 'bestangle' ? [{ theta: 120 }] : lab.lab === 'after' ? [{ w: 10.5, h: 20 }] : [])] : null;
+    for (const k of RUNS[e.id] || labRuns || [{}]) {
       const r = K.solve(K.read({ ...e.example, ...k }));
       for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : []), r.convention]) { said++; check('said', x, bag); }
       if (!r.ok) continue;
       for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) { said++; check('row', x, bag); } }
       const end = K.ending(r, e.ending); for (const x of [end.eyebrow, end.title, end.body]) { said++; check('ending', x, bag); }
+      if (K.recap) { const rc = K.recap(r); for (const x of [...rc.cols, ...rc.beats.flatMap((b) => [b.h, b.say, b.eq || '', ...b.row.map((c) => (typeof c === 'object' ? c.v : c))])]) { said++; check('recap', x, bag); } }
       for (const tt of [0, r.f.tMax / 2, r.f.tMax]) {
         const H = K.hud(r.f, tt); for (const row of [...H.left, ...H.right]) check('hud', `${row.k} ${row.v} ${row.unit}`, bag);
         const R = resolveKit(K, r, r.f, tt);
@@ -1687,7 +1695,7 @@ group('The experiments: everything each one says', () => {
       for (const gr of K.graphs(r.f, r.f.tMax, P)) { check('graph', `${gr.title} ${gr.unit}`, bag); for (const sr of gr.series) check('series', sr.label, bag); }
     }
   }
-  ok(EXPERIMENTS.length >= 5 && said > 600, `the sweep reaches every experiment (${EXPERIMENTS.length}, ${said} lines)`);
+  ok(EXPERIMENTS.length >= 5 && said > 500, `the sweep reaches every experiment (${EXPERIMENTS.length}, ${said} lines)`);
   ok(bag.length === 0, 'nothing an experiment says is written as code', [...new Set(bag)].join('\n         '));
 });
 

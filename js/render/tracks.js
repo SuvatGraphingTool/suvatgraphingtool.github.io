@@ -9,6 +9,7 @@
 // answers a hover and a click with Resolve at that moment. No physics here: only
 // where things were drawn, and when (rule 4). The times are the engine's clock.
 
+import { LABS } from '../labs.js';
 import { movers, palette } from './util.js';
 
 /* Stages whose own drawing already shows the path, so a second line would only
@@ -16,7 +17,9 @@ import { movers, palette } from './util.js';
    new stage not listed simply gets the line. */
 export const OWN_PATH = new Set(['road', 'over-the-wall', 'bounce', 'in-the-air-over-a-wall', 'from-the-bridge', 'higher-than-far', 'change-of-course', 'into-soft-ground', 'back-off-the-boards', 'down-the-ice', 'over-the-rock', 'from-a-height', 'catch-it', 'two-in-a-plane', 'off-the-bench', 'wall-in-a-letter', 'do-they-collide', 'two-moments', 'thrown-towards', 'vectors-ij', 'pushed-by-a-force',
   // the experiments draw what their own motion leaves (js/experiments.js)
-  'catch-the-ruler', 'supply-drop', 'galileos-bells', 'hammer-and-feather', 'ballistic-cart']);
+  'supply-drop', 'hammer-and-feather', 'ballistic-cart',
+  'aim-above-the-apple', 'human-cannonball',
+  ...LABS.map((x) => x.id)]);
 
 const NEAR = 11;           // px either side of the line that still counts as on it
 const GAP = 140;           // px between frames that means a jump, not a motion
