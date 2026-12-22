@@ -9204,6 +9204,8 @@ export default {
   "Show me again": "أرِني مرة أخرى",
   "Side view": "منظر جانبي",
   "Road view": "منظر من الطريق",
+  "Flat view": "منظر مسطّح",
+  "3D view": "منظر ثلاثي الأبعاد",
   "Try again": "حاول من جديد",
   "Back to the stage": "العودة إلى المشهد",
   "Half way down": "في منتصف السقوط",

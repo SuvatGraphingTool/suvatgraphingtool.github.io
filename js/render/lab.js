@@ -46,6 +46,19 @@ function roadView() {
   }
   return road3d;
 }
+/* The same for every other experiment: its own stage stood up in three dimensions (js/render/world3d.js).
+   Two cars side by side on a road are not for it (they are in two planes, and it shows one). */
+let w3d = null, asked3 = false;
+function world3() {
+  if (!asked3 && typeof document !== 'undefined' && typeof window !== 'undefined') {
+    asked3 = true;
+    import('./world3d.js').then((m) => m.make()).then((v) => { w3d = v; window.dispatchEvent(new Event('resize')); }).catch(() => { w3d = null; });
+  }
+  return w3d;
+}
+const can3 = (f) => !f.scene.road3d && f.scene.backdrop !== 'ice' && f.bodies.every((b) => !CARS[b.sprite] || b.sprite === 'truck');
+let ghost = null;   // somewhere for a mover's flat picture to go when the 3D one is on the stage: only where it is, is wanted
+const nowhere = () => (ghost ||= document.createElement('canvas').getContext('2d'));
 const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
 const chipAt = (x, y) => rig.hits.chips.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
@@ -177,12 +190,13 @@ function backdrop(g, kind, w, h, gy, n, id) {
 
 /* ── the things that stand there ──────────────────────────────────────── */
 
-function drawProps(g, f, F, w, h, t, P, n, done) {
+function drawProps(g, f, F, w, h, t, P, n, done, marksOnly = false) {
   const { X, Y, k } = F, gy = Y(0);
   rig.fit = F;
   const stone = n ? '#5a5f6b' : '#9a958c', dark = n ? '#3c404a' : '#6f6a62';
   for (const p of f.scene.props) {
     if (p.when === 'end' && !done) continue;
+    if (marksOnly && p.kind !== 'level') continue;
     if (p.kind === 'cliff') {
       const x = X(p.x), y = Y(p.h);
       const cg = g.createLinearGradient(0, y, 0, gy); cg.addColorStop(0, n ? '#5b5348' : '#b3a085'); cg.addColorStop(1, n ? '#39342d' : '#7a6a55');
@@ -343,8 +357,16 @@ export function render(canvas, cam, o) {
     const fade = g.createLinearGradient(0, 0, 0, 150); fade.addColorStop(0, 'rgba(0,0,0,0.42)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = fade; g.fillRect(0, 0, w, 150);
     for (const m of shot.marks) if (m.seen) L.add(m.name, m.x, m.y, { color: m.second ? P.second : '#ffffff', size: 13, weight: 700, align: 'center', pri: 4, maxPush: 20 });
   } else {
-  backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
-  drawProps(g, f, F, w, h, t, P, n, done);
+  // ── the stage in three dimensions, where it has arrived: the painted distance, then the ground and the things
+  let deep = null;
+  if (can3(f) && rig.view === 'road') { try { deep = world3()?.draw({ f, t, done, k, X0: X(0), Y0: gy, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark }) || null; } catch { deep = null; w3d = null; } }
+  if (deep) {
+    backdrop(g, f.scene.backdrop === 'road' ? 'field' : f.scene.backdrop, w, h, deep.horizon, n, f.id);
+    g.drawImage(deep.canvas, 0, 0, w, h);
+    // (the corners fall away a little, as through a lens)
+    const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.46, w / 2, h * 0.56, Math.max(w, h) * 0.8); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.36)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  } else backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
+  drawProps(g, f, F, w, h, t, P, n, done, !!deep);
 
   // ── the ground's scale
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => s * k >= 62) || 200;
@@ -389,7 +411,7 @@ export function render(canvas, cam, o) {
   // ── the movers, the far lane first
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = 50 / vmax;
   for (const b of [...f.bodies].sort((p, q) => (p.lane || 0) - (q.lane || 0))) {
-    const at = drawBody(g, b, F, t, P, n, f);
+    const at = drawBody(deep ? nowhere() : g, b, F, t, P, n, f);
     if (at.kg) L.add(T`${num(at.kg, 2, { trim: true })} [kg]`, at.x, at.y, { color: '#1b1e23', size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0, halo: false });
     if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, at.x, (at.top ?? at.y - at.r) - 14, { color: b.second ? P.second : P.ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     // its velocity now, in its two parts: across dashed, up or down solid (rule 2)
@@ -433,9 +455,9 @@ export function render(canvas, cam, o) {
   }
   // ── which way it is looked at: from the road, or from the side
   rig.hits.view = null;
-  if (f.scene.road3d && (road3d || rig.view === 'side')) {
+  if ((f.scene.road3d && (road3d || rig.view === 'side')) || (can3(f) && (w3d || rig.view === 'side'))) {
     g.save(); g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
-    rig.hits.view = chip(g, 14, h - band + 8, rig.view === 'road' ? 'Side view' : 'Road view', false); L.reserve(rig.hits.view);
+    rig.hits.view = chip(g, 14, h - band + 8, f.scene.road3d ? (rig.view === 'road' ? 'Side view' : 'Road view') : rig.view === 'road' ? 'Flat view' : '3D view', false); L.reserve(rig.hits.view);
     g.restore();
   }
   if (done) {

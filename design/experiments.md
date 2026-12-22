@@ -457,3 +457,17 @@ Seventeen remain: Monkey vs Hunter, Dropping vs Firing a Bullet, Hammer and feat
 Aim above the apple, and twelve on the shared engine (the mast, fired backwards, two angles, the farthest throw, off the
 cliff, twice the speed, Galileo's chords, thrown twice as hard, further every second, the jump on the Moon, gravity slowed
 down, braking on ice). Twice the speed has a view from the road in 3D; Galileo's chords has wires the student moves.
+
+## The stages in three dimensions, 22 December 2026
+
+Ten of the shared experiments (all but the two with cars side by side) are now drawn in three
+dimensions by `js/render/world3d.js`, as the braking road already was by `js/render/brake3d.js`.
+The camera looks square-on at the plane the motion is in and never turns, so that plane is still
+drawn at the stage's own scale: the paths, the arrows and the scale along the ground are the flat
+stage's own, laid over the picture, and a mover is where its path says it is. What is added is the
+ground running back to the horizon, things with a thickness, the light of the hour the cover is
+painted at, and a shadow under each mover. A chip turns it back to the flat view; where there is
+no WebGL the flat view is what is drawn.
+
+Not yet in three dimensions: Braking on ice, and the five experiments with stages of their own
+(the hammer and the feather, the cart, the apple, the monkey, the bullet).
