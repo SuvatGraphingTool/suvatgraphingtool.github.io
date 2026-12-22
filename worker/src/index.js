@@ -11,7 +11,7 @@
 import { toPlace } from './place.js';
 import { readArabic } from '../../js/compose/arabicwords.js';
 import { toComposed, toFigure, namedPlace, answered, fromRest, ownWord } from './composeplace.js';
-import { SYSTEM_PROMPT, SEARCH_PROMPT, BOARD_PROMPT, systemPrompt, inLang } from './schema.js';
+import { SYSTEM_PROMPT, SEARCH_PROMPT, EXPLAIN_PROMPT, BOARD_PROMPT, systemPrompt, inLang } from './schema.js';
 import { focusFor, libraryIdsIn, idsInHistory } from './focus.js';
 import { draw } from './draw.js';
 import { misfit, feedback, strip, plainThrow } from './fit.js';
@@ -114,6 +114,8 @@ export default {
     // SEARCH: a written answer from Gemini with Google Search switched on —
     // see searchAnswer below. Everything else on this route is the reader.
     if (mode === 'search') return searchAnswer(env, [...earlier, { role: 'user', parts }], cors, lang);
+    // EXPLAIN: a few plain sentences about an experiment the student has just run — see explainAnswer below.
+    if (mode === 'explain' && !file) return explainAnswer(env, [{ role: 'user', parts }], cors, lang);
 
     // "20 m", in answer to "how high up does it start?": no model needed.
     const filled = !file && mode !== 'board' ? answered(readArabic(words), earlier) : null;
@@ -357,6 +359,57 @@ async function searchAnswer(env, contents, cors, lang = 'en') {
                   : 'Search did not come back with an answer. Try again, or switch Search off.',
     upstream: last,
   }, busy ? 429 : 502, cors);
+}
+
+/**
+ * Ask Suvat under an experiment (js/recap.js). The same models as the reader,
+ * first choice first, but asked for prose: no JSON, no search, so it does not
+ * lean on Google's search allowance and Gemma on Cloudflare can answer it.
+ * Exported for test/explain.test.mjs.
+ */
+export async function explainAnswer(env, contents, cors, lang = 'en') {
+  const models = (env.MODELS || MODELS_DEFAULT).split(',').map((m) => m.trim().split(':')[0]).filter(Boolean);
+  const system = inLang(EXPLAIN_PROMPT, lang), started = Date.now();
+  let last = null;
+  for (const model of models) {
+    const left = DEADLINE_MS - (Date.now() - started);
+    if (left < 3_000) break;
+    const ms = Math.min(left, 12_000);
+    let answer = '';
+    try {
+      if (model.startsWith('@cf/')) {
+        if (!env.AI) { last = { status: 403, detail: 'no AI binding' }; continue; }
+        const data = await Promise.race([
+          env.AI.run(model, {
+            messages: [{ role: 'system', content: system }, ...contents.map((c) => ({ role: c.role === 'model' ? 'assistant' : 'user', content: c.parts.map((p) => p.text || '').join('') }))],
+            temperature: 0.3, max_completion_tokens: 420, chat_template_kwargs: { enable_thinking: false },
+          }, { signal: AbortSignal.timeout(ms) }),
+          new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms)),
+        ]);
+        const raw = data?.response ?? data?.choices?.[0]?.message?.content;
+        answer = typeof raw === 'string' ? raw.trim() : '';
+      } else {
+        if (!env.GEMINI_API_KEY) { last = { status: 403, detail: 'no key' }; continue; }
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+          body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.3, maxOutputTokens: 420 } }),
+          signal: AbortSignal.timeout(ms),
+        });
+        if (!res.ok) { last = { status: res.status, detail: googleMessage(await res.text().catch(() => '')) }; continue; }
+        const data = await res.json().catch(() => null);
+        answer = (data?.candidates?.[0]?.content?.parts || []).filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
+      }
+    } catch (e) {
+      const msg = String(e?.message || e?.name || e);
+      last = { status: /allocation|limit|quota|4006/i.test(msg) ? 429 : 0, detail: msg.slice(0, 300) };
+      continue;
+    }
+    if (!answer) { last = { status: 200, detail: 'empty' }; continue; }
+    return json({ ok: true, answer: answer.slice(0, 2_000), model }, 200, cors);
+  }
+  const busy = !last || last.status === 429 || last.status === 0;
+  return json({ error: busy ? 'busy' : 'explain_failed', message: 'Ask Suvat could not answer just now. Try again in a moment.', upstream: last }, busy ? 429 : 502, cors);
 }
 
 /** One question to one model: { ok, extraction } or { ok:false, kind, status?, detail? }. */

@@ -126,6 +126,7 @@ node test/blueprint.test.mjs    # the whiteboard: the model lays out, the engine
 node test/compose.test.mjs      # the composer: recipes held to the registry, played by the engine's kit
 node test/anything.test.mjs     # draw anything: the ladder, the word, the sender, the sanitiser, /draw, materials
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
+node test/explain.test.mjs      # Ask Suvat under an experiment: the reader's explain mode, models stood in for
 node test/experiments.test.mjs  # the experiments: each engine, each rig, each punchline
 node test/recap.test.mjs        # the going-over an experiment ends on
 node test/experiments.test.mjs  # the experiments: each engine, each verdict, each rig worked as a student would

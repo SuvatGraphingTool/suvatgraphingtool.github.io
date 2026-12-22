@@ -3375,8 +3375,13 @@ recap = initRecap({
   onOpen: () => { closeResolve(); dirty = true; },
   onClose: () => { dirty = true; },
   again: () => replay(),
-  // Ask Suvat about the experiment that has just run: a written answer from the reader (worker/, its search mode)
-  ask: (words) => readText(READER, words, { mode: 'search' }),
+  // Ask Suvat about the experiment that has just run: a written answer from the reader (worker/)
+  ask: async (words) => {
+    // the reader's explain mode (worker/src/index.js explainAnswer); a reader from before it existed answers
+    // with a reading instead of words, and then its search mode is asked as before
+    const r = await readText(READER, words, { mode: 'explain' });
+    return r?.ok && r.answer ? r : readText(READER, words, { mode: 'search' });
+  },
   prose: proseHTML,
 });
 $('exdone-close').addEventListener('click', hideDone);
