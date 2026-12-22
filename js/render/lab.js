@@ -33,7 +33,9 @@ const CARS = { car: 'car', police: 'car', truck: 'lorry', bus: 'lorry', runner: 
    running  the clock is running
    done     over
    shown    an instant being looked at */
-export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, drag: null, fit: null, view: 'road', hits: { chips: [], view: null } };
+export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, drag: null, fit: null, view: 'road', ride: false, hits: { chips: [], view: null, ride: null } };
+/** What carries the thing that is let go: a ship, a truck. The stage can be watched from it, as well as from the ground. */
+const carrier = (f) => f.bodies.find((b) => b.sprite === 'ship' || b.sprite === 'truck');
 
 /* The view from the road (js/render/brake3d.js), for the one experiment that has it. It is fetched
    the first time it is wanted, with three.js and the cars; until it is here, and wherever there is
@@ -46,6 +48,19 @@ function roadView() {
   }
   return road3d;
 }
+/* The same for every other experiment: its own stage stood up in three dimensions (js/render/world3d.js).
+   Two cars side by side on a road are not for it (they are in two planes, and it shows one). */
+let w3d = null, asked3 = false;
+function world3() {
+  if (!asked3 && typeof document !== 'undefined' && typeof window !== 'undefined') {
+    asked3 = true;
+    import('./world3d.js').then((m) => m.make()).then((v) => { w3d = v; window.dispatchEvent(new Event('resize')); }).catch(() => { w3d = null; });
+  }
+  return w3d;
+}
+const can3 = (f) => !f.scene.road3d && f.scene.backdrop !== 'ice' && f.bodies.every((b) => !CARS[b.sprite] || b.sprite === 'truck');
+let ghost = null;   // somewhere for a mover's flat picture to go when the 3D one is on the stage: only where it is, is wanted
+const nowhere = () => (ghost ||= document.createElement('canvas').getContext('2d'));
 const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
 const chipAt = (x, y) => rig.hits.chips.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
@@ -60,6 +75,7 @@ export const hand = {
   },
   pointer(kind, x, y, e, ctx) {
     if (kind === 'down') {
+      if (inRect(rig.hits.ride, x, y)) { rig.ride = !rig.ride; return 'pointer'; }
       if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === 'road' ? 'side' : 'road'; return 'pointer'; }
       // the end of a wire, taken hold of: it goes round the rim with the pointer
       const f0 = ctx.solved?.f, idle = rig.phase !== 'running' && rig.phase !== 'auto';
@@ -76,7 +92,7 @@ export const hand = {
       rig.drag = null; return 'grab';
     }
     if (kind === 'move' && rig.fit && rig.phase !== 'running' && (ctx.solved?.f?.scene.handles || []).some((q) => Math.hypot(rig.fit.X(q.x) - x, rig.fit.Y(q.y) - y) < 24)) { rig.hot = 'handle'; return 'grab'; }
-    if (kind === 'move') { const hot = chipAt(x, y) || inRect(rig.hits.view, x, y) ? 'chip' : null; if (hot !== rig.hot) { rig.hot = hot; return hot ? 'pointer' : 'default'; } }
+    if (kind === 'move') { const hot = chipAt(x, y) || inRect(rig.hits.view, x, y) || inRect(rig.hits.ride, x, y) ? 'chip' : null; if (hot !== rig.hot) { rig.hot = hot; return hot ? 'pointer' : 'default'; } }
     return false;
   },
   press(ctx) {
@@ -177,12 +193,13 @@ function backdrop(g, kind, w, h, gy, n, id) {
 
 /* ── the things that stand there ──────────────────────────────────────── */
 
-function drawProps(g, f, F, w, h, t, P, n, done) {
+function drawProps(g, f, F, w, h, t, P, n, done, marksOnly = false) {
   const { X, Y, k } = F, gy = Y(0);
   rig.fit = F;
   const stone = n ? '#5a5f6b' : '#9a958c', dark = n ? '#3c404a' : '#6f6a62';
   for (const p of f.scene.props) {
     if (p.when === 'end' && !done) continue;
+    if (marksOnly && p.kind !== 'level') continue;
     if (p.kind === 'cliff') {
       const x = X(p.x), y = Y(p.h);
       const cg = g.createLinearGradient(0, y, 0, gy); cg.addColorStop(0, n ? '#5b5348' : '#b3a085'); cg.addColorStop(1, n ? '#39342d' : '#7a6a55');
@@ -331,7 +348,11 @@ export function render(canvas, cam, o) {
 
   const box = f.scene.box, band = phone ? 70 : 92;
   const area = { left: phone ? 8 : 26, right: w - (phone ? 8 : 26), top: phone ? 204 : 168, bottom: h - band };
-  const F = fitSide(box, area, { sky: f.scene.backdrop === 'lab' ? 0.5 : phone ? 0.5 : 0.8 });
+  const F0 = fitSide(box, area, { sky: f.scene.backdrop === 'lab' ? 0.5 : phone ? 0.5 : 0.8 });
+  // Watched from the ship (or the truck): the stage keeps the carrier where it started and lets the world go by.
+  // `off(τ)` is how far the carrier had gone at time τ (the engine's), so a point of a path is set where it was SEEN from the carrier then.
+  const car = carrier(f), riding = !!(rig.ride && car), off = (tt) => (riding ? car.pos(tt).x - car.pos(0).x : 0);
+  const F = riding ? { ...F0, X: (x) => F0.X(x - off(t)) } : F0;
   const { X, Y, k } = F, gy = Y(0);
   const dark = f.scene.backdrop === 'earthmoon' || n || (f.scene.road3d && rig.view === 'road' && !!road3d);
 
@@ -343,8 +364,16 @@ export function render(canvas, cam, o) {
     const fade = g.createLinearGradient(0, 0, 0, 150); fade.addColorStop(0, 'rgba(0,0,0,0.42)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = fade; g.fillRect(0, 0, w, 150);
     for (const m of shot.marks) if (m.seen) L.add(m.name, m.x, m.y, { color: m.second ? P.second : '#ffffff', size: 13, weight: 700, align: 'center', pri: 4, maxPush: 20 });
   } else {
-  backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
-  drawProps(g, f, F, w, h, t, P, n, done);
+  // ── the stage in three dimensions, where it has arrived: the painted distance, then the ground and the things
+  let deep = null;
+  if (can3(f) && rig.view === 'road') { try { deep = world3()?.draw({ f, t, done, k, X0: X(0), Y0: gy, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark }) || null; } catch { deep = null; w3d = null; } }
+  if (deep) {
+    backdrop(g, f.scene.backdrop === 'road' ? 'field' : f.scene.backdrop, w, h, deep.horizon, n, f.id);
+    g.drawImage(deep.canvas, 0, 0, w, h);
+    // (the corners fall away a little, as through a lens)
+    const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.46, w / 2, h * 0.56, Math.max(w, h) * 0.8); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.36)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  } else backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
+  drawProps(g, f, F, w, h, t, P, n, done, !!deep);
 
   // ── the ground's scale
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => s * k >= 62) || 200;
@@ -361,11 +390,11 @@ export function render(canvas, cam, o) {
     if (b.sprite === 'ship' || b.sprite === 'mass') continue;
     const t1 = Math.min(t, b.tEnd), pts = [];
     if (t1 <= b.t0) continue;
-    for (let i = 0; i <= 50; i++) { const q = b.pos(b.t0 + ((t1 - b.t0) * i) / 50); pts.push({ x: X(q.x), y: Y(q.y) + (b.lane || 0) * 20 - (BALLS.has(b.sprite) ? clamp(k * 0.22, 6, 10) : CARS[b.sprite] ? -6 : 0) }); }
+    for (let i = 0; i <= 50; i++) { const tq = b.t0 + ((t1 - b.t0) * i) / 50, q = b.pos(tq); pts.push({ x: X(q.x + off(t) - off(tq)), y: Y(q.y) + (b.lane || 0) * 20 - (BALLS.has(b.sprite) ? clamp(k * 0.22, 6, 10) : CARS[b.sprite] ? -6 : 0) }); }
     stroke(g, pts, { color: hue(b), width: 2.2, dash: CARS[b.sprite] && !b.ay ? [6, 4] : null });
     if (CARS[b.sprite]) continue;
     const dtS = f.tMax / 10;
-    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS); g.fillStyle = withAlpha(hue(b), 0.55); g.beginPath(); g.arc(X(q.x), Y(q.y) - (BALLS.has(b.sprite) ? clamp(k * 0.22, 6, 10) : 0), 3.2, 0, TAU); g.fill(); }
+    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS); g.fillStyle = withAlpha(hue(b), 0.55); g.beginPath(); g.arc(X(q.x + off(t) - off(i * dtS)), Y(q.y) - (BALLS.has(b.sprite) ? clamp(k * 0.22, 6, 10) : 0), 3.2, 0, TAU); g.fill(); }
   }
 
   // ── the circle the beads are all on, growing from the top (the engine's)
@@ -389,12 +418,12 @@ export function render(canvas, cam, o) {
   // ── the movers, the far lane first
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = 50 / vmax;
   for (const b of [...f.bodies].sort((p, q) => (p.lane || 0) - (q.lane || 0))) {
-    const at = drawBody(g, b, F, t, P, n, f);
+    const at = drawBody(deep ? nowhere() : g, b, F, t, P, n, f);
     if (at.kg) L.add(T`${num(at.kg, 2, { trim: true })} [kg]`, at.x, at.y, { color: '#1b1e23', size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0, halo: false });
     if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, at.x, (at.top ?? at.y - at.r) - 14, { color: b.second ? P.second : P.ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     // its velocity now, in its two parts: across dashed, up or down solid (rule 2)
     const v = b.vel(t);
-    if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
+    if (flown && !done && !riding && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
       const ax = v.x * vs, ay = v.y * vs;
       if (Math.abs(ax) > 8) arrow(g, at.x + Math.sign(ax) * (at.r + 4), at.y, at.x + Math.sign(ax) * (at.r + 4) + ax, at.y, { color: P.vel, width: 2.4, head: 9, dash: [6, 4] });
       if (Math.abs(ay) > 8) arrow(g, at.x, at.y - Math.sign(ay) * (at.r + 4), at.x, at.y - Math.sign(ay) * (at.r + 4) - ay, { color: P.vel, width: 2.4, head: 9 });
@@ -433,10 +462,16 @@ export function render(canvas, cam, o) {
   }
   // ── which way it is looked at: from the road, or from the side
   rig.hits.view = null;
-  if (f.scene.road3d && (road3d || rig.view === 'side')) {
+  if ((f.scene.road3d && (road3d || rig.view === 'side')) || (can3(f) && (w3d || rig.view === 'side'))) {
     g.save(); g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
-    rig.hits.view = chip(g, 14, h - band + 8, rig.view === 'road' ? 'Side view' : 'Road view', false); L.reserve(rig.hits.view);
+    rig.hits.view = chip(g, 14, phone ? h - 26 : h - band + 8, f.scene.road3d ? (rig.view === 'road' ? 'Side view' : 'Road view') : rig.view === 'road' ? 'Flat view' : '3D view', false); L.reserve(rig.hits.view);
     g.restore();
+  }
+  // ── and where from: the ground, or the thing that carries it
+  rig.hits.ride = null;
+  if (car && !f.scene.road3d) {
+    const ship = car.sprite === 'ship';
+    rig.hits.ride = chip(g, rig.hits.view ? rig.hits.view.x + rig.hits.view.w + 8 : 14, phone ? h - 26 : h - band + 8, riding ? (ship ? 'From the shore' : 'From the road') : ship ? 'From the ship' : 'From the truck', riding); L.reserve(rig.hits.ride);
   }
   if (done) {
     // how it ended, in words: under the chips, however many rows they took

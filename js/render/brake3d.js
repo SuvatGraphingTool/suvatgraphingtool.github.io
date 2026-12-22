@@ -40,8 +40,9 @@ const LOOK = {
   night: { top: '#0a1030', low: '#4a4f8c', fog: '#2c3360', grass: '#1d3324', walk: '#5a5f70', road: '#c4c9da', hemi: [0x8f9fe0, 0x23283a, 1.5], sun: [0xa9b8ff, 1.5, [30, 60, -40]], lampOn: 1, win: 1.0, exposure: 1.45 },
 };
 
-function world(night, models) {
-  const K = night ? LOOK.night : LOOK.day, r = rng(night ? 77 : 41);
+function world(night, models, ice) {
+  // (in winter the same street: snow where the grass was, and the first car's lane sheet ice)
+  const K = { ...(night ? LOOK.night : LOOK.day), ...(ice ? { grass: night ? '#5d6c8c' : '#e8eef4', walk: night ? '#7f8aa6' : '#dde4ea' } : {}) }, r = rng(night ? 77 : 41);
   const scene = new THREE.Scene();
   scene.background = tex(4, 256, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, K.top); s.addColorStop(0.62, K.low); s.addColorStop(1, K.low); g.fillStyle = s; g.fillRect(0, 0, w, h); });
   scene.fog = new THREE.Fog(K.fog, 70, 460);
@@ -62,6 +63,11 @@ function world(night, models) {
   for (let i = 0; i < dashes.count; i++) dashes.setMatrixAt(i, M.compose(V.set(0, 0.012, Z0 + 4 + i * 9), Q, S));
   dashes.receiveShadow = true; scene.add(dashes);
   flat(new THREE.PlaneGeometry(ROAD_W - 0.5, 0.55), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: night ? 0.25 : 0 }), 0, 0.014, -0.3);
+
+  if (ice) {
+    const sheet = tex(256, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); const q = rng(19); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${q() < 0.5 ? '120,160,200' : '255,255,255'},${0.25 + q() * 0.4})`; g.lineWidth = 0.6 + q() * 1.4; g.beginPath(); let x = q() * w, y = q() * h; g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (q() - 0.5) * 70; y += (q() - 0.5) * 70; g.lineTo(x, y); } g.stroke(); } }, [1, LEN / 6]);
+    flat(new THREE.PlaneGeometry(ROAD_W / 2 - 0.5, LEN), new THREE.MeshPhysicalMaterial({ map: sheet, color: night ? 0x9fc2e6 : 0xd2eafa, roughness: 0.07, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.86 }), -ROAD_W / 4 - 0.08, 0.0135, MID);
+  }
 
   // the pavements, and a board every ten metres saying how far from the line it is
   const walk = new THREE.MeshStandardMaterial({ color: K.walk, roughness: 0.95 });
@@ -92,11 +98,11 @@ function world(night, models) {
 
   // trees along the pavement, and the buildings behind them
   const treeN = Math.floor(LEN / 13) * 2, trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.22, 2.6, 6), new THREE.MeshStandardMaterial({ color: night ? 0x2a2018 : 0x6a4a30, roughness: 1 }), treeN);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: night ? 0x1c3524 : 0x4f8f45, roughness: 1, flatShading: true }), treeN), tint = new THREE.Color();
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: ice ? 0xffffff : night ? 0x1c3524 : 0x4f8f45, roughness: 1, flatShading: true }), treeN), tint = new THREE.Color();
   for (let i = 0; i < treeN; i++) {
     const s = i % 2 ? 1 : -1, z = Z0 + Math.floor(i / 2) * 13 + r() * 6, x = s * (ROAD_W / 2 + 6 + r() * 1.6), k = 1.15 + r() * 0.95;
     trunks.setMatrixAt(i, M.compose(V.set(x, 1.3, z), I, S)); crowns.setMatrixAt(i, M.compose(V.set(x, 2.5 + k * 0.85, z), I, new THREE.Vector3(k, k * (0.95 + r() * 0.35), k)));
-    crowns.setColorAt(i, tint.setHSL(0.29 + r() * 0.06, 0.4 + r() * 0.15, (night ? 0.16 : 0.34) + r() * 0.08));
+    crowns.setColorAt(i, ice ? tint.setHSL(0.55, 0.12, (night ? 0.4 : 0.82) + r() * 0.1) : tint.setHSL(0.29 + r() * 0.06, 0.4 + r() * 0.15, (night ? 0.16 : 0.34) + r() * 0.08));
   }
   trunks.castShadow = crowns.castShadow = true; scene.add(trunks, crowns);
   const cells = 8, lit = Array.from({ length: cells * cells }, () => r() < 0.34);
@@ -115,8 +121,9 @@ function world(night, models) {
 
   // the two cars, and what each of them leaves on the road
   const red = glow('255,40,30'), white = glow('255,244,214'), puff = glow(night ? '150,156,172' : '236,236,236');
-  const mark = new THREE.MeshBasicMaterial({ color: 0x08080a, transparent: true, opacity: 0.6, depthWrite: false });
-  const cars = [['sedan-sports', -LANE], ['hatchback-sports', LANE]].map(([name, x]) => {
+  const mark = new THREE.MeshBasicMaterial({ color: 0x08080a, transparent: true, opacity: 0.6, depthWrite: false }), scratch = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+  const cars = [['sedan-sports', -LANE], ['hatchback-sports', LANE]].map(([name, x], nth) => {
+    const onIce = ice && nth === 0;
     const car = new THREE.Group(), body = models[name].clone(true), tilt = new THREE.Group(); body.scale.setScalar(CAR);
     body.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const box = new THREE.Box3().setFromObject(body), back = box.min.z, front = box.max.z, wide = (box.max.x - box.min.x) / 2;
@@ -126,9 +133,9 @@ function world(night, models) {
     const brakes = [lamp(red, -wide * 0.72, 0.78, back - 0.02, 1.5), lamp(red, wide * 0.72, 0.78, back - 0.02, 1.5)];
     const heads2 = night ? [lamp(white, -wide * 0.7, 0.7, front + 0.02, 1.7), lamp(white, wide * 0.7, 0.7, front + 0.02, 1.7)] : [];
     if (night) { const beam = new THREE.SpotLight(0xfff0d0, 260, 46, 0.5, 0.7, 1.6); beam.position.set(0, 0.9, front); beam.target.position.set(0, 0, front + 22); car.add(beam, beam.target); }
-    const skids = [-1, 1].map((s) => { const m = flat(new THREE.PlaneGeometry(0.24, 1), mark, x + s * wide * 0.74, 0.016, 0); m.visible = false; return m; });
+    const skids = [-1, 1].map((s) => { const m = flat(new THREE.PlaneGeometry(onIce ? 0.1 : 0.24, 1), onIce ? scratch : mark, x + s * wide * 0.74, 0.016, 0); m.visible = false; return m; });
     const smoke = Array.from({ length: 12 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0 })); scene.add(s); return s; });
-    return { car, tilt, wheels, brakes, heads: heads2, skids, smoke, back, x, r: 0.3 * CAR };
+    return { car, tilt, wheels, brakes, heads: heads2, skids, smoke, back, x, r: 0.3 * CAR, onIce };
   });
 
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 900);
@@ -142,14 +149,14 @@ function pose(W, f, t, o) {
   W.cars.forEach((c, i) => {
     const b = movers[i], z = b.pos(t).x, v = t < b.tEnd ? b.speed(t) : 0, braking = run && v > 0.05, since = t - b.tEnd;
     c.car.position.z = z;
-    for (const w of c.wheels) w.rotation.x = z / (c.r / CAR) / CAR;
+    for (const w of c.wheels) w.rotation.x = o.f.scene.backdrop === 'ice' ? 0 : z / (c.r / CAR) / CAR;   // (on the ice road both have their wheels locked)
     // the nose goes down while it slows, and rocks back once as it stops (a look only: the engine has no suspension in it)
     c.tilt.rotation.x = braking ? 0.03 * smooth(t / 0.25) : since > 0 && since < 0.9 && run ? -0.022 * Math.exp(-since * 4) * Math.cos(since * 11) + 0.03 * Math.exp(-since * 9) : 0;
     for (const s of c.brakes) s.material.opacity = braking ? 1 : o.fired && t > 0 ? 0.55 : 0.18;
     for (const s of c.skids) { s.visible = run && z > 0.05; s.scale.y = Math.max(z, 0.01); s.position.z = z / 2 - 0.2; }
     c.smoke.forEach((s, k) => {
       const born = t - (k + 1) * 0.085, alive = run && born > 0 && born < b.tEnd;
-      if (!alive) { s.material.opacity = 0; return; }
+      if (!alive || c.onIce) { s.material.opacity = 0; return; }
       const age = t - born, u = age / 1.02, side = k % 2 ? 1 : -1, strength = clamp(b.speed(born) / v0, 0, 1);
       s.position.set(c.x + side * 0.62, 0.3 + u * 0.9, b.pos(born).x + c.back * 0.6); s.scale.setScalar(0.7 + u * 2.4);
       s.material.opacity = 0.34 * strength * (1 - u) * (W.K.lampOn ? 0.6 : 1);
@@ -182,7 +189,7 @@ export async function make() {
   return {
     /** One frame: { canvas, marks: [{ name, second, x, y, seen }] } in the stage's own pixels. */
     draw(o) {
-      const W = (worlds[o.night ? 'n' : 'd'] ||= world(!!o.night, models));
+      const ice = o.f.scene.backdrop === 'ice', W = (worlds[(o.night ? 'n' : 'd') + (ice ? 'i' : '')] ||= world(!!o.night, models, ice));
       const dpr = Math.min(globalThis.devicePixelRatio || 1, 1.5), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       renderer.toneMappingExposure = W.K.exposure;
