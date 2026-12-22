@@ -63,6 +63,15 @@ const LIGHT = {
   desert: { sun: 0xfff0d2, power: 3.6, dir: [-0.6, 1.5, 0.7], sky: 0xdcecff, floor: 0xb08a58, amb: 0.65, exp: 1.02, top: '#4f8fe0', low: '#f3e6cf' },
 };
 
+/* What makes each place somewhere (js/render/sets3d): the wake behind the ship, the surf under the cliff, the
+   poles along the desert road. A set adds to the scene and may move its own things; it never moves a mover.
+   Each is fetched on its own and is optional: a place whose set is missing, or fails, is still its plain self. */
+const SETS = { ship: 'sea', cliff: 'coast', backfire: 'desert', twoangles: 'field', bestangle: 'field', twice: 'field', odd: 'castle', moonjump: 'moon', chords: 'workshop', atwood: 'workshop' };
+const LOAD = {
+  sea: () => import('./sets3d/sea.js'), coast: () => import('./sets3d/coast.js'), desert: () => import('./sets3d/desert.js'), field: () => import('./sets3d/field.js'),
+  castle: () => import('./sets3d/castle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
+};
+
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const gloss = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.18, ...o });
 function mesh(geo, mat, cast = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; return m; }
@@ -194,7 +203,7 @@ function mover(b) {
 
 /* ── the place ─────────────────────────────────────────────────────────────────── */
 
-function build(o, envFor) {
+function build(o, envFor, sets) {
   const { f, k, w, h } = o, kind = f.scene.backdrop, wide = w / k, camX = (w / 2 - o.X0) / k, px = 1 / k, r = rng(9);
   const open0 = kind !== 'lab' && kind !== 'earthmoon', mood = open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[mood];
   const scene = new THREE.Scene(); scene.environment = envFor(mood);
@@ -207,14 +216,14 @@ function build(o, envFor) {
   const lie = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
   const GW = wide * 60, GD = wide * 30, gz = -GD / 2 + wide * 1.4;
   const ship = f.bodies.find((b) => b.sprite === 'ship'), cliff = f.scene.props.find((p) => p.kind === 'cliff');
-  let water = null;
+  let water = null, level = 0;
 
   if (!open) {
     // the floor is painted already (the workshop's, or the Moon's): only what falls on it is added
     lie(new THREE.PlaneGeometry(GW, GD), new THREE.ShadowMaterial({ opacity: kind === 'lab' ? 0.3 : 0.42 }), camX, 0, gz);
   } else if (kind === 'sea' || cliff) {
     // (under a cliff it is the sea too, as its cover has it)
-    const lvl = ship ? -(clamp(k * 14, 90, 190) / k) * 0.125 : 0;
+    const lvl = ship ? -(clamp(k * 14, 90, 190) / k) * 0.125 : 0; level = lvl;
     water = std({ color: far.clone().lerp(new THREE.Color('#3f8fc4'), mood === 'day' ? 0.45 : 0.22), roughness: 0.2, metalness: 0.0, envMapIntensity: 0.8, bumpMap: tiled(TEX.waves(), GW / 26, GD / 26), bumpScale: 0.6 });
     lie(new THREE.PlaneGeometry(GW, GD), water, camX, lvl, gz);
   } else {
@@ -313,8 +322,14 @@ function build(o, envFor) {
     if (y0 - R * 1.6 > bed) gun.add(at(mesh(new THREE.BoxGeometry(0.07 * L, y0 - R * 1.6 - bed, 0.12 * L), timber), 0.15 * L, bed + (y0 - R * 1.6 - bed) / 2, 0));
     scene.add(gun); live.push((t) => { gun.position.x = truck.pos(t).x; });
   }
+  // ── the dressing of this place
+  let tick = null; const dresser = sets[SETS[f.id]];
+  if (dresser) { try { tick = dresser({ THREE, scene, f, camX, wide, D: wide * 1.25, eye: (h / k) * 0.12, px, rnd: rng(101), far, light: { sun: K.sun, dir: K.dir }, level, tex }) || null; } catch (e) { console.error('sets3d', f.id, e); } }
+  // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
+  // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.
+  scene.traverse((q) => { for (const m of [].concat(q.material || [])) if (m.blending === THREE.AdditiveBlending) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.needsUpdate = true; } });
   const camera = new THREE.PerspectiveCamera();
-  return { scene, camera, sun, movers, live, water, wide, camX, ship, K };
+  return { scene, camera, sun, movers, live, water, wide, camX, ship, K, tick };
 }
 
 function tidy(W) {
@@ -322,7 +337,7 @@ function tidy(W) {
 }
 
 const round = (x) => (typeof x === 'number' ? Math.round(x * 1000) / 1000 : x);
-const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round(o.k), round(o.X0), o.ground, o.f.scene.props.map((p) => Object.values(p).map(round)), o.f.bodies.map((b) => [b.sprite, b.kg, b.mast, !!b.second])]);
+const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round(o.k), o.ground, o.f.scene.props.map((p) => Object.values(p).map(round)), o.f.bodies.map((b) => [b.sprite, b.kg, b.mast, !!b.second])]);
 
 /** Hand back something that draws a frame. Rejects where there is no WebGL. */
 export async function make() {
@@ -332,23 +347,26 @@ export async function make() {
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const envs = {}, envFor = (m) => (envs[m] ||= mirror(renderer, m, LIGHT[m]));
+  const sets = {};
+  await Promise.all(Object.entries(LOAD).map(([name, get]) => get().then((m) => { if (typeof m.dress === 'function') sets[name] = m.dress; }).catch((e) => console.error('sets3d', name, e))));
   let W = null, sig = '', size = '';
   return {
     /** One frame: { canvas, horizon } — the picture, clear where the sky is, and the row its ground runs back to.
         o: { f, t, done, k, X0, Y0, w, h, now, ground, mark } with X0, Y0, k the stage's own fit. */
     draw(o) {
       const s = sigOf(o);
-      if (s !== sig) { if (W) tidy(W); W = build(o, envFor); sig = s; }
+      if (s !== sig) { if (W) tidy(W); W = build(o, envFor, sets); sig = s; }
       const dpr = Math.min(globalThis.devicePixelRatio || 1, 1.5), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { k, w, h, X0, Y0, t } = o, box = o.f.scene.box;
       for (const m of W.movers) m.place(k, m.b.pos(t), t);
       for (const fn of W.live) fn(t, !!o.done);
+      if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
 
       // the camera: square-on to the motion's plane, so that plane is drawn at the stage's own scale, to the pixel
       const D = (w / k) * 1.25, eye = (h / k) * 0.12, near = D * 0.04, q = near / D, cam = W.camera;
-      cam.position.set(W.camX, eye, D); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(true);
+      cam.position.set((w / 2 - X0) / k, eye, D); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(true);   // (it goes along with the stage when the stage is watched from a ship)
       cam.projectionMatrix.makePerspective(-(w / 2 / k) * q, (w / 2 / k) * q, (Y0 / k - eye) * q, ((Y0 - h) / k - eye) * q, near, D * 40);
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 

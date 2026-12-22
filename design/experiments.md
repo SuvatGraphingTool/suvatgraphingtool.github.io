@@ -469,5 +469,14 @@ ground running back to the horizon, things with a thickness, the light of the ho
 painted at, and a shadow under each mover. A chip turns it back to the flat view; where there is
 no WebGL the flat view is what is drawn.
 
-Not yet in three dimensions: Braking on ice, and the five experiments with stages of their own
-(the hammer and the feather, the cart, the apple, the monkey, the bullet).
+Each place is then dressed by a set of its own (`js/render/sets3d/`): the wake, the buoy and the gulls at
+sea; surf, sea stacks and a lighthouse under the cliff; telegraph poles, buttes and the truck's dust in the
+desert; a pavilion, hoardings and floodlights on the field; a castle round the tower; the lander and a park
+either side of the Moon jump; a bench, a clock and a ladder in the workshop. A set adds to the scene and
+moves only its own things. Braking on ice is the braking road in winter, one lane sheet ice.
+
+Where something carries the thing that is let go (the ship, the truck), a chip watches the stage from it:
+the carrier keeps its place and the world goes by, so the ball is seen to fall straight down the mast.
+
+Not yet in three dimensions: the five experiments with stages of their own (the hammer and the feather,
+the cart, the apple, the monkey, the bullet).
