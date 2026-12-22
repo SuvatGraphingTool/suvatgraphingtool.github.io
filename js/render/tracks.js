@@ -17,8 +17,8 @@ import { movers, palette } from './util.js';
    new stage not listed simply gets the line. */
 export const OWN_PATH = new Set(['road', 'over-the-wall', 'bounce', 'in-the-air-over-a-wall', 'from-the-bridge', 'higher-than-far', 'change-of-course', 'into-soft-ground', 'back-off-the-boards', 'down-the-ice', 'over-the-rock', 'from-a-height', 'catch-it', 'two-in-a-plane', 'off-the-bench', 'wall-in-a-letter', 'do-they-collide', 'two-moments', 'thrown-towards', 'vectors-ij', 'pushed-by-a-force',
   // the experiments draw what their own motion leaves (js/experiments.js)
-  'supply-drop', 'hammer-and-feather', 'ballistic-cart',
-  'aim-above-the-apple', 'human-cannonball',
+  'hammer-and-feather', 'ballistic-cart',
+  'aim-above-the-apple',
   ...LABS.map((x) => x.id)]);
 
 const NEAR = 11;           // px either side of the line that still counts as on it

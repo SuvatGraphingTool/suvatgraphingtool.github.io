@@ -105,25 +105,6 @@ function backfire(k) {
     work: [{ f: M`v - w`, s: M`${n(v)} - ${n(w)}`, r: M`${n(net)} [m s^-1]` }, { f: M`x = (v - w)T`, s: M`${n(net)} × ${num(T, 2)}`, r: M`${num(x, 1)} [m]` }] });
 }
 
-/* ── 3 · what goes up ─────────────────────────────────────────────────── */
-function upback(k) {
-  const g = g0(k), u = pick(k.u, 10);
-  if (!(g > 0 && u > 0)) return fail();
-  const T = (2 * u) / g, H = (u * u) / (2 * g), y0 = 1.2;
-  const ball = mover({ key: 'ball', name: 'Ball', sprite: 'tennisBall', x: 0, y: y0, vy: u, ay: -g, tEnd: T });
-  return lab({ id: 'upback', g, tMax: T, bodies: [ball], u, T, H,
-    scene: { backdrop: 'field', box: { xLo: -5, xHi: 5, yLo: 0, yHi: y0 + H + 1.5 }, props: [{ kind: 'person', x: -0.55 }, { kind: 'level', y: y0 + H, when: 'end' }] },
-    title: 'Back at the speed it left.',
-    cols: ['Time', 'Height above the hand', 'Velocity'], units: ['m', 'm s^-1'], dp: [2, 2], hot: [1],
-    vals: (t) => [ball.pos(t).y - y0, u - g * Math.min(t, T)],
-    beats: [
-      { t: 0, h: 'Thrown', say: `Straight up at ${ms(u)}. From here gravity takes ${M`${n(g)} [m s^-1]`} off its speed every second.` },
-      { t: T / 2, h: 'The top', say: `Stopped for an instant, ${m(H, 2)} up, after ${sec(T / 2)}.` },
-      { t: T, h: 'Back in the hand', say: `On the way down gravity gives back exactly what it took: ${sec(T / 2)} up, ${sec(T / 2)} down, and ${ms(u)} again, the other way.`, eq: M`v = u - gT = ${n(u)} - ${n(g)} × ${num(T, 2)} = ${n(-u)} [m s^-1]` },
-    ],
-    work: [{ f: M`v = u + at`, s: M`0 = ${n(u)} - ${n(g)} × t`, r: M`t = ${num(T / 2, 2)} [s]` }, { f: M`v^2 = u^2 + 2as`, s: M`0 = ${n(u)}^2 - 2 × ${n(g)} × H`, r: M`H = ${num(H, 2)} [m]` }] });
-}
-
 /* ── 4 · two angles, one landing ──────────────────────────────────────── */
 function twoangles(k) {
   const g = g0(k), u = pick(k.u, 20), a = pick(k.a, 30);
@@ -204,52 +185,6 @@ function stopping(k) {
     work: [{ f: M`v^2 = u^2 + 2as`, s: M`0 = ${n(v)}^2 - 2 × ${n(a)} × s`, r: M`s = ${num(d1, 1)} [m]` }, { f: M`v^2 = u^2 + 2as`, s: M`0 = ${n(2 * v)}^2 - 2 × ${n(a)} × s`, r: M`s = ${num(d2, 1)} [m]` }] });
 }
 
-/* ── 8 · the chase ────────────────────────────────────────────────────── */
-function chase(k) {
-  const g = g0(k), v = pick(k.v, 25), a = pick(k.a, 3);
-  if (!(v > 0 && a > 0)) return fail();
-  const T = (2 * v) / a, X = v * T, gap = (v * v) / (2 * a);
-  const car = mover({ key: 'car', name: 'Speeder', sprite: 'car', lane: 1, vx: v });
-  const cop = mover({ key: 'cop', name: 'Police car', sprite: 'police', second: true, ax: a });
-  return lab({ id: 'chase', g, tMax: T, bodies: [cop, car], v, a, T, X,
-    scene: { backdrop: 'road', box: { xLo: -10, xHi: X + 14, yLo: 0, yHi: 8 }, props: [{ kind: 'flag', x: 0 }] },
-    title: 'Level, and going twice as fast.',
-    cols: ['Time', 'Speeder: distance', 'Police: distance', 'Police: speed'], units: ['m', 'm', 'm s^-1'], dp: [0, 0, 1], hot: [2],
-    vals: (t) => [car.pos(t).x, cop.pos(t).x, cop.speed(t)],
-    beats: [
-      { t: 0, h: 'It goes past', say: `The speeder passes at a steady ${ms(v)}. The police car sets off from rest, gaining ${ms(a)} every second.` },
-      { t: T / 2, h: 'The same speed', say: `After ${sec(T / 2)} the police car is doing ${ms(v)} too. But it has been the slower one all this time, and is ${m(gap, 0)} behind.` },
-      { t: T, h: 'Level', say: `To make that up it has to go on getting faster. It draws level after ${sec(T)}, and by then it is doing ${ms(2 * v)}.`, eq: M`vT = 1/2 aT^2` },
-    ],
-    work: [{ f: M`vT = 1/2 aT^2`, s: M`${n(v)} × T = 1/2 × ${n(a)} × T^2`, r: M`T = ${num(T, 2)} [s]` }, { f: M`v = u + at`, s: M`0 + ${n(a)} × ${num(T, 2)}`, r: M`${n(2 * v)} [m s^-1]` }] });
-}
-
-/* ── 9 · run for the bus ──────────────────────────────────────────────── */
-function bus(k) {
-  const g = g0(k), v = pick(k.v, 6), a = pick(k.a, 1), d = pick(k.d, 20);
-  if (!(v > 0 && a > 0 && d > 0)) return fail();
-  const disc = v * v - 2 * a * d, caught = disc >= 0, tc = caught ? (v - Math.sqrt(disc)) / a : null, tm = v / a, gap = d - (v * v) / (2 * a);
-  const T = caught ? tc : tm + 3;
-  const run = mover({ key: 'run', name: 'Runner', sprite: 'runner', vx: v, tEnd: caught ? tc : Infinity });
-  const coach = mover({ key: 'bus', name: 'Bus', sprite: 'bus', second: true, x: d, ax: a, tEnd: caught ? tc : Infinity });
-  const sep = (t) => coach.pos(t).x - run.pos(t).x;
-  return lab({ id: 'bus', g, tMax: T, bodies: [run, coach], v, a, d, caught, gap,
-    scene: { backdrop: 'road', box: { xLo: -5, xHi: coach.pos(T).x + 14, yLo: 0, yHi: 7 }, props: [] },
-    title: caught ? 'On the bus.' : `${num(gap, 1)} m short, and it is gone.`, verdict: caught ? 'caught' : 'missed',
-    cols: ['Time', 'Runner: distance', 'Bus door: distance', 'Gap'], units: ['m', 'm', 'm'], dp: [1, 1, 1], hot: [2],
-    vals: (t) => [run.pos(t).x, coach.pos(t).x, sep(t)],
-    beats: caught ? [
-      { t: 0, h: 'The bus pulls away', say: `Its door is ${m(d)} ahead as it sets off, gaining ${ms(a)} every second. The runner does a steady ${ms(v)}.` },
-      { t: tc / 2, h: 'Closing', say: 'The bus is still the slower of the two, so the gap is shrinking.' },
-      { t: tc, h: 'At the door', say: `Level after ${sec(tc)}, while the bus is doing only ${ms(a * tc)}.`, eq: M`vt = d + 1/2 at^2` },
-    ] : [
-      { t: 0, h: 'The bus pulls away', say: `Its door is ${m(d)} ahead as it sets off, gaining ${ms(a)} every second. The runner does a steady ${ms(v)}.` },
-      { t: tm, h: 'As close as it gets', say: `After ${sec(tm)} the bus is doing ${ms(v)} as well, and the gap is down to ${m(gap)}. That is the closest it will ever be.` },
-      { t: T, h: 'Gone', say: 'From here the bus is the faster one, so the gap can only grow.', eq: M`d - v^2/(2a) = ${num(gap, 1)} [m]` },
-    ],
-    work: [{ f: M`"closest when" at = v`, s: M`${n(a)} × t = ${n(v)}`, r: M`t = ${num(tm, 2)} [s]` }, { f: M`d - v^2/(2a)`, s: M`${n(d)} - ${n(v)}^2/(2 × ${n(a)})`, r: M`${num(gap, 1)} [m]` }] });
-}
-
 /* ── 10 · Galileo's chords ────────────────────────────────────────────── */
 function chords(k) {
   const g = g0(k), R = pick(k.R, 2), ang = [pick(k.a1, 15), pick(k.a2, -40), pick(k.a3, 68)];
@@ -279,27 +214,6 @@ function chords(k) {
       { t: T, h: 'At the rim', say: `That circle has now grown into the hoop itself, so all three beads are on the rim at once. Length and acceleration go up and down together, in the same proportion, and it cancels: every wire takes ${sec(T)}.`, eq: M`t = 2 sqrt(R/g) = ${num(T, 2)} [s]` },
     ],
     work: [{ f: M`s = 1/2 at^2`, s: M`2R cos phi = 1/2 × g cos phi × t^2`, r: M`t = 2 sqrt(R/g)` }, { f: M`t = 2 sqrt(R/g)`, s: M`2 × sqrt(${n(R)}/${n(g)})`, r: M`${num(T, 2)} [s]` }] });
-}
-
-/* ── 11 · steep or gentle ─────────────────────────────────────────────── */
-function ramps(k) {
-  const g = g0(k), h = pick(k.h, 2);
-  if (!(g > 0 && h > 0)) return fail();
-  const V = Math.sqrt(2 * g * h);
-  const mk = (key, name, th, dir, second) => { const s = Math.sin(th * RAD), c = Math.cos(th * RAD);
-    return mover({ key, name, sprite: 'block', second, th, dir, x: 0, y: h, ax: dir * g * s * c, ay: -g * s * s, tEnd: Math.sqrt((2 * h) / g) / s, foot: (dir * h * c) / s }); };
-  const S = mk('steep', 'Steep slope', 55, -1, false), G = mk('gentle', 'Gentle slope', 20, 1, true);
-  return lab({ id: 'ramps', g, tMax: G.tEnd, bodies: [S, G], h, V,
-    scene: { backdrop: 'field', box: { xLo: S.foot - 2.5, xHi: G.foot + 2.5, yLo: 0, yHi: h + 1.6 }, props: [{ kind: 'ramp', x0: 0, y0: h, x1: S.foot }, { kind: 'ramp', x0: 0, y0: h, x1: G.foot }] },
-    title: 'The same speed at the bottom.',
-    cols: ['Time', 'Steep slope: speed', 'Gentle slope: speed'], units: ['m s^-1', 'm s^-1'], dp: [2, 2], hot: [0, 1],
-    vals: (t) => [S.speed(t), G.speed(t)],
-    beats: [
-      { t: 0, h: 'Let go together', say: `Two blocks slide from ${m(h)} up: one down a steep smooth slope, one down a gentle one.` },
-      { t: S.tEnd, h: 'The steep one is down', say: `After ${sec(S.tEnd)}, doing ${ms(V, 2)}. The other is still on its way.` },
-      { t: G.tEnd, h: 'The gentle one is down', say: `It took ${sec(G.tEnd)}, far longer, and it arrives doing the same ${ms(V, 2)}. The speed comes from the height lost, not from the slope.`, eq: M`v = sqrt(2gh) = ${num(V, 2)} [m s^-1]` },
-    ],
-    work: [{ f: M`v^2 = u^2 + 2as`, s: M`2 × g sin theta × h/(sin theta)`, r: M`v^2 = 2gh` }, { f: M`v = sqrt(2gh)`, s: M`sqrt(2 × ${n(g)} × ${n(h)})`, r: M`${num(V, 2)} [m s^-1]` }] });
 }
 
 /* ── 12 · thrown twice as hard ────────────────────────────────────────── */
@@ -390,97 +304,6 @@ function atwood(k) {
     work: [{ f: M`a = ((m_1 - m_2)g)/(m_1 + m_2)`, s: M`((${n(m1)} - ${n(m2)}) × ${n(g)})/(${n(m1)} + ${n(m2)})`, r: M`${num(a, 2)} [m s^-2]` }, { f: M`s = 1/2 at^2`, s: M`${n(h)} = 1/2 × ${num(a, 2)} × T^2`, r: M`T = ${num(T, 2)} [s]` }] });
 }
 
-/* ── 16 · faster off the table ────────────────────────────────────────── */
-function tablespeed(k) {
-  const g = g0(k), v = pick(k.v, 2), h = pick(k.h, 1);
-  if (!(g > 0 && v > 0 && h > 0)) return fail();
-  const T = Math.sqrt((2 * h) / g);
-  const A = mover({ key: 'a', name: 'Slower ball', sprite: 'shot', x: 0, y: h, vx: v, ay: -g, tEnd: T });
-  const B = mover({ key: 'b', name: 'Faster ball', sprite: 'shot', second: true, x: 0, y: h, vx: 2 * v, ay: -g, tEnd: T });
-  return lab({ id: 'tablespeed', g, tMax: T, bodies: [A, B], v, h, T,
-    scene: { backdrop: 'lab', box: { xLo: -1.6, xHi: 2 * v * T + 1, yLo: 0, yHi: h + 1 }, props: [{ kind: 'table', x: 0, h }] },
-    title: 'Down together, twice as far out.',
-    cols: ['Time', 'Slower ball: across', 'Faster ball: across', 'Height of both'], units: ['m', 'm', 'm'], dp: [2, 2, 2], hot: [2],
-    vals: (t) => [A.pos(t).x, B.pos(t).x, A.pos(t).y],
-    beats: [
-      { t: 0, h: 'Off the edge', say: `Two balls roll off the table together, one at ${ms(v)}, one at ${ms(2 * v)}.` },
-      { t: T / 2, h: 'Half way down', say: 'One is twice as far out as the other. They are at exactly the same height.' },
-      { t: T, h: 'On the floor', say: `Both took ${sec(T)}: the fall does not know how fast they were rolling. The faster one simply went twice as far in that time.`, eq: M`t = sqrt((2h)/g) = ${num(T, 2)} [s]` },
-    ],
-    work: [{ f: M`s = 1/2 gt^2`, s: M`${n(h)} = 1/2 × ${n(g)} × T^2`, r: M`T = ${num(T, 2)} [s]` }, { f: M`x = vT`, s: M`${n(2 * v)} × ${num(T, 2)}`, r: M`${num(2 * v * T, 2)} [m]` }] });
-}
-
-/* ── 17 · dropped a moment apart ──────────────────────────────────────── */
-function gap(k) {
-  const g = g0(k), tau = pick(k.tau, 1), h = pick(k.h, 60);
-  if (!(g > 0 && tau > 0 && h > 0)) return fail();
-  const T = Math.sqrt((2 * h) / g);
-  if (!(tau < T)) return fail('Give a wait shorter than the fall, so that both are in the air together.');
-  const A = mover({ key: 'a', name: 'First stone', sprite: 'shot', x: -0.9, y: h, ay: -g, tEnd: T });
-  const B = mover({ key: 'b', name: 'Second stone', sprite: 'shot', second: true, x: 0.9, y: h, ay: -g, t0: tau, tEnd: T + tau });
-  const sep = (t) => A.gone(t) - B.gone(t);
-  return lab({ id: 'gap', g, tMax: T + tau, bodies: [A, B], tau, h, T,
-    scene: { backdrop: 'field', box: { xLo: -h * 0.42, xHi: h * 0.42, yLo: 0, yHi: h + 6 }, props: [{ kind: 'tower', x: -3, h, w: h * 0.09 }] },
-    title: 'The gap keeps growing.',
-    cols: ['Time', 'First: fallen', 'Second: fallen', 'Gap'], units: ['m', 'm', 'm'], dp: [1, 1, 1], hot: [2],
-    vals: (t) => [A.gone(t), B.gone(t), sep(t)],
-    beats: [
-      { t: 0, h: 'The first is let go', say: 'One stone is dropped from the top of the tower.' },
-      { t: tau, h: 'The second is let go', say: `${sec(tau)} later. By now the first has fallen ${m(A.gone(tau))} and is doing ${ms(g * tau)}.` },
-      { t: (tau + T) / 2, h: 'Both falling', say: `Both gain speed at the same rate, so the first is always ${ms(g * tau)} the faster. The gap between them grows by that much every second.`, eq: M`"gap" = g tau t - 1/2 g tau^2` },
-      { t: T, h: 'The first lands', say: `The gap had grown to ${m(sep(T))}.` },
-      { t: T + tau, h: 'The second lands', say: `${sec(tau)} after the first, as it left.` },
-    ],
-    work: [{ f: M`v = u + at`, s: M`0 + ${n(g)} × ${n(tau)}`, r: M`${num(g * tau, 1)} [m s^-1]` }] });
-}
-
-/* ── 18 · thrown after it ─────────────────────────────────────────────── */
-function after(k) {
-  const g = g0(k), tau = pick(k.tau, 1), w = pick(k.w, 12), h = pick(k.h, 60);
-  if (!(g > 0 && tau > 0 && w > 0 && h > 0)) return fail();
-  const T1 = Math.sqrt((2 * h) / g), lead = g * tau;
-  if (!(tau < T1)) return fail('Give a wait shorter than the fall, so that both are in the air together.');
-  const s = w > lead ? (0.5 * g * tau * tau) / (w - lead) : Infinity, tc = tau + s, caught = tc < T1;
-  const T2 = tau + tFall(-w, h, g);   // thrown down: the upward speed is −w
-  const T = caught ? tc : Math.max(T1, T2);
-  const A = mover({ key: 'a', name: 'Dropped stone', sprite: 'shot', x: -0.9, y: h, ay: -g, tEnd: caught ? tc : T1 });
-  const B = mover({ key: 'b', name: 'Thrown stone', sprite: 'shot', second: true, x: 0.9, y: h, vy: -w, ay: -g, t0: tau, tEnd: caught ? tc : T2 });
-  const sep = (t) => A.gone(t) - B.gone(t);
-  return lab({ id: 'after', g, tMax: T, bodies: [A, B], tau, w, h, caught, lead,
-    scene: { backdrop: 'field', box: { xLo: -h * 0.42, xHi: h * 0.42, yLo: 0, yHi: h + 6 }, props: [{ kind: 'tower', x: -3, h, w: h * 0.09 }] },
-    title: caught ? 'Caught up.' : 'It never catches up.', verdict: caught ? 'caught' : w > lead ? 'ground' : 'never',
-    cols: ['Time', 'Dropped: fallen', 'Thrown: fallen', 'Gap'], units: ['m', 'm', 'm'], dp: [1, 1, 1], hot: [2],
-    vals: (t) => [A.gone(t), B.gone(t), sep(t)],
-    beats: [
-      { t: 0, h: 'The first is dropped', say: 'One stone is let go from the top of the tower.' },
-      { t: tau, h: 'The second is thrown', say: `${sec(tau)} on, the first is ${m(A.gone(tau))} down and already doing ${ms(lead)}. The second is thrown down after it at ${ms(w)}.` },
-      { t: T, h: caught ? 'Level' : 'On the ground', say: caught ? `It was thrown faster than the first was moving, and both gain speed at the same rate. So it closes on it at a steady ${ms(w - lead)}, and is level after ${sec(tc)}.`
-        : w > lead ? 'It was closing on the first, but the ground came before it got there.'
-        : 'It was thrown slower than the first was already moving. Both gain speed at the same rate, so it stays the slower one and falls further behind all the way down.', eq: M`g tau = ${num(lead, 2)} [m s^-1]` },
-    ],
-    work: [{ f: M`v = u + at`, s: M`0 + ${n(g)} × ${n(tau)}`, r: M`${num(lead, 2)} [m s^-1]` }] });
-}
-
-/* ── 19 · the gap jump ────────────────────────────────────────────────── */
-function stunt(k) {
-  const g = g0(k), v = pick(k.v, 15), D = pick(k.D, 18), th = pick(k.theta, 20), mass = pick(k.m, 90), h0 = 3;
-  if (!(g > 0 && v > 0 && D > 0 && mass > 0 && th > 0 && th < 90)) return fail();
-  const vx = v * Math.cos(th * RAD), vy = v * Math.sin(th * RAD), R = (v * v * Math.sin(2 * th * RAD)) / g, clear = R >= D;
-  const T = clear ? (2 * vy) / g : Math.min(tFall(vy, h0, g), D / vx);
-  const bike = mover({ key: 'bike', name: 'Bike', sprite: 'motorcycle', x: 0, y: h0, vx, vy, ay: -g, tEnd: T });
-  return lab({ id: 'stunt', g, tMax: T, bodies: [bike], v, D, theta: th, mass, m: mass, R, clear,
-    scene: { backdrop: 'field', box: { xLo: -7, xHi: Math.max(D, R) + 8, yLo: 0, yHi: h0 + (vy * vy) / (2 * g) + 3 }, props: [{ kind: 'gap', x0: 0, x1: D, h: h0, th }] },
-    title: clear ? `Over, with ${num(R - D, 1)} m to spare.` : `${num(D - R, 1)} m short.`, verdict: clear ? 'clear' : 'short',
-    cols: ['Time', 'Across', 'Height above the ramp'], units: ['m', 'm'], dp: [1, 2], hot: [0],
-    vals: (t) => [bike.pos(t).x, bike.pos(t).y - h0],
-    beats: [
-      { t: 0, h: 'Off the ramp', say: `It leaves at ${ms(v)}, ${deg(th)} up. Rider and bike are ${M`${n(mass)} [kg]`}, and there is no m in any line of what follows.` },
-      { t: Math.min(vy / g, T), h: 'The top', say: `Its upward speed is used up after ${sec(vy / g)}. It is still crossing at ${ms(vx)}.` },
-      { t: T, h: clear ? 'Landed' : 'Into the gap', say: clear ? `Back at the ramp’s height ${m(R)} out. The gap is ${m(D)}.` : `It would be back at the ramp’s height only ${m(R)} out, and the gap is ${m(D)}. More speed is the only thing that helps.`, eq: M`R = (v^2 sin 2theta)/g = ${num(R, 1)} [m]` },
-    ],
-    work: [{ f: M`R = (v^2 sin 2theta)/g`, s: M`(${n(v)}^2 × sin ${n(2 * th)}°)/${n(g)}`, r: M`${num(R, 1)} [m]` }] });
-}
-
 /* ── 20 · braking on ice ──────────────────────────────────────────────── */
 function ice(k) {
   const g = g0(k), v = pick(k.v, 15), mr = 0.7, mi = 0.1;
@@ -501,4 +324,4 @@ function ice(k) {
     work: [{ f: M`s = v^2/(2 mu g)`, s: M`${n(v)}^2/(2 × 0.7 × ${n(g)})`, r: M`${num(dr, 1)} [m]` }, { f: M`s = v^2/(2 mu g)`, s: M`${n(v)}^2/(2 × 0.1 × ${n(g)})`, r: M`${num(di, 1)} [m]` }] });
 }
 
-export const LAB_SOLVERS = { ship, backfire, upback, twoangles, bestangle, cliff, stopping, chase, bus, chords, ramps, twice, odd, moonjump, atwood, tablespeed, gap, after, stunt, ice };
+export const LAB_SOLVERS = { ship, backfire, twoangles, bestangle, cliff, stopping, chords, twice, odd, moonjump, atwood, ice };
