@@ -179,6 +179,7 @@ function sizeOf(b) {
   const s = b.sprite;
   if (SIZE.ball[s]) return { lift: SIZE.ball[s], r: SIZE.ball[s], top: 2 * SIZE.ball[s] };
   if (s === 'truck' || s === 'bus') return { lift: 1.3, r: 1.8, top: SIZE.truck * 0.34, dx: SIZE.truck / 2 };
+  if (s === 'car') return { lift: 0.7, r: 1.6, top: 1.6 };
   if (s === 'ship') return { lift: 0, r: 1, top: 1 };
   if (s === 'bead') return { lift: 0, r: SIZE.bead, top: SIZE.bead };
   if (s === 'mass' || s === 'block') { const q = s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4; return { lift: q / 2, r: q * 0.6, top: q * 1.15 }; }
@@ -201,6 +202,13 @@ function mover(b) {
   if (s === 'truck' || s === 'bus') {
     const t = fine(() => KIT.truck?.lorry(THREE, tex), (v) => v.g?.isObject3D && Array.isArray(v.wheels) && v.r > 0) || lorry();
     return { o: t.g, place(p) { const L = SIZE.truck; t.g.scale.setScalar(L); t.g.position.set(p.x, p.y, 0); for (const w of t.wheels) w.rotation.z = -p.x / (t.r * L); } };
+  }
+  if (s === 'car') {
+    // a plain saloon, its middle over its point (a better one is to come from js/render/models3d)
+    const g = new THREE.Group(), paint = gloss(b.second ? 0x2f9a6a : 0xd23a34), dark = std({ color: 0x17181c, roughness: 0.8 }), wheels = [];
+    g.add(at(mesh(new THREE.BoxGeometry(4.3, 0.62, 1.76), paint), 0, 0.62, 0), at(mesh(new THREE.BoxGeometry(2.3, 0.56, 1.56), std({ color: 0x9fc4e6, roughness: 0.08, metalness: 0.85 })), -0.2, 1.2, 0), at(mesh(new THREE.BoxGeometry(2.36, 0.06, 1.6), paint), -0.2, 1.5, 0));
+    for (const x of [-1.35, 1.35]) for (const sd of [-1, 1]) { const w = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 20), dark); w.rotation.x = Math.PI / 2; w.position.set(x, 0.34, sd * 0.82); g.add(w); wheels.push(w); }
+    return { o: g, place(p) { g.position.set(p.x, p.y, 0); for (const w of wheels) w.rotation.y = -p.x / 0.34; } };
   }
   if (s === 'ship') {
     const sh = fine(() => KIT.ship?.sailingShip(THREE, tex), (v) => v.hull?.isObject3D && v.tall?.isObject3D && v.top?.isObject3D) || sailingShip(), g = new THREE.Group(); g.add(sh.hull, sh.tall, sh.top);
@@ -472,7 +480,7 @@ export async function make() {
       const dpr = Math.min(globalThis.devicePixelRatio || 1, 1.5), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
-      for (const m of W.movers) m.place(m.b.pos(t), t);
+      for (const m of W.movers) { m.place(m.b.pos(t), t); if (m.b.z) m.o.position.z = m.b.z; }
       for (const fn of W.live) fn(t, !!o.done);
       if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);

@@ -29,6 +29,7 @@ import { cover } from './render/covers.js';
 import { KITS } from './kits/index.js';
 import { buildWorking, obstacleCheck, resolveAt } from './working.js';
 import { resolveKit } from './kitresolve.js';
+import * as stage3 from './render/stage3.js';
 import * as scene from './render/scene.js';
 import * as exhibit from './render/exhibit.js';
 import * as panes from './render/panes.js';
@@ -176,7 +177,7 @@ const windowed = () => !!scenario?.descent;
 const kit = () => (scenario?.kit ? KITS[scenario.kit] : null);
 /** The part the student does (design/experiments.md): an experiment's kit has
     a `hand` — the rig on its stage that starts it — or null everywhere else. */
-const hand = () => kit()?.hand || null;
+const hand = () => kit()?.hand || (stage3.wanted(scenario, kit(), traj) ? stage3.hand : null);   // (any other scenario, as a place to stand in: js/render/stage3.js)
 
 /* ── step 1 · scenario ──────────────────────────────────────────────── */
 function buildScenarioScreen() {
@@ -3177,6 +3178,7 @@ function draw() {
   } else {
     const paint = (o) => {
       $('scene')._frame = null;
+      if (stage3.paint($('scene'), cam, o, kit(), scenario)) return;
       // the place, once, as a picture: what the stage draws that does not change (js/render/still.js)
       if (kit()) stillFrame($('scene'), () => { kitView($('scene'), cam); kit().render($('scene'), cam, o); kitViewDone($('scene')); }, clearMovers);
       else if (scenario?.stage === 'range') range.render($('scene'), cam, o);

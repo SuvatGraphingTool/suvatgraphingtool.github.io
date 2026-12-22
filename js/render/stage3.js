@@ -1,0 +1,99 @@
+// stage3.js — ANY scenario as a place to stand in.
+//
+// The experiments of js/core/labs.js have a 3D stage of their own
+// (js/render/lab.js with js/render/world3d.js). This gives the same stage to
+// every other scenario without one being written for each: it asks the
+// motion for its moving objects exactly as Resolve does (js/kitresolve.js
+// objectsOf: a name, where it is and what it is doing at any time), and hands
+// them to that stage as movers. Nothing is worked out here (rule 4): a
+// position is the engine's, read at the time asked for; a fall the engine
+// measures downwards is stood on the ground it ends at.
+//
+// What it cannot show yet it leaves to the scenario's own flat stage: a motion
+// seen from above (i and j, a map, a river), and the experiments that have a
+// stage and a rig of their own. The flat stage is always one press away (2D).
+
+import * as lab from './lab.js';
+import { objectsOf } from '../kitresolve.js';
+
+const fin = (x) => typeof x === 'number' && isFinite(x);
+const PERSON = /runner|athlete|sprinter|girl|boy|man|woman|child|walker|jogger|skater|swimmer|diver|student|cyclist/i;
+let cache = { traj: null, like: null }, button = null;
+
+/** The motion as the 3D stage takes one: movers in a place. Null where it cannot be shown this way. */
+export function likeOf(K, traj, scenario) {
+  if (cache.traj === traj) return cache.like;
+  cache = { traj, like: null };
+  if (!traj || traj.kind === 'lab' || K?.hand || scenario?.descent) return null;
+  let objs = null; try { objs = objectsOf(K, traj, 0); } catch { objs = null; }
+  const tMax = fin(traj.tMax) ? traj.tMax : traj.tFlight;
+  if (!objs || !objs.length || !(tMax > 0)) return null;
+  const axisOf = (ob) => ob.axis || K?.resolveAxis || '';
+  if (objs.some((ob) => ['ij', 'map', 'bank'].includes(axisOf(ob)))) return null;
+  const n = objs.length, read = [];
+  try {
+    for (const [i, ob] of objs.entries()) {
+      const ax = axisOf(ob), line = typeof ob.pos(0) !== 'object', up = ax === 'vertical' || ax === 'down';
+      const put = (v, flip) => (v && typeof v === 'object' ? { x: fin(v.x) ? v.x : 0, y: fin(v.y) ? v.y : 0 } : !fin(v) ? { x: 0, y: 0 } : ax === 'vertical' ? { x: 0, y: v * flip } : ax === 'down' ? { x: 0, y: -v } : { x: v, y: 0 });
+      read.push({ ob, i, line, up, pos: (t) => put(ob.pos(t), 1), vel: (t) => (ob.vel ? put(ob.vel(t), ob.sign || 1) : { x: 0, y: 0 }) });
+    }
+    let xLo = Infinity, xHi = -Infinity, yLo = Infinity, yHi = -Infinity;
+    for (const b of read) for (let j = 0; j <= 80; j++) { const p = b.pos((tMax * j) / 80); xLo = Math.min(xLo, p.x); xHi = Math.max(xHi, p.x); yLo = Math.min(yLo, p.y); yHi = Math.max(yHi, p.y); }
+    if (![xLo, xHi, yLo, yHi].every(fin)) return null;
+    const lift = yLo < 0 ? -yLo : 0;
+    const bodies = read.map((b) => {
+      const side = b.line && b.up ? (b.i - (n - 1) / 2) * 0.9 : 0, z = b.line && !b.up && n > 1 ? (b.i - (n - 1) / 2) * 2.6 : 0;
+      const pos = (t) => { const p = b.pos(Math.min(Math.max(t, 0), tMax)); return { x: p.x + side, y: p.y + lift }; };
+      const vel = (t) => (t >= 0 && t <= tMax ? b.vel(t) : { x: 0, y: 0 });
+      const name = b.ob.name || '';
+      return { key: `o${b.i}`, name, sprite: b.line && !b.up ? 'car' : PERSON.test(name) ? 'jumper' : 'shot', second: b.i === 1, z, t0: 0, tEnd: tMax, pos, vel, speed: (t) => { const v = vel(t); return Math.hypot(v.x, v.y); } };
+    });
+    const first = bodies[0].pos(0), thrown = !read[0].line && n === 1;
+    const props = !thrown ? [] : first.y > 3 ? [{ kind: 'tower', x: first.x - 0.4, h: first.y, w: Math.max(2.2, first.y * 0.12) }, { kind: 'person', x: first.x - 1, y: first.y }] : [{ kind: 'person', x: first.x - 0.7 }];
+    cache.like = { kind: 'lab', any3: true, id: `any:${scenario?.id || K?.id || ''}`, tMax, bodies, units: ['m'], title: '',
+      scene: { backdrop: bodies.every((b) => b.sprite === 'car') ? 'road' : 'field', box: { xLo: xLo - 3, xHi: xHi + 3, yLo: 0, yHi: yHi + lift + 2 }, props } };
+  } catch { cache.like = null; }
+  return cache.like;
+}
+
+/** Is this scenario one the 3D stage can take? (Then its pointer comes here first.) */
+export const wanted = (scenario, K, traj) => !!likeOf(K, traj, scenario);
+
+/* The way back from the flat stage, where the flat stage is the scenario's own and has no chip for it. */
+function showButton(canvas, on) {
+  if (typeof document === 'undefined') return;
+  if (!button) {
+    button = document.createElement('button'); button.type = 'button'; button.textContent = '3D'; button.setAttribute('aria-label', '3D');
+    button.style.cssText = 'position:absolute;left:14px;bottom:64px;z-index:5;height:34px;padding:0 13px;border-radius:17px;font:600 14px var(--font, system-ui, sans-serif);color:var(--ink,#f4f1ee);background:color-mix(in srgb, var(--surface,#131210) 72%, transparent);border:1.4px solid color-mix(in srgb, var(--ink,#f4f1ee) 35%, transparent);cursor:pointer';
+    button.addEventListener('click', () => { lab.rig.view = 'road'; window.dispatchEvent(new Event('resize')); });
+  }
+  const host = canvas.parentElement;
+  if (host && button.parentElement !== host) host.appendChild(button);
+  button.hidden = !on;
+}
+
+/** Draw it. False where this is not for it, or the place has not arrived yet: the scenario's own stage draws then. */
+export function paint(canvas, cam, o, K, scenario) {
+  const like = likeOf(K, o?.traj, scenario);
+  if (!like) { showButton(canvas, false); return false; }
+  const three = lab.rig.view === 'road' && lab.ready3();
+  showButton(canvas, lab.rig.view !== 'road');
+  if (!three) return false;
+  lab.rig.phase = 'shown';                       // nothing here is set going by hand: the app's own Launch does it
+  canvas._shown = null;
+  // (whatever goes wrong in the place, the scenario's own stage is still there: this one is not asked again for this motion)
+  try { lab.render(canvas, cam, { ...o, traj: like, fired: o.fired ?? true }); } catch (e) { console.error('stage3', e); cache.like = null; showButton(canvas, false); return false; }
+  return true;
+}
+
+/** The pointer in the place: the camera taken round, the chips. Nothing else is the stage's. */
+export const hand = {
+  reset: () => false,
+  press: () => false,
+  step: () => !!lab.rig.grab,
+  look() {},
+  pointer(kind, x, y, e, ctx) {
+    if (!cache.like || lab.rig.view !== 'road' || !lab.ready3()) return false;
+    return lab.hand.pointer(kind, x, y, e, { solved: { f: cache.like }, set() {}, start() {}, t: ctx?.t, playing: ctx?.playing });
+  },
+};

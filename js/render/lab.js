@@ -58,7 +58,9 @@ function world3() {
   }
   return w3d;
 }
-const can3 = (f) => !f.scene.road3d && f.scene.backdrop !== 'ice' && f.bodies.every((b) => !CARS[b.sprite] || b.sprite === 'truck');
+const can3 = (f) => !!f.any3 || (!f.scene.road3d && f.scene.backdrop !== 'ice' && f.bodies.every((b) => !CARS[b.sprite] || b.sprite === 'truck'));
+/** Has the place arrived? (Asking sends for it.) */
+export const ready3 = () => !!world3();
 let ghost = null;   // somewhere for a mover's flat picture to go when the 3D one is on the stage: only where it is, is wanted
 const nowhere = () => (ghost ||= document.createElement('canvas').getContext('2d'));
 const nearTo = (q, x, y) => { const a = rig.fit?.at?.(q.x, q.y); return !!a && Math.hypot(a.x - x, a.y - y) < 24; };
@@ -90,6 +92,7 @@ export const hand = {
   },
   pointer(kind, x, y, e, ctx) {
     if (kind === 'down') {
+      if (ctx.solved?.f?.id !== rig.camFor && ctx.solved?.f?.any3) { rig.camFor = ctx.solved.f.id; rig.cam = { yaw: 0, pitch: 0, zoom: 1 }; rig.wide = null; }
       if (inRect(rig.hits.ride, x, y)) { rig.wide = !rig.wideNow; return 'pointer'; }
       if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === 'road' ? 'side' : 'road'; return 'pointer'; }
       // the end of a wire, taken hold of: it goes round the rim with the pointer
@@ -355,7 +358,7 @@ function drawBody(g, b, F, t, P, n, f) {
    ground, the paths, where each was at equal times, the velocity in its two parts: across dashed, up or down solid),
    each set where the camera sees that point of the motion's plane (D.project). Nothing is worked out here. */
 function overlay3(g, f, t, D, P, L, o) {
-  const { flown, done } = o, box = f.scene.box, at = (x, y) => D.project(x, y), ink = '#ffffff', mid = (box.xLo + box.xHi) / 2;
+  const { flown, done } = o, box = f.scene.box, at = (x, y, z = 0) => D.project(x, y, z), ink = '#ffffff', mid = (box.xLo + box.xHi) / 2;
   const hue = (b) => (b.second ? P.second : P.disp);
   const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = []; } } if (part.length > 1) stroke(g, part, opt); };
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (box.xHi - box.xLo) / s <= 10) || 200;
@@ -374,11 +377,11 @@ function overlay3(g, f, t, D, P, L, o) {
     if (b.sprite === 'ship' || b.sprite === 'mass') continue;
     const t1 = Math.min(t, b.tEnd), up = BALLS.has(b.sprite) ? D.sizeOf(b).lift : 0, pts = [];
     if (t1 <= b.t0) continue;
-    for (let i = 0; i <= 60; i++) { const q = b.pos(b.t0 + ((t1 - b.t0) * i) / 60); pts.push(at(q.x, q.y + up)); }
+    for (let i = 0; i <= 60; i++) { const q = b.pos(b.t0 + ((t1 - b.t0) * i) / 60); pts.push(at(q.x, q.y + up, b.z)); }
     run(pts, { color: hue(b), width: 2.6, dash: CARS[b.sprite] && !b.ay ? [6, 4] : null });
     if (CARS[b.sprite]) continue;
     const dtS = f.tMax / 10;
-    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS), a = at(q.x, q.y + up); if (!a.seen) continue; g.fillStyle = withAlpha(hue(b), 0.75); g.beginPath(); g.arc(a.x, a.y, 3.4, 0, TAU); g.fill(); }
+    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS), a = at(q.x, q.y + up, b.z); if (!a.seen) continue; g.fillStyle = withAlpha(hue(b), 0.75); g.beginPath(); g.arc(a.x, a.y, 3.4, 0, TAU); g.fill(); }
   }
   if (f.scene.grow && flown) {
     const c = f.scene.grow(t), pts = []; for (let i = 0; i <= 72; i++) { const a = (i / 72) * TAU; pts.push(at(c.cx + Math.cos(a) * c.r, c.cy + Math.sin(a) * c.r)); }
@@ -397,13 +400,13 @@ function overlay3(g, f, t, D, P, L, o) {
   }
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = (0.24 * D.reach) / vmax;
   for (const b of f.bodies) {
-    const p = b.pos(t), z = D.sizeOf(b), cx = p.x + (z.dx || 0), c = at(cx, p.y + z.lift), top = at(cx, p.y + z.top);
+    const p = b.pos(t), z = D.sizeOf(b), cx = p.x + (z.dx || 0), c = at(cx, p.y + z.lift, b.z), top = at(cx, p.y + z.top, b.z);
     if (!c.seen) continue;
     if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
     if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     const v = b.vel(t);
     if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
-      const e1 = at(cx + v.x * vs, p.y + z.lift), e2 = at(cx, p.y + z.lift + v.y * vs);
+      const e1 = at(cx + v.x * vs, p.y + z.lift, b.z), e2 = at(cx, p.y + z.lift + v.y * vs, b.z);
       if (Math.hypot(e1.x - c.x, e1.y - c.y) > 8) arrow(g, c.x, c.y, e1.x, e1.y, { color: P.vel, width: 2.6, head: 9, dash: [6, 4] });
       if (Math.hypot(e2.x - c.x, e2.y - c.y) > 8) arrow(g, c.x, c.y, e2.x, e2.y, { color: P.vel, width: 2.6, head: 9 });
       noteMover(g, c.x, c.y, Math.max(14, z.r * c.s + 6), { strong: true });
@@ -581,7 +584,7 @@ export function render(canvas, cam, o) {
   if (done) {
     // how it ended, in words: under the chips, however many rows they took
     const low = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0;
-    L.add(f.title, w / 2, Math.max(phone ? 190 : 150, low + 24), { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
+    if (f.title) L.add(f.title, w / 2, Math.max(phone ? 190 : 150, low + 24), { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
   }
   // ── speeds that add: each as an arrow from one line, and under them what they come to
   if (f.scene.sum) {
