@@ -1266,6 +1266,19 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 }
 @media (prefers-reduced-motion: reduce) { .recap, .recap-beat, .recap-punch { animation: none; } }
 
+/* Ask Suvat, under the going-over: one line to ask in, and the answer at the top of what scrolls */
+.recap-ask { display: flex; gap: var(--sp-2); margin: 0; }
+.recap-ask[hidden] { display: none; }
+.recap-ask input { flex: 1; min-width: 0; height: 34px; padding: 0 var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--input); color: var(--ink); font: inherit; font-size: var(--fs-sm); }
+.recap-ask input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.recap-ans { padding: var(--sp-3); border-radius: var(--r-lg); background: var(--input); border: 1px solid var(--border-soft); font-size: var(--fs-sm); line-height: 1.5; animation: res-in 200ms ease-out both; }
+.recap-ans[hidden] { display: none; }
+.recap-ans .q { margin: 0 0 var(--sp-1); color: var(--ink-muted); font-size: var(--fs-xs); }
+.recap-ans .who { margin: 0 0 2px; font-weight: var(--w-bold); font-size: var(--fs-xs); color: var(--accent); letter-spacing: .02em; }
+.recap-ans p { margin: 0 0 var(--sp-2); color: var(--ink-strong); } .recap-ans p:last-child { margin-bottom: 0; }
+.recap-ans ul { margin: 0 0 var(--sp-2); padding-inline-start: var(--sp-5); }
+.recap-ans[data-busy='true'] .a { opacity: .6; }
+
 /* the bars in the going-over: each column of the table as a length, gliding from beat to beat */
 .recap-bars { display: grid; gap: 6px; }
 .recap-bars[hidden] { display: none; }

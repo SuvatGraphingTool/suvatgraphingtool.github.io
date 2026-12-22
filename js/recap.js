@@ -21,7 +21,20 @@
 
 const SLOW = 2600;      // ms the stage takes to go from one beat to the next, whatever the real time between them
 
-export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
+/** What the experiment was, in plain words, for Ask Suvat: its name, its punchline, each step as it was said. */
+const plain = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,;:])/g, '$1').trim();
+export function askWords(d, question) {
+  const steps = d.beats.map((b, i) => `${i + 1}. ${plain(b.h)}: ${plain(b.say)}`).join(' ').slice(0, 1250);
+  return [
+    'A student has just run a mechanics demonstration on a teaching site and is asking about it. Answer as a patient physics teacher.',
+    `The demonstration ended: ${plain(d.title)} What it shows: ${plain(d.punch)}`,
+    `What happened, step by step: ${steps}`,
+    `The student asks: ${String(question).slice(0, 240)}`,
+    'Answer the question directly, in at most four short sentences of plain words a 16-year-old follows. Use only the numbers given above. No formula unless it is asked for. Finish by saying in one sentence what the demonstration shows. No Markdown, no headings.',
+  ].join('\n').slice(0, 1990);
+}
+
+export function initRecap({ $, setTime, getTime, onOpen, onClose, again, ask, prose }) {
   let data = null, at = 0, raf = 0, auto = false, autoTimer = 0, scale = [];
   const root = $('recap'), wrap = root.closest('.canvas-wrap');
   const say = (el, html) => { el.innerHTML = html; };   // (in Arabic the page's own observer turns it)
@@ -87,6 +100,7 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
     real.hidden = !d.why; real.open = false;
     if (d.why) say($('recap-why'), `<p>${d.why.lead || ''}</p><ul>${(d.why.items || []).map(([k, v]) => `<li><b>${k}</b> — ${v}</li>`).join('')}</ul><p>${d.why.caveat || ''}</p>`);
     if (d.why) say($('recap-real-h'), d.why.title || '');
+    $('recap-ans').hidden = true; $('recap-ans').innerHTML = ''; $('recap-ask').hidden = !ask; asking = 0;
     root.hidden = false; wrap.dataset.recap = 'on';
     onOpen?.();
     // it opens on the first step and waits there: every step after it is the student's own press
@@ -96,7 +110,7 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
 
   function close(quiet = false) {
     if (root.hidden) return;
-    stop(); data = null; auto = false;
+    stop(); data = null; auto = false; asking++;
     root.hidden = true; delete wrap.dataset.recap;
     if (!quiet) onClose?.();
   }
@@ -106,6 +120,24 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
   $('recap-auto').addEventListener('click', () => { if (data) replay(); });
   $('recap-again').addEventListener('click', () => { close(true); again(); });
   $('recap-close').addEventListener('click', () => close());
+  // Ask Suvat about this experiment: the question goes with what the engine worked out, and the answer is shown above the table
+  let asking = 0;
+  $('recap-ask').addEventListener('submit', async (e) => {
+    e.preventDefault?.();
+    const q = String($('recap-q').value || '').trim(), box = $('recap-ans'), mine = ++asking, d = data;
+    if (!q || !d || !ask) return;
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    box.hidden = false; box.dataset.busy = 'true';
+    say(box, `<p class="q">${esc(q)}</p><p class="who">Ask Suvat</p><div class="a"><p>Thinking it through…</p></div>`);
+    const sc = box.parentElement; if (sc && 'scrollTop' in sc) sc.scrollTop = 0;
+    $('recap-ask-go').disabled = true;
+    let r; try { r = await ask(askWords(d, q)); } catch { r = null; }
+    if (mine !== asking || data !== d) return;
+    $('recap-ask-go').disabled = false; box.dataset.busy = 'false';
+    const body = r?.ok && r.answer ? (prose ? prose(r.answer) : `<p>${esc(r.answer)}</p>`) : `<p>${esc('Ask Suvat could not answer just now. Try again in a moment.')}</p>`;
+    say(box, `<p class="q">${esc(q)}</p><p class="who">Ask Suvat</p><div class="a">${body}</div>`);
+    if (r?.ok) $('recap-q').value = '';
+  });
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-beat]');
     if (b && data) { auto = false; stop(); goTo(+b.dataset.beat); }

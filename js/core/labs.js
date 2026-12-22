@@ -192,7 +192,7 @@ function stopping(k) {
   const slow = mover({ key: 'slow', name: 'Slower car', sprite: 'car', lane: 1, vx: v, ax: -a, tEnd: t1 });
   const fast = mover({ key: 'fast', name: 'Faster car', sprite: 'car', second: true, vx: 2 * v, ax: -a, tEnd: t2 });
   return lab({ id: 'stopping', g, tMax: t2, bodies: [fast, slow], v, a, d1, d2,
-    scene: { backdrop: 'road', box: { xLo: -8, xHi: d2 + 8, yLo: 0, yHi: 6 }, props: [{ kind: 'flag', x: 0 }] },
+    scene: { backdrop: 'road', road3d: true, box: { xLo: -8, xHi: d2 + 8, yLo: 0, yHi: 6 }, props: [{ kind: 'flag', x: 0 }] },
     title: 'Four times as far.',
     cols: ['Time', 'Slower car: distance', 'Faster car: distance'], units: ['m', 'm'], dp: [1, 1], hot: [0, 1],
     vals: (t) => [slow.pos(t).x, fast.pos(t).x],
@@ -252,22 +252,31 @@ function bus(k) {
 
 /* ── 10 · Galileo's chords ────────────────────────────────────────────── */
 function chords(k) {
-  const g = g0(k), R = pick(k.R, 2);
-  if (!(g > 0 && R > 0)) return fail();
+  const g = g0(k), R = pick(k.R, 2), ang = [pick(k.a1, 15), pick(k.a2, -40), pick(k.a3, 68)];
+  if (!(g > 0 && R > 0) || !ang.every((a) => Math.abs(a) <= 85)) return fail();
   const T = 2 * Math.sqrt(R / g), top = 2 * R;
-  const mk = (key, name, phi, second) => { const c = Math.cos(phi * RAD), s = Math.sin(phi * RAD);
-    return mover({ key, name, sprite: 'bead', second, phi, len: 2 * R * c, x: 0, y: top, ax: g * c * s, ay: -g * c * c, tEnd: T }); };
-  const A = mk('steep', 'Steep wire', 15, false), B = mk('mid', 'Middle wire', -40, true), C = mk('gentle', 'Gentle wire', 68, false);
-  const wire = (b) => ({ kind: 'wire', x0: 0, y0: top, x1: b.len * Math.sin(b.phi * RAD), y1: top - b.len * Math.cos(b.phi * RAD) });
-  return lab({ id: 'chords', g, tMax: T, bodies: [A, B, C], R, T,
-    scene: { backdrop: 'lab', box: { xLo: -R - 2.2, xHi: R + 2.2, yLo: 0, yHi: top + 0.5 }, props: [{ kind: 'ring', cx: 0, cy: R, r: R }, wire(A), wire(B), wire(C)] },
+  const mk = (i) => { const phi = ang[i], c = Math.cos(phi * RAD), s = Math.sin(phi * RAD);
+    return mover({ key: `w${i + 1}`, name: `Wire ${i + 1}`, sprite: 'bead', second: i === 1, phi, len: 2 * R * c, acc: g * c, drag: `a${i + 1}`, x: 0, y: top, ax: g * c * s, ay: -g * c * c, tEnd: T }); };
+  const beads = [mk(0), mk(1), mk(2)], [A, B, C] = beads;
+  const end = (b) => ({ x: b.len * Math.sin(b.phi * RAD), y: top - b.len * Math.cos(b.phi * RAD) });
+  const wire = (b) => ({ kind: 'wire', x0: 0, y0: top, x1: end(b).x, y1: end(b).y, len: b.len, acc: b.acc });
+  const steep = [...beads].sort((p, q) => Math.abs(p.phi) - Math.abs(q.phi))[0], gentle = [...beads].sort((p, q) => Math.abs(q.phi) - Math.abs(p.phi))[0];
+  const a2 = (x) => M`${num(x, 1)} [m s^-2]`;
+  return lab({ id: 'chords', g, tMax: T, bodies: beads, R, T, a1: ang[0], a2: ang[1], a3: ang[2],
+    scene: { backdrop: 'lab', box: { xLo: -R - 2.2, xHi: R + 2.2, yLo: 0, yHi: top + 0.5 }, props: [{ kind: 'ring', cx: 0, cy: R, r: R }, wire(A), wire(B), wire(C)],
+      // the end of a wire can be taken round the rim: where it is let go says the wire's angle from the vertical
+      handles: beads.map((b) => ({ key: b.drag, ...end(b) })),
+      drag: (key, x, y) => Math.max(-85, Math.min(85, Math.round(Math.atan2(x, Math.max(top - y, 1e-6)) / RAD))),
+      // at any moment the beads are all on one circle through the top: its diameter is how far a free fall has gone
+      grow: (t) => { const d = Math.min(0.5 * g * t * t, top); return { cx: 0, cy: top - d / 2, r: d / 2 }; } },
     title: 'All three arrive together.',
-    cols: ['Time', 'Steep wire: gone', 'Middle wire: gone', 'Gentle wire: gone'], units: ['m', 'm', 'm'], dp: [2, 2, 2],
+    cols: ['Time', 'Wire 1: gone', 'Wire 2: gone', 'Wire 3: gone'], units: ['m', 'm', 'm'], dp: [2, 2, 2],
     vals: (t) => [A.gone(t), B.gone(t), C.gone(t)],
     beats: [
-      { t: 0, h: 'Let go together', say: 'Three beads slide down straight wires from the top of a circle to its rim. The steep wire is the long one; the gentle wire is short.' },
-      { t: T / 2, h: 'Part of the way', say: 'The steep bead is moving fastest. It also has the furthest to go.' },
-      { t: T, h: 'At the rim', say: `A steeper wire gives more acceleration and more distance, in exactly the same proportion. Every bead takes ${sec(T)}, whatever its wire.`, eq: M`t = 2 sqrt(R/g) = ${num(T, 2)} [s]` },
+      { t: 0, h: 'Let go together', say: 'Three beads, three straight wires, each from the top of the hoop to somewhere on its rim. They are let go at the same moment. Which gets to the rim first?' },
+      { t: T * 0.02, h: 'Longer means steeper', say: `Look at the wires. The longest is ${m(steep.len, 2)}, but it is also the steepest, so its bead picks up ${a2(steep.acc)}. The shortest is only ${m(gentle.len, 2)}, and its bead picks up just ${a2(gentle.acc)}. A wire that has further to go is always the one that speeds its bead up more.` },
+      { t: T / 2, h: 'On one circle', say: 'Half way through, join the three beads up: they sit on one circle that hangs from the top and keeps growing. No bead is ahead and none is behind.' },
+      { t: T, h: 'At the rim', say: `That circle has now grown into the hoop itself, so all three beads are on the rim at once. Length and acceleration go up and down together, in the same proportion, and it cancels: every wire takes ${sec(T)}.`, eq: M`t = 2 sqrt(R/g) = ${num(T, 2)} [s]` },
     ],
     work: [{ f: M`s = 1/2 at^2`, s: M`2R cos phi = 1/2 × g cos phi × t^2`, r: M`t = 2 sqrt(R/g)` }, { f: M`t = 2 sqrt(R/g)`, s: M`2 × sqrt(${n(R)}/${n(g)})`, r: M`${num(T, 2)} [s]` }] });
 }

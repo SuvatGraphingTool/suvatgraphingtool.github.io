@@ -56,6 +56,7 @@
 <link rel="modulepreload" href="./js/board/board.js">
 <link rel="modulepreload" href="./js/board/boards.js">
 <link rel="modulepreload" href="./js/ai/readout.js">
+<link rel="modulepreload" href="./js/ai/capture.js">
 <link rel="modulepreload" href="./js/ai/gchoice.js">
 <link rel="modulepreload" href="./js/parts/parts.js">
 <link rel="modulepreload" href="./js/parts/strip.js">
@@ -68,7 +69,6 @@
 <link rel="modulepreload" href="./js/core/numeric.js">
 <link rel="modulepreload" href="./js/compose/things.js">
 <link rel="modulepreload" href="./js/render/composed.js">
-<link rel="modulepreload" href="./js/ai/capture.js">
 <link rel="modulepreload" href="./js/world/dims.js">
 <link rel="modulepreload" href="./js/labs.js">
 <link rel="modulepreload" href="./js/i18n.js">
@@ -797,6 +797,7 @@
               <ol class="recap-dots" id="recap-dots"></ol>
               <div class="recap-scroll">
                 <div class="recap-beat" id="recap-beat" aria-live="polite"></div>
+                <div class="recap-ans" id="recap-ans" aria-live="polite" hidden></div>
                 <div class="recap-bars" id="recap-bars" hidden></div>
                 <div class="recap-data"><table class="recap-table" id="recap-table"></table></div>
                 <details class="recap-real" id="recap-real">
@@ -811,6 +812,12 @@
                 <button type="button" class="fire sm" id="recap-next">Next</button>
                 <button type="button" class="fire sm" id="recap-again" hidden>Try again</button>
               </div>
+              <!-- ASK SUVAT, about this experiment: a question in the student's own words,
+                   answered from what the engine just worked out (js/recap.js). -->
+              <form class="recap-ask" id="recap-ask" autocomplete="off">
+                <input type="text" id="recap-q" maxlength="240" placeholder="Not sure why? Ask Suvat about this" aria-label="Ask Suvat about this experiment">
+                <button type="submit" class="tbtn sm" id="recap-ask-go">Ask</button>
+              </form>
             </div>
           </div>
         </div>
