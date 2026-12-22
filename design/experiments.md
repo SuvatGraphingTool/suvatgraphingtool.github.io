@@ -478,5 +478,9 @@ moves only its own things. Braking on ice is the braking road in winter, one lan
 Where something carries the thing that is let go (the ship, the truck), a chip watches the stage from it:
 the carrier keeps its place and the world goes by, so the ball is seen to fall straight down the mast.
 
+The things themselves are modelled in `js/render/models3d/` (a gaff cutter, a flatbed truck and its cannon,
+the thrower and the astronaut, a stone keep); each is optional, and the plain one in `world3d.js` stands in
+where it is missing.
+
 Not yet in three dimensions: the five experiments with stages of their own (the hammer and the feather,
 the cart, the apple, the monkey, the bullet).
