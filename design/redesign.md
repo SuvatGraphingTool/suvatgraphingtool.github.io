@@ -98,3 +98,29 @@ and check the live bytes match the commit.
 - On `ai`: a composed scene with no parts shows "This question has no parts.
   Each one stops the motion…" in the parts strip.
 - Whiteboard ink is per browser (localStorage); there is no sync or export yet.
+
+## A second look, on trial: Scoreboard
+
+Asked for on 22 December 2026, out of five candidates: the stadium's own board.
+White on black (black on white by day), square corners, heavy two-pixel rules,
+Barlow with Barlow Condensed for display, and the readouts over the stage set
+large as the score.
+
+- **Where it is on.** `data-look="scoreboard"` on the root, set before the first
+  paint by a script in `index.html`. On by default **only on the dev site**
+  (suvat-redesign…workers.dev). Anywhere, `?look=scoreboard` or `?look=floodlit`
+  picks one and is remembered in `localStorage` (`suvat-look`). So merging
+  `redesign` into `main` does not change the look students see.
+- **Where it lives.** Role values at the foot of `css/tokens.css`; the little
+  that roles cannot say in the last section of `css/shell.css`. With the look
+  off, none of it applies and its two faces are not fetched.
+- **What it keeps.** The physics hues, the scene and the status colours are
+  untouched (rule 2). Chrome is still ink on surface. Text steps are one pixel
+  up, because Barlow stands smaller than Inter: the floor is 14, never under 13
+  (rule 3).
+- **Capitals are for the chrome's own fixed words only** (Home, Launch,
+  Display). Never a scenario's name, a readout, a box label or working: a is not
+  A and m is not M (rule 1). `.m` is exempt from capitals and tracking. Arabic
+  gets neither capitals nor tracking and keeps its own faces.
+- **To make it the site's look**, drop the host test in `index.html`. **To end
+  the trial**, delete that script and the two CSS sections.
