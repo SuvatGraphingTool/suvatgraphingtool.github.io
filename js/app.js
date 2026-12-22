@@ -46,7 +46,8 @@ import { toApp } from './core/question.js';
 import { createAsk } from './ai/ask.js';
 import { createBoard } from './board/board.js';
 import { boardStore, boardChanged, initBoards } from './board/boards.js';
-import { readoutHTML, solutionHTML, resultsHTML, esc } from './ai/readout.js';
+import { readoutHTML, solutionHTML, resultsHTML, esc, proseHTML } from './ai/readout.js';
+import { readText, READER } from './ai/capture.js';
 import { withChosenG, gStated, loadG, saveG } from './ai/gchoice.js';
 import { walk, stepOf, labelOf, ownScene, sceneOf } from './parts/parts.js';
 import { stripHTML, ticksHTML, markGraphs, workingCardHTML, replyHTML, askHTML, answerHTML } from './parts/strip.js';
@@ -3374,6 +3375,9 @@ recap = initRecap({
   onOpen: () => { closeResolve(); dirty = true; },
   onClose: () => { dirty = true; },
   again: () => replay(),
+  // Ask Suvat about the experiment that has just run: a written answer from the reader (worker/, its search mode)
+  ask: (words) => readText(READER, words, { mode: 'search' }),
+  prose: proseHTML,
 });
 $('exdone-close').addEventListener('click', hideDone);
 // THE PROOF, kept back until the end. One frame, both whole paths, and every

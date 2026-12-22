@@ -1660,13 +1660,10 @@ group('The whiteboard: every frame it builds, for every kind of board', () => {
 group('The experiments: everything each one says', () => {
   // each experiment's own numbers, then the values a student's hand or the values screen can give it
   const RUNS = {
-    'supply-drop': [{}, { d: 0 }, { d: 173.1 }, { d: 170 }, { d: 300 }, { d: -20 }, { v: 0 }, { h: -5 }, { v: 80, h: 500, d: 400, g: 10 }, { zone: 0 }],
     'hammer-and-feather': [{}, { h: 0.9 }, { h: 1.6, g: 9.81 }, { h: 1.6, g: 3.71 }, { h: 30, mh: 5, mf: 5 }, { h: 0 }, { mh: -1 }, { g: 0 }],
     'ballistic-cart': [{}, { a: -0.6 }, { v: 0 }, { v: 2, a: 0.5 }, { v: 0.3, a: -0.6 }, { a: -0.01 }, { v: -1 }, { u: 0 }, { u: 6, v: 2.5, g: 1.62 }, { funnel: 0 }],
     'aim-above-the-apple': [{}, { theta: 3.18 }, { theta: 3.32 }, { theta: 1.5 }, { theta: 8.87 }, { theta: 8.7 }, { theta: 8.4 }, { theta: 12 }, { theta: -3 }, { theta: 0 }, { theta: 40 }, { theta: 95 }, { u: 8 }, { u: 8, theta: 10 }, { u: 13, theta: 40 },
       { u: 0 }, { D: -1 }, { H: 9 }, { h: 0 }, { h: 4 }, { r: 0 }, { g: 0 }, { u: 60, D: 50, H: 1.2, h: 1.6, g: 1.62 }, { u: 60, D: 5, H: 1.5, theta: 1.15 }, { u: 20 }],
-    'human-cannonball': [{}, { d: 26 }, { d: 41.3 }, { d: 43 }, { d: 38.5 }, { d: 37.3 }, { d: 55 }, { d: 45.4 }, { d: 0 }, { d: 2 }, { u: 0 }, { theta: 0 }, { theta: 60, d: 30 }, { theta: 60, h: 4 }, { u: 20, theta: 15, h: 2, n: 3 }, { n: 4 }, { h: 0 }, { n: 0 }, { half: 0 }, { L: 0 }, { g: 0 },
-      { u: 30, theta: 45, L: 9, h: 7, n: 4, half: 5, g: 1.62 }],
   };
   const P = { disp: '#000', vel: '#000', acc: '#000', mark: '#000', second: '#000' };
   const bag = []; let said = 0;

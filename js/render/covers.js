@@ -28,76 +28,7 @@ const thumb = (x, y, dir, closed) => `
   </g>`;
 
 const COVERS = {
-  /* a half-metre rule, let go above, falling through an open hand */
-  ruler: () => {
-    const ticks = [];
-    for (let i = 0; i <= 26; i++) ticks.push(`<path d="M171 ${150 - i * 5} h-${i % 5 ? 4 : 8}" stroke="#2a1d08" stroke-width="${i % 5 ? 0.8 : 1.3}"/>`);
-    return svg(`
-    <defs><linearGradient id="cv-ru-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e0d2"/><stop offset="1" stop-color="#c9c6b5"/></linearGradient>
-      <linearGradient id="cv-ru-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9c877"/><stop offset=".5" stop-color="#f6dc93"/><stop offset="1" stop-color="#cfa652"/></linearGradient></defs>
-    <rect width="320" height="180" fill="url(#cv-ru-w)"/>
-    <rect y="118" width="320" height="62" fill="#aebdb6" opacity=".55"/><rect y="115" width="320" height="4" fill="#a9a691"/>
-    <rect x="34" y="26" width="74" height="62" fill="#f1eee6"/><rect x="39" y="31" width="64" height="52" fill="#a9c6dc"/><path d="M39 70 q16 -14 32 0 t32 0 v13 h-64z" fill="#9fae8a"/><path d="M71 31 v52 M39 55 h64" stroke="#f1eee6" stroke-width="3"/>
-    <rect x="-10" y="128" width="130" height="12" rx="3" fill="#33383e"/><rect x="-10" y="140" width="112" height="40" fill="#a37f59"/>
-    ${hand(160, 28, 1, '#f4f5f7')}
-    ${hand(160, 118, -1, '#35598f')}
-    <rect x="147" y="20" width="26" height="131" fill="url(#cv-ru-r)" stroke="#7a5a1c" stroke-width="1"/>
-    ${ticks.join('')}
-    <rect x="124" y="20" width="23" height="131" fill="#fbf9f2" stroke="#bdb7a6" stroke-width=".8"/>
-    <path d="M147 143 h-6 M147 122 h-6 M147 88 h-6 M147 40 h-6" stroke="#2b2b33" stroke-width="1.1"/>
-    ${thumb(160, 28, 1, false)}
-    ${thumb(160, 118, -1, false)}
-    <path d="M196 118 V148" stroke="var(--disp)" stroke-width="3" stroke-linecap="round"/><path d="M190 142 l6 9 l6 -9z" fill="var(--disp)"/>
-    <path d="M188 118 h16 M188 151 h16" stroke="var(--disp)" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>
-    <path d="M134 158 v10 M160 160 v12 M186 158 v10" stroke="#8b8674" stroke-width="2" stroke-linecap="round" opacity=".7"/>`);
-  },
 
-  /* a supply plane over a snowfield, the crate under it, the camp ahead */
-  airdrop: () => svg(`
-    <defs><linearGradient id="cv-ad-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8fc4"/><stop offset=".7" stop-color="#bcd6ea"/><stop offset="1" stop-color="#e9f1f6"/></linearGradient></defs>
-    <rect width="320" height="180" fill="url(#cv-ad-s)"/>
-    <path d="M-10 132 L40 84 L66 108 L104 62 L150 118 L186 90 L232 126 L270 96 L330 134 V150 H-10z" fill="#8fa9c4"/>
-    <path d="M40 84 L52 96 L44 100 L34 96z M104 62 L120 82 L106 86 L94 78z M186 90 L198 102 L186 106 L178 100z M270 96 L284 108 L270 110 L260 106z" fill="#f6fafc"/>
-    <path d="M-10 140 Q80 126 160 138 T330 136 V180 H-10z" fill="#f4f8fb"/><path d="M-10 158 Q120 146 330 160 V180 H-10z" fill="#e3ecf3"/>
-    <g fill="#d2452f"><path d="M232 146 l12 -16 l12 16z"/><path d="M262 148 l10 -13 l10 13z" fill="#e0a13a"/></g>
-    <path d="M244 130 v16 M272 135 v13" stroke="#7a2a1c" stroke-width="1"/>
-    <path d="M214 146 V118" stroke="#4a4f57" stroke-width="1.6"/><path d="M214 118 h14 l-4 5 l4 5 h-14z" fill="#e5484d"/>
-    <ellipse cx="214" cy="148" rx="20" ry="4.5" fill="none" stroke="var(--mark)" stroke-width="2.2"/><path d="M206 148 h16 M214 145 v6" stroke="var(--mark)" stroke-width="1.6"/>
-    <path d="M52 42 Q140 44 214 146" fill="none" stroke="var(--disp)" stroke-width="2" stroke-dasharray="5 4" opacity=".9"/>
-    <path d="M131 44 V72" stroke="#2b3440" stroke-width="1.2" stroke-dasharray="3 3"/>
-    <g transform="translate(131 34)">
-      <path d="M-34 0 Q-30 -9 -10 -9 H22 Q36 -8 40 0 Q36 6 22 6 H-22 Q-32 5 -34 0z" fill="#f2f4f6" stroke="#48525e" stroke-width="1"/>
-      <path d="M-34 0 L-46 -14 H-38 L-24 -4z" fill="#d2452f"/><path d="M-8 -9 L4 -16 H18 L10 -9z" fill="#c9d1d9" stroke="#48525e" stroke-width=".8"/>
-      <rect x="-16" y="-12" width="40" height="4" rx="2" fill="#d2452f"/>
-      <path d="M20 -5 h10 M2 -5 h10" stroke="#5c7895" stroke-width="3" stroke-linecap="round"/>
-      <path d="M-6 6 v7 M14 6 v7 M-14 14 h36" stroke="#48525e" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="42" cy="0" r="1.6" fill="#48525e"/><path d="M42 -11 V11" stroke="#48525e" stroke-width="1" opacity=".6"/>
-    </g>
-    <g transform="translate(131 80)"><rect x="-8" y="-7" width="16" height="14" fill="#b98a4e" stroke="#6e4d24" stroke-width="1"/><path d="M-8 0 h16 M0 -7 v14" stroke="#6e4d24" stroke-width="1"/></g>
-    <path d="M148 80 h20" stroke="var(--vel)" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M166 75 l9 5 l-9 5z" fill="var(--vel)"/>
-    <path d="M131 92 v15" stroke="var(--vel)" stroke-width="2.4"/><path d="M126 105 l5 9 l5 -9z" fill="var(--vel)"/>`),
-
-  /* a long beam on trestles, four bells over its groove at 1, 4, 9, 16 */
-  bells: () => {
-    const at = (u) => ({ x: 34 + u * 250, y: 58 + u * 64 });
-    const bell = (u) => { const p = at(u); return `<g transform="translate(${p.x} ${p.y}) rotate(14.4)">
-      <path d="M-9 -1 V-22 Q0 -30 9 -22 V-1" fill="none" stroke="#6b5a3a" stroke-width="1.6"/>
-      <path d="M-6.5 -8 Q-6 -19 0 -19 Q6 -19 6.5 -8 L8 -5 H-8z" fill="#d9a441" stroke="#8a6420" stroke-width=".9"/><circle cx="0" cy="-4.5" r="1.8" fill="#8a6420"/>
-      <path d="M-3 -16 Q-4 -11 -4 -8" stroke="#f6dc93" stroke-width="1.2" fill="none"/></g>`; };
-    return svg(`
-    <defs><linearGradient id="cv-be-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d3ac"/><stop offset="1" stop-color="#cdb486"/></linearGradient></defs>
-    <rect width="320" height="180" fill="url(#cv-be-w)"/>
-    <path d="M222 14 h62 v70 h-62z" fill="#6a4a2c"/><path d="M228 20 h50 v58 h-50z" fill="#bfd6e2"/><path d="M228 60 q12 -10 25 0 t25 0 v18 h-50z" fill="#8ea37a"/><path d="M253 20 v58 M228 46 h50" stroke="#6a4a2c" stroke-width="3"/>
-    <rect y="150" width="320" height="30" fill="#8a6a46"/><path d="M0 150 h320" stroke="#5c4226" stroke-width="2"/>
-    <path d="M0 160 h320 M40 150 l-14 30 M120 150 l-6 30 M200 150 l6 30 M280 150 l14 30" stroke="#6f5334" stroke-width="1" opacity=".7"/>
-    <path d="M62 150 L70 74 M78 150 L70 74 M246 150 L254 122 M262 150 L254 122" stroke="#5c4226" stroke-width="5" stroke-linecap="round"/>
-    <path d="M26 52 L300 122 L298 132 L24 62z" fill="#b98a52" stroke="#6e4d24" stroke-width="1"/><path d="M26 52 L300 122" stroke="#e6c48c" stroke-width="2"/>
-    ${[1 / 16, 4 / 16, 9 / 16, 1].map(bell).join('')}
-    <circle cx="${at(0.36).x}" cy="${at(0.36).y - 6}" r="6" fill="#8c6a3a" stroke="#4a3618" stroke-width="1"/><circle cx="${at(0.36).x - 2}" cy="${at(0.36).y - 8}" r="2" fill="#e8c98c"/>
-    <path d="M${at(0.02).x} ${at(0.02).y - 22} L${at(0.3).x} ${at(0.3).y - 22}" stroke="var(--disp)" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M${at(0.3).x - 9} ${at(0.3).y - 30} l11 8 l-13 3z" fill="var(--disp)"/>
-    <path d="M198 26 V96" stroke="#4a3618" stroke-width="1.2"/><circle cx="198" cy="100" r="6" fill="#c9a04a" stroke="#6e4d24"/>`);
-  },
 
   /* Hadley plain: an astronaut, a hammer and a feather level with each other */
   moondrop: () => svg(`
@@ -165,35 +96,6 @@ const COVERS = {
       <path d="M60 105 L84 104" stroke="#d8c39a" stroke-width="1.8"/><path d="M84 104 l-4 -2 v4z" fill="#c9ced6" stroke="none"/>
     </g>`),
 
-  /* a showground, the light going: the cannon, the dummy at the top of its arc, the net where the range says */
-  cannonball: () => svg(`
-    <defs><linearGradient id="cv-cb-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27335c"/><stop offset=".6" stop-color="#b2648a"/><stop offset="1" stop-color="#f3b27a"/></linearGradient>
-      <linearGradient id="cv-cb-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a7ad0"/><stop offset="1" stop-color="#1c2c5e"/></linearGradient></defs>
-    <rect width="320" height="180" fill="url(#cv-cb-s)"/>
-    <path d="M-10 146 Q70 128 150 140 T330 134 V152 H-10z" fill="#4b3a5c" opacity=".7"/>
-    <g opacity=".85"><path d="M108 144 V118 L134 78 L160 118 L186 78 L212 118 V144z" fill="#e9dcc6"/>
-      <path d="M118 144 V118 L134 78 L128 118 V144z M140 144 V118 L134 78 L150 118 V144z M170 144 V118 L186 78 L180 118 V144z M192 144 V118 L186 78 L202 118 V144z" fill="#b8453c"/>
-      <path d="M108 118 H212" stroke="#e8c547" stroke-width="3"/><path d="M134 78 V66 M186 78 V66" stroke="#2b2b33" stroke-width="1.4"/><path d="M134 66 l12 3 l-12 4z M186 66 l12 3 l-12 4z" fill="#e8c547"/>
-      <path d="M154 144 q6 -20 12 0z" fill="#f6c873"/></g>
-    <rect x="-10" y="144" width="340" height="40" fill="#3f5a3a"/><ellipse cx="46" cy="150" rx="44" ry="5" fill="#c9a46a" opacity=".6"/>
-    <path d="M146 68 Q200 88 310 60" fill="none" stroke="#f1ece0" stroke-width=".8" opacity=".7"/>
-    <g><path d="M160 74 l8 2 l-5 8z" fill="#e5484d"/><path d="M182 80 l8 1 l-4 8z" fill="#e8c547"/><path d="M206 82 l8 0 l-4 8z" fill="#3e8ed0"/><path d="M232 81 l8 -1 l-3 9z" fill="#f1ece0"/><path d="M258 77 l8 -2 l-3 9z" fill="#30a46c"/><path d="M284 70 l8 -2 l-2 9z" fill="#e5484d"/></g>
-    <path d="M76 108 Q168 -2 262 118" fill="none" stroke="var(--disp)" stroke-width="2" stroke-dasharray="5 4"/>
-    <g transform="translate(46 132) rotate(-40)"><path d="M-8 -9 L52 -7 V7 L-8 9 A9 9 0 0 1 -8 -9z" fill="url(#cv-cb-b)" stroke="#0f1838" stroke-width="1"/>
-      <path d="M2 -9 v18 M28 -8 v16 M49 -7 v14" stroke="#e8c547" stroke-width="3"/><path d="M15 -3 l1.6 3.4 l3.6 .3 l-2.8 2.4 l.9 3.6 l-3.3 -2 l-3.3 2 l.9 -3.6 l-2.8 -2.4 l3.6 -.3z" fill="#f2d27a"/><ellipse cx="52" cy="0" rx="2.4" ry="6.4" fill="#0a0a0c"/></g>
-    <rect x="22" y="140" width="40" height="9" rx="2" fill="#2a3a6a"/><g fill="none" stroke="#e8c547" stroke-width="2"><circle cx="30" cy="150" r="6.5"/><circle cx="54" cy="150" r="6.5"/></g>
-    <g transform="translate(170 50) rotate(-2)" stroke-linecap="round">
-      <path d="M-4 1 L-22 4 M-4 -1 L-22 -3" stroke="#1d2733" stroke-width="6.5"/><path d="M-4 1 L-22 4" stroke="#b4bcc8" stroke-width="4.2"/><path d="M-4 -1 L-22 -3" stroke="#f4f5f7" stroke-width="4.2"/>
-      <path d="M-6 0 H10" stroke="#1d2733" stroke-width="10"/><path d="M-6 0 H10" stroke="#f4f5f7" stroke-width="7.6"/><path d="M-7 0 H10" stroke="#d2452f" stroke-width="1.8"/>
-      <path d="M8 0 L22 -3 M8 1 L21 4" stroke="#1d2733" stroke-width="5.4"/><path d="M8 0 L22 -3 M8 1 L21 4" stroke="#f4f5f7" stroke-width="3.2"/>
-      <circle cx="15" cy="0" r="5" fill="#d2452f" stroke="#1d2733" stroke-width="1"/><path d="M11.5 -1.5 a3.6 3.6 0 0 1 7 0" fill="none" stroke="#f6f2e8" stroke-width="1.5"/>
-    </g>
-    <path d="M197 50 h18" stroke="var(--vel)" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M213 45 l9 5 l-9 5z" fill="var(--vel)"/>
-    <g stroke="#e3e6ea" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M236 146 L242 116 L248 146 M276 146 L282 116 L288 146"/></g>
-    <path d="M242 118 Q262 126 282 118" fill="none" stroke="#fbf7ea" stroke-width="2"/>
-    <path d="M242 118 l5 7 l5 -5 l5 7 l5 -6 l5 6 l5 -7 l5 5 l5 -7" fill="none" stroke="#fbf7ea" stroke-width="1" opacity=".8"/>
-    <circle cx="242" cy="115" r="2.2" fill="#e5484d"/><circle cx="282" cy="115" r="2.2" fill="#e5484d"/>
-    <path d="M250 152 h24 M250 152 l5 -4 M250 152 l5 4 M274 152 l-5 -4 M274 152 l-5 4" stroke="#f4f1ea" stroke-width="1.6" stroke-linecap="round" fill="none"/>`),
 
   /* dusk in the jungle: the thrower, the line of the aim, the monkey letting go */
   monkey: () => svg(`
@@ -271,5 +173,5 @@ function labCover(id) {
 export function cover(name) {
   const n = ++copies;
   if (name.startsWith('lab:')) return labCover(name.slice(4)).replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
-  return (COVERS[name] || COVERS.ruler)().replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
+  return (COVERS[name] || COVERS.cart)().replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
 }

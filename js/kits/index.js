@@ -59,13 +59,11 @@ import { force } from './force.js';
 import { dropramp } from './dropramp.js';
 import { twin } from './twin.js';
 import { boundary } from './boundary.js';
-import { airdrop } from './airdrop.js';
 import { moondrop } from './moondrop.js';
 import { cart } from './cart.js';
 import { bow } from './bow.js';
-import { cannonball } from './cannonball.js';
 import { LAB_KITS } from './lab.js';
 
 export const KITS = { pair, journey, lanes, plane, target, bounce, height, catcher, trip, jump, twoplane, models, bench, clears, chain, collide, snapshots, xtgraph, robots, letters, twotrains, posts, vtgraph, marks, towards, ceiling, flighttime, apples, bridge, heightrange, together, roof, lift, rocket, runway, river, wind, heli, ice, twin, wall, hill, rough, sink, slide, cable, rope, runout, drive, tank, lastfall, course, slopedrop, bicycle, slopegates, airdrag, dropramp, force, boundary,
   // the experiments (js/experiments.js): each of these has a `hand`
-  airdrop, moondrop, cart, bow, cannonball, ...LAB_KITS };
+  moondrop, cart, bow, ...LAB_KITS };

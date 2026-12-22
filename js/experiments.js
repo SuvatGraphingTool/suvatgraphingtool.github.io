@@ -24,28 +24,6 @@ const REAL = 'Where this stops being the real thing';
 const LEAD = 'The model is the A-level one, as everywhere on this site, and each of these is something it leaves out. None of it was computed.';
 
 export const EXPERIMENTS = [
-  { id: 'supply-drop', group: 'fun', kit: 'airdrop', hands: true, cover: 'airdrop',
-    name: 'The supply drop',
-    sub: 'let it go early',
-    you: 'Let it go',
-    claim: 'Let go overhead and you miss.',
-    note: 'An aircraft flies level over a snowfield towards a camp, and you let its crate go. It falls as if dropped from rest, and all the way down it carries on across at the aircraft’s speed, staying directly underneath. To hit the camp it has to go early.',
-    params: { v: 35, h: 120, g: 9.81 },
-    place: 'A snowfield, a research camp, and a supply plane coming in',
-    example: { v: 35, h: 120, g: 9.81 },
-    rate: 1,
-    ending: {
-      close: 'See the drop',
-      realTitle: REAL,
-      realLead: LEAD,
-      why: [
-        ['Air resistance', 'a real crate is slowed across as well as down, so it falls behind the aircraft and lands short of where this says. Real supply drops also use a parachute, which slows the fall and changes all of this.'],
-        ['Wind', 'a steady wind carries the crate with it for the whole fall. Nothing here has any.'],
-        ['The aircraft holds its line', 'level, at one speed, straight at the target. A real pilot is climbing, turning or slowing as the load goes.'],
-        ['A point, on flat ground', 'the crate has no size and does not tumble, bounce or slide, and the snow is level.'],
-      ],
-      caveat: 'What the engine did compute: the time of the fall from the height alone, how far the crate carries across in that time, where it lands, and its speed and direction as it does.',
-    } },
   { id: 'hammer-and-feather', group: 'fun', kit: 'moondrop', hands: true, cover: 'moondrop',
     name: 'Hammer and feather',
     sub: 'on the Moon',
@@ -113,29 +91,6 @@ export const EXPERIMENTS = [
       ],
       caveat: 'What the engine did compute: how long the arrow is in the air, how far it falls below its aim in that time, where it arrives, and, when there is one, the aim that hits.',
     } },
-  { id: 'human-cannonball', group: 'fun', kit: 'cannonball', hands: true, cover: 'cannonball',
-    name: 'The human cannonball',
-    sub: 'where does the net go?',
-    you: 'Place the net',
-    claim: 'The net is in place before the bang.',
-    note: 'Before a performer climbs into the cannon, a dummy of the same weight is fired to check where the net belongs. It leaves the barrel at a known speed and angle, and from there it is a projectile: up and across are worked separately, and the flight comes back down to the net’s height at one distance only.',
-    params: { u: 20, theta: 40, g: 9.81 },
-    place: 'A showground: a cannon, a catch net, and a test dummy in a crash helmet',
-    example: { u: 20, theta: 40, g: 9.81 },
-    rate: 1,
-    ending: {
-      close: 'See the flight',
-      realTitle: REAL,
-      realLead: LEAD,
-      why: [
-        ['Air resistance', 'a body moving this fast is slowed by the air, so a real flight comes down short of where this says. It is one reason a real crew fires a dummy first and moves the net to where it lands.'],
-        ['The cannon', 'a circus cannon does not use gunpowder. A spring or compressed air drives a platform up the barrel, and the bang and the smoke are added for the show. The push is hardest at the start, not even all the way as it is taken here.'],
-        ['A body, not a point', 'the performer is taken as a particle. A real one turns in the air to land on their back, and it is their centre of mass that follows the curve.'],
-        ['How far it has been done', 'the longest flight on record is 59.43 m, in 2018. Nothing here was fitted to it.'],
-      ],
-      caveat: 'What the engine did compute: the acceleration in the barrel, the two parts of the launch velocity, the height of the flight, where it comes back down to the net’s height, and, if the net is not there, where it reaches the ground.',
-    } },
-  // the twenty built on one engine file and one stage (js/labs.js, js/core/labs.js, js/render/lab.js)
   ...LABS.map((x) => ({ id: x.id, group: 'fun', kit: `lab-${x.lab}`, hands: true, cover: `lab:${x.lab}`,
     name: x.name, sub: x.sub, you: x.you, claim: x.claim, note: x.note, params: x.example, place: x.place, example: x.example,
     ending: {

@@ -20,6 +20,7 @@ import { drawProp } from './props.js';
 import { pulse } from './effects.js';
 import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, hudBoxes, cssVar, noteMover } from './util.js';
 import { T, num } from '../notation.js';
+import { LAB_BACK } from './labcovers.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -32,7 +33,20 @@ const CARS = { car: 'car', police: 'car', truck: 'lorry', bus: 'lorry', runner: 
    running  the clock is running
    done     over
    shown    an instant being looked at */
-export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, hits: { chips: [] } };
+export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, drag: null, fit: null, view: 'road', hits: { chips: [], view: null } };
+
+/* The view from the road (js/render/brake3d.js), for the one experiment that has it. It is fetched
+   the first time it is wanted, with three.js and the cars; until it is here, and wherever there is
+   no WebGL, the side view is drawn. */
+let road3d = null, asked = false;
+function roadView() {
+  if (!asked && typeof document !== 'undefined' && typeof window !== 'undefined') {
+    asked = true;
+    import('./brake3d.js').then((m) => m.make()).then((v) => { road3d = v; window.dispatchEvent(new Event('resize')); }).catch(() => { road3d = null; });
+  }
+  return road3d;
+}
+const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
 const chipAt = (x, y) => rig.hits.chips.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
 function go(ctx) { rig.phase = 'running'; ctx.start(); }
@@ -46,16 +60,27 @@ export const hand = {
   },
   pointer(kind, x, y, e, ctx) {
     if (kind === 'down') {
+      if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === 'road' ? 'side' : 'road'; return 'pointer'; }
+      // the end of a wire, taken hold of: it goes round the rim with the pointer
+      const f0 = ctx.solved?.f, idle = rig.phase !== 'running' && rig.phase !== 'auto';
+      const hd = idle && rig.fit && (f0?.scene.handles || []).find((q) => Math.hypot(rig.fit.X(q.x) - x, rig.fit.Y(q.y) - y) < 24);
+      if (hd) { rig.drag = hd.key; rig.phase = 'armed'; return 'grabbing'; }
       const c = chipAt(x, y);
       if (c && rig.phase !== 'running' && rig.phase !== 'auto') { ctx.set({ [c.key]: c.v }); rig.phase = 'armed'; return 'pointer'; }
       if (rig.phase === 'armed') { go(ctx); return 'default'; }
       return false;
     }
-    if (kind === 'move') { const hot = chipAt(x, y) ? 'chip' : null; if (hot !== rig.hot) { rig.hot = hot; return hot ? 'pointer' : 'default'; } }
+    if (rig.drag) {
+      const f0 = ctx.solved?.f;
+      if (kind === 'move' && rig.fit && f0?.scene.drag) { ctx.set({ [rig.drag]: f0.scene.drag(rig.drag, (x - rig.fit.X(0)) / rig.fit.k, (rig.fit.Y(0) - y) / rig.fit.k) }); return 'grabbing'; }
+      rig.drag = null; return 'grab';
+    }
+    if (kind === 'move' && rig.fit && rig.phase !== 'running' && (ctx.solved?.f?.scene.handles || []).some((q) => Math.hypot(rig.fit.X(q.x) - x, rig.fit.Y(q.y) - y) < 24)) { rig.hot = 'handle'; return 'grab'; }
+    if (kind === 'move') { const hot = chipAt(x, y) || inRect(rig.hits.view, x, y) ? 'chip' : null; if (hot !== rig.hot) { rig.hot = hot; return hot ? 'pointer' : 'default'; } }
     return false;
   },
   press(ctx) {
-    if (rig.phase === 'armed') { go(ctx); return true; }
+    if (rig.phase === 'armed' && !rig.drag) { go(ctx); return true; }
     return rig.phase === 'auto';
   },
   step(dt, ctx) {
@@ -81,10 +106,49 @@ function moonGround(g, x0, x1, gy, h) {
   g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0, gy, x1 - x0, 1.5);
 }
 
-function backdrop(g, kind, w, h, gy, n) {
+/* The far scenery of the experiment's own cover (js/render/labcovers.js LAB_BACK), set as a picture once for
+   this width and laid with its horizon on the stage's ground line. Where there is no page to make a picture
+   in, or it is not ready yet, the plain backdrop below is drawn. */
+const arts = new Map();
+function artFor(id, w) {
+  const spec = LAB_BACK[id];
+  if (!spec || typeof Image === 'undefined') return null;
+  const W = Math.max(320, Math.round(w / 80) * 80), key = `${id}@${W}`;
+  if (!arts.has(key)) {
+    const img = new Image(), s = W / 320;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="${W}" height="${Math.round(180 * s)}">${spec.art()}</svg>`)}`;
+    img.onload = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize')); };
+    arts.set(key, img);
+  }
+  const img = arts.get(key);
+  return img.complete && img.naturalWidth ? { img, spec } : null;
+}
+function iceLanes(g, w, gy, n) {
+  // two lanes: the far one dry tarmac, the near one sheet ice
+  g.fillStyle = n ? '#2b2e35' : '#4a4f57'; g.fillRect(0, gy - 3, w, 15);
+  g.fillStyle = 'rgba(255,255,255,0.55)'; for (let x = 10; x < w; x += 46) g.fillRect(x, gy + 11, 22, 1.5);
+  const ig = g.createLinearGradient(0, gy + 13, 0, gy + 36); ig.addColorStop(0, n ? '#8fb3d6' : '#cfe6f6'); ig.addColorStop(1, n ? '#6f93b6' : '#eaf5fc');
+  g.fillStyle = ig; g.fillRect(0, gy + 13, w, 22);
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; for (let x = 30; x < w; x += 120) { g.beginPath(); g.moveTo(x, gy + 20); g.lineTo(x + 40, gy + 17); g.stroke(); }
+}
+function backdrop(g, kind, w, h, gy, n, id) {
+  const a = artFor(id, w);
+  if (a) {
+    const s = w / 320, y0 = gy - 150 * s;
+    g.fillStyle = a.spec.top; g.fillRect(0, 0, w, Math.max(0, y0) + 2);
+    g.fillStyle = a.spec.ground; g.fillRect(0, gy, w, h - gy);
+    g.drawImage(a.img, 0, y0, w, 180 * s);
+    if (kind === 'road') tarmac(g, 0, w, gy, {});
+    if (kind === 'ice') iceLanes(g, w, gy, false);
+    return;
+  }
   if (kind === 'lab') { labWall(g, w, gy, h); return; }
   if (kind === 'earthmoon') {
-    g.save(); g.beginPath(); g.rect(0, 0, w / 2, h); g.clip(); skyscape(g, 0, 0, w / 2, gy, { far: 'hills', clouds: 2, seed: 5, sun: false }); grass(g, 0, w / 2, gy, h, { seed: 4 }); g.restore();
+    const day = artFor('twoangles', w);
+    g.save(); g.beginPath(); g.rect(0, 0, w / 2, h); g.clip();
+    if (day) { const s = w / 320, y0 = gy - 150 * s; g.fillStyle = day.spec.top; g.fillRect(0, 0, w / 2, Math.max(0, y0) + 2); g.fillStyle = day.spec.ground; g.fillRect(0, gy, w / 2, h - gy); g.drawImage(day.img, 0, y0, w, 180 * s); }
+    else { skyscape(g, 0, 0, w / 2, gy, { far: 'hills', clouds: 2, seed: 5, sun: false }); grass(g, 0, w / 2, gy, h, { seed: 4 }); }
+    g.restore();
     g.fillStyle = '#05070c'; g.fillRect(w / 2, 0, w / 2, gy);
     g.save(); g.beginPath(); g.rect(w / 2, 0, w / 2, gy); g.clip(); g.translate(w / 2, 0); stars(g, w / 2, gy, 12); g.restore();
     // the Earth, small and blue, in the Moon's sky
@@ -104,12 +168,7 @@ function backdrop(g, kind, w, h, gy, n) {
   if (kind === 'ice') {
     const sg = g.createLinearGradient(0, gy, 0, h); sg.addColorStop(0, n ? '#56627c' : '#f3f8fb'); sg.addColorStop(1, n ? '#39425a' : '#cfdde9');
     g.fillStyle = sg; g.fillRect(0, gy, w, h - gy);
-    // two lanes: the far one dry tarmac, the near one sheet ice
-    g.fillStyle = n ? '#2b2e35' : '#4a4f57'; g.fillRect(0, gy - 3, w, 15);
-    g.fillStyle = 'rgba(255,255,255,0.55)'; for (let x = 10; x < w; x += 46) g.fillRect(x, gy + 11, 22, 1.5);
-    const ig = g.createLinearGradient(0, gy + 13, 0, gy + 36); ig.addColorStop(0, n ? '#8fb3d6' : '#cfe6f6'); ig.addColorStop(1, n ? '#6f93b6' : '#eaf5fc');
-    g.fillStyle = ig; g.fillRect(0, gy + 13, w, 22);
-    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; for (let x = 30; x < w; x += 120) { g.beginPath(); g.moveTo(x, gy + 20); g.lineTo(x + 40, gy + 17); g.stroke(); }
+    iceLanes(g, w, gy, n);
     return;
   }
   grass(g, 0, w, gy, h, { seed: 6 });
@@ -120,6 +179,7 @@ function backdrop(g, kind, w, h, gy, n) {
 
 function drawProps(g, f, F, w, h, t, P, n, done) {
   const { X, Y, k } = F, gy = Y(0);
+  rig.fit = F;
   const stone = n ? '#5a5f6b' : '#9a958c', dark = n ? '#3c404a' : '#6f6a62';
   for (const p of f.scene.props) {
     if (p.when === 'end' && !done) continue;
@@ -140,10 +200,22 @@ function drawProps(g, f, F, w, h, t, P, n, done) {
     } else if (p.kind === 'table') {
       table(g, -20, X(p.x), Y(p.h), gy);
     } else if (p.kind === 'wire') {
-      g.strokeStyle = n ? '#c9ced6' : '#5a606a'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(X(p.x0), Y(p.y0)); g.lineTo(X(p.x1), Y(p.y1)); g.stroke();
+      g.lineCap = 'round';
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4.4; g.beginPath(); g.moveTo(X(p.x0), Y(p.y0)); g.lineTo(X(p.x1), Y(p.y1)); g.stroke();
+      g.strokeStyle = n ? '#aab2be' : '#6b7480'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(p.x0) - 0.8, Y(p.y0)); g.lineTo(X(p.x1) - 0.8, Y(p.y1)); g.stroke();
     } else if (p.kind === 'ring') {
-      g.strokeStyle = n ? '#e3c066' : '#9a7226'; g.lineWidth = 4; g.beginPath(); g.arc(X(p.cx), Y(p.cy), p.r * k, 0, TAU); g.stroke();
-      g.fillStyle = '#2b2628'; g.beginPath(); g.arc(X(p.cx), Y(p.cy + p.r), 5, 0, TAU); g.fill();
+      const cx = X(p.cx), cy = Y(p.cy), rr = p.r * k;
+      // a stand under it, and the hoop itself in brass: a dark edge, the metal, a line of light
+      g.fillStyle = n ? '#3b2c20' : '#5a3d25'; g.beginPath(); g.roundRect(cx - rr * 0.42, Y(0) - 10, rr * 0.84, 10, 3); g.fill();
+      g.fillRect(cx - 5, cy + rr - 2, 10, Y(0) - 8 - (cy + rr - 2));
+      softShadow(g, cx, Y(0) + 3, rr * 0.5, 4, 0.4);
+      g.strokeStyle = '#5a4212'; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
+      const brass = g.createLinearGradient(cx - rr, cy - rr, cx + rr, cy + rr); brass.addColorStop(0, '#f3d98a'); brass.addColorStop(0.45, '#c9992f'); brass.addColorStop(1, '#8a6417');
+      g.strokeStyle = brass; g.lineWidth = 6.4; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
+      g.strokeStyle = 'rgba(255,248,214,0.75)'; g.lineWidth = 1.4; g.beginPath(); g.arc(cx, cy, rr + 1.6, Math.PI * 1.05, Math.PI * 1.55); g.stroke();
+      // the clamp at the top that all the wires start from
+      g.fillStyle = '#2b2628'; g.beginPath(); g.arc(cx, Y(p.cy + p.r), 7, 0, TAU); g.fill(); g.fillStyle = '#8f96a0'; g.beginPath(); g.arc(cx, Y(p.cy + p.r), 3, 0, TAU); g.fill();
     } else if (p.kind === 'ramp') {
       const wg = g.createLinearGradient(0, Y(p.y0), 0, gy); wg.addColorStop(0, n ? '#8a6a44' : '#d7b07a'); wg.addColorStop(1, n ? '#5a4329' : '#a67c48');
       g.fillStyle = wg; g.beginPath(); g.moveTo(X(p.x0), Y(p.y0)); g.lineTo(X(p.x1), gy); g.lineTo(X(p.x0), gy); g.closePath(); g.fill();
@@ -220,8 +292,8 @@ function drawBody(g, b, F, t, P, n, f) {
     return { x, y: yb - s * 0.6, r: s * 0.7 };
   }
   if (b.sprite === 'mass') {
-    const s = clamp(k * 0.26 * Math.cbrt(b.kg), 20, 46);
-    g.strokeStyle = n ? '#c9ced6' : '#4a4f57'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, yb - 26); g.lineTo(x, yb - s); g.stroke();
+    const s = clamp(k * 0.26 * Math.cbrt(b.kg), 38, 56);
+    g.strokeStyle = '#4a4f57'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, yb - 26); g.lineTo(x, yb - s); g.stroke();
     const mg = g.createLinearGradient(x - s / 2, 0, x + s / 2, 0); mg.addColorStop(0, '#c9ced6'); mg.addColorStop(0.5, '#eef0f3'); mg.addColorStop(1, '#7a808a');
     g.fillStyle = mg; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x - s / 2, yb - s, s, s, 4); g.fill(); g.stroke();
     return { x, y: yb - s / 2, r: s * 0.6, kg: b.kg };
@@ -261,9 +333,17 @@ export function render(canvas, cam, o) {
   const area = { left: phone ? 8 : 26, right: w - (phone ? 8 : 26), top: phone ? 204 : 168, bottom: h - band };
   const F = fitSide(box, area, { sky: f.scene.backdrop === 'lab' ? 0.5 : phone ? 0.5 : 0.8 });
   const { X, Y, k } = F, gy = Y(0);
-  const dark = f.scene.backdrop === 'earthmoon' || n;
+  const dark = f.scene.backdrop === 'earthmoon' || n || (f.scene.road3d && rig.view === 'road' && !!road3d);
 
-  backdrop(g, f.scene.backdrop, w, h, gy, n);
+  // ── the view from the road, where the experiment has one and it has arrived
+  let shot = null;
+  if (f.scene.road3d && rig.view === 'road') { try { shot = roadView()?.draw({ f, t, fired: fired && !waiting, night: n, now: now(), w: Math.round(w), h: Math.round(h) }) || null; } catch { shot = null; road3d = null; } }
+  if (shot) {
+    g.drawImage(shot.canvas, 0, 0, w, h);
+    const fade = g.createLinearGradient(0, 0, 0, 150); fade.addColorStop(0, 'rgba(0,0,0,0.42)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = fade; g.fillRect(0, 0, w, 150);
+    for (const m of shot.marks) if (m.seen) L.add(m.name, m.x, m.y, { color: m.second ? P.second : '#ffffff', size: 13, weight: 700, align: 'center', pri: 4, maxPush: 20 });
+  } else {
+  backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
   drawProps(g, f, F, w, h, t, P, n, done);
 
   // ── the ground's scale
@@ -288,6 +368,24 @@ export function render(canvas, cam, o) {
     for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS); g.fillStyle = withAlpha(hue(b), 0.55); g.beginPath(); g.arc(X(q.x), Y(q.y) - (BALLS.has(b.sprite) ? clamp(k * 0.22, 6, 10) : 0), 3.2, 0, TAU); g.fill(); }
   }
 
+  // ── the circle the beads are all on, growing from the top (the engine's)
+  if (f.scene.grow && flown) {
+    const c = f.scene.grow(t);
+    g.save(); g.setLineDash([7, 6]); g.strokeStyle = P.disp; g.lineWidth = 2.2; g.beginPath(); g.arc(X(c.cx), Y(c.cy), c.r * k, 0, TAU); g.stroke(); g.restore();
+  }
+  // ── the ends that can be taken round the rim, and what each wire is: its length, and what its bead gains a second
+  if (f.scene.handles && !(flown && !done)) {
+    const wires = f.scene.props.filter((p) => p.kind === 'wire'), ring = f.scene.props.find((p) => p.kind === 'ring');
+    f.scene.handles.forEach((q, i) => {
+      const hx = X(q.x), hy = Y(q.y), on = rig.drag === q.key;
+      g.fillStyle = on ? P.mark : '#ffffff'; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.6; g.beginPath(); g.arc(hx, hy, on ? 10 : 8, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.beginPath(); g.arc(hx, hy, 2.6, 0, TAU); g.fill();
+      const ux = q.x - ring.cx, uy = q.y - ring.cy, ul = Math.hypot(ux, uy) || 1, lx = hx + (ux / ul) * 20, ly = hy - (uy / ul) * 26;
+      L.add(`${T`${num(wires[i].len, 2)} [m]`} · ${T`${num(wires[i].acc, 1)} [m s^-2]`}`, lx, ly, { color: dark ? '#ffffff' : P.ink, size: 13, weight: 700, align: ux < 0 ? 'right' : 'left', pri: 6, maxPush: 30 });
+    });
+    if (rig.phase === 'armed' && !rig.drag) L.add('drag the end of a wire round the hoop', w / 2, Y(0) + 34, { color: dark ? '#d8d8dc' : P.muted, size: 13, weight: 600, align: 'center', pri: 5 });
+  }
+
   // ── the movers, the far lane first
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = 50 / vmax;
   for (const b of [...f.bodies].sort((p, q) => (p.lane || 0) - (q.lane || 0))) {
@@ -310,6 +408,7 @@ export function render(canvas, cam, o) {
     const e = f.bodies[0].pos(f.tMax);
     pulse(g, X(e.x), Y(e.y) - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
   }
+  }
 
   // ── the student's turn: the chips, and the start
   rig.hits.chips = [];
@@ -331,6 +430,13 @@ export function render(canvas, cam, o) {
     }
     g.restore();
     for (const c of rig.hits.chips) L.reserve(c);
+  }
+  // ── which way it is looked at: from the road, or from the side
+  rig.hits.view = null;
+  if (f.scene.road3d && (road3d || rig.view === 'side')) {
+    g.save(); g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
+    rig.hits.view = chip(g, 14, h - band + 8, rig.view === 'road' ? 'Side view' : 'Road view', false); L.reserve(rig.hits.view);
+    g.restore();
   }
   if (done) {
     // how it ended, in words: under the chips, however many rows they took

@@ -445,3 +445,15 @@ one at a time, as the build rules say.
 - Guinness World Records, farthest human cannonball — guinnessworldrecords.com/world-records/68721-human-cannonball-farthest-distance
 - HowStuffWorks, How a Human Cannonball Works — entertainment.howstuffworks.com/arts/circus-arts/human-cannonball.htm
 - Wikipedia, Human cannonball — en.wikipedia.org/wiki/Human_cannonball
+
+
+## Ten taken out, 22 December 2026
+
+The user's word: these were obvious, with weak punchlines. Removed completely (engine, kit, stage, cover, tests, Arabic):
+The supply drop, The human cannonball, What goes up, The chase, Run for the bus, Steep or gentle, Faster off the table,
+A second apart, Thrown after it, The gap jump.
+
+Seventeen remain: Monkey vs Hunter, Dropping vs Firing a Bullet, Hammer and feather, The cart that catches its own ball,
+Aim above the apple, and twelve on the shared engine (the mast, fired backwards, two angles, the farthest throw, off the
+cliff, twice the speed, Galileo's chords, thrown twice as hard, further every second, the jump on the Moon, gravity slowed
+down, braking on ice). Twice the speed has a view from the road in 3D; Galileo's chords has wires the student moves.
