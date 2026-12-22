@@ -312,7 +312,7 @@ function ice(k) {
   const road = mover({ key: 'road', name: 'On the road', sprite: 'car', vx: v, ax: -ar, tEnd: tr });
   const icy = mover({ key: 'ice', name: 'On ice', sprite: 'car', second: true, lane: 1, vx: v, ax: -ai, tEnd: ti });
   return lab({ id: 'ice', g, tMax: ti, bodies: [icy, road], v, dr, di,
-    scene: { backdrop: 'ice', box: { xLo: -8, xHi: di + 10, yLo: 0, yHi: 8 }, props: [{ kind: 'flag', x: 0 }] },
+    scene: { backdrop: 'ice', road3d: true, box: { xLo: -8, xHi: di + 10, yLo: 0, yHi: 8 }, props: [{ kind: 'flag', x: 0 }] },
     title: `${n(di / dr, 0)} times as far on ice.`,
     cols: ['Time', 'On the road: distance', 'On ice: distance'], units: ['m', 'm'], dp: [1, 1], hot: [0, 1],
     vals: (t) => [road.pos(t).x, icy.pos(t).x],
