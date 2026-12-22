@@ -19,7 +19,7 @@
 // given those, each column is also drawn as a bar that grows from beat to beat, on
 // one scale for every column in the same unit, so that two that are equal look it.
 
-const SLOW = 1500;      // ms the stage takes to go from one beat to the next, whatever the real time between them
+const SLOW = 2600;      // ms the stage takes to go from one beat to the next, whatever the real time between them
 
 export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
   let data = null, at = 0, raf = 0, auto = false, autoTimer = 0, scale = [];
@@ -29,9 +29,9 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
   function stop() { cancelAnimationFrame(raf); raf = 0; clearTimeout(autoTimer); autoTimer = 0; }
 
   /** Take the stage from where it is to time `to`, slowly, then call `then`. */
-  function glide(to, then) {
+  function glide(to, then, ms0 = SLOW) {
     cancelAnimationFrame(raf);
-    const from = getTime(), t0 = performance.now(), ms = Math.abs(to - from) < 1e-6 ? 0 : SLOW;
+    const from = getTime(), t0 = performance.now(), ms = Math.abs(to - from) < 1e-6 ? 0 : ms0;
     const step = (now) => {
       const u = ms ? Math.min(1, (now - t0) / ms) : 1, e = u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2;
       setTime(from + (to - from) * e);
@@ -58,7 +58,6 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
     const p = $('recap-punch'); p.hidden = !last; if (last) say(p, data.punch);
     $('recap-back').disabled = at === 0;
     $('recap-next').hidden = last; $('recap-again').hidden = !last;
-    $('recap-auto').setAttribute('aria-pressed', String(auto));
   }
 
   function goTo(i, then) {
@@ -67,14 +66,13 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
     glide(data.beats[at].t, then);
   }
 
-  function play() {
-    auto = true; paint();
-    const next = () => {
-      if (!auto || !data) return;
-      if (at >= data.beats.length - 1) { auto = false; paint(); return; }
-      autoTimer = setTimeout(() => goTo(at + 1, next), 1100);
-    };
-    if (at >= data.beats.length - 1) goTo(0, next); else next();
+  /** Show me again: the motion from the very start up to this step, slowly. On the
+      first step there is nothing before it, so it is the whole motion, and back. */
+  function replay() {
+    stop();
+    const n = data.beats.length, first = at === 0, to = data.beats[first ? n - 1 : at].t;
+    setTime(data.beats[0].t);
+    autoTimer = setTimeout(() => glide(to, first ? () => { autoTimer = setTimeout(() => setTime(data.beats[0].t), 900); } : null, SLOW * Math.max(1, Math.min(first ? n - 1 : at, 2))), 350);
   }
 
   function open(d) {
@@ -91,10 +89,9 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
     if (d.why) say($('recap-real-h'), d.why.title || '');
     root.hidden = false; wrap.dataset.recap = 'on';
     onOpen?.();
-    // it opens by going over the whole thing once, slowly, from the start; any press takes over
+    // it opens on the first step and waits there: every step after it is the student's own press
     setTime(d.beats[0].t);
     paint();
-    play();
   }
 
   function close(quiet = false) {
@@ -106,7 +103,7 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
 
   $('recap-next').addEventListener('click', () => { auto = false; stop(); goTo(at + 1); });
   $('recap-back').addEventListener('click', () => { auto = false; stop(); goTo(at - 1); });
-  $('recap-auto').addEventListener('click', () => { if (auto) { auto = false; stop(); paint(); } else play(); });
+  $('recap-auto').addEventListener('click', () => { if (data) replay(); });
   $('recap-again').addEventListener('click', () => { close(true); again(); });
   $('recap-close').addEventListener('click', () => close());
   root.addEventListener('click', (e) => {

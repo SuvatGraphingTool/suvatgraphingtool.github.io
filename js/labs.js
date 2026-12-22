@@ -19,7 +19,7 @@ export const LABS = [
     chips: [{ key: 'v', name: 'Ship’s speed', unit: 'm s^-1', values: [0, 6, 12] }] },
   { id: 'fired-backwards', lab: 'backfire', name: 'Fired backwards off a truck', sub: 'two speeds that cancel', you: 'Fire the ball',
     claim: 'Fired back at the truck’s speed, it just drops.',
-    note: 'A truck drives forwards and a cannon on its back fires a ball out behind it. Over the road the ball’s speed is the truck’s speed less the cannon’s. Make them equal and the ball has no speed across at all: it hangs there and falls.',
+    note: 'A cannon on the back of a moving truck fires a ball out behind it. The ball was already moving forwards with the truck, so over the road its speed is the truck’s speed less the cannon’s. Make the two equal and they cancel: the ball stops going anywhere and just falls onto the flag.',
     place: 'A straight road, a pickup truck, and a ball cannon facing backwards',
     fields: [{ key: 'v', label: SPEED }, { key: 'w', label: 'Speed it is fired back at (m s⁻¹)' }], example: { v: 20, w: 20, g: 9.81 },
     chips: [{ key: 'w', name: 'Fired back at', unit: 'm s^-1', values: [10, 20, 30] }] },

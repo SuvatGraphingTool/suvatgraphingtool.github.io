@@ -9,6 +9,7 @@
 // 320 × 180, drawn to be cropped a little at either side.
 
 import { LAB_SOLVERS } from '../core/labs.js';
+import { LAB_COVERS } from './labcovers.js';
 
 const svg = (body) => `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
 
@@ -237,6 +238,7 @@ let copies = 0;
    stands there in outline, and each mover's path as the engine gives it, with where it ends. */
 const LAB_SKY = { field: ['#8fb8de', '#e3eef5', '#7ea257'], road: ['#9bbbd8', '#e6edf2', '#4a4f57'], ice: ['#a9c6e0', '#eef4f8', '#dfe9f1'], sea: ['#7fb1d8', '#dcebf5', '#2f6f9f'], lab: ['#e2e0d2', '#cfccba', '#a37f59'], earthmoon: ['#0a0e18', '#1b2233', '#8a8d94'] };
 function labCover(id) {
+  if (LAB_COVERS[id]) return svg(LAB_COVERS[id]());
   const r = LAB_SOLVERS[id]?.({});
   if (!r?.ok) return COVERS.cart();
   const f = r.f, b = f.scene.box, [top, low, ground] = LAB_SKY[f.scene.backdrop] || LAB_SKY.field;

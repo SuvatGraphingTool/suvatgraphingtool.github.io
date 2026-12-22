@@ -48,9 +48,22 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      # PACKED FOR THE NETWORK. The repo has no build step and the tests ran on
+      # the source; but served as it stands the page is some 285 requests. The
+      # copy that goes live is packed into one script and one stylesheet
+      # (scripts/build-site.mjs). If the packing fails, so does the deploy,
+      # and the previous site stays up.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir ../live && git archive HEAD | tar -x -C ../live
+          node scripts/build-site.mjs ../live
+          rm -rf ../live/test ../live/tools ../live/docs ../live/design ../live/worker ../live/site ../live/scripts ../live/.github ../live/.claude
+          mv ../live ./_live
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: './_live'
       # The artifact index is eventually consistent. On 7 October 2026 the
       # upload finalized at 16:35:54.97 and deploy-pages listed the run's
       # artifacts 350 ms later, found zero, and failed the deploy with
