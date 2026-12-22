@@ -20,6 +20,7 @@ import { drawProp } from './props.js';
 import { pulse } from './effects.js';
 import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, hudBoxes, cssVar, noteMover } from './util.js';
 import { T, num } from '../notation.js';
+import { LAB_BACK } from './labcovers.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -105,10 +106,49 @@ function moonGround(g, x0, x1, gy, h) {
   g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0, gy, x1 - x0, 1.5);
 }
 
-function backdrop(g, kind, w, h, gy, n) {
+/* The far scenery of the experiment's own cover (js/render/labcovers.js LAB_BACK), set as a picture once for
+   this width and laid with its horizon on the stage's ground line. Where there is no page to make a picture
+   in, or it is not ready yet, the plain backdrop below is drawn. */
+const arts = new Map();
+function artFor(id, w) {
+  const spec = LAB_BACK[id];
+  if (!spec || typeof Image === 'undefined') return null;
+  const W = Math.max(320, Math.round(w / 80) * 80), key = `${id}@${W}`;
+  if (!arts.has(key)) {
+    const img = new Image(), s = W / 320;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="${W}" height="${Math.round(180 * s)}">${spec.art()}</svg>`)}`;
+    img.onload = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize')); };
+    arts.set(key, img);
+  }
+  const img = arts.get(key);
+  return img.complete && img.naturalWidth ? { img, spec } : null;
+}
+function iceLanes(g, w, gy, n) {
+  // two lanes: the far one dry tarmac, the near one sheet ice
+  g.fillStyle = n ? '#2b2e35' : '#4a4f57'; g.fillRect(0, gy - 3, w, 15);
+  g.fillStyle = 'rgba(255,255,255,0.55)'; for (let x = 10; x < w; x += 46) g.fillRect(x, gy + 11, 22, 1.5);
+  const ig = g.createLinearGradient(0, gy + 13, 0, gy + 36); ig.addColorStop(0, n ? '#8fb3d6' : '#cfe6f6'); ig.addColorStop(1, n ? '#6f93b6' : '#eaf5fc');
+  g.fillStyle = ig; g.fillRect(0, gy + 13, w, 22);
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; for (let x = 30; x < w; x += 120) { g.beginPath(); g.moveTo(x, gy + 20); g.lineTo(x + 40, gy + 17); g.stroke(); }
+}
+function backdrop(g, kind, w, h, gy, n, id) {
+  const a = artFor(id, w);
+  if (a) {
+    const s = w / 320, y0 = gy - 150 * s;
+    g.fillStyle = a.spec.top; g.fillRect(0, 0, w, Math.max(0, y0) + 2);
+    g.fillStyle = a.spec.ground; g.fillRect(0, gy, w, h - gy);
+    g.drawImage(a.img, 0, y0, w, 180 * s);
+    if (kind === 'road') tarmac(g, 0, w, gy, {});
+    if (kind === 'ice') iceLanes(g, w, gy, false);
+    return;
+  }
   if (kind === 'lab') { labWall(g, w, gy, h); return; }
   if (kind === 'earthmoon') {
-    g.save(); g.beginPath(); g.rect(0, 0, w / 2, h); g.clip(); skyscape(g, 0, 0, w / 2, gy, { far: 'hills', clouds: 2, seed: 5, sun: false }); grass(g, 0, w / 2, gy, h, { seed: 4 }); g.restore();
+    const day = artFor('twoangles', w);
+    g.save(); g.beginPath(); g.rect(0, 0, w / 2, h); g.clip();
+    if (day) { const s = w / 320, y0 = gy - 150 * s; g.fillStyle = day.spec.top; g.fillRect(0, 0, w / 2, Math.max(0, y0) + 2); g.fillStyle = day.spec.ground; g.fillRect(0, gy, w / 2, h - gy); g.drawImage(day.img, 0, y0, w, 180 * s); }
+    else { skyscape(g, 0, 0, w / 2, gy, { far: 'hills', clouds: 2, seed: 5, sun: false }); grass(g, 0, w / 2, gy, h, { seed: 4 }); }
+    g.restore();
     g.fillStyle = '#05070c'; g.fillRect(w / 2, 0, w / 2, gy);
     g.save(); g.beginPath(); g.rect(w / 2, 0, w / 2, gy); g.clip(); g.translate(w / 2, 0); stars(g, w / 2, gy, 12); g.restore();
     // the Earth, small and blue, in the Moon's sky
@@ -128,12 +168,7 @@ function backdrop(g, kind, w, h, gy, n) {
   if (kind === 'ice') {
     const sg = g.createLinearGradient(0, gy, 0, h); sg.addColorStop(0, n ? '#56627c' : '#f3f8fb'); sg.addColorStop(1, n ? '#39425a' : '#cfdde9');
     g.fillStyle = sg; g.fillRect(0, gy, w, h - gy);
-    // two lanes: the far one dry tarmac, the near one sheet ice
-    g.fillStyle = n ? '#2b2e35' : '#4a4f57'; g.fillRect(0, gy - 3, w, 15);
-    g.fillStyle = 'rgba(255,255,255,0.55)'; for (let x = 10; x < w; x += 46) g.fillRect(x, gy + 11, 22, 1.5);
-    const ig = g.createLinearGradient(0, gy + 13, 0, gy + 36); ig.addColorStop(0, n ? '#8fb3d6' : '#cfe6f6'); ig.addColorStop(1, n ? '#6f93b6' : '#eaf5fc');
-    g.fillStyle = ig; g.fillRect(0, gy + 13, w, 22);
-    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; for (let x = 30; x < w; x += 120) { g.beginPath(); g.moveTo(x, gy + 20); g.lineTo(x + 40, gy + 17); g.stroke(); }
+    iceLanes(g, w, gy, n);
     return;
   }
   grass(g, 0, w, gy, h, { seed: 6 });
@@ -257,8 +292,8 @@ function drawBody(g, b, F, t, P, n, f) {
     return { x, y: yb - s * 0.6, r: s * 0.7 };
   }
   if (b.sprite === 'mass') {
-    const s = clamp(k * 0.26 * Math.cbrt(b.kg), 20, 46);
-    g.strokeStyle = n ? '#c9ced6' : '#4a4f57'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, yb - 26); g.lineTo(x, yb - s); g.stroke();
+    const s = clamp(k * 0.26 * Math.cbrt(b.kg), 38, 56);
+    g.strokeStyle = '#4a4f57'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, yb - 26); g.lineTo(x, yb - s); g.stroke();
     const mg = g.createLinearGradient(x - s / 2, 0, x + s / 2, 0); mg.addColorStop(0, '#c9ced6'); mg.addColorStop(0.5, '#eef0f3'); mg.addColorStop(1, '#7a808a');
     g.fillStyle = mg; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x - s / 2, yb - s, s, s, 4); g.fill(); g.stroke();
     return { x, y: yb - s / 2, r: s * 0.6, kg: b.kg };
@@ -308,7 +343,7 @@ export function render(canvas, cam, o) {
     const fade = g.createLinearGradient(0, 0, 0, 150); fade.addColorStop(0, 'rgba(0,0,0,0.42)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = fade; g.fillRect(0, 0, w, 150);
     for (const m of shot.marks) if (m.seen) L.add(m.name, m.x, m.y, { color: m.second ? P.second : '#ffffff', size: 13, weight: 700, align: 'center', pri: 4, maxPush: 20 });
   } else {
-  backdrop(g, f.scene.backdrop, w, h, gy, n);
+  backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
   drawProps(g, f, F, w, h, t, P, n, done);
 
   // ── the ground's scale

@@ -203,3 +203,52 @@ export const LAB_COVERS = {
     ${car(92, 143, '#3e8ed0', { s: 0.84 })}${car(282, 174, '#e5484d', { s: 0.84, rot: -7 })}
     <g fill="#fff" opacity=".9">${[[70, 30], [110, 56], [150, 22], [180, 70], [214, 44], [268, 66], [300, 28], [40, 62], [130, 88], [250, 92]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5"/>`).join('')}</g>`,
 };
+
+/* THE SAME PLACES, BEHIND THE STAGE. The far scenery of each cover, with nothing in it that has to
+   stand at a measured place: the sky, what is on the horizon, the ground's colour. The horizon is at
+   y = 150 of 180; js/render/lab.js lays it on the stage's own ground line and draws everything that
+   is measured (the tower, the cliff, the movers) over it at the true scale. */
+export const LAB_BACK = {
+  ship: { top: '#22346c', ground: '#1d4a72', art: () => `${sky('bk-a', [[0, '#22346c'], [0.58, '#d8866c'], [1, '#f8cf8e']])}
+    <circle cx="262" cy="130" r="15" fill="#ffe6b0" opacity=".95"/>${cloud(70, 52, 1, 0.32)}${cloud(214, 74, 0.8, 0.28)}${cloud(150, 30, 0.7, 0.2)}
+    <path d="M-4 148 L20 138 L40 148z" fill="#2c3a5c"/><rect x="17" y="124" width="4" height="15" fill="#f1ece0"/><path d="M16 124 h6 l-3 -5z" fill="#b8453c"/>
+    <rect y="146" width="320" height="34" fill="#1d4a72"/><path d="M236 149 h52" stroke="#ffe6b0" stroke-width="2" opacity=".5"/>
+    <path d="M0 154 q10 -3 20 0 t20 0 t20 0 M200 158 q10 -3 20 0 t20 0 t20 0 t20 0 M110 168 q10 -3 20 0 t20 0 t20 0 M26 174 q10 -3 20 0 t20 0" fill="none" stroke="#7fb4dc" stroke-width="1" opacity=".55"/>` },
+  backfire: { top: '#6aa9e4', ground: '#dcb57c', art: () => `${sky('bk-b', [[0, '#6aa9e4'], [1, '#f6e4bf']])}${cloud(250, 56, 1.1)}${cloud(60, 74, 0.8, 0.7)}${cloud(150, 40, 0.6, 0.5)}
+    <path d="M-4 140 H40 L48 118 H96 L104 140 H170 L180 124 H250 L262 140 H324 V150 H-4z" fill="#c98558"/><path d="M48 118 H96 M180 124 H250" stroke="#e4a877" stroke-width="1.6"/>
+    <rect y="140" width="320" height="40" fill="#dcb57c"/>
+    <g fill="#3f7a45"><rect x="292" y="128" width="4" height="18" rx="2"/><rect x="286" y="134" width="4" height="7" rx="2"/><rect x="286" y="138" width="8" height="3" rx="1.5"/><rect x="298" y="131" width="4" height="7" rx="2"/><rect x="295" y="135" width="6" height="3" rx="1.5"/></g>
+    <g fill="#3f7a45"><rect x="22" y="132" width="3.4" height="14" rx="1.7"/><rect x="17" y="136" width="3" height="6" rx="1.5"/><rect x="17" y="140" width="7" height="2.6" rx="1.3"/></g>` },
+  twoangles: { top: '#4f98de', ground: '#73ab5c', art: () => `${sky('bk-c', [[0, '#4f98de'], [1, '#e9f4fb']])}${cloud(92, 50, 0.9, 0.75)}${cloud(250, 70, 0.8, 0.65)}${cloud(180, 34, 0.6, 0.5)}
+    <path d="M-10 146 Q60 124 130 140 T330 134 V152 H-10z" fill="#93c47a"/><rect y="150" width="320" height="30" fill="#73ab5c"/>${tree(306, 150, 0.7)}${tree(292, 151, 0.5, '#4c8a50')}${tree(8, 151, 0.6)}` },
+  bestangle: { top: '#4a78cc', ground: '#6ea85a', art: () => `${sky('bk-d', [[0, '#4a78cc'], [0.72, '#f0be88'], [1, '#f8e1b4']])}${cloud(250, 60, 1, 0.5)}${cloud(90, 78, 0.8, 0.4)}
+    <g fill="#2f5a40">${[10, 34, 60, 92, 124, 150, 182, 214, 246, 270, 300].map((x, i) => `<ellipse cx="${x}" cy="146" rx="${14 + (i % 3) * 3}" ry="${7 + (i % 2) * 3}"/>`).join('')}</g>
+    <rect y="148" width="320" height="32" fill="#6ea85a"/>` },
+  cliff: { top: '#2a2960', ground: '#22446c', art: () => `${sky('bk-e', [[0, '#2a2960'], [0.55, '#cf5f7c'], [1, '#f8b468']])}
+    <circle cx="262" cy="150" r="20" fill="#ffd9a0"/>${cloud(200, 70, 1, 0.3)}${cloud(110, 44, 0.8, 0.22)}
+    <rect y="150" width="320" height="30" fill="#22446c"/><path d="M236 156 h52 M246 163 h32" stroke="#ffd9a0" stroke-width="1.6" opacity=".55"/>
+    <path d="M286 64 q5 -5 10 0 q5 -5 10 0 M250 50 q4 -4 8 0 q4 -4 8 0" fill="none" stroke="#1d1830" stroke-width="1.2"/>` },
+  stopping: { top: '#86a6c8', ground: '#8a949e', art: () => `${sky('bk-f', [[0, '#86a6c8'], [1, '#e4ebf1']])}${cloud(80, 52, 1.1, 0.8)}${cloud(240, 66, 0.9, 0.7)}${skyline(150, '#7f93ab')}<rect y="150" width="320" height="30" fill="#8a949e"/>` },
+  twice: { top: '#39478c', ground: '#3d5a44', art: () => `${sky('bk-g', [[0, '#39478c'], [0.6, '#de8878'], [1, '#f9d69c']])}${stars([[40, 38], [120, 30], [250, 42], [296, 32], [190, 22], [70, 60]], 0.6)}
+    <path d="M-10 146 Q60 122 130 138 T330 132 V152 H-10z" fill="#4f6a58"/><rect y="150" width="320" height="30" fill="#3d5a44"/>${tree(10, 151, 0.7, '#2f5a40', '#24483a')}${tree(308, 151, 0.7, '#2f5a40', '#24483a')}` },
+  odd: { top: '#5f86d6', ground: '#6a9f58', art: () => `${sky('bk-h', [[0, '#5f86d6'], [0.7, '#f3c9a8'], [1, '#f9e6c8']])}${cloud(238, 60, 1.1, 0.6)}${cloud(60, 80, 0.8, 0.5)}
+    <path d="M-10 146 Q60 124 130 140 T330 134 V152 H-10z" fill="#86b870"/><rect y="150" width="320" height="30" fill="#6a9f58"/>${tree(300, 151, 0.7)}${tree(284, 151, 0.5)}
+    <path d="M40 70 q4 -4 8 0 q4 -4 8 0 M70 56 q3 -3 6 0 q3 -3 6 0" fill="none" stroke="#3a3f5a" stroke-width="1"/>` },
+  ice: { top: '#5a7cae', ground: '#eef3f7', art: () => `${sky('bk-i', [[0, '#5a7cae'], [1, '#e9eef5']])}${cloud(240, 52, 1.1, 0.7)}${cloud(90, 70, 0.8, 0.5)}
+    <path d="M-10 140 Q60 116 140 134 T330 126 V152 H-10z" fill="#f4f8fb"/><path d="M-10 147 Q120 136 330 146 V152 H-10z" fill="#dfe9f1"/>
+    ${pine(24, 146, 0.9, true)}${pine(46, 143, 0.65, true)}${pine(288, 145, 0.9, true)}${pine(306, 142, 0.6, true)}${pine(196, 140, 0.55, true)}${pine(120, 141, 0.5, true)}
+    <rect y="150" width="320" height="30" fill="#eef3f7"/>
+    <g fill="#fff" opacity=".9">${[[70, 50], [110, 76], [150, 42], [180, 90], [214, 64], [268, 86], [300, 48], [40, 82], [130, 108], [250, 112]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1"/>`).join('')}</g>` },
+  chords: { top: '#ece5d2', ground: '#8a6238', art: () => `${sky('bk-j', [[0, '#ece5d2'], [1, '#d6cab0']])}
+    <path d="M0 40 h320 M0 80 h320 M0 120 h320" stroke="#cfc6ae" stroke-width=".6"/><path d="M40 0 v150 M120 0 v150 M200 0 v150 M280 0 v150" stroke="#cfc6ae" stroke-width=".6" opacity=".6"/>
+    <rect x="14" y="52" width="46" height="52" fill="#bcd6ea" stroke="#7a5a36" stroke-width="3"/><path d="M37 52 V104 M14 78 H60" stroke="#7a5a36" stroke-width="1.8"/><path d="M17 101 q10 -16 20 -6 q8 -10 20 4 V102 H17z" fill="#8fb07a" opacity=".8"/>
+    <rect x="256" y="76" width="56" height="4" fill="#7a5a36"/><g><rect x="261" y="60" width="5" height="16" fill="#8a3b34"/><rect x="267" y="63" width="4.500" height="13" fill="#3f6a8a"/><rect x="272.500" y="58" width="6" height="18" fill="#b9892f"/><rect x="279.500" y="64" width="4.500" height="12" fill="#4d7a52"/></g>
+    <path d="M296 76 v-9 h6 v9z" fill="#f4ecd8"/><path d="M299 67 q-2.400 -4 0 -7 q2.400 3 0 7z" fill="#f39a2e"/>
+    <rect y="150" width="320" height="30" fill="#8a6238"/><path d="M0 150 h320" stroke="#b98a52" stroke-width="2.400"/><path d="M0 163 h320 M90 150 v30 M220 150 v30" stroke="#6d4a28" stroke-width=".8"/>` },
+  atwood: { top: '#ece5d2', ground: '#8a6238', art: () => `${sky('bk-k', [[0, '#ece5d2'], [1, '#d6cab0']])}
+    <path d="M0 40 h320 M0 80 h320 M0 120 h320" stroke="#cfc6ae" stroke-width=".6"/><path d="M40 0 v150 M120 0 v150 M200 0 v150 M280 0 v150" stroke="#cfc6ae" stroke-width=".6" opacity=".6"/>
+    <rect x="14" y="52" width="46" height="52" fill="#bcd6ea" stroke="#7a5a36" stroke-width="3"/><path d="M37 52 V104 M14 78 H60" stroke="#7a5a36" stroke-width="1.8"/><path d="M17 101 q10 -16 20 -6 q8 -10 20 4 V102 H17z" fill="#8fb07a" opacity=".8"/>
+    <rect x="256" y="76" width="56" height="4" fill="#7a5a36"/><g><rect x="261" y="60" width="5" height="16" fill="#8a3b34"/><rect x="267" y="63" width="4.500" height="13" fill="#3f6a8a"/><rect x="272.500" y="58" width="6" height="18" fill="#b9892f"/><rect x="279.500" y="64" width="4.500" height="12" fill="#4d7a52"/></g>
+    <path d="M296 76 v-9 h6 v9z" fill="#f4ecd8"/><path d="M299 67 q-2.400 -4 0 -7 q2.400 3 0 7z" fill="#f39a2e"/>
+    <rect y="150" width="320" height="30" fill="#8a6238"/><path d="M0 150 h320" stroke="#b98a52" stroke-width="2.400"/><path d="M0 163 h320 M90 150 v30 M220 150 v30" stroke="#6d4a28" stroke-width=".8"/>` },
+};
