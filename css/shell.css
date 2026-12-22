@@ -1289,3 +1289,77 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .rbar[data-hot='true'] .rbar-track i { background: var(--accent); }
 .rbar-v { font-variant-numeric: tabular-nums; color: var(--ink-strong); white-space: nowrap; min-width: 5.5em; text-align: end; }
 @media (prefers-reduced-motion: reduce) { .rbar-track i { transition: none; } }
+
+/* ── SCOREBOARD: a second look, on trial ──────────────────────────────────
+   The roles are in css/tokens.css; this is the little that roles cannot say.
+   Everything here hangs off `data-look` on the root, so with the look off not
+   one rule below applies.
+
+   CAPITALS ARE FOR THE CHROME'S OWN WORDS. Home, Launch, Display: fixed words,
+   in the condensed face, in capitals. Never a scenario's name, a readout, a
+   box's label or a line of working, because those carry quantities and units,
+   and a is not A, v is not V and m is not M (rule 1). An equation inside a
+   capitalised heading keeps its case and its spacing. Arabic has no capitals
+   and its letters join, so it gets neither the capitals nor the tracking.
+
+   HEAVY RULES, NO GLASS. A panel is marked by a two-pixel line over it, not by
+   a shadow or a blur: the top bar, the stage, each graph, each step of the
+   working, and anything that floats.
+
+   THE READOUTS ARE THE SCORE. Each value over the stage is set large, in the
+   condensed face, on solid ground; its colour is still its quantity. */
+:root[data-look='scoreboard'] .m { text-transform: none; letter-spacing: 0; }
+
+:root[data-look='scoreboard']:not([lang='ar']) :is(.side-nav .nav-t, .side-foot .nav-t, .side-label, .navstep, .fire, .tbtn, .otitle,
+    .hero-h, .hero-chip, .sec-h, .page-h, .askat-btn, .pop-h) {
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.045em;
+}
+:root[data-look='scoreboard']:not([lang='ar']) :is(.side-nav .nav-t, .side-foot .nav-t, .tbtn, .fire, .askat-btn) { font-weight: 600; font-size: var(--fs-base); }
+:root[data-look='scoreboard']:not([lang='ar']) .tbtn.sm { font-size: var(--fs-sm); }
+/* the language button reads العربية in English mode: Arabic letters join, so no tracking and no condensed face */
+:root[data-look='scoreboard'] #lang-btn .nav-t { font-family: var(--font); letter-spacing: 0; }
+:root[data-look='scoreboard']:not([lang='ar']) .fire:not(.sm) { font-size: var(--fs-lg); letter-spacing: 0.06em; }
+:root[data-look='scoreboard']:not([lang='ar']) .sec-tag { font-family: var(--font); text-transform: none; letter-spacing: 0; }
+:root[data-look='scoreboard']:not([lang='ar']) .brand-word { font-family: var(--font-display); font-size: 22px; letter-spacing: 0.05em; }
+:root[data-look='scoreboard']:not([lang='ar']) .hero-h { font-weight: 700; font-size: clamp(44px, 7.4vw, 76px); line-height: 1; }
+:root[data-look='scoreboard']:not([lang='ar']) .page-h { font-weight: 700; }
+:root[data-look='scoreboard']:not([lang='ar']) .sec-h { font-size: var(--fs-xl); }
+@media (max-width: 720px) { :root[data-look='scoreboard']:not([lang='ar']) .sec-h { font-size: var(--fs-lg); } }
+/* names and headings that can carry a quantity: the condensed face, in their own case */
+:root[data-look='scoreboard']:not([lang='ar']) :is(.h-big, .intro-h, .done-h, .res-h, .recap-h, .chat-hello-h, .pcard b, .xcard > b, .hbox-k) {
+  font-family: var(--font-display); letter-spacing: 0.01em;
+}
+:root[data-look='scoreboard']:not([lang='ar']) :is(.pcard b, .xcard > b) { font-size: var(--fs-xl); font-weight: 600; line-height: 1.15; }
+
+/* heavy rules, no glass */
+:root[data-look='scoreboard'] .top { border-bottom: 2px solid var(--rule); background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-look='scoreboard'] .side { border-inline-end-color: var(--border); }
+:root[data-look='scoreboard'] .nav-ind { background: var(--press); box-shadow: inset 3px 0 0 var(--rule); }
+:root[data-look='scoreboard'][dir='rtl'] .nav-ind { box-shadow: inset -3px 0 0 var(--rule); }
+:root[data-look='scoreboard'] :is(.canvas-wrap, .gcell, .eq, .pbox) { border-color: var(--border); border-top: 2px solid var(--rule); box-shadow: none; }
+:root[data-look='scoreboard'] :is(.intro-card, .done-card, .res-card, .speed-pop) {
+  background: var(--elev); border-top: 2px solid var(--rule); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-look='scoreboard'] :is(.pcard, .xcard) { border-color: var(--border); }
+:root[data-look='scoreboard'] :is(.pcard, .xcard):hover { border-color: var(--rule); transform: none; }
+:root[data-look='scoreboard'] :is(.chip, .hero-chip, .xc-you, .seg button, .play, .askat-btn, .pc-src span) { border-radius: 0; }
+:root[data-look='scoreboard'] .brand .logo { filter: none; }
+:root[data-look='scoreboard'] .fire,
+:root[data-look='scoreboard'] .fire:not(.sm):not(:disabled),
+:root[data-look='scoreboard'] .fire:hover:not(:disabled),
+:root[data-look='scoreboard'] .play { box-shadow: none; }
+:root[data-look='scoreboard'] .hero-say { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--ink); }
+
+/* the readouts are the score */
+:root[data-look='scoreboard'] .hbox {
+  background: var(--surface); border: 1px solid var(--border-strong); border-top: 2px solid var(--rule);
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+:root[data-look='scoreboard'] .hbox-v { font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1.05; letter-spacing: 0; }
+:root[data-look='scoreboard'] .hbox-v small { font-family: var(--font); font-size: var(--fs-xs); }
+:root[data-look='scoreboard'] .askat-btn {
+  background: var(--primary); color: var(--on-primary); border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-look='scoreboard'] .askat-btn::before, :root[data-look='scoreboard'] .askat-btn::after { display: none; }
+:root[data-look='scoreboard'] .askat-btn:hover { background: var(--primary-hi); box-shadow: none; }

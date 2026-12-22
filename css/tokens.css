@@ -291,3 +291,84 @@
   --flood: #fff8e8; --far-grid: rgba(15,16,17,0.12);
   --night: 0;
 }
+
+/* ── SCOREBOARD: a second look, on trial (22 December 2026) ───────────────
+   The stadium's own board: white on black, square corners, heavy rules and
+   condensed type. It is a set of role values and nothing more, switched on by
+   `data-look` on the root (index.html decides, before the first paint), so
+   every component and every canvas that reads a token follows.
+
+   WHAT IT DOES NOT TOUCH. The physics hues, the scene and the status colours
+   are the ones above, unchanged: colour is still the quantity (rule 2), and
+   the set was validated together. Chrome stays ink on surface.
+
+   Contrast (WCAG, measured): night — ink 19.2, muted 7.3, faint 5.7 on the
+   card; the three hues 7.7, 13.0 and 7.0. Day — ink 21.0, muted 7.3, faint 5.7
+   on white; the hues are the day theme's own, 5.0, 3.7 and 7.1.
+
+   TYPE. Barlow for the interface and Barlow Condensed for display, fetched
+   only when the look is on. Barlow's letters stand about a size smaller than
+   Inter's at the same px, so each step is one pixel up: the floor is 14 here,
+   which is 13 px of Inter to the eye and never under rule 3's 13. Arabic keeps
+   its own faces (css/rtl.css), so the type tokens are for Latin only. */
+:root[data-look='scoreboard'] {
+  --radius: 0px;
+  --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-xl: 0px; --r-2xl: 0px; --r-pill: 0px;
+
+  --surface: #050505;
+  --sidebar: #000000;
+  --card: #0F0F10;
+  --card-hover: #171718;
+  --elev: #151516;
+  --input: rgba(255,255,255,0.03);
+  --border: rgba(255,255,255,0.16);
+  --border-soft: rgba(255,255,255,0.10);
+  --border-strong: rgba(255,255,255,0.34);
+  --hover: rgba(255,255,255,0.07);
+  --press: rgba(255,255,255,0.12);
+  --highlight: 0 0 0 0 transparent;
+  --frost: rgba(0,0,0,0.82);
+  --rule: #FFFFFF;                 /* the heavy line over a panel */
+
+  --ink: #FFFFFF;
+  --ink-strong: #E2E2E4;
+  --ink-muted: #A0A0A3;
+  --ink-faint: #8C8C90;
+
+  --primary: #FFFFFF; --primary-hi: #E2E2E4; --on-primary: #000000;
+  --secondary: rgba(255,255,255,0.08); --secondary-hi: rgba(255,255,255,0.13); --on-secondary: #FFFFFF;
+
+  --shadow: 0 0 0 0 transparent;
+  --shadow-lg: 0 0 0 1px rgba(255,255,255,0.34), 0 18px 40px -10px rgba(0,0,0,0.85);
+}
+:root[data-look='scoreboard'][data-theme='light'] {
+  --surface: #FFFFFF;
+  --sidebar: #F1F1F2;
+  --card: #FFFFFF;
+  --card-hover: #F5F5F6;
+  --elev: #FFFFFF;
+  --input: #FFFFFF;
+  --border: rgba(0,0,0,0.18);
+  --border-soft: rgba(0,0,0,0.11);
+  --border-strong: rgba(0,0,0,0.40);
+  --hover: rgba(0,0,0,0.05);
+  --press: rgba(0,0,0,0.09);
+  --frost: rgba(255,255,255,0.88);
+  --rule: #000000;
+
+  --ink: #000000;
+  --ink-strong: #1F1F21;
+  --ink-muted: #56565A;
+  --ink-faint: #66666B;
+
+  --primary: #000000; --primary-hi: #1F1F21; --on-primary: #FFFFFF;
+  --secondary: rgba(0,0,0,0.05); --secondary-hi: rgba(0,0,0,0.09); --on-secondary: #000000;
+
+  --shadow-lg: 0 0 0 1px rgba(0,0,0,0.40), 0 18px 40px -14px rgba(0,0,0,0.30);
+}
+:root[data-look='scoreboard']:not([lang='ar']) {
+  --font: 'Barlow', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', 'Arial Narrow', system-ui, sans-serif;
+  --fs-xs: 14px; --fs-sm: 15px; --fs-base: 16px; --fs-lg: 18px;
+  --track-hero: 0em; --track-h: 0.005em; --track-ui: 0em;
+}

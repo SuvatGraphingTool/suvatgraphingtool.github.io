@@ -308,6 +308,27 @@
   } catch (e) { /* English it is */ }
 })();
 </script>
+<!-- THE LOOK. Scoreboard is a second skin on trial (css/tokens.css and the last
+     section of css/shell.css; the reasons are in design/redesign.md). It is on
+     by default on the dev site only; `?look=scoreboard` or `?look=floodlit`
+     picks one at any address and is remembered there. Decided before the first
+     paint, and its two faces are fetched only when it is on, so the usual look
+     pays nothing. -->
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('look');
+    if (q === 'scoreboard' || q === 'floodlit') localStorage.setItem('suvat-look', q);
+    var l = localStorage.getItem('suvat-look');
+    var dev = location.hostname === 'suvat-redesign.suvatgraphingtool.workers.dev';
+    if (l !== 'scoreboard' && !(dev && l !== 'floodlit')) return;
+    document.documentElement.dataset.look = 'scoreboard';
+    var k = document.createElement('link'); k.rel = 'stylesheet';
+    k.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
+    document.head.appendChild(k);
+  } catch (e) { /* the usual look it is */ }
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23F9A86A'/><stop offset='.55' stop-color='%23E8722C'/><stop offset='1' stop-color='%23B8461A'/></linearGradient></defs><rect x='2' y='2' width='44' height='44' rx='12' fill='url(%23g)'/><path d='M14.5 37C17 26 22 17.5 33 14.5' fill='none' stroke='white' stroke-width='4.6' stroke-linecap='round'/><circle cx='33.5' cy='14.5' r='5.4' fill='white'/></svg>">
 </head>
 <body>
