@@ -337,6 +337,26 @@ export function render(canvas, cam, o) {
     const low = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0;
     L.add(f.title, w / 2, Math.max(phone ? 190 : 150, low + 24), { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
   }
+  // ── speeds that add: each as an arrow from one line, and under them what they come to
+  if (f.scene.sum) {
+    const rows = f.scene.sum, W = Math.min(360, w - 24), left = (w - W) / 2, rh = 28,
+      lowChip = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0, top = Math.max(phone ? 250 : 214, lowChip + 78, done && !phone ? Math.max(...HUD.map((b) => b.y + b.h)) + 36 : 0);
+    const axis = left + W * 0.6, sc = (W * 0.2) / Math.max(...rows.map((r) => Math.abs(r.v)), 1e-6), ink = dark ? '#ffffff' : P.ink;
+    g.save();
+    g.fillStyle = dark ? 'rgba(10,12,20,0.62)' : 'rgba(255,255,255,0.78)'; g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(left, top, W, rows.length * rh + 14, 10); g.fill(); g.stroke();
+    g.strokeStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)'; g.beginPath(); g.moveTo(axis, top + 8); g.lineTo(axis, top + rows.length * rh + 6); g.stroke();
+    rows.forEach((r, i) => {
+      const y = top + 7 + rh * (i + 0.5);
+      if (r.total) { g.beginPath(); g.moveTo(left + 10, y - rh / 2); g.lineTo(left + W - 10, y - rh / 2); g.stroke(); }
+      if (Math.abs(r.v) * sc > 3) arrow(g, axis, y, axis + r.v * sc, y, { color: P.vel, width: r.total ? 3.4 : 2.6, head: 9, dash: [6, 4] });
+      else { g.fillStyle = P.vel; g.beginPath(); g.arc(axis, y, 5, 0, TAU); g.fill(); }
+      L.add(r.name, left + 12, y, { color: ink, size: 13, weight: r.total ? 800 : 600, align: 'left', pri: 9, maxPush: 0, halo: false });
+      L.add(T`${num(Math.abs(r.v), 1, { trim: true })} [m s^-1]`, left + W - 12, y, { color: ink, size: 13, weight: r.total ? 800 : 600, align: 'right', pri: 9, maxPush: 0, halo: false });
+    });
+    g.restore();
+  }
+
   if (rig.phase === 'armed') {
     const yy = (phone ? 204 : 152) + (rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y)) - (phone ? 147 : 95) : 0);
     L.add(f.ui?.prompt || 'Start it', w / 2, yy, { color: dark && f.scene.backdrop === 'earthmoon' ? '#ffffff' : P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });

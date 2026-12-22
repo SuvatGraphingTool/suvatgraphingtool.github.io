@@ -91,15 +91,16 @@ function backfire(k) {
   const ball = mover({ key: 'ball', name: 'Ball', sprite: 'football', x: 0, y: h, vx: net, ay: -g, tEnd: T });
   const truck = mover({ key: 'truck', name: 'Truck', sprite: 'truck', x: 0, vx: v });
   return lab({ id: 'backfire', g, tMax: T, bodies: [ball, truck], v, w, h, T, net,
-    scene: { backdrop: 'road', box: { xLo: Math.min(-5, x - 4), xHi: Math.max(v * T, x) + 9, yLo: 0, yHi: h + 3.2 }, props: [{ kind: 'flag', x: 0 }] },
+    scene: { backdrop: 'road', box: { xLo: Math.min(-5, x - 4), xHi: Math.max(v * T, x) + 9, yLo: 0, yHi: h + 3.2 }, props: [{ kind: 'flag', x: 0 }],
+      sum: [{ name: 'Truck, forwards', v }, { name: 'Cannon, backwards', v: -w }, { name: 'Ball, over the road', v: net, total: true }] },
     title: still ? 'It dropped straight down.' : net > 0 ? 'It still went forwards.' : 'It went backwards.',
     verdict: still ? 'still' : net > 0 ? 'forwards' : 'backwards',
     cols: ['Time', 'Ball: across', 'Truck: across', 'Ball: height'], units: ['m', 'm', 'm'], dp: [1, 1, 2], hot: [0],
     vals: (t) => [ball.pos(t).x, truck.pos(t).x, ball.pos(t).y],
     beats: [
-      { t: 0, h: 'Fired', say: `The truck is doing ${ms(v)}. The ball is fired backwards out of it at ${ms(w)}. ${still ? 'Over the road the two cancel: the ball has no speed across at all.' : `Over the road, that leaves the ball ${ms(Math.abs(net))} ${net > 0 ? 'forwards' : 'backwards'}.`}`, eq: M`v - w = ${n(v)} - ${n(w)} = ${n(net)} [m s^-1]` },
-      { t: T / 2, h: 'Falling', say: 'Downwards it is an ordinary drop from rest. The truck’s speed has nothing to do with that.' },
-      { t: T, h: 'On the road', say: still ? 'With no speed across, all it can do is fall. It lands under the point it was fired from, and the truck drives away.' : `It lands ${m(Math.abs(x))} ${net > 0 ? 'ahead of' : 'behind'} the point it was fired from.` },
+      { t: 0, h: 'Fired', say: `The cannon rides on the truck, so the ball is already going forwards at ${ms(v)} with it. The cannon then throws it backwards at ${ms(w)}. Someone standing on the road sees both at once. ${still ? 'Forwards and backwards are equal, so they cancel: over the road the ball is not moving across at all.' : `They do not cancel: over the road the ball is left with ${ms(Math.abs(net))} ${net > 0 ? 'forwards' : 'backwards'}.`}`, eq: M`v - w = ${n(v)} - ${n(w)} = ${n(net)} [m s^-1]` },
+      { t: T / 2, h: 'Falling', say: still ? 'So all it does is fall, like a ball let go from a hand that is standing still. The truck drives out from under it.' : 'Downwards it is an ordinary drop from rest. The truck’s speed has nothing to do with how fast it falls.' },
+      { t: T, h: 'On the road', say: still ? `It lands on the flag, straight under where it was fired, after ${sec(T)}. The truck is ${m(v * T)} down the road by then.` : `It lands ${m(Math.abs(x))} ${net > 0 ? 'ahead of' : 'behind'} the flag, the point it was fired over.` },
     ],
     work: [{ f: M`v - w`, s: M`${n(v)} - ${n(w)}`, r: M`${n(net)} [m s^-1]` }, { f: M`x = (v - w)T`, s: M`${n(net)} × ${num(T, 2)}`, r: M`${num(x, 1)} [m]` }] });
 }

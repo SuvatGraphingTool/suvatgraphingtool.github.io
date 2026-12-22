@@ -1,5 +1,5 @@
 // recap.test.mjs — the going-over an experiment ends on (js/recap.js), run
-// against a page made of plain objects: that it opens on the first beat, plays
+// against a page made of plain objects: that it opens on the first beat, waits
 // through to the punchline, steps and jumps, moves the stage's clock to each
 // beat's instant, and gives every experiment's beats a bar and a row.
 // Run with: node test/recap.test.mjs
@@ -45,7 +45,9 @@ console.log('\nThe going-over');
   ok(recap.isOpen() && wrap.dataset.recap === 'on' && opened === 1 && t === 0, 'it opens beside the stage, on the first beat, with the clock at the start');
   ok($('recap-beat').innerHTML.includes('At the gate') && $('recap-punch').hidden === true && $('recap-bars').children.length === 3, 'the first beat is said, the punchline is kept back, and there is a bar for each column');
   settle();
-  ok(Math.abs(t - r.f.tMax) < 1e-9 && $('recap-punch').hidden === false && $('recap-punch').innerHTML.includes('The cart catches it') && $('recap-next').hidden && !$('recap-again').hidden, 'left alone it plays through to the end, and ends on the punchline');
+  ok(t === 0 && $('recap-punch').hidden === true, 'left alone it stays on the first step: nothing moves on by itself');
+  for (let n = 1; n < d.beats.length; n++) { $('recap-next').click(); settle(); }
+  ok(Math.abs(t - r.f.tMax) < 1e-9 && $('recap-punch').hidden === false && $('recap-punch').innerHTML.includes('The cart catches it') && $('recap-next').hidden && !$('recap-again').hidden, 'pressed through by hand, it ends on the punchline with Try again');
   ok($('recap-bars').children[0].bar.style.width === $('recap-bars').children[1].bar.style.width && parseFloat($('recap-bars').children[0].bar.style.width) > 90, 'the ball’s bar and the cart’s are the same length: they went the same distance');
   $('recap-back').click(); settle();
   ok(Math.abs(t - r.f.tMax / 2) < 1e-9 && $('recap-beat').innerHTML.includes('At the top') && $('recap-punch').hidden, 'Back goes to the beat before, and moves the stage to its instant');
