@@ -72,6 +72,13 @@ const LOAD = {
   castle: () => import('./sets3d/castle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
 };
 
+/* The things themselves, modelled with more care (js/render/models3d): the ship, the truck and its cannon, the people,
+   the keep. Each is fetched on its own and is optional: where one is missing, or fails, the plain one below stands in. */
+const MODELS = { ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
+let KIT = {};
+const fine = (fn, ok) => { try { const v = fn(); return v && ok(v) ? v : null; } catch (e) { console.error('models3d', e); return null; } };
+const person = (suit) => fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit);
+
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const gloss = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.18, ...o });
 function mesh(geo, mat, cast = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; return m; }
@@ -180,11 +187,11 @@ function mover(b) {
     return { o: m, place(k, p) { const R = clamp(k * 0.22, 6, 10) / k; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
   }
   if (s === 'truck' || s === 'bus') {
-    const t = lorry();
+    const t = fine(() => KIT.truck?.lorry(THREE, tex), (v) => v.g?.isObject3D && Array.isArray(v.wheels) && v.r > 0) || lorry();
     return { o: t.g, place(k, p) { const L = clamp(k * 9, 96, 170) / k; t.g.scale.setScalar(L); t.g.position.set(p.x, p.y, 0); for (const w of t.wheels) w.rotation.z = -p.x / (t.r * L); } };
   }
   if (s === 'ship') {
-    const sh = sailingShip(), g = new THREE.Group(); g.add(sh.hull, sh.tall, sh.top);
+    const sh = fine(() => KIT.ship?.sailingShip(THREE, tex), (v) => v.hull?.isObject3D && v.tall?.isObject3D && v.top?.isObject3D) || sailingShip(), g = new THREE.Group(); g.add(sh.hull, sh.tall, sh.top);
     return { o: g, place(k, p) { const L = clamp(k * 14, 90, 190) / k, m = Math.max(b.mast - p.y, 0.1); sh.hull.scale.setScalar(L); sh.tall.scale.set(L, m, L); sh.top.scale.setScalar(L); sh.top.position.y = m; g.position.set(p.x, p.y, 0); } };
   }
   if (s === 'bead') {
@@ -197,7 +204,7 @@ function mover(b) {
     g.add(at(mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 20), std({ color: 0x3a3d44, roughness: 0.4, metalness: 0.9 })), 0, 1.06, 0));
     return { o: g, size: (k) => (s === 'mass' ? clamp(k * 0.26 * Math.cbrt(b.kg || 1), 38, 56) : clamp(k * 0.32, 14, 22)) / k, place(k, p) { g.scale.setScalar(this.size(k)); g.position.set(p.x, p.y, 0); } };
   }
-  const fig = figure(s === 'astronaut');
+  const fig = person(s === 'astronaut');
   return { o: fig, place(k, p) { fig.scale.setScalar(Math.max(k * 1.75, 46) / k); fig.position.set(p.x, p.y, 0); } };
 }
 
@@ -278,7 +285,9 @@ function build(o, envFor, sets) {
       put(at(mesh(geo, std({ map: tiled(TEX.rock(), 40, Math.max(1, H / 8)), roughness: 0.95 })), p.x - 200, p.h - H / 2, -24));
       put(at(mesh(new THREE.BoxGeometry(400, Math.max(4 * px, 0.18), 70.4), std({ color: 0x6f9a4a, map: tiled(TEX.grass(), 60, 10), roughness: 1 })), p.x - 200 + 0.12, p.h, -24));
     } else if (p.kind === 'tower') {
-      const ww = Math.max(26 * px, p.w), stone = std({ map: tiled(TEX.stone(), Math.max(1, Math.round(ww / 2.4)), Math.max(1, Math.round(p.h / 2.4))), roughness: 0.92 });
+      const ww = Math.max(26 * px, p.w), keep = fine(() => KIT.tower?.tower(THREE, tex, ww, p.h), (v) => v.isObject3D);
+      if (keep) { keep.position.set(p.x, 0, 0); put(keep); continue; }
+      const stone = std({ map: tiled(TEX.stone(), Math.max(1, Math.round(ww / 2.4)), Math.max(1, Math.round(p.h / 2.4))), roughness: 0.92 });
       put(at(mesh(new THREE.BoxGeometry(ww, p.h, ww), stone), p.x - ww / 2, p.h / 2, 0));
       const cap = std({ map: tiled(TEX.stone(), 1, 1), roughness: 0.92 }), c = ww / 7;
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (i === 0 || i === 3 || j === 0 || j === 3) put(at(mesh(new THREE.BoxGeometry(c * 1.25, c, c * 1.25), cap), p.x - ww + c * 0.62 + i * (ww - c * 1.25) / 3, p.h + c / 2, -ww / 2 + c * 0.62 + j * (ww - c * 1.25) / 3));
@@ -308,7 +317,7 @@ function build(o, envFor, sets) {
       g.add(mesh(new THREE.ShapeGeometry(c), std({ color: p.when === 'end' ? (o.mark || '#2fbf71') : '#e5484d', roughness: 0.8, side: THREE.DoubleSide })));
       put(g, p.when);
     } else if (p.kind === 'person') {
-      const g = figure(false); g.scale.setScalar(Math.max(k * 1.75, 46) * px); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
+      const g = person(false); g.scale.setScalar(Math.max(k * 1.75, 46) * px); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
     }
   }
 
@@ -317,10 +326,17 @@ function build(o, envFor, sets) {
   if (truck && shell) {
     // the cannon on its tail, its mouth at the height the ball leaves from
     const L = clamp(k * 9, 96, 170) / k, R = clamp(k * 0.22, 6, 10) / k, y0 = shell.pos(0).y + R, bed = 0.175 * L, gun = new THREE.Group();
+    const piece = fine(() => KIT.truck?.cannon(THREE), (v) => v.isObject3D);
+    if (piece) {
+      piece.scale.setScalar(R); piece.position.set(R, y0, 0); gun.add(piece);
+      if (y0 - 3 * R > bed) gun.add(at(mesh(new THREE.BoxGeometry(0.12 * L, y0 - 3 * R - bed, 0.14 * L), timber), R * 5.5, bed + (y0 - 3 * R - bed) / 2, 0));
+      scene.add(gun); live.push((t) => { gun.position.x = truck.pos(t).x; });
+    } else {
     const barrel = mesh(new THREE.CylinderGeometry(R * 1.35, R * 1.7, 0.2 * L, 24), std({ color: 0x2b2e34, roughness: 0.3, metalness: 0.95 })); barrel.rotation.z = Math.PI / 2; gun.add(at(barrel, 0.115 * L, y0, 0));
     const lip = at(mesh(new THREE.TorusGeometry(R * 1.42, R * 0.22, 10, 24), brass), 0.016 * L, y0, 0); lip.rotation.y = Math.PI / 2; gun.add(lip);
     if (y0 - R * 1.6 > bed) gun.add(at(mesh(new THREE.BoxGeometry(0.07 * L, y0 - R * 1.6 - bed, 0.12 * L), timber), 0.15 * L, bed + (y0 - R * 1.6 - bed) / 2, 0));
     scene.add(gun); live.push((t) => { gun.position.x = truck.pos(t).x; });
+    }
   }
   // ── the dressing of this place
   let tick = null; const dresser = sets[SETS[f.id]];
@@ -347,7 +363,9 @@ export async function make() {
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const envs = {}, envFor = (m) => (envs[m] ||= mirror(renderer, m, LIGHT[m]));
-  const sets = {};
+  const sets = {}, kit = {};
+  await Promise.all(Object.entries(MODELS).map(([name, get]) => get().then((m) => { kit[name] = m; }).catch((e) => console.error('models3d', name, e))));
+  KIT = kit;
   await Promise.all(Object.entries(LOAD).map(([name, get]) => get().then((m) => { if (typeof m.dress === 'function') sets[name] = m.dress; }).catch((e) => console.error('sets3d', name, e))));
   let W = null, sig = '', size = '';
   return {
