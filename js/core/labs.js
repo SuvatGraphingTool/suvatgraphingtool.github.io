@@ -302,8 +302,8 @@ function twice(k) {
   return lab({ id: 'twice', g, tMax: T2, bodies: [A, B], u, H1, H2,
     scene: { backdrop: 'field', box: { xLo: -7, xHi: 7, yLo: 0, yHi: y0 + H2 + 1.5 }, props: [{ kind: 'person', x: -1.75 }, { kind: 'person', x: 0.65 }, { kind: 'level', y: y0 + H1, when: 'end' }, { kind: 'level', y: y0 + H2, when: 'end' }] },
     title: 'Twice as long, four times as high.',
-    cols: ['Time', 'Slower ball: height', 'Faster ball: height'], units: ['m', 'm'], dp: [2, 2], hot: [0, 1],
-    vals: (t) => [A.pos(t).y - y0, B.pos(t).y - y0],
+    cols: ['Time', 'Slower ball: highest yet', 'Faster ball: highest yet'], units: ['m', 'm'], dp: [2, 2], hot: [0, 1],
+    vals: (t) => [A.pos(Math.min(t, T1 / 2)).y - y0, B.pos(Math.min(t, T2 / 2)).y - y0],
     beats: [
       { t: 0, h: 'Thrown together', say: `One ball goes up at ${ms(u)}, the other at ${ms(2 * u)}.` },
       { t: T1 / 2, h: 'The slower one is at its top', say: `${m(H1, 2)} up, after ${sec(T1 / 2)}.` },

@@ -44,6 +44,7 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again }) {
     const b = data.beats[at], last = at === data.beats.length - 1;
     $('recap-dots').innerHTML = data.beats.map((x, i) => `<li><button type="button" data-beat="${i}" aria-current="${i === at}" aria-label="${i + 1}"></button></li>`).join('');
     say($('recap-beat'), `<p class="recap-step">${at + 1} / ${data.beats.length}</p><h3 class="recap-bh">${b.h}</h3><p class="recap-say">${b.say}</p>${b.eq ? `<p class="recap-eq">${b.eq}</p>` : ''}`);
+    const sc = $('recap-beat').parentElement; if (sc && 'scrollTop' in sc) sc.scrollTop = 0;
     const rows = data.beats.map((x, i) => (x.row ? { i, row: x.row } : null)).filter(Boolean);
     say($('recap-table'), rows.length ? `<thead><tr>${data.cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(({ i, row }) =>
       `<tr data-beat="${i}" data-on="${i <= at}" aria-current="${i === at}">${row.map((c) => (typeof c === 'object' ? `<td data-hot="${!!c.hot}">${c.v}</td>` : `<td>${c}</td>`)).join('')}</tr>`).join('')}</tbody>` : '');

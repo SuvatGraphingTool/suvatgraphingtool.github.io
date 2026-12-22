@@ -1209,11 +1209,17 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .recap { position: absolute; top: var(--sp-3); bottom: var(--sp-3); inset-inline-end: var(--sp-3); width: min(400px, 46%); z-index: 5; display: flex; flex-direction: column; animation: res-in 220ms ease-out both; }
 .recap[hidden] { display: none; }
 .recap-card {
-  position: relative; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; max-height: 100%; overflow-y: auto;
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; max-height: 100%; overflow: hidden;
   background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-xl); box-shadow: var(--shadow-lg);
   padding: var(--sp-5) var(--sp-5) var(--sp-4);
 }
-.recap-card .done-back { position: absolute; top: var(--sp-3); inset-inline-end: var(--sp-3); }
+.recap-card > * { flex-shrink: 0; }
+/* the middle scrolls; the punchline and the buttons under it never leave the card */
+.recap-card > .recap-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-3); margin-inline: calc(var(--sp-2) * -1); padding-inline: var(--sp-2); }
+.recap-scroll > * { flex-shrink: 0; }
+.recap-card .done-back { position: absolute; top: var(--sp-3); left: auto; right: var(--sp-3); }
+[dir='rtl'] .recap-card .done-back { right: auto; left: var(--sp-3); }
+.recap-table .m { white-space: nowrap; }
 .recap-card .done-eyebrow { margin: 0; padding-inline-end: var(--sp-10); }
 .recap-h { font-size: var(--fs-xl); line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
 .recap-dots { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; }
@@ -1225,11 +1231,11 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .recap-bh { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); }
 .recap-say { margin: 0; font-size: var(--fs-base); line-height: 1.5; color: var(--ink-strong); }
 .recap-eq { margin: var(--sp-2) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); background: var(--input); border: 1px solid var(--border-soft); font-size: var(--fs-base); overflow-x: auto; }
-.recap-beat { animation: res-in 200ms ease-out both; min-height: 7.5em; }
+.recap-beat { animation: res-in 200ms ease-out both; }
 .recap-data { overflow-x: auto; }
 .recap-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .recap-table th { text-align: start; font-weight: var(--w-semi); font-size: var(--fs-xs); color: var(--ink-muted); padding: 0 var(--sp-2) var(--sp-1) 0; vertical-align: bottom; line-height: 1.25; }
-.recap-table td { padding: 6px var(--sp-2) 6px 0; border-top: 1px solid var(--border-soft); white-space: nowrap; }
+.recap-table td { padding: 6px var(--sp-3) 6px 0; border-top: 1px solid var(--border-soft); white-space: nowrap; }
 .recap-table tr { cursor: pointer; transition: opacity var(--dur-2) var(--ease); }
 .recap-table tbody tr[data-on='false'] { opacity: 0.18; }
 .recap-table tbody tr[aria-current='true'] td { color: var(--ink); font-weight: var(--w-semi); }
@@ -1249,10 +1255,13 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 [dir='rtl'] .canvas-wrap[data-recap='on'] #scene { inset-inline-start: auto; left: auto; right: 0; }
 .canvas-wrap[data-recap='on'] .hud-r { display: none; }
 @media (max-width: 760px) {
-  .recap { top: auto; inset-inline: var(--sp-2); bottom: var(--sp-2); width: auto; height: 56%; }
+  /* a sheet over the foot of the screen, the transport included: the going-over drives the time itself */
+  .recap { position: fixed; top: auto; inset-inline: var(--sp-2); bottom: var(--sp-2); width: auto; height: 52vh; z-index: 40; }
+  .recap-card { height: 100%; }
+  .recap-punch { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-base); }
   .recap-card { padding: var(--sp-4); gap: var(--sp-2); }
   .recap-beat { min-height: 0; }
-  .canvas-wrap[data-recap='on'] #scene { width: 100%; height: 43%; }
+  .canvas-wrap[data-recap='on'] #scene { width: 100%; height: 40%; }
   .canvas-wrap[data-recap='on'] .hud { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .recap, .recap-beat, .recap-punch { animation: none; } }

@@ -309,7 +309,6 @@ export function render(canvas, cam, o) {
     const age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.5;
     const e = f.bodies[0].pos(f.tMax);
     pulse(g, X(e.x), Y(e.y) - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
-    L.add(f.title, w / 2, phone ? 190 : 150, { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
   }
 
   // ── the student's turn: the chips, and the start
@@ -323,11 +322,20 @@ export function render(canvas, cam, o) {
       const need = c.values.reduce((sum, v) => sum + g.measureText(chipText(v, c.unit)).width + 34, 0);
       if (x > x0 && x + need > w - 8) { x = x0; cy += 42; }
       if (!phone) { g.save(); g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.fillStyle = dark ? '#d8d8dc' : P.muted; g.textBaseline = 'middle'; const tw = g.measureText(c.name).width; g.fillText(c.name, x, cy + 1); g.restore(); x += tw + 12; }
-      for (const v of c.values) { const r = chip(g, x, cy, chipText(v, c.unit), Math.abs((f[c.key] ?? NaN) - v) < 1e-9); rig.hits.chips.push({ ...r, key: c.key, v }); x += r.w + 8; }
+      for (const v of c.values) {
+        // and a chip that would run off it starts the next (the stage is narrow beside the going-over)
+        if (x > x0 && x + g.measureText(chipText(v, c.unit)).width + 26 > w - 8) { x = x0; cy += 42; }
+        const r = chip(g, x, cy, chipText(v, c.unit), Math.abs((f[c.key] ?? NaN) - v) < 1e-9); rig.hits.chips.push({ ...r, key: c.key, v }); x += r.w + 8;
+      }
       x += 14;
     }
     g.restore();
     for (const c of rig.hits.chips) L.reserve(c);
+  }
+  if (done) {
+    // how it ended, in words: under the chips, however many rows they took
+    const low = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0;
+    L.add(f.title, w / 2, Math.max(phone ? 190 : 150, low + 24), { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
   }
   if (rig.phase === 'armed') {
     const yy = (phone ? 204 : 152) + (rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y)) - (phone ? 147 : 95) : 0);

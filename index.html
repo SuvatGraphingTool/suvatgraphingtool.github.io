@@ -794,9 +794,15 @@
               <p class="done-eyebrow">Let’s see what happened</p>
               <h2 class="recap-h" id="recap-title"></h2>
               <ol class="recap-dots" id="recap-dots"></ol>
-              <div class="recap-beat" id="recap-beat" aria-live="polite"></div>
-              <div class="recap-bars" id="recap-bars" hidden></div>
-              <div class="recap-data"><table class="recap-table" id="recap-table"></table></div>
+              <div class="recap-scroll">
+                <div class="recap-beat" id="recap-beat" aria-live="polite"></div>
+                <div class="recap-bars" id="recap-bars" hidden></div>
+                <div class="recap-data"><table class="recap-table" id="recap-table"></table></div>
+                <details class="recap-real" id="recap-real">
+                  <summary id="recap-real-h"></summary>
+                  <div class="recap-why" id="recap-why"></div>
+                </details>
+              </div>
               <p class="recap-punch" id="recap-punch" hidden></p>
               <div class="recap-acts">
                 <button type="button" class="tbtn sm" id="recap-back">Back</button>
@@ -804,10 +810,6 @@
                 <button type="button" class="fire sm" id="recap-next">Next</button>
                 <button type="button" class="fire sm" id="recap-again" hidden>Try again</button>
               </div>
-              <details class="recap-real" id="recap-real">
-                <summary id="recap-real-h"></summary>
-                <div class="recap-why" id="recap-why"></div>
-              </details>
             </div>
           </div>
         </div>
