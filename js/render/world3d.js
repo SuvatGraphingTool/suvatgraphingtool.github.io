@@ -224,8 +224,15 @@ function mover(b) {
     g.add(at(mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 20), std({ color: 0x3a3d44, roughness: 0.4, metalness: 0.9 })), 0, 1.06, 0));
     return { o: g, size: () => (s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4), place(p) { g.scale.setScalar(this.size()); g.position.set(p.x, p.y, 0); } };
   }
-  const fig = person(s === 'astronaut');
-  return { o: fig, place(p) { fig.scale.setScalar(s === 'astronaut' ? 1.85 : 1.75); fig.position.set(p.x, p.y, 0); } };
+  const fig = person(s === 'astronaut'), H = s === 'astronaut' ? 1.85 : 1.75, x0 = b.pos(0).x;
+  return { o: fig, place(p, t = 0, now = 0) {
+    fig.scale.setScalar(H); fig.position.set(p.x, p.y, 0);
+    const v = b.vel(t), act = fig.userData.animate; if (!act) return;
+    // what the engine says it is doing is what it does: going up and down is a jump, along is a run
+    if (b.ay) act({ act: 'jump', u: t - (b.t0 || 0), vy: v.y, land: isFinite(b.tEnd) && t >= b.tEnd ? t - b.tEnd : undefined, now, slow: Math.sqrt(9.81 / Math.max(Math.abs(b.ay), 0.5)) ** 0.5 });
+    else if (Math.abs(v.x) > 0.3) act({ act: 'run', dist: (p.x - x0) / H, now });
+    else act({ act: 'stand', now });
+  } };
 }
 
 /* ── the place ─────────────────────────────────────────────────────────────────── */
@@ -376,6 +383,15 @@ function build(o, envFor, sets) {
       put(g, p.when);
     } else if (p.kind === 'person') {
       const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
+      const mine = f.bodies.filter((b) => BALL[b.sprite] && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5);
+      if (g.userData.animate && mine.length) {
+        const angs = mine.map((b) => { const v = b.vel((b.t0 || 0) + 1e-4); return Math.atan2(v.y, Math.max(Math.abs(v.x), 1e-6) * Math.sign(v.x || 1)); }).sort((a, c) => a - c);
+        const aim = angs[Math.floor(angs.length / 2)], t0 = Math.min(...mine.map((b) => b.t0 || 0)), eye = (p.y || 0) + 1.62;
+        live.push((t, done, now) => {
+          const b = mine[mine.length - 1], q = b.pos(t);
+          g.userData.animate({ act: 'throw', u: t - t0, aim, now, look: t > t0 ? Math.atan2(q.y - eye, Math.max(q.x - p.x, 0.6)) : undefined });
+        });
+      }
     }
   }
 
@@ -480,8 +496,8 @@ export async function make() {
       const dpr = Math.min(globalThis.devicePixelRatio || 1, 1.5), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
-      for (const m of W.movers) { m.place(m.b.pos(t), t); if (m.b.z) m.o.position.z = m.b.z; }
-      for (const fn of W.live) fn(t, !!o.done);
+      for (const m of W.movers) { m.place(m.b.pos(t), t, o.now); if (m.b.z) m.o.position.z = m.b.z; }
+      for (const fn of W.live) fn(t, !!o.done, o.now);
       if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
 
