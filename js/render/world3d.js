@@ -54,7 +54,7 @@ const TEX = {
 
 /* The hour each place is painted at (its cover's sky), so the light on the things is the light of that sky:
    a low orange sun and long shadows where the sun is setting, a hard white one in the desert. */
-const MOOD = { ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
+const MOOD = { 'any:monkey': 'sunset', ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
 const LIGHT = {
   day: { sun: 0xfff2dc, power: 2.9, dir: [-0.16, 2, 0.62], sky: 0xdcecff, floor: 0x6a705a, amb: 0.7, exp: 1.02, top: '#3f86dc', low: '#d9ecfa', cloud: '255,255,255', disc: [-0.5, 0.8, -0.55] },
   sunset: { sun: 0xff9448, power: 4.2, dir: [1.5, 0.62, 0.3], sky: 0xb79ae0, floor: 0x5a4658, amb: 0.95, exp: 1.08, top: '#4a3f7c', low: '#ffb07a', cloud: '255,190,170', disc: [0.78, 0.075, -0.62] },
@@ -66,15 +66,15 @@ const LIGHT = {
 /* What makes each place somewhere (js/render/sets3d): the wake behind the ship, the surf under the cliff, the
    poles along the desert road. A set adds to the scene and may move its own things; it never moves a mover.
    Each is fetched on its own and is optional: a place whose set is missing, or fails, is still its plain self. */
-const SETS = { ship: 'sea', cliff: 'coast', backfire: 'desert', twoangles: 'field', bestangle: 'field', twice: 'field', odd: 'castle', moonjump: 'moon', chords: 'workshop', atwood: 'workshop' };
+const SETS = { cart: 'cart', moondrop: 'moondrop', bow: 'orchard', 'any:bullet': 'range', 'any:monkey': 'jungle', ship: 'sea', cliff: 'coast', backfire: 'desert', twoangles: 'field', bestangle: 'field', twice: 'field', odd: 'castle', moonjump: 'moon', chords: 'workshop', atwood: 'workshop' };
 const LOAD = {
   sea: () => import('./sets3d/sea.js'), coast: () => import('./sets3d/coast.js'), desert: () => import('./sets3d/desert.js'), field: () => import('./sets3d/field.js'),
-  castle: () => import('./sets3d/castle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
+  castle: () => import('./sets3d/castle.js'), range: () => import('./sets3d/range.js'), cart: () => import('./sets3d/cart.js'), moondrop: () => import('./sets3d/moondrop.js'), orchard: () => import('./sets3d/orchard.js'), jungle: () => import('./sets3d/jungle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
 };
 
 /* The things themselves, modelled with more care (js/render/models3d): the ship, the truck and its cannon, the people,
    the keep. Each is fetched on its own and is optional: where one is missing, or fails, the plain one below stands in. */
-const MODELS = { ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
+const MODELS = { monkey: () => import('./models3d/monkey.js'), ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
 let KIT = {};
 const fine = (fn, ok) => { try { const v = fn(); return v && ok(v) ? v : null; } catch (e) { console.error('models3d', e); return null; } };
 const person = (suit) => fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit);
@@ -173,7 +173,7 @@ function sailingShip() {
 }
 
 /* How big each thing is, in metres. (A ball is a little larger than life, so that it can be seen across a field.) */
-const SIZE = { ball: { football: 0.2, tennisBall: 0.13, shot: 0.16, cricketBall: 0.13 }, truck: 9, ship: 14, bead: 0.075 };
+const SIZE = { ball: { football: 0.2, tennisBall: 0.13, shot: 0.16, cricketBall: 0.13, bullet: 0.03, banana: 0.1 }, truck: 9, ship: 14, bead: 0.075 };
 /** Where a mover's middle is above its point, how wide it is, how tall: for whoever labels it. */
 function sizeOf(b) {
   const s = b.sprite;
@@ -182,6 +182,8 @@ function sizeOf(b) {
   if (s === 'car') return { lift: 0.7, r: 1.6, top: 1.6 };
   if (s === 'ship') return { lift: 0, r: 1, top: 1 };
   if (s === 'bead') return { lift: 0, r: SIZE.bead, top: SIZE.bead };
+  if (s === 'none') return { lift: 0, r: 0.2, top: 0.3 };
+  if (s === 'monkey') return { lift: -0.3, r: 0.35, top: 0.15 };
   if (s === 'mass' || s === 'block') { const q = s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4; return { lift: q / 2, r: q * 0.6, top: q * 1.15 }; }
   const H = s === 'astronaut' ? 1.85 : 1.75; return { lift: H * 0.5, r: H * 0.4, top: H };
 }
@@ -195,6 +197,26 @@ const BALL = {
 /** A mover, and how to put it where the engine says it is. (The sizes are the flat stage's own, so the two views agree.) */
 function mover(b) {
   const s = b.sprite;
+  if (s === 'none') return { o: new THREE.Group(), place() {} };   // (a mover its place's set draws itself)
+  if (s === 'bullet') {
+    // a jacketed round, drawn larger than life (a real one is 9 mm), nose along its velocity, spinning on its axis
+    const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new THREE.Vector2(u < 0.55 ? 1 : Math.sqrt(Math.max(0, 1 - ((u - 0.55) / 0.45) ** 2)), u * 3.4 - 1.7)); }
+    pts.unshift(new THREE.Vector2(0, -1.7)); pts.push(new THREE.Vector2(0, 1.7));
+    const m = mesh(new THREE.LatheGeometry(pts, 24), new THREE.MeshPhysicalMaterial({ color: 0xc8733f, metalness: 1, roughness: 0.22, clearcoat: 0.6 }));
+    const g = new THREE.Group(); g.add(m); m.rotation.z = -Math.PI / 2;
+    return { o: g, place(p, t = 0) { const R = SIZE.ball.bullet, v = b.vel(t); g.scale.setScalar(R); g.position.set(p.x, p.y + R, 0); g.rotation.z = (v.x || v.y) ? Math.atan2(v.y, v.x) : (b.second ? -Math.PI / 2 : 0); m.rotation.y = p.x * 3 + p.y * 3; } };
+  }
+  if (s === 'banana') {
+    const g = new THREE.Group(), arc = mesh(new THREE.TorusGeometry(1, 0.28, 12, 24, 2.1), std({ color: 0xf2d13c, roughness: 0.55 }));
+    arc.rotation.z = Math.PI - 1.05 + Math.PI; g.add(arc);
+    const tip = at(mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.4, 8), std({ color: 0x5a4320, roughness: 0.8 })), -0.5, 0.86, 0); tip.rotation.z = 0.5; g.add(tip);
+    return { o: g, place(p, t = 0) { g.scale.setScalar(SIZE.ball.banana); g.position.set(p.x, p.y + SIZE.ball.banana, 0); g.rotation.z = -t * 9; } };
+  }
+  if (s === 'monkey') {
+    const fig = fine(() => KIT.monkey?.monkey(THREE), (v) => v.isObject3D) || at(mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), std({ color: 0x6b4426, roughness: 0.9 })), 0, -0.3, 0);
+    const g = new THREE.Group(); g.add(fig);
+    return { o: g, place(p, t = 0, now = 0) { g.position.set(p.x, p.y, 0); fig.userData.animate?.({ t, now, falling: t > 0 && t < (b.tEnd ?? Infinity), caught: t >= (b.tEnd ?? Infinity) - 1e-6 && t > 0 }); } };
+  }
   if (BALL[s]) {
     const m = mesh(new THREE.SphereGeometry(1, 40, 28), BALL[s]());
     return { o: m, place(p) { const R = SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
@@ -259,7 +281,7 @@ function build(o, envFor, sets) {
   const open0 = kind !== 'lab' && kind !== 'earthmoon', mood = open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[mood];
   const scene = new THREE.Scene(); scene.environment = envFor(mood);
   const far = new THREE.Color(o.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
-  const open = kind !== 'lab' && kind !== 'earthmoon', split = kind === 'earthmoon';
+  const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range', split = kind === 'earthmoon';
   const haze = new THREE.Color(K.low).lerp(far, 0.35);
   if (open) scene.fog = new THREE.Fog(haze, wide * 1.4 + 40, wide * 9 + 260);
   scene.add(new THREE.HemisphereLight(K.sky, K.floor, open ? K.amb : 0.6));
@@ -272,7 +294,10 @@ function build(o, envFor, sets) {
   const domes = [];
   const sky = (name, KK, ground, side) => { const d = skyDome(name, KK, ground); d.userData.side = side; scene.add(d); domes.push(d); if (KK.disc) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc(name === 'moon' ? '120,170,255' : '255,236,200'), color: name === 'moon' ? 0xffffff : KK.sun, fog: false, depthWrite: false, transparent: true, toneMapped: false })); const l = Math.hypot(...KK.disc); sp.position.set(KK.disc[0] / l * 0.93, KK.disc[1] / l * 0.93, KK.disc[2] / l * 0.93); sp.scale.setScalar(name === 'moon' ? 0.09 : 0.42); sp.userData.side = side; d.add(sp); } return d; };
 
-  if (kind === 'lab') {
+  if (kind === 'range') {
+    // the range is built whole by its set (js/render/sets3d/range.js): the hall, the rifle, the clamp
+    scene.background = new THREE.Color(0x14161b);
+  } else if (kind === 'lab') {
     // a room to stand in: boards underfoot, plaster walls, a window, a shelf
     scene.background = new THREE.Color(0xe9dfc8);
     lie(new THREE.PlaneGeometry(44, 26), std({ map: tiled(TEX.wood(), 9, 12), color: 0xc79a66, roughness: 0.62 }), camX, 0, -3);
@@ -383,7 +408,7 @@ function build(o, envFor, sets) {
       put(g, p.when);
     } else if (p.kind === 'person') {
       const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
-      const mine = f.bodies.filter((b) => BALL[b.sprite] && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5);
+      const mine = f.bodies.filter((b) => (BALL[b.sprite] || b.sprite === 'banana') && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5);
       if (g.userData.animate && mine.length) {
         const angs = mine.map((b) => { const v = b.vel((b.t0 || 0) + 1e-4); return Math.atan2(v.y, Math.max(Math.abs(v.x), 1e-6) * Math.sign(v.x || 1)); }).sort((a, c) => a - c);
         const aim = angs[Math.floor(angs.length / 2)], t0 = Math.min(...mine.map((b) => b.t0 || 0)), eye = (p.y || 0) + 1.62;
@@ -433,7 +458,9 @@ function build(o, envFor, sets) {
   }
   const views = split ? [{ cam: new THREE.PerspectiveCamera(), side: 1, of: movers.filter((m) => m.b.pos(0).x < 0) }, { cam: new THREE.PerspectiveCamera(), side: 2, of: movers.filter((m) => m.b.pos(0).x >= 0) }] : [{ cam: new THREE.PerspectiveCamera(), side: 0, of: movers }];
   for (const v of views) if (v.side) v.cam.layers.enable(v.side);
-  return { scene, sun, movers, live, water, wide, camX, ship, cliff, K, tick, views, domes, kind, level };
+  // two things far apart at once (a round fired, a round dropped): a camera on each, side by side
+  const each = f.scene.views === 'each' ? movers.map((m) => ({ cam: new THREE.PerspectiveCamera(), side: 0, each: true, of: [m] })) : null;
+  return { each, scene, sun, movers, live, water, wide, camX, ship, cliff, K, tick, views, domes, kind, level };
 }
 
 function tidy(W) {
@@ -446,6 +473,7 @@ const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round
 /* Where each place is first looked at from. yaw is how far round from square-on the camera stands (towards where the
    motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
 const CAM = {
+  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 20, pitch: 6, dist: 0.62 },
   chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.6 },
   odd: { yaw: -32, pitch: 3 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
 };
@@ -476,8 +504,8 @@ export async function make() {
     for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * 0.12, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
-    const nearD = clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
-    const cx = view.side ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * 0.36, 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
+    const nearD = view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
+    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * 0.36, 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
@@ -509,9 +537,10 @@ export async function make() {
       if (sc.right !== reach) { Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.2, far: reach * 5 }); sc.updateProjectionMatrix(); }
 
       // each view: its camera, the sky round it, its part of the picture
-      const n = W.views.length, vw = w / n; let dist = 0;
+      const S0 = CAM[o.f.id] || {}, wide0 = o.wide == null ? !!S0.wide : !!o.wide, V = W.each && !wide0 ? W.each : W.views;
+      const n = V.length, vw = w / n; let dist = 0;
       renderer.setScissorTest(n > 1);
-      W.views.forEach((view, i) => {
+      V.forEach((view, i) => {
         dist = aim(view, o, t, vw, h);
         for (const d of W.domes) if (!view.side || d.userData.side === view.side) { d.position.copy(view.cam.position); d.scale.setScalar(view.cam.far * 0.5); }
         renderer.setViewport(i * vw, 0, vw, h); if (n > 1) renderer.setScissor(i * vw, 0, vw, h);
@@ -522,14 +551,16 @@ export async function make() {
         canvas: renderer.domElement, reach: dist, split: n > 1 ? vw : 0, wide: wideNow,
         /** Where a point of the motion's plane is in the picture: { x, y, s (pixels to a metre there), seen }. */
         project(x, y, z = 0) {
-          const i = n > 1 && x >= 0 ? 1 : 0, cam = W.views[i].cam;
+          let i = n > 1 && x >= 0 ? 1 : 0;
+          if (V === W.each) { let best = Infinity; V.forEach((v, j) => { const q = v.of[0].b.pos(t), d = Math.abs(q.x - x) + Math.abs(q.y - y) * 0.2 + (Math.abs((v.of[0].b.z || 0) - z) < 0.05 ? 0 : 0.5); if (d < best - 1e-9) { best = d; i = j; } }); }
+          const cam = V[i].cam;
           const depth = -v4.set(x, y, z).applyMatrix4(cam.matrixWorldInverse).z;
           v3.set(x, y, z).project(cam);
-          return { x: i * vw + (v3.x * 0.5 + 0.5) * vw, y: (-v3.y * 0.5 + 0.5) * h, s: depth > 0 ? h / (2 * Math.tan(cam.fov * RAD / 2) * depth) : 0, seen: depth > 0.2 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15 };
+          return { v: i, x: i * vw + (v3.x * 0.5 + 0.5) * vw, y: (-v3.y * 0.5 + 0.5) * h, s: depth > 0 ? h / (2 * Math.tan(cam.fov * RAD / 2) * depth) : 0, seen: depth > 0.2 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15 };
         },
         /** And back: the point of the motion's plane under a place in the picture (null where the plane is not under it). */
         toPlane(sx, sy) {
-          const i = n > 1 && sx >= vw ? 1 : 0, cam = W.views[i].cam;
+          const i = n > 1 && sx >= vw ? 1 : 0, cam = V[i].cam;
           v3.set(((sx - i * vw) / vw) * 2 - 1, -(sy / h) * 2 + 1, 0.5).unproject(cam).sub(cam.position);
           if (Math.abs(v3.z) < 1e-9) return null;
           const q = -cam.position.z / v3.z; if (q <= 0) return null;

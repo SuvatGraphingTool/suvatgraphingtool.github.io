@@ -9205,6 +9205,7 @@ export default {
   "Side view": "منظر جانبي",
   "Road view": "منظر من الطريق",
   "Wide view": "منظر واسع",
+  "Start experiment": "ابدأ التجربة",
   "Follow": "تتبّع",
   "click to start · drag to look round": "انقر للبدء · اسحب لتنظر حولك",
   "tap to start · drag to look round": "المس للبدء · اسحب لتنظر حولك",

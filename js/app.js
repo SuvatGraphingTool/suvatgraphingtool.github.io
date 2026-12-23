@@ -177,7 +177,7 @@ const windowed = () => !!scenario?.descent;
 const kit = () => (scenario?.kit ? KITS[scenario.kit] : null);
 /** The part the student does (design/experiments.md): an experiment's kit has
     a `hand` — the rig on its stage that starts it — or null everywhere else. */
-const hand = () => kit()?.hand || (stage3.wanted(scenario, kit(), traj) ? stage3.hand : null);   // (any other scenario, as a place to stand in: js/render/stage3.js)
+const hand = () => kit()?.hand || (stage3.wanted(scenario, kit(), traj, second) ? stage3.hand : null);   // (any other scenario, as a place to stand in: js/render/stage3.js)
 
 /* ── step 1 · scenario ──────────────────────────────────────────────── */
 function buildScenarioScreen() {
@@ -463,7 +463,31 @@ function aimFor(s) {
   return (Math.atan2(t.y - (s.params.h || 0), t.x) * 180) / Math.PI;
 }
 
+/* THE GATE. Opening an experiment puts it behind a veil with one button, Start experiment; past it the stage is
+   live and waits for the student (to pull, drag, press, or click Start on it). Where the experiment has its own
+   opening card (#intro) that card is the gate. */
+let gatePending = null;
+function gateCheck() {
+  if (!gatePending || gatePending !== scenario?.id || state.step !== 'flight' || !traj) return;
+  if (!$('intro').hidden) { gatePending = null; return; }
+  if (!$('exp-gate').hidden) return;
+  $('exp-gate-title').textContent = scenario.name || '';
+  $('exp-gate-claim').textContent = scenario.claim || scenario.sub || '';
+  $('exp-gate-hint').textContent = scenario.you ? `Then: ${scenario.you.toLowerCase()}` : '';
+  $('exp-gate').hidden = false;
+  $('exp-gate-go').focus({ preventScroll: true });
+}
+function gateOpen() {
+  if ($('exp-gate').hidden) return;
+  $('exp-gate').hidden = true; gatePending = null;
+  $('scene').focus?.({ preventScroll: true }); dirty = true;
+}
+$('exp-gate').addEventListener('click', gateOpen);
+$('exp-gate').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); gateOpen(); } });
+
 function chooseScenario(id, { example = false } = {}) {
+  $('exp-gate').hidden = true;
+  gatePending = FUN().some((x) => x?.id === id) ? id : null;
   scenario = byId(id);
   state.id = id;
   state.given = {};
@@ -3128,8 +3152,9 @@ function draw() {
   // panes of the last one mounted is the same stale-control problem the
   // options panel has — so it is taken down on the way out, not only put up
   // on the way in.
-  if (state.step !== 'flight' || !traj) { syncPanes(); dirty = false; return; }
+  if (state.step !== 'flight' || !traj) { syncPanes(); dirty = false; if (!$('exp-gate').hidden && state.step !== 'flight') $('exp-gate').hidden = true; return; }
   syncPanes();
+  gateCheck();
   clearMovers();
   // new numbers can make the motion shorter than the clock already says
   if (!second && state.t > traj.tMax) state.t = traj.tMax;

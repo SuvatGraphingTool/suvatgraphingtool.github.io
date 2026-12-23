@@ -18,12 +18,13 @@ import { objectsOf } from '../kitresolve.js';
 
 const fin = (x) => typeof x === 'number' && isFinite(x);
 const PERSON = /runner|athlete|sprinter|girl|boy|man|woman|child|walker|jogger|skater|swimmer|diver|student|cyclist/i;
-let cache = { traj: null, like: null }, button = null;
+let cache = { traj: null, second: null, like: null }, button = null;
 
 /** The motion as the 3D stage takes one: movers in a place. Null where it cannot be shown this way. */
-export function likeOf(K, traj, scenario) {
-  if (cache.traj === traj) return cache.like;
-  cache = { traj, like: null };
+export function likeOf(K, traj, scenario, second = null) {
+  if (cache.traj === traj && cache.second === second) return cache.like;
+  cache = { traj, second, like: null };
+  if (traj && (scenario?.id === 'bullet' || scenario?.id === 'monkey')) { try { cache.like = pairOf(traj, second, scenario); } catch (e) { console.error('stage3', e); cache.like = null; } return cache.like; }
   if (!traj || traj.kind === 'lab' || K?.hand || scenario?.descent) return null;
   let objs = null; try { objs = objectsOf(K, traj, 0); } catch { objs = null; }
   const tMax = fin(traj.tMax) ? traj.tMax : traj.tFlight;
@@ -56,8 +57,26 @@ export function likeOf(K, traj, scenario) {
   return cache.like;
 }
 
+/* The two experiments that are a pair: a round fired and a round dropped, a banana thrown and a monkey letting go.
+   Each is the engine's own flight (the first is the scenario's motion, the second its companion, js/app.js buildSecond). */
+function pairOf(traj, second, scenario) {
+  const gun = scenario.id === 'bullet', tMax = traj.tMax;
+  const one = (fl, i, o) => {
+    const T = fl.tMax ?? tMax, at = (t) => Math.min(Math.max(t, 0), T), p0 = fl.pos(0);
+    return { key: `o${i}`, t0: 0, tEnd: T, ...o, pos: (t) => fl.pos(at(t)), vel: (t) => (t >= 0 && t <= T ? fl.vel(at(t)) : { x: 0, y: 0 }), speed(t) { const v = this.vel(t); return Math.hypot(v.x, v.y); }, x0: p0.x };
+  };
+  const bodies = [one(traj, 0, { name: gun ? 'Fired' : 'Banana', sprite: gun ? 'bullet' : 'banana' })];
+  if (second) bodies.push(one(second, 1, gun ? { name: 'Dropped', sprite: 'bullet', second: true, z: -0.45 } : { name: 'Monkey', sprite: 'monkey', second: true }));
+  let xLo = 0, xHi = 1, yHi = 1;
+  for (const b of bodies) for (let j = 0; j <= 60; j++) { const q = b.pos((tMax * j) / 60); xLo = Math.min(xLo, q.x); xHi = Math.max(xHi, q.x); yHi = Math.max(yHi, q.y); }
+  const h = traj.pos(0).y, props = gun ? [{ kind: 'rifle', x: 0, h }] : [{ kind: 'person', x: -0.5 }];
+  if (!gun && second) { const q = second.pos(0); props.push({ kind: 'branch', x: q.x, y: q.y }); }
+  return { kind: 'lab', any3: true, id: `any:${scenario.id}`, tMax, bodies, units: ['m'], title: '',
+    scene: { backdrop: gun ? 'range' : 'field', views: gun && second ? 'each' : undefined, box: { xLo: xLo - 3, xHi: xHi + 4, yLo: 0, yHi: yHi + 2 }, props } };
+}
+
 /** Is this scenario one the 3D stage can take? (Then its pointer comes here first.) */
-export const wanted = (scenario, K, traj) => !!likeOf(K, traj, scenario);
+export const wanted = (scenario, K, traj, second) => !!likeOf(K, traj, scenario, second);
 
 /* The way back from the flat stage, where the flat stage is the scenario's own and has no chip for it. */
 function showButton(canvas, on) {
@@ -74,7 +93,7 @@ function showButton(canvas, on) {
 
 /** Draw it. False where this is not for it, or the place has not arrived yet: the scenario's own stage draws then. */
 export function paint(canvas, cam, o, K, scenario) {
-  const like = likeOf(K, o?.traj, scenario);
+  const like = likeOf(K, o?.traj, scenario, o?.second || null);
   if (!like) { showButton(canvas, false); return false; }
   const three = lab.rig.view === 'road' && lab.ready3();
   showButton(canvas, lab.rig.view !== 'road');

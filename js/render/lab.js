@@ -24,7 +24,7 @@ import { LAB_BACK } from './labcovers.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-const BALLS = new Set(['football', 'tennisBall', 'shot', 'cricketBall']);
+const BALLS = new Set(['football', 'tennisBall', 'shot', 'cricketBall', 'bullet', 'banana']);
 const CARS = { car: 'car', police: 'car', truck: 'lorry', bus: 'lorry', runner: 'runner', motorcycle: 'motorcycle' };
 
 /* ── the rig ───────────────────────────────────────────────────────────
@@ -360,7 +360,7 @@ function drawBody(g, b, F, t, P, n, f) {
 function overlay3(g, f, t, D, P, L, o) {
   const { flown, done } = o, box = f.scene.box, at = (x, y, z = 0) => D.project(x, y, z), ink = '#ffffff', mid = (box.xLo + box.xHi) / 2;
   const hue = (b) => (b.second ? P.second : P.disp);
-  const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = []; } } if (part.length > 1) stroke(g, part, opt); };
+  const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen && (!part.length || part[part.length - 1].v === q.v)) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = q.seen ? [q] : []; } } if (part.length > 1) stroke(g, part, opt); };
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (box.xHi - box.xLo) / s <= 10) || 200;
   if (box.xHi - box.xLo > 3 * stepM) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
     const q = at(xm, 0); if (!q.seen || q.s < 3) continue;
@@ -417,6 +417,37 @@ function overlay3(g, f, t, D, P, L, o) {
     if (q.seen) pulse(g, q.x, q.y - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
   }
 }
+
+/* ── for a stage of its own (the cart, the hammer and the feather, the apple): the same place to stand in.
+   The stage builds its motion as movers in a place (a `like`: { kind: 'lab', any3: true, id, tMax, bodies, scene }),
+   and gets back its picture and how to find a point of the motion's plane in it; it draws its own words over it.
+   Null where the place is not wanted (2D) or not here yet: the stage draws itself flat then. */
+export function scene3(w, h, like, t, { done = false, ground, mark } = {}) {
+  if (rig.view !== 'road' || !world3()) return null;
+  if (like.id !== rig.camFor) { rig.camFor = like.id; rig.cam = { yaw: 0, pitch: 0, zoom: 1 }; rig.wide = null; }
+  try { const d = w3d.draw({ f: like, t, done, k: 40, w: Math.round(w), h: Math.round(h), now: now(), ground, mark, cam: rig.cam, wide: rig.wide }); rig.wideNow = d.wide; return d; } catch (e) { console.error('scene3', e); return null; }
+}
+/** The 2D / 3D chip and the Wide view / Follow chip, bottom left; their hit boxes are kept for view3Pointer. */
+export function view3Chips(g, w, h, phone, deep) {
+  g.save(); g.font = `600 14px ${cssVar('--font', 'system-ui, sans-serif')}`;
+  const y = phone ? h - 26 : h - 84;
+  rig.hits.view = chip(g, 14, y, rig.view === 'road' ? '2D' : '3D', false);
+  rig.hits.ride = deep ? chip(g, rig.hits.view.x + rig.hits.view.w + 8, y, deep.wide ? 'Follow' : 'Wide view', false) : null;
+  g.restore();
+  return [rig.hits.view, rig.hits.ride].filter(Boolean);
+}
+/** A press or drag on such a stage: true when it was the chips' or the camera's, and the stage's own rig should not have it. */
+export function view3Pointer(kind, x, y) {
+  if (kind === 'down') {
+    if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === 'road' ? 'side' : 'road'; return 'pointer'; }
+    if (inRect(rig.hits.ride, x, y)) { rig.wide = !rig.wideNow; return 'pointer'; }
+    return false;
+  }
+  return false;
+}
+/** Turn the camera by a drag the stage did not want for itself. */
+export function view3Turn(dx, dy) { rig.cam.yaw = clamp(rig.cam.yaw + dx * 0.3, -110, 110); rig.cam.pitch = clamp(rig.cam.pitch + dy * 0.2, -30, 60); }
+export { overlay3 };
 
 function chip(g, x, y, text, on) {
   g.save();

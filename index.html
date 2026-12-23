@@ -644,6 +644,17 @@
                appears when one of them is maximized are all its. -->
           <div class="panes" id="panes" hidden></div>
           <!-- shown over a blurred stage before an exhibit runs -->
+          <!-- THE GATE. An experiment opens behind a veil: its name, what it is about, and one button. Past it the
+               stage is the student's and waits for them to do the thing (js/app.js gatePending). -->
+          <div class="exp-gate" id="exp-gate" hidden>
+            <div class="exp-gate-card" role="dialog" aria-labelledby="exp-gate-title">
+              <p class="exp-gate-k">Experiment</p>
+              <h2 class="exp-gate-h" id="exp-gate-title"></h2>
+              <p class="exp-gate-claim" id="exp-gate-claim"></p>
+              <button type="button" class="exp-gate-go" id="exp-gate-go">Start experiment</button>
+              <p class="exp-gate-hint" id="exp-gate-hint"></p>
+            </div>
+          </div>
           <div class="intro" id="intro" hidden>
             <div class="intro-card" role="dialog" aria-labelledby="intro-title">
               <p class="intro-eyebrow" id="intro-eyebrow">Experiment</p>
