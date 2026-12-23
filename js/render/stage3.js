@@ -116,3 +116,6 @@ export const hand = {
     return lab.hand.pointer(kind, x, y, e, { solved: { f: cache.like }, set() {}, start() {}, t: ctx?.t, playing: ctx?.playing });
   },
 };
+
+/** What the 3D stage is drawing now (for looking at it from the console). */
+export const current3 = () => cache.like;

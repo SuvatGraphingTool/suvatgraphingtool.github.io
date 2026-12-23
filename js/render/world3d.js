@@ -173,7 +173,7 @@ function sailingShip() {
 }
 
 /* How big each thing is, in metres. (A ball is a little larger than life, so that it can be seen across a field.) */
-const SIZE = { ball: { football: 0.2, tennisBall: 0.13, shot: 0.16, cricketBall: 0.13, bullet: 0.03, banana: 0.1 }, truck: 9, ship: 14, bead: 0.075 };
+const SIZE = { ball: { football: 0.2, tennisBall: 0.13, shot: 0.16, cricketBall: 0.13, bullet: 0.03, banana: 0.24 }, truck: 9, ship: 14, bead: 0.075 };
 /** Where a mover's middle is above its point, how wide it is, how tall: for whoever labels it. */
 function sizeOf(b) {
   const s = b.sprite;
@@ -183,7 +183,7 @@ function sizeOf(b) {
   if (s === 'ship') return { lift: 0, r: 1, top: 1 };
   if (s === 'bead') return { lift: 0, r: SIZE.bead, top: SIZE.bead };
   if (s === 'none') return { lift: 0, r: 0.2, top: 0.3 };
-  if (s === 'monkey') return { lift: -0.3, r: 0.35, top: 0.15 };
+  if (s === 'monkey') return { lift: -0.6, r: 0.7, top: 0.55 };
   if (s === 'mass' || s === 'block') { const q = s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4; return { lift: q / 2, r: q * 0.6, top: q * 1.15 }; }
   const H = s === 'astronaut' ? 1.85 : 1.75; return { lift: H * 0.5, r: H * 0.4, top: H };
 }
@@ -214,7 +214,8 @@ function mover(b) {
   }
   if (s === 'monkey') {
     const fig = fine(() => KIT.monkey?.monkey(THREE), (v) => v.isObject3D) || at(mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), std({ color: 0x6b4426, roughness: 0.9 })), 0, -0.3, 0);
-    const g = new THREE.Group(); g.add(fig);
+    // (larger than life, as the banana is, so that it can be seen across the clearing: the scenario says so)
+    const g = new THREE.Group(); g.add(fig); fig.scale.setScalar(2.1);
     return { o: g, place(p, t = 0, now = 0) { g.position.set(p.x, p.y, 0); fig.userData.animate?.({ t, now, falling: t > 0 && t < (b.tEnd ?? Infinity), caught: t >= (b.tEnd ?? Infinity) - 1e-6 && t > 0 }); } };
   }
   if (BALL[s]) {
@@ -473,7 +474,7 @@ const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round
 /* Where each place is first looked at from. yaw is how far round from square-on the camera stands (towards where the
    motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
 const CAM = {
-  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 20, pitch: 6, dist: 0.62 },
+  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 16, pitch: 3, dist: 0.95, lookY: 0.5 },
   chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.6 },
   odd: { yaw: -32, pitch: 3 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
 };
@@ -505,7 +506,7 @@ export async function make() {
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
     const nearD = view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
-    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * 0.36, 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
+    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * (S.lookY || 0.36), 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
