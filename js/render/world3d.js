@@ -474,6 +474,7 @@ const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round
 /* Where each place is first looked at from. yaw is how far round from square-on the camera stands (towards where the
    motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
 const CAM = {
+  cart: { yaw: 26, pitch: 12, near: 1.35, fov: 44 },
   'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 16, pitch: 3, dist: 0.95, lookY: 0.5 },
   chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.6 },
   odd: { yaw: -32, pitch: 3 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
@@ -506,7 +507,7 @@ export async function make() {
     for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
-    const nearD = view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
+    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
     const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * (S.lookY || 0.36), 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
