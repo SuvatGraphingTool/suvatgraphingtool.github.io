@@ -480,7 +480,7 @@ function gateCheck() {
 function gateOpen() {
   if ($('exp-gate').hidden) return;
   $('exp-gate').hidden = true; gatePending = null;
-  $('scene').focus?.({ preventScroll: true }); dirty = true;
+  document.activeElement?.blur?.(); dirty = true;     // (so that Space is the stage's again, not the hidden button's)
 }
 $('exp-gate').addEventListener('click', gateOpen);
 $('exp-gate').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); gateOpen(); } });

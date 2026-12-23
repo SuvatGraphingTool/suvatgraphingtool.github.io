@@ -8,6 +8,7 @@
 //        [--at 1.2]                             start it and take the picture this many seconds in (default: before it starts)
 //        [--view 2d]                            the flat stage instead
 //        [--size 1280x800] [--light]            the window; the light theme
+//        [--gate]                               leave the Start experiment veil up
 //
 // Headless Chrome with software WebGL (there is no GPU in headless here), driven by playwright-core from
 // tools/verify. NOT BETWEEN 23:00 AND 06:00: browsers are closed on this machine then, and that is not to be worked round.
@@ -33,6 +34,8 @@ try {
   if (has('light')) { await page.click('#theme-btn'); await frames(300); }
   await page.evaluate(() => document.querySelector('#nav-fun').click()); await frames(400);
   await page.click(`.xcard[data-id="${id}"]:visible`); await frames(3600);
+  // past the veil an experiment opens behind (index.html #exp-gate), unless the picture is of the veil itself
+  if (!has('gate') && await page.locator('#exp-gate:visible').count()) { await page.click('#exp-gate-go'); await frames(500); }
   if (arg('view') === '2d') { await page.mouse.click(290, H - 154); await frames(500); }
   const at = +arg('at', 0);
   if (at > 0) { await page.keyboard.press('Space'); await frames(at * 1000); await page.keyboard.press('Space'); await frames(150); }

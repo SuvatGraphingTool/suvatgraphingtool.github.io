@@ -78,7 +78,7 @@ function go(ctx) { rig.phase = 'running'; ctx.start(); }
 function begin(ctx) {
   if (!onRoad(ctx.solved?.f)) { go(ctx); return; }
   rig.cut = rig.pre > RUNUP.near + 0.05 ? now() : 0;           // (from further back it is a cut, not a wait)
-  rig.pre = Math.min(rig.pre || RUNUP.near, RUNUP.near); rig.phase = 'lead';
+  rig.pre = Math.min(rig.pre || RUNUP.near, RUNUP.near); rig.phase = 'lead'; rig.lead = { at: now(), from: rig.pre };   // (counted on the wall clock: a slow frame does not slow the cars)
 }
 
 export const hand = {
@@ -133,7 +133,7 @@ export const hand = {
   step(dt, ctx) {
     const f = ctx.solved?.f; if (!f) return false;
     if (rig.phase === 'auto') { rig.wait -= dt; if (rig.wait <= 0) begin(ctx); return true; }
-    if (rig.phase === 'lead') { rig.pre -= dt; if (rig.pre <= 0) { rig.pre = 0; go(ctx); } return true; }
+    if (rig.phase === 'lead') { rig.pre = rig.lead.from - (now() - rig.lead.at) / 1000; if (rig.pre <= 0) { rig.pre = 0; go(ctx); } return true; }
     if (rig.phase === 'running') { if (!ctx.playing && ctx.t >= f.tMax - 1e-9) { rig.phase = 'done'; rig.at = now(); } return true; }
     return rig.phase === 'armed' || !!rig.grab || (rig.phase === 'done' && now() - rig.at < 1200);
   },
