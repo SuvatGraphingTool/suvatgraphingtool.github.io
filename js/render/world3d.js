@@ -502,7 +502,8 @@ export async function make() {
     const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide; wideNow = wideOn;
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
     let mx = 0, my = 0, n = 0, spread = 0;
-    for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * 0.12, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
+    const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
+    for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
     const nearD = view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
