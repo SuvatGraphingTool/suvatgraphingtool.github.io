@@ -29,6 +29,7 @@ import { cover } from './render/covers.js';
 import { KITS } from './kits/index.js';
 import { buildWorking, obstacleCheck, resolveAt } from './working.js';
 import { resolveKit } from './kitresolve.js';
+import * as stage3 from './render/stage3.js';
 import * as scene from './render/scene.js';
 import * as exhibit from './render/exhibit.js';
 import * as panes from './render/panes.js';
@@ -176,7 +177,7 @@ const windowed = () => !!scenario?.descent;
 const kit = () => (scenario?.kit ? KITS[scenario.kit] : null);
 /** The part the student does (design/experiments.md): an experiment's kit has
     a `hand` — the rig on its stage that starts it — or null everywhere else. */
-const hand = () => kit()?.hand || null;
+const hand = () => kit()?.hand || (stage3.wanted(scenario, kit(), traj, second) ? stage3.hand : null);   // (any other scenario, as a place to stand in: js/render/stage3.js)
 
 /* ── step 1 · scenario ──────────────────────────────────────────────── */
 function buildScenarioScreen() {
@@ -462,7 +463,31 @@ function aimFor(s) {
   return (Math.atan2(t.y - (s.params.h || 0), t.x) * 180) / Math.PI;
 }
 
+/* THE GATE. Opening an experiment puts it behind a veil with one button, Start experiment; past it the stage is
+   live and waits for the student (to pull, drag, press, or click Start on it). Where the experiment has its own
+   opening card (#intro) that card is the gate. */
+let gatePending = null;
+function gateCheck() {
+  if (!gatePending || gatePending !== scenario?.id || state.step !== 'flight' || !traj) return;
+  if (!$('intro').hidden) { gatePending = null; return; }
+  if (!$('exp-gate').hidden) return;
+  $('exp-gate-title').textContent = scenario.name || '';
+  $('exp-gate-claim').textContent = scenario.claim || scenario.sub || '';
+  $('exp-gate-hint').textContent = scenario.you ? `Then: ${scenario.you.toLowerCase()}` : '';
+  $('exp-gate').hidden = false;
+  $('exp-gate-go').focus({ preventScroll: true });
+}
+function gateOpen() {
+  if ($('exp-gate').hidden) return;
+  $('exp-gate').hidden = true; gatePending = null;
+  document.activeElement?.blur?.(); dirty = true;     // (so that Space is the stage's again, not the hidden button's)
+}
+$('exp-gate').addEventListener('click', gateOpen);
+$('exp-gate').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); gateOpen(); } });
+
 function chooseScenario(id, { example = false } = {}) {
+  $('exp-gate').hidden = true;
+  gatePending = FUN().some((x) => x?.id === id) ? id : null;
   scenario = byId(id);
   state.id = id;
   state.given = {};
@@ -3127,8 +3152,9 @@ function draw() {
   // panes of the last one mounted is the same stale-control problem the
   // options panel has — so it is taken down on the way out, not only put up
   // on the way in.
-  if (state.step !== 'flight' || !traj) { syncPanes(); dirty = false; return; }
+  if (state.step !== 'flight' || !traj) { syncPanes(); dirty = false; if (!$('exp-gate').hidden && state.step !== 'flight') $('exp-gate').hidden = true; return; }
   syncPanes();
+  gateCheck();
   clearMovers();
   // new numbers can make the motion shorter than the clock already says
   if (!second && state.t > traj.tMax) state.t = traj.tMax;
@@ -3177,6 +3203,7 @@ function draw() {
   } else {
     const paint = (o) => {
       $('scene')._frame = null;
+      if (stage3.paint($('scene'), cam, o, kit(), scenario)) return;
       // the place, once, as a picture: what the stage draws that does not change (js/render/still.js)
       if (kit()) stillFrame($('scene'), () => { kitView($('scene'), cam); kit().render($('scene'), cam, o); kitViewDone($('scene')); }, clearMovers);
       else if (scenario?.stage === 'range') range.render($('scene'), cam, o);
@@ -3375,8 +3402,13 @@ recap = initRecap({
   onOpen: () => { closeResolve(); dirty = true; },
   onClose: () => { dirty = true; },
   again: () => replay(),
-  // Ask Suvat about the experiment that has just run: a written answer from the reader (worker/, its search mode)
-  ask: (words) => readText(READER, words, { mode: 'search' }),
+  // Ask Suvat about the experiment that has just run: a written answer from the reader (worker/)
+  ask: async (words) => {
+    // the reader's explain mode (worker/src/index.js explainAnswer); a reader from before it existed answers
+    // with a reading instead of words, and then its search mode is asked as before
+    const r = await readText(READER, words, { mode: 'explain' });
+    return r?.ok && r.answer ? r : readText(READER, words, { mode: 'search' });
+  },
   prose: proseHTML,
 });
 $('exdone-close').addEventListener('click', hideDone);

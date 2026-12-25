@@ -54,27 +54,27 @@ const TEX = {
 
 /* The hour each place is painted at (its cover's sky), so the light on the things is the light of that sky:
    a low orange sun and long shadows where the sun is setting, a hard white one in the desert. */
-const MOOD = { ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
+const MOOD = { 'any:monkey': 'sunset', ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
 const LIGHT = {
-  day: { sun: 0xfff2dc, power: 2.9, dir: [-0.16, 2, 0.62], sky: 0xdcecff, floor: 0x6a705a, amb: 0.7, exp: 1.02, top: '#4f8fe0', low: '#e6f1fa' },
-  sunset: { sun: 0xff9448, power: 4.2, dir: [1.5, 0.62, 0.3], sky: 0xb79ae0, floor: 0x5a4658, amb: 0.95, exp: 1.08, top: '#55477f', low: '#ffb27a' },
-  dusk: { sun: 0xffa27a, power: 3.4, dir: [1.4, 0.8, 0.35], sky: 0xa9a2f0, floor: 0x4a4c66, amb: 1.7, exp: 1.3, top: '#2d2b5c', low: '#c97f8c' },
-  evening: { sun: 0xffc890, power: 3.3, dir: [1.1, 1.0, 0.5], sky: 0xcdbfe8, floor: 0x6a705a, amb: 0.8, exp: 1.04, top: '#7f8fd8', low: '#f6cdb0' },
-  desert: { sun: 0xfff0d2, power: 3.6, dir: [-0.6, 1.5, 0.7], sky: 0xdcecff, floor: 0xb08a58, amb: 0.65, exp: 1.02, top: '#4f8fe0', low: '#f3e6cf' },
+  day: { sun: 0xfff2dc, power: 2.9, dir: [-0.16, 2, 0.62], sky: 0xdcecff, floor: 0x6a705a, amb: 0.7, exp: 1.02, top: '#3f86dc', low: '#d9ecfa', cloud: '255,255,255', disc: [-0.5, 0.8, -0.55] },
+  sunset: { sun: 0xff9448, power: 4.2, dir: [1.5, 0.62, 0.3], sky: 0xb79ae0, floor: 0x5a4658, amb: 0.95, exp: 1.08, top: '#4a3f7c', low: '#ffb07a', cloud: '255,190,170', disc: [0.78, 0.075, -0.62] },
+  dusk: { sun: 0xffa27a, power: 3.4, dir: [1.4, 0.8, 0.35], sky: 0xa9a2f0, floor: 0x4a4c66, amb: 1.7, exp: 1.3, top: '#2b2a5e', low: '#d98a86', cloud: '190,150,190', stars: true, disc: [0.8, 0.02, -0.6] },
+  evening: { sun: 0xffc890, power: 3.3, dir: [1.1, 1.0, 0.5], sky: 0xcdbfe8, floor: 0x6a705a, amb: 0.8, exp: 1.04, top: '#7f8fd8', low: '#f6cdb0', cloud: '250,225,225', disc: [0.74, 0.2, -0.64] },
+  desert: { sun: 0xfff0d2, power: 3.6, dir: [-0.6, 1.5, 0.7], sky: 0xdcecff, floor: 0xb08a58, amb: 0.65, exp: 1.02, top: '#3f86dc', low: '#f1e2c8', cloud: '255,255,255', disc: [-0.45, 0.82, -0.5] },
 };
 
 /* What makes each place somewhere (js/render/sets3d): the wake behind the ship, the surf under the cliff, the
    poles along the desert road. A set adds to the scene and may move its own things; it never moves a mover.
    Each is fetched on its own and is optional: a place whose set is missing, or fails, is still its plain self. */
-const SETS = { ship: 'sea', cliff: 'coast', backfire: 'desert', twoangles: 'field', bestangle: 'field', twice: 'field', odd: 'castle', moonjump: 'moon', chords: 'workshop', atwood: 'workshop' };
+const SETS = { cart: 'cart', 'any:bullet': 'range', 'any:monkey': 'jungle', ship: 'sea', cliff: 'coast', backfire: 'desert', twoangles: 'field', bestangle: 'field', twice: 'field', odd: 'castle', moonjump: 'moon', chords: 'workshop', atwood: 'workshop' };
 const LOAD = {
   sea: () => import('./sets3d/sea.js'), coast: () => import('./sets3d/coast.js'), desert: () => import('./sets3d/desert.js'), field: () => import('./sets3d/field.js'),
-  castle: () => import('./sets3d/castle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
+  castle: () => import('./sets3d/castle.js'), range: () => import('./sets3d/range.js'), cart: () => import('./sets3d/cart.js'), jungle: () => import('./sets3d/jungle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
 };
 
 /* The things themselves, modelled with more care (js/render/models3d): the ship, the truck and its cannon, the people,
    the keep. Each is fetched on its own and is optional: where one is missing, or fails, the plain one below stands in. */
-const MODELS = { ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
+const MODELS = { monkey: () => import('./models3d/monkey.js'), ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
 let KIT = {};
 const fine = (fn, ok) => { try { const v = fn(); return v && ok(v) ? v : null; } catch (e) { console.error('models3d', e); return null; } };
 const person = (suit) => fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit);
@@ -172,6 +172,21 @@ function sailingShip() {
   return { hull, tall, top };
 }
 
+/* How big each thing is, in metres. (A ball is a little larger than life, so that it can be seen across a field.) */
+const SIZE = { ball: { football: 0.2, tennisBall: 0.13, shot: 0.16, cricketBall: 0.13, bullet: 0.03, banana: 0.24 }, truck: 9, ship: 14, bead: 0.075 };
+/** Where a mover's middle is above its point, how wide it is, how tall: for whoever labels it. */
+function sizeOf(b) {
+  const s = b.sprite;
+  if (SIZE.ball[s]) return { lift: SIZE.ball[s], r: SIZE.ball[s], top: 2 * SIZE.ball[s] };
+  if (s === 'truck' || s === 'bus') return { lift: 1.3, r: 1.8, top: SIZE.truck * 0.34, dx: SIZE.truck / 2 };
+  if (s === 'car') return { lift: 0.7, r: 1.6, top: 1.6 };
+  if (s === 'ship') return { lift: 0, r: 1, top: 1 };
+  if (s === 'bead') return { lift: 0, r: SIZE.bead, top: SIZE.bead };
+  if (s === 'none') return { lift: 0, r: 0.2, top: 0.3 };
+  if (s === 'monkey') return { lift: -0.6, r: 0.7, top: 0.55 };
+  if (s === 'mass' || s === 'block') { const q = s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4; return { lift: q / 2, r: q * 0.6, top: q * 1.15 }; }
+  const H = s === 'astronaut' ? 1.85 : 1.75; return { lift: H * 0.5, r: H * 0.4, top: H };
+}
 const BALL = {
   football: () => std({ map: TEX.ball(), roughness: 0.5 }),
   tennisBall: () => std({ color: 0xd3ea45, roughness: 0.95 }),
@@ -182,60 +197,135 @@ const BALL = {
 /** A mover, and how to put it where the engine says it is. (The sizes are the flat stage's own, so the two views agree.) */
 function mover(b) {
   const s = b.sprite;
+  if (s === 'none') return { o: new THREE.Group(), place() {} };   // (a mover its place's set draws itself)
+  if (s === 'bullet') {
+    // a jacketed round, drawn larger than life (a real one is 9 mm), nose along its velocity, spinning on its axis
+    const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new THREE.Vector2(u < 0.55 ? 1 : Math.sqrt(Math.max(0, 1 - ((u - 0.55) / 0.45) ** 2)), u * 3.4 - 1.7)); }
+    pts.unshift(new THREE.Vector2(0, -1.7)); pts.push(new THREE.Vector2(0, 1.7));
+    const m = mesh(new THREE.LatheGeometry(pts, 24), new THREE.MeshPhysicalMaterial({ color: 0xc8733f, metalness: 1, roughness: 0.22, clearcoat: 0.6 }));
+    const g = new THREE.Group(); g.add(m); m.rotation.z = -Math.PI / 2;
+    return { o: g, place(p, t = 0) { const R = SIZE.ball.bullet, v = b.vel(t); g.scale.setScalar(R); g.position.set(p.x, p.y + R, 0); g.rotation.z = (v.x || v.y) ? Math.atan2(v.y, v.x) : (b.second ? -Math.PI / 2 : 0); m.rotation.y = p.x * 3 + p.y * 3; } };
+  }
+  if (s === 'banana') {
+    const g = new THREE.Group(), arc = mesh(new THREE.TorusGeometry(1, 0.28, 12, 24, 2.1), std({ color: 0xf2d13c, roughness: 0.55 }));
+    arc.rotation.z = Math.PI - 1.05 + Math.PI; g.add(arc);
+    const tip = at(mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.4, 8), std({ color: 0x5a4320, roughness: 0.8 })), -0.5, 0.86, 0); tip.rotation.z = 0.5; g.add(tip);
+    return { o: g, place(p, t = 0) { g.scale.setScalar(SIZE.ball.banana); g.position.set(p.x, p.y + SIZE.ball.banana, 0); g.rotation.z = -t * 9; } };
+  }
+  if (s === 'monkey') {
+    const fig = fine(() => KIT.monkey?.monkey(THREE), (v) => v.isObject3D) || at(mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), std({ color: 0x6b4426, roughness: 0.9 })), 0, -0.3, 0);
+    // (larger than life, as the banana is, so that it can be seen across the clearing: the scenario says so)
+    const g = new THREE.Group(); g.add(fig); fig.scale.setScalar(2.1);
+    return { o: g, place(p, t = 0, now = 0) { g.position.set(p.x, p.y, 0); fig.userData.animate?.({ t, now, falling: t > 0 && t < (b.tEnd ?? Infinity), caught: t >= (b.tEnd ?? Infinity) - 1e-6 && t > 0 }); } };
+  }
   if (BALL[s]) {
     const m = mesh(new THREE.SphereGeometry(1, 40, 28), BALL[s]());
-    return { o: m, place(k, p) { const R = clamp(k * 0.22, 6, 10) / k; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
+    return { o: m, place(p) { const R = SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
   }
   if (s === 'truck' || s === 'bus') {
     const t = fine(() => KIT.truck?.lorry(THREE, tex), (v) => v.g?.isObject3D && Array.isArray(v.wheels) && v.r > 0) || lorry();
-    return { o: t.g, place(k, p) { const L = clamp(k * 9, 96, 170) / k; t.g.scale.setScalar(L); t.g.position.set(p.x, p.y, 0); for (const w of t.wheels) w.rotation.z = -p.x / (t.r * L); } };
+    return { o: t.g, place(p) { const L = SIZE.truck; t.g.scale.setScalar(L); t.g.position.set(p.x, p.y, 0); for (const w of t.wheels) w.rotation.z = -p.x / (t.r * L); } };
+  }
+  if (s === 'car') {
+    // a plain saloon, its middle over its point (a better one is to come from js/render/models3d)
+    const g = new THREE.Group(), paint = gloss(b.second ? 0x2f9a6a : 0xd23a34), dark = std({ color: 0x17181c, roughness: 0.8 }), wheels = [];
+    g.add(at(mesh(new THREE.BoxGeometry(4.3, 0.62, 1.76), paint), 0, 0.62, 0), at(mesh(new THREE.BoxGeometry(2.3, 0.56, 1.56), std({ color: 0x9fc4e6, roughness: 0.08, metalness: 0.85 })), -0.2, 1.2, 0), at(mesh(new THREE.BoxGeometry(2.36, 0.06, 1.6), paint), -0.2, 1.5, 0));
+    for (const x of [-1.35, 1.35]) for (const sd of [-1, 1]) { const w = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 20), dark); w.rotation.x = Math.PI / 2; w.position.set(x, 0.34, sd * 0.82); g.add(w); wheels.push(w); }
+    return { o: g, place(p) { g.position.set(p.x, p.y, 0); for (const w of wheels) w.rotation.y = -p.x / 0.34; } };
   }
   if (s === 'ship') {
     const sh = fine(() => KIT.ship?.sailingShip(THREE, tex), (v) => v.hull?.isObject3D && v.tall?.isObject3D && v.top?.isObject3D) || sailingShip(), g = new THREE.Group(); g.add(sh.hull, sh.tall, sh.top);
-    return { o: g, place(k, p) { const L = clamp(k * 14, 90, 190) / k, m = Math.max(b.mast - p.y, 0.1); sh.hull.scale.setScalar(L); sh.tall.scale.set(L, m, L); sh.top.scale.setScalar(L); sh.top.position.y = m; g.position.set(p.x, p.y, 0); } };
+    return { o: g, place(p) { const L = SIZE.ship, m = Math.max(b.mast - p.y, 0.1); sh.hull.scale.setScalar(L); sh.tall.scale.set(L, m, L); sh.top.scale.setScalar(L); sh.top.position.y = m; g.position.set(p.x, p.y, 0); } };
   }
   if (s === 'bead') {
     const m = mesh(new THREE.SphereGeometry(1, 28, 20), std({ color: b.second ? 0xc0407a : 0xd9a441, roughness: 0.22, metalness: 0.9 }));
-    return { o: m, place(k, p) { m.scale.setScalar(7 / k); m.position.set(p.x, p.y, 0); } };
+    return { o: m, place(p) { m.scale.setScalar(SIZE.bead); m.position.set(p.x, p.y, 0); } };
   }
   if (s === 'mass' || s === 'block') {
     const g = new THREE.Group();
     g.add(mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: s === 'mass' ? 0xcfd3d9 : b.second ? 0xc2457a : 0x3f79c4, roughness: 0.28, metalness: s === 'mass' ? 0.95 : 0.1 })));
     g.add(at(mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 20), std({ color: 0x3a3d44, roughness: 0.4, metalness: 0.9 })), 0, 1.06, 0));
-    return { o: g, size: (k) => (s === 'mass' ? clamp(k * 0.26 * Math.cbrt(b.kg || 1), 38, 56) : clamp(k * 0.32, 14, 22)) / k, place(k, p) { g.scale.setScalar(this.size(k)); g.position.set(p.x, p.y, 0); } };
+    return { o: g, size: () => (s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4), place(p) { g.scale.setScalar(this.size()); g.position.set(p.x, p.y, 0); } };
   }
-  const fig = person(s === 'astronaut');
-  return { o: fig, place(k, p) { fig.scale.setScalar(Math.max(k * 1.75, 46) / k); fig.position.set(p.x, p.y, 0); } };
+  const fig = person(s === 'astronaut'), H = s === 'astronaut' ? 1.85 : 1.75, x0 = b.pos(0).x;
+  return { o: fig, place(p, t = 0, now = 0) {
+    fig.scale.setScalar(H); fig.position.set(p.x, p.y, 0);
+    const v = b.vel(t), act = fig.userData.animate; if (!act) return;
+    // what the engine says it is doing is what it does: going up and down is a jump, along is a run
+    if (b.ay) act({ act: 'jump', u: t - (b.t0 || 0), vy: v.y, land: isFinite(b.tEnd) && t >= b.tEnd ? t - b.tEnd : undefined, now, slow: Math.sqrt(9.81 / Math.max(Math.abs(b.ay), 0.5)) ** 0.5 });
+    else if (Math.abs(v.x) > 0.3) act({ act: 'run', dist: (p.x - x0) / H, now });
+    else act({ act: 'stand', now });
+  } };
 }
 
 /* ── the place ─────────────────────────────────────────────────────────────────── */
 
+/** The sky all round: its colour from the top down to the horizon, clouds or stars in it. A camera stands inside it. */
+function skyDome(name, K, far) {
+  const t = tex(`sky-${name}`, 1024, 512, (g, w, h) => {
+    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, K.top); s.addColorStop(0.3, K.top); s.addColorStop(0.5, K.low); s.addColorStop(0.52, far || K.low); s.addColorStop(1, far || K.low);
+    g.fillStyle = s; g.fillRect(0, 0, w, h);
+    const q = rng(name.length * 31 + 7);
+    if (K.stars) for (let i = 0; i < 420; i++) { const y = q() * h * 0.42, a = (0.3 + q() * 0.7) * (1 - y / (h * 0.46)); g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(q() * w, y, 1 + q() * 1.3, 1 + q() * 1.3); }
+    if (K.cloud) for (let i = 0; i < 16; i++) {
+      const cx = q() * w, cy = h * (0.2 + q() * 0.25), cw = 50 + q() * 110;
+      for (let j = 0; j < 7; j++) { const x = cx + (q() - 0.5) * cw * 1.6, y = cy + (q() - 0.5) * cw * 0.16, r = cw * (0.22 + q() * 0.3), rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${K.cloud},0.5)`); rg.addColorStop(1, `rgba(${K.cloud},0)`); g.fillStyle = rg; g.fillRect(x - r, y - r * 0.5, 2 * r, r); }
+    }
+  });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  m.renderOrder = -10; m.frustumCulled = false; return m;
+}
+const disc = (rgb) => tex(`disc-${rgb}`, 128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.1, `rgba(${rgb},1)`); r.addColorStop(0.16, `rgba(${rgb},0.5)`); r.addColorStop(0.45, `rgba(${rgb},0.14)`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+
 function build(o, envFor, sets) {
-  const { f, k, w, h } = o, kind = f.scene.backdrop, wide = w / k, camX = (w / 2 - o.X0) / k, px = 1 / k, r = rng(9);
+  const { f, k, w, h } = o, kind = f.scene.backdrop, box = f.scene.box, wide = w / k, camX = (box.xLo + box.xHi) / 2, px = 0.01, fp = 0.05, r = rng(9);
   const open0 = kind !== 'lab' && kind !== 'earthmoon', mood = open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[mood];
   const scene = new THREE.Scene(); scene.environment = envFor(mood);
   const far = new THREE.Color(o.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
-  const open = kind !== 'lab' && kind !== 'earthmoon';
-  if (open) scene.fog = new THREE.Fog(far, wide * 2.3, wide * 9);
-  scene.add(new THREE.HemisphereLight(K.sky, K.floor, open ? K.amb : 0.55));
+  const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range', split = kind === 'earthmoon';
+  const haze = new THREE.Color(K.low).lerp(far, 0.35);
+  if (open) scene.fog = new THREE.Fog(haze, wide * 1.4 + 40, wide * 9 + 260);
+  scene.add(new THREE.HemisphereLight(K.sky, K.floor, open ? K.amb : 0.6));
   const sun = new THREE.DirectionalLight(K.sun, K.power); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
   const lie = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
-  const GW = wide * 60, GD = wide * 30, gz = -GD / 2 + wide * 1.4;
+  const GW = wide * 60 + 400, GD = wide * 36 + 300, gz = -GD / 2 + wide * 6 + 60;
   const ship = f.bodies.find((b) => b.sprite === 'ship'), cliff = f.scene.props.find((p) => p.kind === 'cliff');
   let water = null, level = 0;
+  const domes = [];
+  const sky = (name, KK, ground, side) => { const d = skyDome(name, KK, ground); d.userData.side = side; scene.add(d); domes.push(d); if (KK.disc) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc(name === 'moon' ? '120,170,255' : '255,236,200'), color: name === 'moon' ? 0xffffff : KK.sun, fog: false, depthWrite: false, transparent: true, toneMapped: false })); const l = Math.hypot(...KK.disc); sp.position.set(KK.disc[0] / l * 0.93, KK.disc[1] / l * 0.93, KK.disc[2] / l * 0.93); sp.scale.setScalar(name === 'moon' ? 0.09 : 0.42); sp.userData.side = side; d.add(sp); } return d; };
 
-  if (!open) {
-    // the floor is painted already (the workshop's, or the Moon's): only what falls on it is added
-    lie(new THREE.PlaneGeometry(GW, GD), new THREE.ShadowMaterial({ opacity: kind === 'lab' ? 0.3 : 0.42 }), camX, 0, gz);
+  if (kind === 'range') {
+    // the range is built whole by its set (js/render/sets3d/range.js): the hall, the rifle, the clamp
+    scene.background = new THREE.Color(0x14161b);
+  } else if (kind === 'lab') {
+    // a room to stand in: boards underfoot, plaster walls, a window, a shelf
+    scene.background = new THREE.Color(0xe9dfc8);
+    lie(new THREE.PlaneGeometry(44, 26), std({ map: tiled(TEX.wood(), 9, 12), color: 0xc79a66, roughness: 0.62 }), camX, 0, -3);
+    const plaster = std({ color: 0xefe6d2, roughness: 0.95 }), trim = std({ map: TEX.wood(), color: 0x8a5a34, roughness: 0.7 });
+    const wall = (sx, sy, sz, x, y, z, m = plaster) => { const q = at(mesh(new THREE.BoxGeometry(sx, sy, sz), m, false), x, y, z); scene.add(q); return q; };
+    wall(44, 11, 0.3, camX, 5.5, -6.6); wall(0.3, 11, 26, camX - 16, 5.5, -3); wall(0.3, 11, 26, camX + 16, 5.5, -3); wall(44, 0.3, 26, camX, 11, -3);
+    wall(44, 0.3, 0.1, camX, 0.15, -6.4, trim); wall(44, 0.12, 0.08, camX, 3.1, -6.42, trim);
+    for (const sx of [-1, 1]) {      // a window either side, the day outside
+      const wx = camX + sx * 8.5; wall(2.6, 3.2, 0.08, wx, 4.4, -6.42, new THREE.MeshBasicMaterial({ color: 0xcfe9ff }));
+      wall(2.9, 0.16, 0.16, wx, 6.05, -6.36, trim); wall(2.9, 0.2, 0.3, wx, 2.75, -6.3, trim); wall(0.16, 3.4, 0.16, wx - 1.38, 4.4, -6.36, trim); wall(0.16, 3.4, 0.16, wx + 1.38, 4.4, -6.36, trim); wall(0.08, 3.2, 0.1, wx, 4.4, -6.38, trim); wall(2.6, 0.08, 0.1, wx, 4.4, -6.38, trim);
+    }
+    wall(3.2, 0.1, 0.34, camX + 3.4, 5.4, -6.3, trim);
+    [0x8c2f2a, 0x2f5f8c, 0xc79a2e, 0x3f7a4a, 0x6a3f7a].forEach((c, i) => wall(0.2, 0.62 + (i % 3) * 0.09, 0.26, camX + 2.3 + i * 0.26, 5.78 + (i % 3) * 0.045, -6.3, std({ color: c, roughness: 0.8 })));
+  } else if (split) {
+    // two worlds in one place, each seen by a camera of its own: the Earth's, and the Moon's
+    const E = LIGHT.day, M = { top: '#020308', low: '#05070d', stars: true, disc: [0.5, 0.42, -0.75], sun: 0xffffff };
+    sky('earth', E, '#7fb564', 1); sky('moon', M, '#3d4046', 2);
+    lie(new THREE.PlaneGeometry(900, 900), std({ color: 0x6fae5a, map: tiled(TEX.grass(), 110, 110), roughness: 1, envMapIntensity: 0.25 }), 0, 0, 0).userData.side = 1;
+    lie(new THREE.PlaneGeometry(900, 900), std({ color: 0xa3a6ac, map: tiled(TEX.moon(), 60, 60), roughness: 1, envMapIntensity: 0.05 }), 0, 0, 0).userData.side = 2;
   } else if (kind === 'sea' || cliff) {
     // (under a cliff it is the sea too, as its cover has it)
-    const lvl = ship ? -(clamp(k * 14, 90, 190) / k) * 0.125 : 0; level = lvl;
+    const lvl = ship ? -SIZE.ship * 0.125 : 0; level = lvl;
     water = std({ color: far.clone().lerp(new THREE.Color('#3f8fc4'), mood === 'day' ? 0.45 : 0.22), roughness: 0.2, metalness: 0.0, envMapIntensity: 0.8, bumpMap: tiled(TEX.waves(), GW / 26, GD / 26), bumpScale: 0.6 });
     lie(new THREE.PlaneGeometry(GW, GD), water, camX, lvl, gz);
   } else {
     const dry = mood === 'desert';
-    lie(new THREE.PlaneGeometry(GW, GD), std({ color: mood === 'dusk' ? far.clone().lerp(new THREE.Color('#5f8f55'), 0.45) : far, map: dry ? tiled(TEX.sand(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 }), camX, 0, gz);
+    lie(new THREE.PlaneGeometry(GW, GD), std({ color: mood === 'dusk' ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: dry ? tiled(TEX.sand(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 }), camX, 0, gz);
     if (kind === 'road') {
       lie(new THREE.PlaneGeometry(GW, 7.4), std({ map: tiled(TEX.tarmac(), GW / 4, 2), roughness: 0.88 }), camX, 0.012, 0);
       const paint = std({ color: 0xf1efe4, roughness: 0.7 });
@@ -271,6 +361,7 @@ function build(o, envFor, sets) {
     trunks.castShadow = crowns.castShadow = true; scene.add(trunks, crowns);
     }
   }
+  if (open) sky(mood, K, '#' + haze.getHexString(), 0);
 
   // ── what stands there
   const props = new THREE.Group(), live = []; scene.add(props);
@@ -299,7 +390,7 @@ function build(o, envFor, sets) {
       put(at(mesh(new THREE.BoxGeometry(p.r * 0.84, 10 * px, p.r * 0.5), timber), p.cx, 5 * px, 0));
       put(at(mesh(new THREE.SphereGeometry(7 * px, 20, 14), black), p.cx, p.cy + p.r, 0));
     } else if (p.kind === 'pulley') {
-      const R = clamp(k * 0.2, 12, 26) * px, wheel = new THREE.Group(); wheel.position.set(p.x, p.y, 0);
+      const R = 0.2, wheel = new THREE.Group(); wheel.position.set(p.x, p.y, 0);
       const rim = mesh(new THREE.CylinderGeometry(R, R, R * 0.36, 48), brass); rim.rotation.x = Math.PI / 2; wheel.add(rim);
       for (let i = 0; i < 3; i++) { const q = (i * Math.PI * 2) / 3, d = mesh(new THREE.CylinderGeometry(R * 0.2, R * 0.2, R * 0.4, 16), black, false); d.rotation.x = Math.PI / 2; d.position.set(Math.cos(q) * R * 0.55, Math.sin(q) * R * 0.55, 0); wheel.add(d); }
       put(wheel);
@@ -308,16 +399,25 @@ function build(o, envFor, sets) {
       const cord = std({ color: 0x2f3742, roughness: 0.9 }), A = f.bodies.find((b) => b.key === p.a), B = f.bodies.find((b) => b.key === p.b);
       const over = mesh(new THREE.TorusGeometry(R, 1.1 * px, 6, 28, Math.PI), cord); put(at(over, p.x, p.y, 0));
       const sa = put(mesh(new THREE.CylinderGeometry(1, 1, 1, 6), cord)), sb = put(mesh(new THREE.CylinderGeometry(1, 1, 1, 6), cord));
-      const tall = (b) => clamp(k * 0.26 * Math.cbrt(b.kg || 1), 38, 56) * px * 1.1;
+      const tall = (b) => 0.26 * Math.cbrt(b.kg || 1) * 1.1;
       live.push((t) => { const a = A.pos(t), b = B.pos(t); span(sa, a.x, a.y + tall(A), p.x - R, p.y, 1.1 * px); span(sb, b.x, b.y + tall(B), p.x + R, p.y, 1.1 * px); wheel.rotation.z = -a.y / R; });
     } else if (p.kind === 'flag') {
       const g = new THREE.Group(); g.position.set(p.x, 0, 0);
-      g.add(at(mesh(new THREE.CylinderGeometry(1.1 * px, 1.1 * px, 36 * px, 8), std({ color: 0x3a3e46, roughness: 0.4, metalness: 0.7 })), 0, 18 * px, 0));
-      const c = new THREE.Shape(); c.moveTo(0, 34 * px); c.lineTo(16 * px, 28 * px); c.lineTo(0, 22 * px);
+      g.add(at(mesh(new THREE.CylinderGeometry(1.1 * fp, 1.1 * fp, 36 * fp, 8), std({ color: 0x3a3e46, roughness: 0.4, metalness: 0.7 })), 0, 18 * fp, 0));
+      const c = new THREE.Shape(); c.moveTo(0, 34 * fp); c.lineTo(16 * fp, 28 * fp); c.lineTo(0, 22 * fp);
       g.add(mesh(new THREE.ShapeGeometry(c), std({ color: p.when === 'end' ? (o.mark || '#2fbf71') : '#e5484d', roughness: 0.8, side: THREE.DoubleSide })));
       put(g, p.when);
     } else if (p.kind === 'person') {
-      const g = person(false); g.scale.setScalar(Math.max(k * 1.75, 46) * px); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
+      const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
+      const mine = f.bodies.filter((b) => (BALL[b.sprite] || b.sprite === 'banana') && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5);
+      if (g.userData.animate && mine.length) {
+        const angs = mine.map((b) => { const v = b.vel((b.t0 || 0) + 1e-4); return Math.atan2(v.y, Math.max(Math.abs(v.x), 1e-6) * Math.sign(v.x || 1)); }).sort((a, c) => a - c);
+        const aim = angs[Math.floor(angs.length / 2)], t0 = Math.min(...mine.map((b) => b.t0 || 0)), eye = (p.y || 0) + 1.62;
+        live.push((t, done, now) => {
+          const b = mine[mine.length - 1], q = b.pos(t);
+          g.userData.animate({ act: 'throw', u: t - t0, aim, now, look: t > t0 ? Math.atan2(q.y - eye, Math.max(q.x - p.x, 0.6)) : undefined });
+        });
+      }
     }
   }
 
@@ -325,7 +425,7 @@ function build(o, envFor, sets) {
   const truck = f.bodies.find((b) => b.sprite === 'truck'), shell = truck && f.bodies.find((b) => BALL[b.sprite]);
   if (truck && shell) {
     // the cannon on its tail, its mouth at the height the ball leaves from
-    const L = clamp(k * 9, 96, 170) / k, R = clamp(k * 0.22, 6, 10) / k, y0 = shell.pos(0).y + R, bed = 0.175 * L, gun = new THREE.Group();
+    const L = SIZE.truck, R = SIZE.ball[shell.sprite] || 0.2, y0 = shell.pos(0).y + R, bed = 0.175 * L, gun = new THREE.Group();
     const piece = fine(() => KIT.truck?.cannon(THREE), (v) => v.isObject3D);
     if (piece) {
       piece.scale.setScalar(R); piece.position.set(R, y0, 0); gun.add(piece);
@@ -340,12 +440,28 @@ function build(o, envFor, sets) {
   }
   // ── the dressing of this place
   let tick = null; const dresser = sets[SETS[f.id]];
-  if (dresser) { try { tick = dresser({ THREE, scene, f, camX, wide, D: wide * 1.25, eye: (h / k) * 0.12, px, rnd: rng(101), far, light: { sun: K.sun, dir: K.dir }, level, tex }) || null; } catch (e) { console.error('sets3d', f.id, e); } }
+  if (dresser) { try { tick = dresser({ THREE, scene, f, camX, wide, D: wide * 1.25, eye: (h / k) * 0.12, px: 0.08, rnd: rng(101), far, light: { sun: K.sun, dir: K.dir }, level, tex }) || null; } catch (e) { console.error('sets3d', f.id, e); } }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.
   scene.traverse((q) => { for (const m of [].concat(q.material || [])) if (m.blending === THREE.AdditiveBlending) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.needsUpdate = true; } });
-  const camera = new THREE.PerspectiveCamera();
-  return { scene, camera, sun, movers, live, water, wide, camX, ship, K, tick };
+
+  // two worlds: each thing belongs to the one it stands in
+  if (split) {
+    for (const m of movers) m.place(m.b.pos(0));
+    scene.updateMatrixWorld(true);
+    const bb = new THREE.Box3();
+    scene.traverse((q) => {
+      if (!(q.isMesh || q.isSprite || q.isLine || q.isPoints)) return;
+      let side = 0; for (let a = q; a && !side; a = a.parent) side = a.userData?.side || 0;
+      if (!side) { try { bb.setFromObject(q); side = bb.isEmpty() ? 0 : (bb.min.x + bb.max.x) / 2 < 0 ? 1 : 2; } catch { side = q.getWorldPosition(new THREE.Vector3()).x < 0 ? 1 : 2; } }
+      if (side) q.layers.set(side);
+    });
+  }
+  const views = split ? [{ cam: new THREE.PerspectiveCamera(), side: 1, of: movers.filter((m) => m.b.pos(0).x < 0) }, { cam: new THREE.PerspectiveCamera(), side: 2, of: movers.filter((m) => m.b.pos(0).x >= 0) }] : [{ cam: new THREE.PerspectiveCamera(), side: 0, of: movers }];
+  for (const v of views) if (v.side) v.cam.layers.enable(v.side);
+  // two things far apart at once (a round fired, a round dropped): a camera on each, side by side
+  const each = f.scene.views === 'each' ? movers.map((m) => ({ cam: new THREE.PerspectiveCamera(), side: 0, each: true, of: [m] })) : null;
+  return { each, scene, sun, movers, live, water, wide, camX, ship, cliff, K, tick, views, domes, kind, level };
 }
 
 function tidy(W) {
@@ -355,48 +471,106 @@ function tidy(W) {
 const round = (x) => (typeof x === 'number' ? Math.round(x * 1000) / 1000 : x);
 const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round(o.k), o.ground, o.f.scene.props.map((p) => Object.values(p).map(round)), o.f.bodies.map((b) => [b.sprite, b.kg, b.mast, !!b.second])]);
 
+/* Where each place is first looked at from. yaw is how far round from square-on the camera stands (towards where the
+   motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
+const CAM = {
+  cart: { yaw: 26, pitch: 12, near: 1.35, fov: 44 },
+  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 16, pitch: 3, dist: 0.95, lookY: 0.5 },
+  chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.6 },
+  odd: { yaw: -32, pitch: 3 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
+};
+const RAD = Math.PI / 180, lerp = (a, b, u) => a + (b - a) * u;
+
 /** Hand back something that draws a frame. Rejects where there is no WebGL. */
 export async function make() {
   const probe = document.createElement('canvas');
   if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no WebGL');
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setClearColor(0x000000, 0);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const envs = {}, envFor = (m) => (envs[m] ||= mirror(renderer, m, LIGHT[m]));
   const sets = {}, kit = {};
   await Promise.all(Object.entries(MODELS).map(([name, get]) => get().then((m) => { kit[name] = m; }).catch((e) => console.error('models3d', name, e))));
   KIT = kit;
   await Promise.all(Object.entries(LOAD).map(([name, get]) => get().then((m) => { if (typeof m.dress === 'function') sets[name] = m.dress; }).catch((e) => console.error('sets3d', name, e))));
-  let W = null, sig = '', size = '';
+  let W = null, sig = '', size = '', last = null, wideNow = false;
+  const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
+
+  /** One view's camera for this instant: close on its movers and going with them, or back on the whole scene.
+      A pure function of the time, so the bar can take it anywhere. */
+  function aim(view, o, t, vw, vh) {
+    const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}) }, u = o.cam || {};
+    const yaw = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim) * RAD, pitch = clamp(S.pitch + (u.pitch || 0), -3, 62) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3);
+    const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide; wideNow = wideOn;
+    // the middle of its movers over the last moments (so that it glides), and how far apart they are
+    let mx = 0, my = 0, n = 0, spread = 0;
+    const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
+    for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
+    mx /= n || 1; my /= n || 1;
+    for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
+    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
+    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * (S.lookY || 0.36), 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
+    const cam = view.cam, lvl = W.level || 0;
+    let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
+    if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
+    if (W.kind === 'lab') { px = clamp(px, W.camX - 14.5, W.camX + 14.5); pz = Math.min(pz, 9); py = Math.min(py, 9.5); }
+    cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(Fx, Fy, 0);
+    cam.fov = S.fov; cam.aspect = vw / vh; cam.near = 0.2; cam.far = Math.max(6000, span * 80); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    return d;
+  }
+
   return {
-    /** One frame: { canvas, horizon } — the picture, clear where the sky is, and the row its ground runs back to.
-        o: { f, t, done, k, X0, Y0, w, h, now, ground, mark } with X0, Y0, k the stage's own fit. */
+    /** One frame: the picture, and how to find a point of the motion's plane in it.
+        o: { f, t, done, k, w, h, now, ground, mark, cam: { yaw, pitch, zoom }, wide } with k the flat stage's own fit (it says how big the scene is). */
     draw(o) {
       const s = sigOf(o);
       if (s !== sig) { if (W) tidy(W); W = build(o, envFor, sets); sig = s; }
       const dpr = Math.min(globalThis.devicePixelRatio || 1, 1.5), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
-      const { k, w, h, X0, Y0, t } = o, box = o.f.scene.box;
-      for (const m of W.movers) m.place(k, m.b.pos(t), t);
-      for (const fn of W.live) fn(t, !!o.done);
+      const { w, h, t } = o, box = o.f.scene.box;
+      for (const m of W.movers) { m.place(m.b.pos(t), t, o.now); if (m.b.z) m.o.position.z = m.b.z; }
+      for (const fn of W.live) fn(t, !!o.done, o.now);
       if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
 
-      // the camera: square-on to the motion's plane, so that plane is drawn at the stage's own scale, to the pixel
-      const D = (w / k) * 1.25, eye = (h / k) * 0.12, near = D * 0.04, q = near / D, cam = W.camera;
-      cam.position.set((w / 2 - X0) / k, eye, D); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(true);   // (it goes along with the stage when the stage is watched from a ship)
-      cam.projectionMatrix.makePerspective(-(w / 2 / k) * q, (w / 2 / k) * q, (Y0 / k - eye) * q, ((Y0 - h) / k - eye) * q, near, D * 40);
-      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-
       // the sun, where this place's hour has it (by day nearly overhead, so a shadow keeps under its mover)
       const cx = (box.xLo + box.xHi) / 2, reach = Math.max(box.xHi - box.xLo, box.yHi - box.yLo, 4) * 0.75 + 4, sc = W.sun.shadow.camera;
-      const d = W.K.dir, dl = Math.hypot(d[0], d[1], d[2]) / (reach * 2.2);
-      W.sun.position.set(cx + d[0] / dl, d[1] / dl, d[2] / dl); W.sun.target.position.set(cx, 0, 0); W.sun.target.updateMatrixWorld();
+      const dd = W.K.dir, dl = Math.hypot(dd[0], dd[1], dd[2]) / (reach * 2.2);
+      W.sun.position.set(cx + dd[0] / dl, dd[1] / dl, dd[2] / dl); W.sun.target.position.set(cx, 0, 0); W.sun.target.updateMatrixWorld();
       renderer.toneMappingExposure = W.K.exp;
       if (sc.right !== reach) { Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.2, far: reach * 5 }); sc.updateProjectionMatrix(); }
 
-      renderer.render(W.scene, cam);
-      return { canvas: renderer.domElement, horizon: Y0 - k * eye };
+      // each view: its camera, the sky round it, its part of the picture
+      const S0 = CAM[o.f.id] || {}, wide0 = o.wide == null ? !!S0.wide : !!o.wide, V = W.each && !wide0 ? W.each : W.views;
+      const n = V.length, vw = w / n; let dist = 0;
+      renderer.setScissorTest(n > 1);
+      V.forEach((view, i) => {
+        dist = aim(view, o, t, vw, h);
+        for (const d of W.domes) if (!view.side || d.userData.side === view.side) { d.position.copy(view.cam.position); d.scale.setScalar(view.cam.far * 0.5); }
+        renderer.setViewport(i * vw, 0, vw, h); if (n > 1) renderer.setScissor(i * vw, 0, vw, h);
+        renderer.render(W.scene, view.cam);
+      });
+      last = { n, vw, w, h, dist };
+      return {
+        canvas: renderer.domElement, reach: dist, split: n > 1 ? vw : 0, wide: wideNow,
+        /** Where a point of the motion's plane is in the picture: { x, y, s (pixels to a metre there), seen }. */
+        project(x, y, z = 0) {
+          let i = n > 1 && x >= 0 ? 1 : 0;
+          if (V === W.each) { let best = Infinity; V.forEach((v, j) => { const q = v.of[0].b.pos(t), d = Math.abs(q.x - x) + Math.abs(q.y - y) * 0.2 + (Math.abs((v.of[0].b.z || 0) - z) < 0.05 ? 0 : 0.5); if (d < best - 1e-9) { best = d; i = j; } }); }
+          const cam = V[i].cam;
+          const depth = -v4.set(x, y, z).applyMatrix4(cam.matrixWorldInverse).z;
+          v3.set(x, y, z).project(cam);
+          return { v: i, x: i * vw + (v3.x * 0.5 + 0.5) * vw, y: (-v3.y * 0.5 + 0.5) * h, s: depth > 0 ? h / (2 * Math.tan(cam.fov * RAD / 2) * depth) : 0, seen: depth > 0.2 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15 };
+        },
+        /** And back: the point of the motion's plane under a place in the picture (null where the plane is not under it). */
+        toPlane(sx, sy) {
+          const i = n > 1 && sx >= vw ? 1 : 0, cam = V[i].cam;
+          v3.set(((sx - i * vw) / vw) * 2 - 1, -(sy / h) * 2 + 1, 0.5).unproject(cam).sub(cam.position);
+          if (Math.abs(v3.z) < 1e-9) return null;
+          const q = -cam.position.z / v3.z; if (q <= 0) return null;
+          return { x: cam.position.x + v3.x * q, y: cam.position.y + v3.y * q };
+        },
+        sizeOf,
+      };
     },
   };
 }

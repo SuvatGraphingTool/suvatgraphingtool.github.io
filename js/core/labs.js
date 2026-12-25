@@ -31,17 +31,18 @@ const pick = (...xs) => xs.find(have) ?? xs[xs.length - 1];
 const tFall = (vy, h, g) => (vy + Math.sqrt(vy * vy + 2 * g * h)) / g;
 
 /** A particle: at rest in place until t0, then a constant acceleration until tEnd, then stopped where it is
-    (or, with `on`, carrying on: a ship, a truck). */
+    (or, with `on`, carrying on: a ship, a truck). With `runIn` it was not at rest before t0 but arriving,
+    steadily, at the velocity it has at t0: a car on its way to the line where its brakes go on. */
 function mover(o) {
   const { x = 0, y = 0, vx = 0, vy = 0, ax = 0, ay = 0, t0 = 0, tEnd = Infinity } = o;
-  const q = (t) => Math.min(Math.max(t - t0, 0), tEnd - t0);
+  const q = (t) => Math.min(Math.max(t - t0, o.runIn ? -Infinity : 0), tEnd - t0);
   const live = (t) => t >= t0 && t < tEnd;
   const v = (t) => ({ x: vx + ax * q(t), y: vy + ay * q(t) });
   return { ...o, t0, tEnd,
-    pos: (t) => { const s = q(t); return { x: x + vx * s + 0.5 * ax * s * s, y: y + vy * s + 0.5 * ay * s * s }; },
-    vel: (t) => (live(t) ? v(t) : { x: 0, y: 0 }),            // what it is doing now
-    speed: (t) => (t < t0 ? 0 : Math.hypot(v(t).x, v(t).y)),  // and, once stopped, what it was doing as it stopped
-    gone: (t) => { const s = q(t); return Math.hypot(vx * s + 0.5 * ax * s * s, vy * s + 0.5 * ay * s * s); },
+    pos: (t) => { const s = q(t); return s < 0 ? { x: x + vx * s, y: y + vy * s } : { x: x + vx * s + 0.5 * ax * s * s, y: y + vy * s + 0.5 * ay * s * s }; },
+    vel: (t) => (live(t) ? v(t) : o.runIn && t < t0 ? { x: vx, y: vy } : { x: 0, y: 0 }),            // what it is doing now
+    speed: (t) => (t < t0 ? (o.runIn ? Math.hypot(vx, vy) : 0) : Math.hypot(v(t).x, v(t).y)),  // and, once stopped, what it was doing as it stopped
+    gone: (t) => { const s = Math.max(q(t), 0); return Math.hypot(vx * s + 0.5 * ax * s * s, vy * s + 0.5 * ay * s * s); },
   };
 }
 
@@ -170,8 +171,8 @@ function stopping(k) {
   const g = g0(k), v = pick(k.v, 15), a = pick(k.a, 7);
   if (!(v > 0 && a > 0)) return fail();
   const t1 = v / a, t2 = (2 * v) / a, d1 = (v * v) / (2 * a), d2 = 4 * d1;
-  const slow = mover({ key: 'slow', name: 'Slower car', sprite: 'car', lane: 1, vx: v, ax: -a, tEnd: t1 });
-  const fast = mover({ key: 'fast', name: 'Faster car', sprite: 'car', second: true, vx: 2 * v, ax: -a, tEnd: t2 });
+  const slow = mover({ key: 'slow', name: 'Slower car', sprite: 'car', lane: 1, runIn: true, vx: v, ax: -a, tEnd: t1 });
+  const fast = mover({ key: 'fast', name: 'Faster car', sprite: 'car', second: true, runIn: true, vx: 2 * v, ax: -a, tEnd: t2 });
   return lab({ id: 'stopping', g, tMax: t2, bodies: [fast, slow], v, a, d1, d2,
     scene: { backdrop: 'road', road3d: true, box: { xLo: -8, xHi: d2 + 8, yLo: 0, yHi: 6 }, props: [{ kind: 'flag', x: 0 }] },
     title: 'Four times as far.',
@@ -309,8 +310,8 @@ function ice(k) {
   const g = g0(k), v = pick(k.v, 15), mr = 0.7, mi = 0.1;
   if (!(g > 0 && v > 0)) return fail();
   const ar = mr * g, ai = mi * g, tr = v / ar, ti = v / ai, dr = (v * v) / (2 * ar), di = (v * v) / (2 * ai);
-  const road = mover({ key: 'road', name: 'On the road', sprite: 'car', vx: v, ax: -ar, tEnd: tr });
-  const icy = mover({ key: 'ice', name: 'On ice', sprite: 'car', second: true, lane: 1, vx: v, ax: -ai, tEnd: ti });
+  const road = mover({ key: 'road', name: 'On the road', sprite: 'car', runIn: true, vx: v, ax: -ar, tEnd: tr });
+  const icy = mover({ key: 'ice', name: 'On ice', sprite: 'car', second: true, lane: 1, runIn: true, vx: v, ax: -ai, tEnd: ti });
   return lab({ id: 'ice', g, tMax: ti, bodies: [icy, road], v, dr, di,
     scene: { backdrop: 'ice', road3d: true, box: { xLo: -8, xHi: di + 10, yLo: 0, yHi: 8 }, props: [{ kind: 'flag', x: 0 }] },
     title: `${n(di / dr, 0)} times as far on ice.`,

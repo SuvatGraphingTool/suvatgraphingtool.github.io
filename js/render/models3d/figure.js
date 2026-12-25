@@ -1,163 +1,188 @@
-// A procedural person for the live 3D stage: one unit tall, feet on y = 0, top of the
-// head at y = 1, standing at x = 0, centred on z = 0 and facing +x. Seen side-on from +z.
-// suit === false: an athlete who has just thrown. suit === true: an Apollo astronaut.
-// No imports: THREE is handed in. Deterministic, and every mesh casts and receives shadow.
+// A procedural person for the live 3D stage, with joints, and what they do.
+//
+// One unit tall: feet on y = 0, head at the top, facing +x, centred on z = 0; the stage scales it to a real
+// height. suit === false: an athlete in a red top. suit === true: an Apollo astronaut.
+//
+// It is jointed (hips, waist, chest, neck, shoulders, elbows, wrists, hips, knees, ankles), and the group's
+// userData.animate(o) sets every joint for one instant. Everything is a pure function of what it is handed,
+// so the stage's clock can be scrubbed backwards and the pose follows:
+//
+//   o.act   'throw'  wait cocked; at u = 0 the ball goes; follow through; then stand and watch
+//           'jump'   wait crouched; at u = 0 the feet leave; arms up, a tuck at the top, legs down to land;
+//                    from o.land (seconds since landing) the knees take it and it stands again
+//           'run'    a stride, by o.dist (metres gone, in body heights) so the feet do not slide
+//           'stand'  weight shifting, breathing
+//   o.u     seconds since the moment the act is about (the throw, the take-off): negative before it
+//   o.now   the wall clock in ms, for breathing and fidgeting while nothing happens
+//   o.aim   for a throw, the angle above the horizontal the ball goes at (radians)
+//   o.vy    for a jump, the vertical velocity now (m/s; its sign is what matters)
+//   o.look  where the eyes go, as an angle above the horizontal (radians), or undefined
+//   o.slow  1 on the Earth; larger stretches the act out (the Moon)
+//
+// No imports: THREE is handed in. Deterministic. Every mesh casts and receives shadow.
+
+const HALF = Math.PI / 2;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = (x) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
+
+// lengths, in body heights
+const SHIN = 0.245, THIGH = 0.245, ANKLE = 0.045, UPPER = 0.165, FORE = 0.15;
+
+/* ── poses: joint angles in radians, every one a rotation about z (forward is +) unless named
+   lean    the waist: + leans back, − forward          chest   the chest on the waist, the same way
+   head    the neck: + looks up                         twist   the chest turned about the spine (y)
+   sN sF   the near and far shoulder: 0 hangs, π/2 points forward, π straight up, − behind
+   aN aF   how far that arm is out to the side         eN eF   the elbows: + bends the forearm forward
+   hN hF   the near and far hip: + the thigh forward    kN kF   the knees: + bends the shin back
+   fN fF   the ankles: + points the toes down
+   drop    how much lower than the legs alone put it the pelvis sits (in air poses, 0) */
+const BASE = { lean: 0, chest: 0, head: 0, twist: 0, sN: 0.08, sF: -0.06, aN: 0.06, aF: 0.06, eN: 0.18, eF: 0.22, hN: 0.02, hF: -0.02, kN: 0.04, kF: 0.04, fN: 0, fF: 0 };
+const P = (o) => ({ ...BASE, ...o });
+const POSE = {
+  stand: P({}),
+  cocked: P({ lean: 0.12, chest: 0.06, twist: -0.45, head: 0.05, sN: -2.15, aN: 0.25, eN: 1.75, sF: 1.25, aF: 0.12, eF: 0.35, hN: -0.32, kN: 0.32, fN: -0.12, hF: 0.34, kF: 0.18 }),
+  release: P({ lean: -0.18, chest: -0.12, twist: 0.25, head: 0.1, eN: 0.15, sF: 0.35, aF: 0.3, eF: 1.1, hN: -0.1, kN: 0.15, hF: 0.28, kF: 0.25 }),
+  follow: P({ lean: -0.42, chest: -0.18, twist: 0.5, head: -0.05, sN: 0.35, aN: 0.1, eN: 0.35, sF: -0.55, aF: 0.35, eF: 0.9, hN: 0.18, kN: 0.55, fN: 0.4, hF: 0.38, kF: 0.4 }),
+  watch: P({ lean: 0.04, sN: 0.2, eN: 0.5, sF: 0.05, eF: 0.4, hN: 0.06, hF: -0.08, kN: 0.08, kF: 0.06 }),
+  crouch: P({ lean: -0.55, chest: -0.1, head: 0.35, sN: -0.95, sF: -0.95, aN: 0.12, aF: 0.12, eN: 0.35, eF: 0.35, hN: 0.95, hF: 0.95, kN: 1.7, kF: 1.7, fN: -0.6, fF: -0.6 }),
+  leave: P({ lean: 0.05, head: 0.2, sN: 2.75, sF: 2.75, aN: 0.2, aF: 0.2, eN: 0.25, eF: 0.25, hN: 0.04, hF: -0.04, kN: 0.05, kF: 0.05, fN: 0.75, fF: 0.75 }),
+  tuck: P({ lean: -0.1, head: 0.05, sN: 1.9, sF: 1.9, aN: 0.45, aF: 0.45, eN: 0.6, eF: 0.6, hN: 0.75, hF: 0.65, kN: 1.25, kF: 1.15, fN: 0.4, fF: 0.4 }),
+  reach: P({ lean: -0.05, head: -0.15, sN: 1.25, sF: 1.25, aN: 0.55, aF: 0.55, eN: 0.35, eF: 0.35, hN: 0.25, hF: 0.18, kN: 0.35, kF: 0.3, fN: 0.15, fF: 0.15 }),
+  land: P({ lean: -0.5, head: 0.15, sN: 0.95, sF: 0.95, aN: 0.5, aF: 0.5, eN: 0.6, eF: 0.6, hN: 0.9, hF: 0.9, kN: 1.55, kF: 1.55, fN: -0.55, fF: -0.55 }),
+};
+const mix = (a, b, u) => { const o = {}; for (const k in BASE) o[k] = a[k] + (b[k] - a[k]) * u; return o; };
+/** Along a list of [time, pose] keys, eased between neighbours. */
+function along(keys, x) {
+  if (x <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (x <= keys[i][0]) return mix(keys[i - 1][1], keys[i][1], ease((x - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
+  return keys[keys.length - 1][1];
+}
+
+/** What the body is doing at this instant. */
+function poseOf(o, suit) {
+  const now = (o.now || 0) / 1000, s = o.slow || 1, u = o.u ?? 0;
+  // the small life in a body that is waiting: breath, and the weight going from foot to foot
+  const breath = Math.sin(now * 1.7) * 0.02, sway = Math.sin(now * 0.55) * 0.05;
+  const idle = (p) => ({ ...p, chest: p.chest + breath, lean: p.lean + breath * 0.5, hN: p.hN + sway * 0.4, hF: p.hF - sway * 0.4, head: p.head + Math.sin(now * 0.37) * 0.04 });
+  let p;
+  if (o.act === 'throw') {
+    if (u <= 0) p = idle(POSE.cocked);
+    else {
+      // the arm comes over in a tenth of a second, the ball goes, and the body carries on after it
+      const a = o.aim ?? 0.6, rel = { ...POSE.release, sN: HALF + a, head: POSE.release.head + a * 0.4 };
+      p = along([[0, POSE.cocked], [0.1, rel], [0.42, POSE.follow], [1.1, POSE.watch]], u);
+      if (u > 1.1) p = idle(p);
+    }
+  } else if (o.act === 'jump') {
+    if (u <= 0) p = idle(POSE.crouch);
+    else if (o.land != null && o.land >= 0) {
+      // the knees take the landing, and it stands up again
+      const l = o.land / s;
+      p = along([[0, POSE.reach], [0.1, POSE.land], [0.75, POSE.watch], [1.6, POSE.stand]], l);
+      if (l > 1.6) p = idle(p);
+    } else {
+      const up = (o.vy ?? 1) > 0, k = u / s;
+      p = up ? along([[0, POSE.crouch], [0.14, POSE.leave], [0.55, POSE.tuck]], k) : mix(POSE.tuck, POSE.reach, ease(clamp(-(o.vy ?? 0) / (suit ? 1.2 : 2.5), 0, 1)));
+    }
+    if (suit) p = { ...p, aN: p.aN + 0.25, aF: p.aF + 0.25 };
+  } else if (o.act === 'run') {
+    const q = (o.dist || 0) / 0.62 * Math.PI, c = Math.sin(q), up = (v) => Math.max(0, v);
+    p = P({ lean: -0.22, head: 0.12, chest: 0.04 * Math.cos(2 * q), twist: 0.18 * c,
+      hN: 0.6 * c, hF: -0.6 * c, kN: 0.25 + 1.25 * up(Math.sin(q + 1.7)), kF: 0.25 + 1.25 * up(Math.sin(q + 1.7 + Math.PI)), fN: 0.2 * c, fF: -0.2 * c,
+      sN: -0.75 * c, sF: 0.75 * c, eN: 1.45, eF: 1.45, aN: 0.12, aF: 0.12 });
+  } else p = idle(POSE.watch);
+  if (o.look != null && (o.act !== 'jump' || (o.land ?? -1) > 0.6)) p = { ...p, head: clamp(o.look - p.lean - p.chest, -0.5, 0.75) };
+  return p;
+}
 
 export function figure(THREE, suit) {
-  const g = new THREE.Group();
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const UP = V(0, 1, 0);
-  const HALF = Math.PI / 2;
-  const std = (color, roughness = 0.8, metalness = 0) =>
-    new THREE.MeshStandardMaterial({ color, roughness, metalness });
-
-  const add = (geo, m, x = 0, y = 0, z = 0) => {
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    g.add(mesh);
-    return mesh;
+  const root = new THREE.Group();
+  const V2 = (x, y) => new THREE.Vector2(x, y);
+  const std = (color, roughness = 0.8, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const own = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
+  const joint = (parent, x = 0, y = 0, z = 0) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); return j; };
+  /** A soft segment hanging from a joint: from (0,0,0) down to (0,−L,0), radius r1 at the top and r2 at the bottom. */
+  const seg = (j, L, r1, r2, m, sx = 1, sz = 1, y0 = 0) => {
+    const pts = [];
+    for (let i = 0; i <= 6; i++) { const t = -HALF + (i / 6) * HALF; pts.push(V2(Math.max(0, r2 * Math.cos(t)), -L + r2 * Math.sin(t))); }
+    for (let i = 0; i <= 6; i++) { const t = (i / 6) * HALF; pts.push(V2(Math.max(0, r1 * Math.cos(t)), r1 * Math.sin(t))); }
+    const mesh = own(new THREE.Mesh(new THREE.LatheGeometry(pts, 18), m)); mesh.scale.set(sx, 1, sz); mesh.position.y = y0; j.add(mesh); return mesh;
   };
-  // Stand a mesh whose own axis is y between two points.
-  const aim = (mesh, a, b) => {
-    const d = b.clone().sub(a);
-    mesh.position.copy(a).addScaledVector(d, 0.5);
-    if (d.lengthSq() > 1e-12) mesh.quaternion.setFromUnitVectors(UP, d.normalize());
-    return mesh;
-  };
-  const along = (a, b, t) => a.clone().lerp(b, t);
-  // A soft limb: a tapered capsule from a (radius r1) to b (radius r2), turned on a lathe.
-  const limb = (a, b, r1, r2, m, sx = 1, sz = 1) => {
-    const L = a.distanceTo(b), pts = [];
-    for (let i = 0; i <= 6; i++) {
-      const t = -HALF + (i / 6) * HALF;
-      pts.push(new THREE.Vector2(Math.max(0, r1 * Math.cos(t)), -L / 2 + r1 * Math.sin(t)));
-    }
-    for (let i = 0; i <= 6; i++) {
-      const t = (i / 6) * HALF;
-      pts.push(new THREE.Vector2(Math.max(0, r2 * Math.cos(t)), L / 2 + r2 * Math.sin(t)));
-    }
-    const mesh = aim(add(new THREE.LatheGeometry(pts, 16), m), a, b);
-    mesh.scale.set(sx, 1, sz);
-    return mesh;
-  };
-  const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1, ws = 20, hs = 14) => {
-    const s = add(new THREE.SphereGeometry(r, ws, hs), m, x, y, z);
-    s.scale.set(sx, sy, sz);
-    return s;
-  };
-  const box = (w, h, d, m, x, y, z) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
-  // A stripe round a limb, a fraction t of the way from a to b.
-  const band = (a, b, t, r, m, h = 0.03) => {
-    const mesh = aim(add(new THREE.CylinderGeometry(r, r, h, 18), m), a, b);
-    mesh.position.copy(along(a, b, t));
-    return mesh;
-  };
+  const ball = (j, r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const s = own(new THREE.Mesh(new THREE.SphereGeometry(r, 22, 16), m)); s.position.set(x, y, z); s.scale.set(sx, sy, sz); j.add(s); return s; };
+  const box = (j, w, h, d, m, x, y, z) => { const b = own(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)); b.position.set(x, y, z); j.add(b); return b; };
+  const ring = (j, r, h, m, y) => { const c = own(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), m)); c.position.y = y; j.add(c); return c; };
 
-  if (!suit) athlete(); else astronaut();
-  return g;
+  const fat = suit ? 1.35 : 1;
+  const look = suit
+    ? { skin: std(0xf1f0ea, 0.9), top: std(0xf1f0ea, 0.9), leg: std(0xe9e8e1, 0.9), shoe: std(0x8d9299, 0.75), sole: std(0x3a3d44, 0.88), glove: std(0x8d9299, 0.75), stripe: std(0xc8242b, 0.7) }
+    : { skin: std(0xd69a72, 0.62), top: std(0xd6262b, 0.68), leg: std(0x1b2130, 0.8), shoe: std(0xf6f6f3, 0.55), sole: std(0x3b4048, 0.9), glove: std(0xd69a72, 0.62), hair: std(0x2b1b12, 0.85) };
 
-  // ---- a young athlete, the ball just gone from the hand -------------------------------
-  function athlete() {
-    const skin = std(0xd69a72, 0.62), red = std(0xd6262b, 0.68), dark = std(0x1b2130, 0.8);
-    const white = std(0xf6f6f3, 0.55), sole = std(0x3b4048, 0.9), hair = std(0x2b1b12, 0.85);
-    const hx = 0.07, hy = 0.927;                               // the head's centre
+  // ── the skeleton
+  const pelvis = joint(root, 0, ANKLE + SHIN + THIGH, 0);
+  const waist = joint(pelvis, 0, 0.03, 0);
+  const chest = joint(waist, 0, 0.13, 0);
+  const neck = joint(chest, 0.01, 0.16, 0);
+  const shoulder = { N: joint(chest, 0, 0.125, 0.105 * fat), F: joint(chest, 0, 0.125, -0.105 * fat) };
+  const elbow = { N: joint(shoulder.N, 0, -UPPER, 0), F: joint(shoulder.F, 0, -UPPER, 0) };
+  const hip = { N: joint(pelvis, 0, 0, 0.056 * fat), F: joint(pelvis, 0, 0, -0.056 * fat) };
+  const knee = { N: joint(hip.N, 0, -THIGH, 0), F: joint(hip.F, 0, -THIGH, 0) };
+  const ankle = { N: joint(knee.N, 0, -SHIN, 0), F: joint(knee.F, 0, -SHIN, 0) };
 
-    // Legs: the left (far) foot stepped forward, the right (near) one behind.
-    for (const [s, kx, ky, ax, ay] of [[-1, 0.075, 0.3, 0.1, 0.075], [1, -0.045, 0.295, -0.13, 0.082]]) {
-      const z = s * 0.054;
-      const H = V(0, 0.535, s * 0.05), K = V(kx, ky, z), A = V(ax, ay, z);
-      limb(H, K, 0.05, 0.04, skin);                            // thigh
-      limb(H, along(H, K, 0.56), 0.061, 0.057, dark);          // the leg of the shorts
-      limb(K, A, 0.04, 0.027, skin);                           // bare shin
-      ball(0.05, white, ax + 0.035, 0.04, z, 1.55, 0.66, 0.72); // trainer
-      box(0.16, 0.016, 0.07, sole, ax + 0.035, 0.008, z);      // its sole
-    }
-    limb(V(0, 0.5, 0), V(0.006, 0.545, 0), 0.08, 0.078, dark, 1, 1.2);       // shorts
-    limb(V(0.012, 0.575, 0), V(0.047, 0.745, 0), 0.078, 0.082, red, 1, 1.25); // top, leaning in
-    limb(V(0.055, 0.8, 0), V(0.066, 0.872, 0), 0.03, 0.028, skin);            // neck
-
-    // The throwing arm, nearer the camera: up and forward at 50 degrees, hand open.
-    const c = Math.cos(50 * Math.PI / 180), n = Math.sin(50 * Math.PI / 180);
-    const S1 = V(0.075, 0.795, 0.108), E1 = V(0.075 + 0.165 * c, 0.795 + 0.165 * n, 0.116);
-    const W1 = V(E1.x + 0.104, E1.y + 0.108, 0.12), F1 = V(W1.x + 0.046, W1.y + 0.026, 0.12);
-    // The other arm, back and down for balance.
-    const S2 = V(0.03, 0.795, -0.11), E2 = V(-0.06, 0.68, -0.125);
-    const W2 = V(-0.15, 0.6, -0.13), F2 = V(-0.186, 0.574, -0.13);
-    for (const [S, E, W, F] of [[S1, E1, W1, F1], [S2, E2, W2, F2]]) {
-      limb(S, E, 0.036, 0.03, skin);                           // upper arm
-      limb(S, along(S, E, 0.48), 0.043, 0.039, red);           // short sleeve
-      limb(E, W, 0.03, 0.022, skin);                           // forearm
-      limb(W, F, 0.021, 0.019, skin, 1.15, 0.6);               // hand
-    }
-
-    // Head: face to +x, hair swept back over the crown, ears, a hint of a nose.
-    ball(0.064, skin, hx, hy, 0, 1, 1.06, 0.95, 24, 16);
-    const cap = add(new THREE.SphereGeometry(0.068, 20, 10, 0, Math.PI * 2, 0, 1.75), hair, hx, hy, 0);
-    cap.scale.set(1.02, 1.07, 0.99);
-    cap.rotation.z = 0.6;
-    ball(0.03, hair, hx + 0.03, 0.974, 0, 1.3, 0.72, 1.45, 12, 8);            // fringe
-    ball(0.017, skin, hx - 0.008, hy - 0.006, 0.06, 0.6, 1, 0.45, 10, 8);     // ears
-    ball(0.017, skin, hx - 0.008, hy - 0.006, -0.06, 0.6, 1, 0.45, 10, 8);
-    ball(0.013, skin, hx + 0.063, hy - 0.01, 0, 1.1, 1, 0.8, 10, 8);          // nose
+  // ── the body on it
+  for (const s of ['N', 'F']) {
+    seg(hip[s], THIGH, 0.052 * fat, 0.041 * fat, suit ? look.leg : look.skin);
+    if (!suit) seg(hip[s], THIGH * 0.55, 0.062, 0.058, look.leg);                 // the leg of the shorts
+    seg(knee[s], SHIN, 0.041 * fat, 0.028 * fat, suit ? look.leg : look.skin);
+    if (suit) { const b = ring(hip[s], 0.075, 0.03, look.stripe, -THIGH * 0.55); b.rotation.x = 0; }
+    ball(ankle[s], 0.05 * fat, look.shoe, 0.035, -0.006, 0, 1.55, 0.7, 0.75);        // trainer, or boot
+    box(ankle[s], 0.16 * fat, 0.016 * (suit ? 2 : 1), 0.072 * fat, look.sole, 0.035, -ANKLE + 0.008 * (suit ? 2 : 1), 0);
+    seg(shoulder[s], UPPER, 0.037 * fat, 0.031 * fat, suit ? look.top : look.skin);
+    if (!suit) seg(shoulder[s], UPPER * 0.5, 0.044, 0.04, look.top);              // short sleeve
+    else ring(shoulder[s], 0.058, 0.026, look.stripe, -UPPER * 0.62);
+    seg(elbow[s], FORE, 0.031 * fat, 0.023 * fat, suit ? look.top : look.skin);
+    const wrist = joint(elbow[s], 0, -FORE, 0);
+    seg(wrist, 0.065, 0.024 * fat, 0.02 * fat, look.glove, 1.1, 0.65);               // hand
+  }
+  seg(pelvis, 0.06, 0.082 * fat, 0.08 * fat, suit ? look.leg : look.leg, 1, 1.2, 0.04);  // hips, shorts
+  seg(chest, 0.19, 0.088 * fat, 0.078 * fat, look.top, 1, 1.22, 0.17);                 // the chest, down to the waist
+  if (!suit) {
+    seg(neck, 0.06, 0.03, 0.028, look.skin, 1, 1, 0.04);
+    ball(neck, 0.064, look.skin, 0.03, 0.1, 0, 1, 1.06, 0.95);                          // head
+    const cap = own(new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 10, 0, Math.PI * 2, 0, 1.75), look.hair));
+    cap.position.set(0.03, 0.1, 0); cap.scale.set(1.02, 1.07, 0.99); cap.rotation.z = 0.6; neck.add(cap);
+    ball(neck, 0.03, look.hair, 0.06, 0.147, 0, 1.3, 0.72, 1.45);                       // fringe
+    for (const zz of [-0.06, 0.06]) ball(neck, 0.017, look.skin, 0.022, 0.094, zz, 0.6, 1, 0.45);   // ears
+    ball(neck, 0.013, look.skin, 0.093, 0.09, 0, 1.1, 1, 0.8);                          // nose
+  } else {
+    const gold = new THREE.MeshPhysicalMaterial({ color: 0xe0a93a, metalness: 1, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const metal = std(0xb9bec6, 0.35, 0.9), grey = std(0x8d9299, 0.75);
+    ring(neck, 0.09, 0.035, metal, 0.0);
+    ball(neck, 0.108, std(0xf6f6f3, 0.35), 0.005, 0.09, 0);
+    const visor = own(new THREE.Mesh(new THREE.SphereGeometry(0.111, 24, 14, Math.PI - 1.35, 2.7, 0.5, 1.75), gold)); visor.position.set(0.005, 0.09, 0); neck.add(visor);
+    box(chest, 0.12, 0.33, 0.25, std(0xe4e3dc, 0.85), -0.17, 0.0, 0);                    // the pack on the back
+    box(chest, 0.1, 0.075, 0.22, grey, -0.165, 0.2, 0);
+    box(chest, 0.06, 0.1, 0.15, grey, 0.14, -0.02, 0);                                   // chest control box
+    box(chest, 0.05, 0.032, 0.006, look.stripe, 0.016, 0.06, 0.15 * fat + 0.005);         // flag patch
   }
 
-  // ---- an Apollo astronaut, feet together, ready to jump -------------------------------
-  function astronaut() {
-    const white = std(0xf1f0ea, 0.92), grey = std(0x8d9299, 0.75), darkG = std(0x3a3d44, 0.88);
-    const red = std(0xc8242b, 0.7), blue = std(0x2b4fa8, 0.6), metal = std(0xb9bec6, 0.35, 0.9);
-    const pack = std(0xe4e3dc, 0.85);
-    const gold = new THREE.MeshPhysicalMaterial({
-      color: 0xe0a93a, metalness: 1, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05,
-    });
-
-    // Legs and boots.
-    for (const s of [-1, 1]) {
-      const z = s * 0.07;
-      const H = V(0, 0.46, z), K = V(0.04, 0.265, z), A = V(-0.005, 0.1, z);
-      limb(H, K, 0.072, 0.064, white);
-      limb(K, A, 0.064, 0.058, white);
-      band(H, K, 0.55, 0.074, red);
-      ball(0.06, grey, 0.02, 0.07, z, 1.5, 0.75, 0.95);        // boot
-      box(0.19, 0.034, 0.12, darkG, 0.02, 0.017, z);           // thick sole
+  /** Set every joint for one instant (see the head of this file). */
+  root.userData.animate = (o = {}) => {
+    const p = poseOf(o, suit);
+    waist.rotation.set(0, 0, p.lean); chest.rotation.set(0, p.twist, p.chest); neck.rotation.set(0, -p.twist * 0.6, p.head);
+    for (const [s, side] of [['N', 1], ['F', -1]]) {
+      shoulder[s].rotation.set(-side * p['a' + s], 0, p['s' + s], 'XZY');
+      elbow[s].rotation.set(0, 0, p['e' + s]);
+      hip[s].rotation.set(-side * 0.03, 0, p['h' + s]);
+      knee[s].rotation.set(0, 0, -p['k' + s]);
+      ankle[s].rotation.set(0, 0, p['k' + s] - p['h' + s] - p['f' + s]);
     }
-
-    // The pressure suit's body, and the neck ring the helmet locks onto.
-    limb(V(0, 0.5, 0), V(0, 0.7, 0), 0.115, 0.125, white, 1, 1.15);
-    add(new THREE.CylinderGeometry(0.088, 0.092, 0.035, 24), metal, 0.008, 0.805, 0);
-
-    // Arms a little out and forward, grey gloves, a red stripe on each.
-    for (const s of [-1, 1]) {
-      const S = V(0, 0.745, s * 0.155), E = V(0.055, 0.6, s * 0.2), W = V(0.165, 0.515, s * 0.2);
-      limb(S, E, 0.056, 0.052, white);
-      limb(E, W, 0.052, 0.046, white);
-      band(S, E, 0.62, 0.058, red, 0.028);
-      limb(W, V(W.x + 0.05, W.y - 0.02, W.z), 0.043, 0.038, grey);
-    }
-
-    // Helmet, and the gold visor on its face.
-    ball(0.105, white, 0.012, 0.895, 0, 1, 1, 1, 28, 18);
-    add(new THREE.SphereGeometry(0.108, 24, 14, Math.PI - 1.35, 2.7, 0.5, 1.75), gold, 0.012, 0.895, 0);
-
-    // The PLSS on the back, with the OPS on top of it, a band and a valve.
-    box(0.12, 0.33, 0.25, pack, -0.17, 0.665, 0);
-    box(0.1, 0.075, 0.22, grey, -0.165, 0.868, 0);
-    box(0.126, 0.03, 0.256, darkG, -0.17, 0.56, 0);
-    const valve = add(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 16), metal, -0.17, 0.74, 0.13);
-    valve.rotation.x = HALF;
-
-    // The chest control box and the hoses that run from it round to the pack.
-    box(0.06, 0.1, 0.15, grey, 0.14, 0.64, 0);
-    for (const s of [-1, 1]) {
-      const curve = new THREE.CatmullRomCurve3([
-        V(0.13, 0.6, s * 0.07), V(0.1, 0.53, s * 0.14), V(-0.02, 0.5, s * 0.165), V(-0.12, 0.55, s * 0.12),
-      ]);
-      add(new THREE.TubeGeometry(curve, 20, 0.013, 8, false), s > 0 ? blue : red);
-    }
-
-    // A flag patch on the near shoulder.
-    box(0.05, 0.032, 0.006, red, 0.016, 0.705, 0.222);
-    box(0.02, 0.016, 0.008, blue, 0.003, 0.713, 0.223);
-  }
+    // the pelvis where the legs put it: on the ground the lower foot stands on y = 0 and under the body;
+    // in the air the feet are where the stage says the body is
+    const reach = (s) => ({ y: THIGH * Math.cos(p['h' + s]) + SHIN * Math.cos(p['h' + s] - p['k' + s]), x: THIGH * Math.sin(p['h' + s]) + SHIN * Math.sin(p['h' + s] - p['k' + s]) });
+    const a = reach('N'), b = reach('F'), stand = a.y > b.y ? a : b;
+    pelvis.position.set(-(a.x + b.x) / 2, ANKLE + stand.y, 0);
+    if (o.act === 'jump' && o.u > 0 && !(o.land >= 0)) pelvis.position.x = -stand.x * 0.5;
+  };
+  root.userData.animate({ act: 'stand' });
+  return root;
 }

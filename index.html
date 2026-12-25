@@ -39,6 +39,7 @@
 <link rel="modulepreload" href="./js/kits/index.js">
 <link rel="modulepreload" href="./js/working.js">
 <link rel="modulepreload" href="./js/kitresolve.js">
+<link rel="modulepreload" href="./js/render/stage3.js">
 <link rel="modulepreload" href="./js/render/scene.js">
 <link rel="modulepreload" href="./js/render/exhibit.js">
 <link rel="modulepreload" href="./js/render/panes.js">
@@ -138,6 +139,7 @@
 <link rel="modulepreload" href="./js/kits/cart.js">
 <link rel="modulepreload" href="./js/kits/bow.js">
 <link rel="modulepreload" href="./js/kits/lab.js">
+<link rel="modulepreload" href="./js/render/lab.js">
 <link rel="modulepreload" href="./js/render/plot.js">
 <link rel="modulepreload" href="./js/render/workshop.js">
 <link rel="modulepreload" href="./js/render/stringrig.js">
@@ -275,7 +277,6 @@
 <link rel="modulepreload" href="./js/render/cart.js">
 <link rel="modulepreload" href="./js/core/bow.js">
 <link rel="modulepreload" href="./js/render/bow.js">
-<link rel="modulepreload" href="./js/render/lab.js">
 <link rel="modulepreload" href="./js/render/warehouse.js">
 <link rel="modulepreload" href="./js/core/stages.js">
 <link rel="modulepreload" href="./js/core/impulse.js">
@@ -306,6 +307,27 @@
     add('modulepreload', './js/i18n/ar.js');
     setTimeout(function () { d.classList.remove('i18n-wait'); }, 2500);
   } catch (e) { /* English it is */ }
+})();
+</script>
+<!-- THE LOOK. Scoreboard is a second skin on trial (css/tokens.css and the last
+     section of css/shell.css; the reasons are in design/redesign.md). It is on
+     by default on the dev site only; `?look=scoreboard` or `?look=floodlit`
+     picks one at any address and is remembered there. Decided before the first
+     paint, and its two faces are fetched only when it is on, so the usual look
+     pays nothing. -->
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('look');
+    if (q === 'scoreboard' || q === 'floodlit') localStorage.setItem('suvat-look', q);
+    var l = localStorage.getItem('suvat-look');
+    var dev = location.hostname === 'suvat-redesign.suvatgraphingtool.workers.dev';
+    if (l !== 'scoreboard' && !(dev && l !== 'floodlit')) return;
+    document.documentElement.dataset.look = 'scoreboard';
+    var k = document.createElement('link'); k.rel = 'stylesheet';
+    k.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
+    document.head.appendChild(k);
+  } catch (e) { /* the usual look it is */ }
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23F9A86A'/><stop offset='.55' stop-color='%23E8722C'/><stop offset='1' stop-color='%23B8461A'/></linearGradient></defs><rect x='2' y='2' width='44' height='44' rx='12' fill='url(%23g)'/><path d='M14.5 37C17 26 22 17.5 33 14.5' fill='none' stroke='white' stroke-width='4.6' stroke-linecap='round'/><circle cx='33.5' cy='14.5' r='5.4' fill='white'/></svg>">
@@ -622,6 +644,17 @@
                appears when one of them is maximized are all its. -->
           <div class="panes" id="panes" hidden></div>
           <!-- shown over a blurred stage before an exhibit runs -->
+          <!-- THE GATE. An experiment opens behind a veil: its name, what it is about, and one button. Past it the
+               stage is the student's and waits for them to do the thing (js/app.js gatePending). -->
+          <div class="exp-gate" id="exp-gate" hidden>
+            <div class="exp-gate-card" role="dialog" aria-labelledby="exp-gate-title">
+              <p class="exp-gate-k">Experiment</p>
+              <h2 class="exp-gate-h" id="exp-gate-title"></h2>
+              <p class="exp-gate-claim" id="exp-gate-claim"></p>
+              <button type="button" class="exp-gate-go" id="exp-gate-go">Start experiment</button>
+              <p class="exp-gate-hint" id="exp-gate-hint"></p>
+            </div>
+          </div>
           <div class="intro" id="intro" hidden>
             <div class="intro-card" role="dialog" aria-labelledby="intro-title">
               <p class="intro-eyebrow" id="intro-eyebrow">Experiment</p>
