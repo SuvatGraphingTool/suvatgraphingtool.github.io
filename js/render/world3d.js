@@ -66,10 +66,10 @@ const LIGHT = {
 /* What makes each place somewhere (js/render/sets3d): the wake behind the ship, the surf under the cliff, the
    poles along the desert road. A set adds to the scene and may move its own things; it never moves a mover.
    Each is fetched on its own and is optional: a place whose set is missing, or fails, is still its plain self. */
-const SETS = { cart: 'cart', moondrop: 'moondrop', bow: 'orchard', 'any:bullet': 'range', 'any:monkey': 'jungle', ship: 'sea', cliff: 'coast', backfire: 'desert', twoangles: 'field', bestangle: 'field', twice: 'field', odd: 'castle', moonjump: 'moon', chords: 'workshop', atwood: 'workshop' };
+const SETS = { cart: 'cart', 'any:bullet': 'range', 'any:monkey': 'jungle', ship: 'sea', cliff: 'coast', backfire: 'desert', twoangles: 'field', bestangle: 'field', twice: 'field', odd: 'castle', moonjump: 'moon', chords: 'workshop', atwood: 'workshop' };
 const LOAD = {
   sea: () => import('./sets3d/sea.js'), coast: () => import('./sets3d/coast.js'), desert: () => import('./sets3d/desert.js'), field: () => import('./sets3d/field.js'),
-  castle: () => import('./sets3d/castle.js'), range: () => import('./sets3d/range.js'), cart: () => import('./sets3d/cart.js'), moondrop: () => import('./sets3d/moondrop.js'), orchard: () => import('./sets3d/orchard.js'), jungle: () => import('./sets3d/jungle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
+  castle: () => import('./sets3d/castle.js'), range: () => import('./sets3d/range.js'), cart: () => import('./sets3d/cart.js'), jungle: () => import('./sets3d/jungle.js'), moon: () => import('./sets3d/moon.js'), workshop: () => import('./sets3d/workshop.js'),
 };
 
 /* The things themselves, modelled with more care (js/render/models3d): the ship, the truck and its cannon, the people,
