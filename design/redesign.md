@@ -134,8 +134,10 @@ company's". Now the **default on the dev site** (it replaces Scoreboard there);
 and localhost stays on the usual look unless `?look=meridian`.
 
 - **The system.** The same roles, re-voiced: a warm paper day (#F6F4EF) and a
-  deep blue-black night (#0A0B0E); Fraunces for display (headings, card titles,
-  the big numbers that are not maths) over Inter for everything read or pressed;
+  deep blue-black night (#0A0B0E); Inter throughout (Fraunces was tried for display and
+  dropped the same day, at the user's word: "I don't like the font"); the hero is
+  the rotating headline again, the sayings sliding up into place;
+  the exam boards' strip shows `assets/landing/boards/<id>.svg` when one is there;
   corners 6 / 8 / 10 / 14 / 20 and pills for the primary actions; depth from
   layered shadow (`--shadow-md`, `--shadow-lg`) instead of lines; a faint light
   (`--aura-1`, `--aura-2`) behind each screen that can never be read as a
