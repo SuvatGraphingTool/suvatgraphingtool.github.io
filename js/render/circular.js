@@ -36,7 +36,7 @@ export function render(canvas, cam, o) {
   g.beginPath(); g.ellipse(Ax, Cy, R, R * tilt, 0, Math.PI, Math.PI * 2); g.stroke();
   g.setLineDash([]); g.strokeStyle = withAlpha(P.ink, 0.18); g.lineWidth = 1;
   g.beginPath(); g.moveTo(Ax, Ay); g.lineTo(Ax - R, Cy); g.moveTo(Ax, Ay); g.lineTo(Ax + R, Cy); g.stroke();
-  stroke(g, [{ x: Ax, y: Ay }, { x: Ax, y: Cy }], { color: withAlpha(P.ink, 0.45), width: 1.2, dash: [3, 3] });
+  stroke(g, [{ x: Ax, y: Ay }, { x: Ax, y: Cy }], { color: P.disp, width: 1.4 });   // the depth: vertical, solid (rule 2)
   // the string and the particle (behind first if it is on the far side)
   const cord = f.elastic ? (E.night ? '#e8c46a' : '#b9862d') : (E.night ? '#e9e2cf' : '#7d6c4c');
   const drawP = () => {

@@ -50,22 +50,22 @@ Newton's laws in general were already covered (force, rope, cable, slide, rough,
 | Momentum, collisions, restitution | `a-direct-collision` | `js/core/collision.js` | Edexcel M1 N02 Q6, J03 Q2 |
 | Work, energy, power | `driven-at-a-power` | `js/core/power.js` | CAIE 9709/41 J18 Q6, /43 N18 Q6 |
 
-## Phase 3 · Further Maths — done 28 Dec, but one topic
+## Phase 3 · Further Maths — done 28 Dec
 
 | Topic | Library id | Engine | Papers |
 |---|---|---|---|
 | Elastic strings, SHM | `on-an-elastic-string` | `js/core/elastic.js` | CAIE 9709/51 J18 Q5 |
 | Circular motion | `round-a-horizontal-circle` | `js/core/circular.js` | CAIE 9709/51 J17 Q6 |
 | Centres of mass | `centre-of-mass` | `js/core/com.js` | CAIE 9709/51 J17 Q3 |
-| Resisted motion | — | the existing `airdrag` covers constant resistance; resistance that varies with v is not built |
+| Variable force, resisted motion | `force-that-changes` | `js/core/varforce.js` | CAIE 9709/51 J16 Q3, N18 Q4 (a resistance that varies with x; one that varies with v is not built) |
 
 Not built in Phase 3: vertical circles, the "particle on a table through a hole" setting,
-toppling and suspension angles for centres of mass, resistance kv, orbits (Physics only).
+toppling and suspension angles for centres of mass, a resistance kv, orbits (Physics only).
 
 ## The recipe model — dataset ready, training waits on the user
 
-`tools/recipe-dataset.mjs` and `design/model/` (README there): 136 engine-checked pairs from
-the library, split 130 / 6. The teacher step (thousands more questions) and the distil labs
+`tools/recipe-dataset.mjs` and `design/model/` (README there): engine-checked pairs from
+the library, split into train and test by whole scenarios. The teacher step (thousands more questions) and the distil labs
 training are paid steps for the user to start.
 
 ## Every engine is held to its papers

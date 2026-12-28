@@ -75,7 +75,7 @@ export const power = {
   ending(s) {
     return {
       eyebrow: s.WR != null ? 'Work and energy' : 'Power',
-      title: s.WR != null ? `${sf(s.WR)} J of work against the resistance.` : s.coastS != null ? `With the engine cut it stops ${sf(s.coastS)} m on.` : `${sf(s.PkW)} kW at ${sf(s.v)} m s⁻¹.`,
+      title: s.WR != null ? `${sf(s.WR)} J of work against the resistance.` : s.coastS != null ? `With the engine cut it stops ${sf(s.coastS)} m on.` : s.find === 'a' ? (s.a >= 0 ? `An acceleration of ${sf(s.a)} m s⁻².` : `A deceleration of ${sf(-s.a)} m s⁻².`) : s.find === 'R' ? `A resistance of ${sf(s.R)} N.` : `${sf(s.PkW)} kW at ${sf(s.v)} m s⁻¹.`,
       body: s.notes.map((x) => `<p>${x}</p>`).join(''),
       real: true,
     };

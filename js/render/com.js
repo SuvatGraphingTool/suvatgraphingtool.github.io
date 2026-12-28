@@ -45,7 +45,7 @@ export function render(canvas, cam, o) {
   };
   for (const p of f.pieces) if (p.op > 0 && p.shape !== 'particle') brass(outline(p), false);
   for (const p of f.pieces) if (p.op < 0 && p.shape !== 'particle') brass(outline(p), true);
-  for (const p of f.pieces) if (p.shape === 'particle') { g.fillStyle = '#3a3f45'; g.beginPath(); g.arc(X(0), Y(p.x), 7, 0, Math.PI * 2); g.fill(); }
+  for (const p of f.pieces) if (p.shape === 'particle') { g.fillStyle = P.ink; g.beginPath(); g.arc(X(0), Y(p.x), 7, 0, Math.PI * 2); g.fill(); }
   // the axis and O
   stroke(g, [{ x: X(0), y: Y(yhi) - 30 }, { x: X(0), y: Y(ylo) + 30 }], { color: withAlpha(P.ink, 0.55), width: 1.2, dash: [8, 3, 2, 3] });
   g.fillStyle = P.ink; g.beginPath(); g.arc(X(0), Y(0), 4, 0, Math.PI * 2); g.fill();

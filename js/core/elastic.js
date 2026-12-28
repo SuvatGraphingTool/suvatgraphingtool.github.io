@@ -59,23 +59,20 @@ export function solveElastic(k = {}) {
   const E = 0.5 * m * v0 * v0 + EPE(d0) - Wd * d0;   // potential energy of height: −Wd × d (lower is further down)
   const vAt = (dd) => { const K = E - EPE(dd) + Wd * dd; return K > 0 ? Math.sqrt((2 * K) / m) : 0; };
   const vmax = snap(vAt(de));
-  rows.push({ f: M`1/2 m v^2 = 1/2 m u^2 + (lambda x_0^2)/(2l) - (lambda x^2)/(2l) ${d0 > de ? '-' : '+'} m g ${alpha === 90 ? '' : 'sin alpha '}(d_0 - d)`, s: M`1/2 * ${d(m)}v^2 = ${d(snap(0.5 * m * v0 * v0))} + ${d(snap(EPE(d0)))} - ${d(snap(EPE(de)))} ${d0 > de ? '-' : '+'} ${d(Wd)} * ${d(snap(Math.abs(d0 - de)))}`, r: M`v_max = ${d(vmax)} [m s^-1]` });
+  rows.push({ f: M`1/2 m v^2 = 1/2 m u^2 + (lambda x_0^2)/(2l) - (lambda x^2)/(2l) ${d0 > de ? '- m g ' + (alpha === 90 ? '' : 'sin alpha ') + '(d_0 - d)' : '+ m g ' + (alpha === 90 ? '' : 'sin alpha ') + '(d - d_0)'}`, s: M`1/2 * ${d(m)}v^2 = ${d(snap(0.5 * m * v0 * v0))} + ${d(snap(EPE(d0)))} - ${d(snap(EPE(de)))} ${d0 > de ? '-' : '+'} ${d(Wd)} * ${d(snap(Math.abs(d0 - de)))}`, r: M`v_max = ${d(vmax)} [m s^-1]` });
 
-  // ── the turning points: where the speed is zero (search along the line)
-  // the kinetic energy there, signed: where it would be negative the particle cannot reach
-  const K = (dd) => E - EPE(dd) + Wd * dd;
-  const turnSearch = (from, to) => {
-    const N = 4000; let a = from;
-    for (let i = 1; i <= N; i++) { const b0 = from + ((to - from) * i) / N; if (K(b0) <= 0) { let lo = a, hi = b0; for (let j = 0; j < 100; j++) { const mid = (lo + hi) / 2; if (K(mid) > 0) lo = mid; else hi = mid; } return (lo + hi) / 2; } a = b0; }
-    return null;
-  };
-  const far = Math.max(d0, de) + 10 * (l + xe + 1);
+  // ── the turning points, exactly: taut, ½mv² = E + W d − λ(d − l)² ⁄ 2l is a quadratic in the extension;
+  //    slack (nearer O than l), it is E + W d, zero at d = −E ⁄ W
   const tidy = (x) => (Math.abs(x) < 1e-9 ? 0 : snap(x));
-  const lowest = tidy(turnSearch(de, far) ?? NaN), highest = tidy(turnSearch(de, -far) ?? NaN);
-  if (!isFinite(lowest)) return fail('With that much energy it never stops going down: check the numbers.');
+  const qa = lam / (2 * l), qc = -(E + Wd * l), disc = Wd * Wd - 4 * qa * qc;
+  if (!(disc >= 0)) return fail('These numbers do not give a motion: check them.');
+  const xLow = (Wd + Math.sqrt(disc)) / (2 * qa), xHigh = (Wd - Math.sqrt(disc)) / (2 * qa);
+  const lowest = tidy(l + xLow);
+  const KatL = E + Wd * l;                                  // the kinetic energy (½mv²) as it passes the natural length
+  const highest = tidy(KatL > 1e-12 ? -E / Wd : l + xHigh);
   const slackTop = highest < l;
   // ── SHM while taut: ω² = λ ⁄ (m l), about the balance point
-  const w = Math.sqrt(lam / (m * l)), period = snap((2 * Math.PI) / w), amp = snap(lowest - de);
+  const w = Math.sqrt(lam / (m * l)), period = snap((2 * Math.PI) / w), amp = snap(lowest - de), still = Math.abs(lowest - de) < 1e-6;
   rows.push({ f: M`omega^2 = lambda/(m l)`, s: M`omega^2 = ${d(lam)}/(${d(m)} * ${d(l)})`, r: slackTop ? M`omega = ${d(snap(w))} "while taut"` : M`T = (2 pi)/omega = ${d(period)} [s], "amplitude" ${d(amp)} [m]` });
 
   // ── the motion, integrated (RK4): taut, Hooke; slack, only the weight's part
@@ -95,7 +92,7 @@ export function solveElastic(k = {}) {
 
   const notes = [
     `The string balances the weight${alpha === 90 ? '' : '’s part along the plane'} at an extension of ${M`${d(xe)} [m]`}, ${M`${d(de)} [m]`} from O: it is fastest there, ${M`${d(vmax)} [m s^-1]`}.`,
-    `It turns at ${M`${d(lowest)} [m]`}${isFinite(highest) ? ` and ${M`${d(highest)} [m]`}` : ''} from O${slackTop ? ': above the natural length the string is slack, and there it moves freely under gravity alone' : ''}.`,
+    still ? 'Started at the balance point and at rest, it stays there: the tension and the weight cancel.' : `It turns ${M`${d(lowest)} [m]`} from O and again ${highest < 0 ? `${M`${d(-highest)} [m]`} beyond O` : `${M`${d(highest)} [m]`} from O`}${slackTop ? ': nearer O than the natural length the string is slack, and there it moves freely under gravity alone' : ''}.`,
     slackTop ? `While the string is taut the motion is simple harmonic, ${M`omega = ${d(snap(w))} [rad s^-1]`}, but not all the way: the slack part breaks it.` : `The string stays taut, so the motion is simple harmonic about the balance point: period ${M`${d(period)} [s]`}, amplitude ${M`${d(amp)} [m]`}.`,
   ];
   const derived = [`${M`x_e = ${d(xe)} [m]`}`, `${M`v_max = ${d(vmax)} [m s^-1]`}`, ...(slackTop ? [] : [`${M`T = ${d(period)} [s]`}`])];

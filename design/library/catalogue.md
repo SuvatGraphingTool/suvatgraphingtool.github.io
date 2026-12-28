@@ -188,8 +188,23 @@ this library: *covered* names the one of the twelve that does it.
 | 152 | CAIE | 9709/51 | Jun 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_51.pdf) | 0.7 kg on an elastic string (0.5 m, 20 N) on a smooth 30° plane, 1.8 J kinetic and 1.8 J elastic at A: OA; the greatest speed | 10 | **built** → `on-an-elastic-string` |
 | 153 | CAIE | 9709/51 | Jun 2017 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | 0.15 kg on an elastic string (0.4 m, 12 N), AP = 0.5 m, in a horizontal circle: ω and θ; EPE − KE | 10 | **built** → `round-a-horizontal-circle` |
 | 154 | CAIE | 9709/51 | Jun 2017 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | A solid hemisphere (0.56 m) with a hemisphere (0.28 m) cut from it: its centre of mass; a hemisphere put back: its weight | — | **built** → `centre-of-mass` |
+| 155 | CAIE | 9709/51 | Jun 2016 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s16_qp_51.pdf) | 0.4 kg from rest down a smooth 30° plane against 0.8e^(−x) N: v dv/dx; v at x = 0.6 | 10 | **built** → `force-that-changes` |
+| 156 | CAIE | 9709/51 | Nov 2018 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_51.pdf) | 0.5 kg on a smooth surface, an elastic string to A and a resistance 24x²: v dv/dx; greatest speed 4.5, the initial speed | — | **built** → `force-that-changes` |
 
 ## Built, and why it is built the way it is
+
+### `force-that-changes` — A force that changes with distance
+
+**Papers.** CAIE 9709/51 Jun 2016 Q3; Nov 2018 Q4. Variable force and resisted motion,
+Phase 3 of the mechanics build plan.
+
+**Why a new engine.** `js/core/varforce.js`: a force c₀ + c₁x + c₂x² + B e^(−kx) (and the
+weight's part down a slope); v dv/dx = F ⁄ m integrated exactly, the constant from one
+speed (at O, at a point, or the greatest); the speed anywhere, where it is fastest and
+where it stops; the motion in time by RK4.
+
+**What it looks like.** A track or a ramp, the force on the particle drawn where it is
+and changing, and the force against x on a card.
 
 ### `centre-of-mass` — Centre of mass
 

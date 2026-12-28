@@ -56,7 +56,8 @@ export function render(canvas, cam, o) {
   const dd = f.dist(t), q = at(dd), taut = dd > f.l;
   g.save(); g.strokeStyle = E.night ? '#e8c46a' : '#b9862d'; g.lineCap = 'round';
   if (taut) { g.lineWidth = clamp(3.4 * Math.sqrt(f.l / dd), 1.6, 3.4); g.beginPath(); g.moveTo(Ox, Oy); g.lineTo(q.x, q.y); g.stroke(); }
-  else { g.lineWidth = 3; const sag = (f.l - Math.max(dd, 0)) * k * 0.35, mx = (Ox + q.x) / 2 - uy * 0 + sag * (f.alpha === 90 ? 0.6 : 0), my = (Oy + q.y) / 2 + sag; g.beginPath(); g.moveTo(Ox, Oy); g.quadraticCurveTo(mx, my, q.x, q.y); g.stroke(); }
+  else { g.lineWidth = 3; const sag = (f.l - Math.max(dd, 0)) * k * 0.35, nx = f.alpha === 90 ? 1 : uy, ny = f.alpha === 90 ? 0 : -ux;   // on a ramp the slack loop lifts off the surface, not through it
+    const mx = (Ox + q.x) / 2 + nx * sag, my = (Oy + q.y) / 2 + ny * sag; g.beginPath(); g.moveTo(Ox, Oy); g.quadraticCurveTo(mx, my, q.x, q.y); g.stroke(); }
   g.restore();
   const bs = clamp(k * f.l * 0.18, 26, 56);
   if (f.alpha === 90) hangingMass(g, q.x, q.y + bs * 0.55, bs * 0.8, '#8d96a0'); else parcel(g, q.x + uy * 0 , q.y, bs, al);

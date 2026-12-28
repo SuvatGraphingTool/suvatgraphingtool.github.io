@@ -49,13 +49,14 @@ export function render(canvas, cam, o) {
   const yF = -Lc * 0.2;
   if (D > 0) { arrow(g, Lc / 2 + 4, yF, Lc / 2 + 4 + D * sc, yF, { color: P.ink, width: 2.8, head: 10 }); }
   if (f.R > 0) arrow(g, -Lc / 2 - 4, yF, -Lc / 2 - 4 - f.R * sc, yF, { color: P.ink, width: 2.4, head: 9 });
-  if (f.hill) arrow(g, 0, -Lc * 0.45, -f.Wd * sc, -Lc * 0.45, { color: P.ink, width: 2.2, head: 9 });
+  const wd = f.up ? -1 : 1;   // the weight's part points down the hill: backwards climbing, forwards descending
+  if (f.hill) arrow(g, 0, -Lc * 0.45, wd * f.Wd * sc, -Lc * 0.45, { color: P.ink, width: 2.2, head: 9 });
   g.restore();
   // their labels, upright
   const at = (x, y) => ({ x: cx + x * Math.cos(-ang) - y * Math.sin(-ang), y: cy + x * Math.sin(-ang) + y * Math.cos(-ang) });
   if (D > 0) { const q = at(Lc / 2 + 4 + D * sc + 10, yF); Lb.add(T`P/v = ${sf(D)} [N]`, q.x, q.y + 4, { color: P.ink, size: 13, weight: 800, align: 'left', pri: 9, maxPush: 24 }); }
   if (f.R > 0) { const q = at(-Lc / 2 - 4 - f.R * sc - 10, yF); Lb.add(T`R = ${sf(f.R)} [N]`, q.x, q.y + 4, { color: P.ink, size: 13, weight: 800, align: 'right', pri: 9, maxPush: 24 }); }
-  if (f.hill) { const q = at(-f.Wd * sc - 8, -Lc * 0.45); Lb.add(T`m g sin alpha = ${sf(f.Wd)} [N]`, q.x, q.y - 8, { color: P.ink, size: 13, weight: 800, align: 'right', pri: 8, maxPush: 24 }); }
+  if (f.hill) { const wd2 = f.up ? -1 : 1, q = at(wd2 * (f.Wd * sc + 8), -Lc * 0.45); Lb.add(T`m g sin alpha = ${sf(f.Wd)} [N]`, q.x, q.y - 8, { color: P.ink, size: 13, weight: 800, align: f.up ? 'right' : 'left', pri: 8, maxPush: 24 }); }
   if (cut) Lb.add('engine cut', cx, cy - Lc * 0.9, { color: P.mark, size: 14, weight: 800, pri: 10, maxPush: 20 });
   Lb.draw(g, w, h);
 

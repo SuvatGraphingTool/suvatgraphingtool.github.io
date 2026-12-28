@@ -21,6 +21,7 @@ import { M, num } from '../notation.js';
 const have = (x) => typeof x === 'number' && isFinite(x);
 const d = (x) => num(x, x !== 0 && Math.abs(x) < 1 ? 4 : 3, { trim: true });
 const sb = (x) => (x < 0 ? `(${d(x)})` : d(x));
+const co = (x) => (x === 1 ? '' : x === -1 ? '-' : d(x));   // a coefficient: 1 m_A is m_A
 /** How long the stage shows them closing before they meet (s). */
 export const APPROACH = 1.6;
 
@@ -39,6 +40,7 @@ export function solveCollision(k = {}) {
   const massFind = !have(mA) || !have(mB);
   if (massFind) {
     if (!have(mA) && !have(mB)) return fail('Still needed: the masses.');
+    if (have(k.e) || k.coalesce === 'yes') return fail('With both velocities after given, the coefficient of restitution follows from them: leave it out.');
     if (!(have(k.vA) && have(k.vB))) return fail('To find a mass, give both velocities after the collision.');
   } else if (given !== 1) return fail(given ? 'Give only one more fact about after the collision: one velocity, or that they coalesce, or the coefficient of restitution.' : 'Still needed: one fact about after the collision — one velocity after, that they coalesce, or the coefficient of restitution.');
   if ((have(mA) && !(mA > 0)) || (have(mB) && !(mB > 0))) return fail('Each mass is a positive number of kilograms.');
@@ -49,8 +51,8 @@ export function solveCollision(k = {}) {
   const P0 = (a, b) => snap(a * k.uA + b * k.uB);
   if (massFind) {
     vA = k.vA; vB = k.vB;
-    if (!have(mA)) { mA = snap((mB * (vB - k.uB)) / (k.uA - vA)); rows.push({ f: M`m_A u_A + m_B u_B = m_A v_A + m_B v_B`, s: M`${d(k.uA)}m_A + ${d(mB)} * ${sb(k.uB)} = ${d(vA)}m_A + ${d(mB)} * ${sb(vB)}`, r: M`m_A = ${d(mA)} [kg]` }); }
-    else { mB = snap((mA * (k.uA - vA)) / (vB - k.uB)); rows.push({ f: M`m_A u_A + m_B u_B = m_A v_A + m_B v_B`, s: M`${d(mA)} * ${sb(k.uA)} + ${d(k.uB)}m_B = ${d(mA)} * ${sb(vA)} + ${d(vB)}m_B`, r: M`m_B = ${d(mB)} [kg]` }); }
+    if (!have(mA)) { mA = snap((mB * (vB - k.uB)) / (k.uA - vA)); rows.push({ f: M`m_A u_A + m_B u_B = m_A v_A + m_B v_B`, s: M`${co(k.uA)}m_A + ${d(mB)} * ${sb(k.uB)} = ${co(vA)}m_A + ${d(mB)} * ${sb(vB)}`, r: M`m_A = ${d(mA)} [kg]` }); }
+    else { mB = snap((mA * (k.uA - vA)) / (vB - k.uB)); rows.push({ f: M`m_A u_A + m_B u_B = m_A v_A + m_B v_B`, s: M`${d(mA)} * ${sb(k.uA)} + ${co(k.uB)}m_B = ${d(mA)} * ${sb(vA)} + ${co(vB)}m_B`, r: M`m_B = ${d(mB)} [kg]` }); }
     if (!(mA > 0 && mB > 0) || !isFinite(mA) || !isFinite(mB)) return fail('No positive mass gives those velocities: momentum would not be conserved.');
   } else {
     const Pin = P0(mA, mB);
@@ -86,15 +88,15 @@ export function solveCollision(k = {}) {
   let brake = null;
   if (have(k.brake)) {
     if (!(k.brake > 0)) return fail('A braking force is a positive number of newtons.');
-    const on = k.brakeOn === 'B' ? 'B' : 'A', m = on === 'A' ? mA : mB, v = on === 'A' ? vA : vB, other = on === 'A' ? vB : vA;
+    const together = k.coalesce === 'yes', on = together ? 'A and B' : k.brakeOn === 'B' ? 'B' : 'A', m = together ? mA + mB : on === 'A' ? mA : mB, v = on === 'B' ? vB : vA, other = on === 'B' ? vA : vB;
     if (Math.abs(v) < 1e-12) return fail(`${on} is at rest after the collision: there is nothing to brake.`);
     const dec = snap(k.brake / m), t = snap(Math.abs(v) / dec), s = snap((v * v) / (2 * dec)), sOther = snap(Math.abs(other) * t);
     const apart = snap(Math.abs(Math.sign(other) * sOther - Math.sign(v) * s));
-    brake = { on, dec, t, s, sOther, apart };
+    brake = { on, together, dec, t, s, sOther: together ? null : sOther, apart: together ? null : apart };
     rows.push({ f: M`F = ma`, s: M`${d(k.brake)} = ${d(m)}a`, r: M`a = ${d(dec)} [m s^-2] "against it"` });
     rows.push({ f: M`v^2 = u^2 + 2as`, s: M`0 = ${d(Math.abs(v))}^2 - 2 * ${d(dec)}s`, r: M`s = ${d(s)} [m]` });
     rows.push({ f: M`v = u + at`, s: M`0 = ${d(Math.abs(v))} - ${d(dec)}t`, r: M`t = ${d(t)} [s]` });
-    rows.push({ f: M`"the other, steady:" s = vt`, s: M`s = ${d(Math.abs(other))} * ${d(t)}`, r: `${M`${d(sOther)} [m]`}, then ${M`${d(apart)} [m]`} apart` });
+    if (!together) rows.push({ f: M`"the other, steady:" s = vt`, s: M`s = ${d(Math.abs(other))} * ${d(t)}`, r: `${M`${d(sOther)} [m]`}, then ${M`${d(apart)} [m]`} apart` });
   }
 
   // ── the motion on the stage: closing for APPROACH seconds, meeting at x = 0, then apart
@@ -106,20 +108,21 @@ export function solveCollision(k = {}) {
     const tt = Math.min(s, brake.t); return v * tt - 0.5 * Math.sign(v) * brake.dec * tt * tt;
   };
   const linV = (u, v, braked) => (t) => (t < tc ? u : !braked ? v : t - tc < brake.t ? v - Math.sign(v) * brake.dec * (t - tc) : 0);
-  const xA = lin(k.uA, vA, brake?.on === 'A'), xB = lin(k.uB, vB, brake?.on === 'B');
-  const velA = linV(k.uA, vA, brake?.on === 'A'), velB = linV(k.uB, vB, brake?.on === 'B');
-  const accA = (t) => (brake?.on === 'A' && t > tc && t - tc < brake.t ? -Math.sign(vA) * brake.dec : 0);
-  const accB = (t) => (brake?.on === 'B' && t > tc && t - tc < brake.t ? -Math.sign(vB) * brake.dec : 0);
+  const bA = brake && (brake.together || brake.on === 'A'), bB = brake && (brake.together || brake.on === 'B');
+  const xA = lin(k.uA, vA, bA), xB = lin(k.uB, vB, bB);
+  const velA = linV(k.uA, vA, bA), velB = linV(k.uB, vB, bB);
+  const accA = (t) => (bA && t > tc && t - tc < brake.t ? -Math.sign(vA) * brake.dec : 0);
+  const accB = (t) => (bB && t > tc && t - tc < brake.t ? -Math.sign(vB) * brake.dec : 0);
 
   const notes = [
     `Momentum before, ${M`${d(P0(mA, mB))} [kg m s^-1]`}, is momentum after: ${k.coalesce === 'yes' ? `they move off together at ${M`${d(vA)} [m s^-1]`}` : `A moves off at ${M`${d(vA)} [m s^-1]`} and B at ${M`${d(vB)} [m s^-1]`}`}${vA < 0 ? ' (A has bounced back)' : ''}.`,
-    `Each pushes on the other with the same impulse, ${M`${d(Math.abs(IB))} [N s]`}, in opposite directions. The coefficient of restitution is ${M`e = ${d(e)}`}${e === 1 ? ': perfectly elastic, no kinetic energy lost' : e === 0 ? ': they coalesce' : ''}; ${M`${d(lost)} [J]`} of kinetic energy is lost.`,
+    `Each pushes on the other with the same impulse, ${M`${d(Math.abs(IB))} [N s]`}, in opposite directions. The coefficient of restitution is ${M`e = ${d(e)}`}${e === 1 ? ': perfectly elastic, so no kinetic energy is lost.' : `${e === 0 ? ': they coalesce' : ''}; ${M`${d(lost)} [J]`} of kinetic energy is lost.`}`,
   ];
-  if (brake) notes.push(`Braked by ${M`${d(k.brake)} [N]`}, ${brake.on} stops in ${M`${d(brake.s)} [m]`}, after ${M`${d(brake.t)} [s]`}; the other has gone ${M`${d(brake.sOther)} [m]`} by then, ${M`${d(brake.apart)} [m]`} away.`);
+  if (brake) notes.push(brake.together ? `Braked together by ${M`${d(k.brake)} [N]`}, they stop in ${M`${d(brake.s)} [m]`}, after ${M`${d(brake.t)} [s]`}.` : `Braked by ${M`${d(k.brake)} [N]`}, ${brake.on} stops in ${M`${d(brake.s)} [m]`}, after ${M`${d(brake.t)} [s]`}; the other has gone ${M`${d(brake.sOther)} [m]`} by then, ${M`${d(brake.apart)} [m]`} away.`);
   const derived = [`${M`v_A = ${d(vA)}`}`, `${M`v_B = ${d(vB)}`}`, `${M`I = ${d(Math.abs(IB))} [N s]`}`, `${M`e = ${d(e)}`}`];
 
   const f = {
-    kind: 'collision', mA, mB, uA: k.uA, uB: k.uB, vA, vB, e, IA, IB, KE0, KE1, lost, brake, tc, tMax, tFlight: tMax, coalesce: k.coalesce === 'yes',
+    kind: 'collision', mTot: snap(mA + mB), pBefore: P0(mA, mB), pAfter: snap(mA * vA + mB * vB), mA, mB, uA: k.uA, uB: k.uB, vA, vB, e, IA, IB, KE0, KE1, lost, brake, tc, tMax, tFlight: tMax, coalesce: k.coalesce === 'yes',
     xA, xB, velA, velB, accA, accB, pos: xA, vel: velA, acc: accA, posA: xA, posB: xB, tMid: tc, tStop: brake ? snap(tc + brake.t) : null,
     params: { u: 0, theta: 0, h: 0, g: 9.8 },
   };

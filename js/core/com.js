@@ -56,6 +56,9 @@ export function solveCom(k = {}) {
   if (find === 'X' && unknowns.length) return fail('Every piece needs a weight (or to be of the one material) to find the centre.');
   // the one material: weights in proportion to size, scaled to Wuni when it is given (else to "size units")
   const uni = pieces.filter((p) => p.own == null && !p.unknown), net = uni.reduce((s, p) => s + p.op * p.size, 0);
+  if (uni.some((p) => p.S.solid) && uni.some((p) => !p.S.solid)) return fail('Solids and laminae of one material cannot be weighed against each other: give each lamina its own weight.');
+  if (uni.length && !have(k.Wuni) && pieces.some((p) => p.own != null || p.unknown)) return fail('Some pieces have their own weights in newtons: give the weight of the one-material part too, so they can be added.');
+  for (const c of pieces.filter((p) => p.op < 0 && p.shape !== 'particle')) if (!pieces.some((p) => p.op > 0 && p.side === c.side && p.shape !== 'particle' && p.r >= c.r - 1e-12 && (p.S.solid === c.S.solid))) return fail(`Piece ${c.n} is cut away from nothing as big as it on its side of O.`);
   if (uni.length && !(net > 0)) return fail('More is cut away than is there.');
   const scale = uni.length ? (have(k.Wuni) ? k.Wuni / net : 1 / net) : 0;   // weight per unit size
   for (const p of uni) p.W = snap(p.op * p.size * scale);
@@ -65,18 +68,20 @@ export function solveCom(k = {}) {
   let X, Wfound = null;
   const known = pieces.filter((p) => !p.unknown), sumW = known.reduce((s, p) => s + p.W, 0), sumWx = known.reduce((s, p) => s + p.W * p.x, 0);
   if (find === 'X') {
+    if (!(sumW > 1e-12)) return fail('Nothing is left: the pieces weigh nothing, or less, in all.');
     X = snap(sumWx / sumW);
     const terms = known.map((p, i) => `${p.W < 0 ? ' - ' : i ? ' + ' : ''}${d(Math.abs(p.W))} * ${p.x < 0 ? `(${d(p.x)})` : d(p.x)}`).join('');
     rows.push({ f: M`x_G = (Sigma W x)/(Sigma W)`, s: M`x_G = (${terms})/(${d(snap(sumW))})`, r: M`x_G = ${d(X)} [m]` });
   } else {
     const u = unknowns[0]; X = k.X;
     if (Math.abs(u.x - X) < 1e-12) return fail('The piece’s own centre is at the centre given: any weight would do.');
-    Wfound = snap((X * sumW - sumWx) / (u.x - X));
+    // a piece cut away weighs against the rest: its signed weight is op × W
+    Wfound = snap((X * sumW - sumWx) / (u.op * (u.x - X)));
     if (!(Wfound > 0)) return fail('No positive weight puts the centre there.');
-    u.W = Wfound;
-    rows.push({ f: M`(Sigma W) x_G = Sigma W x`, s: M`(${d(snap(sumW))} + W) * ${d(X)} = ${d(snap(sumWx))} + W * ${d(u.x)}`, r: M`W = ${d(Wfound)} [N]` });
+    u.W = u.op * Wfound;
+    rows.push({ f: M`(Sigma W) x_G = Sigma W x`, s: M`(${d(snap(sumW))} ${u.op < 0 ? '-' : '+'} W) * ${d(X)} = ${d(snap(sumWx))} ${u.op < 0 ? '-' : '+'} W * ${d(u.x)}`, r: M`W = ${d(Wfound)} [N]` });
   }
-  const notes = [find === 'X' ? `The centre of mass is ${M`${d(Math.abs(X))} [m]`} from O, on the ${X >= 0 ? 'up' : 'down'} side of the axis.` : `The added piece weighs ${M`${d(Wfound)} [N]`}: that brings the centre of the whole to ${M`${d(X)} [m]`} from O.`];
+  const notes = [find === 'X' ? (Math.abs(X) < 1e-9 ? 'The centre of mass is at O itself.' : `The centre of mass is ${M`${d(Math.abs(X))} [m]`} from O, on the ${X > 0 ? 'up' : 'down'} side of the axis.`) : `The ${unknowns[0].op < 0 ? 'piece cut away' : 'added piece'} weighs ${M`${d(Wfound)} [N]`}: that brings the centre of the whole to ${M`${d(X)} [m]`} from O.`];
   const derived = [find === 'X' ? `${M`x_G = ${d(X)} [m]`}` : `${M`W = ${d(Wfound)} [N]`}`];
   const f = { kind: 'com', pieces, X, find, Wfound, tMax: 2, tFlight: 2, tMid: 1, pos: () => 0, vel: () => 0, acc: () => 0, params: { u: 0, theta: 0, h: 0, g: 9.8 } };
   return { ok: true, mode: 'com', X, xG: X, absX: Math.abs(X), W: Wfound, rows, notes, derived, f };

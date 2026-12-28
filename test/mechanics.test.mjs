@@ -11,6 +11,7 @@ import { solvePower } from '../js/core/power.js';
 import { solveElastic } from '../js/core/elastic.js';
 import { solveCircular } from '../js/core/circular.js';
 import { solveCom } from '../js/core/com.js';
+import { solveVarforce } from '../js/core/varforce.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -141,6 +142,19 @@ group('Centre of mass', () => {
   ok(near(b.W, 40, 0.05), '(ii): the hemisphere put back weighs 40 N');
   ok(near(solveCom({ p1shape: 'hemisphere', p1r: 1, p1side: 'down', p2shape: 'cone', p2r: 1, p2h: 2 }).X, 0.0625), 'a hemisphere and a cone on one base: 1/16 above the base');
   ok(!solveCom({ p1shape: 'hemisphere', p1r: 0.2, p2shape: 'hemisphere', p2r: 0.3, p2op: 'remove' }).ok, 'more cut away than is there: refused');
+});
+
+group('A force that changes with distance, and the third critic’s cases', () => {
+  ok(near(solveVarforce({ m: 0.4, alpha: 30, B: -0.8, kk: 1, u0: 0, xAsk: 0.6, g: 10 }).vAsk, 2.05, 0.005), '9709/51 J16 Q3: v = 2.05 at x = 0.6');
+  const w = solveVarforce({ m: 0.5, c0: 16, c1: -20, c2: -24, vmax: 4.5, g: 10 });
+  ok(near(w.v0, 1.5) && near(w.xs, 0.5), '9709/51 N18 Q4: fastest at x = 0.5, starting at 1.5');
+  const co = solveCollision({ mA: 3, mB: 1, uA: 2, uB: 0, coalesce: 'yes', brake: 2 });
+  ok(co.ok && co.f.brake.together && near(co.f.xA(co.f.tMax), co.f.xB(co.f.tMax)), 'coalesced and braked: they stop together');
+  ok(!solveCollision({ mB: 3, uA: 5, uB: 0, vA: 1, vB: 2, e: 0.9 }).ok, 'a mass to find with e as well: refused');
+  ok(!solvePower({ m: 1000, R: 100, v: 20, sinA: 0.2, dir: 'down', find: 'P', g: 9.8 }).ok, 'a negative power: refused');
+  const big = solveElastic({ m: 1, lam: 10, l: 1, d0: 1.5, u0: 30, dir: 'up' });
+  ok(big.ok && big.highest < 0 && big.period == null, 'a big throw towards O: it goes slack and beyond O, not SHM');
+  ok(!solveCom({ p1shape: 'hemisphere', p1r: 1, p2shape: 'rectangle', p2r: 1, p2h: 1 }).ok, 'a solid and a lamina of one material: refused');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

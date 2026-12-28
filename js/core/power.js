@@ -55,6 +55,7 @@ export function solvePower(k = {}) {
     void gs;
     if (find === 'P') {
       P = snap((R + sg * Wd + m * a) * v);
+      if (!(P > 0)) return fail('That needs no engine at all: the resistance and the hill would have it speed up, or slow down, that fast on their own — it would take the brakes.');
       rows.push({ f: law, s: M`P/${d(v)} - ${d(R)}${hill ? (up ? ` - ${d(Wd)}` : ` + ${d(Wd)}`) : ''} = ${d(m)} * ${d(a)}`, r: M`P = ${d(P)} [W]` });
     } else if (find === 'v') {
       const den = R + sg * Wd + m * a;
@@ -117,12 +118,12 @@ export function solvePower(k = {}) {
   const pos = look(xs), vel = look(vs);
   const accF = (t) => (t <= 0 ? (vs[1] - vs[0]) / dt : (vel(Math.min(t + dt, tEnd)) - vel(Math.max(t - dt, 0))) / (2 * dt));
   const notes = [];
-  if (!energyOnly) notes.push(`At ${M`${d(v)} [m s^-1]`} the engine’s ${M`${d(snap(P / 1000))} [kW]`} drives it with ${M`D = P/v = ${d(snap(P / v))} [N]`}, against ${M`${d(R)} [N]`} of resistance${hill ? ` and ${M`${d(Wd)} [N]`} of its weight ${up ? 'down the hill' : 'helping it down'}` : ''}: ${a === 0 ? 'they balance, a steady speed' : `an acceleration of ${M`${d(a)} [m s^-2]`}`}.`);
+  if (!energyOnly) notes.push(`At ${M`${d(v)} [m s^-1]`} the engine’s ${M`${d(snap(P / 1000))} [kW]`} drives it with ${M`D = P/v = ${d(snap(P / v))} [N]`}, against ${M`${d(R)} [N]`} of resistance${hill ? ` and ${M`${d(Wd)} [N]`} of its weight ${up ? 'down the hill' : 'helping it down'}` : ''}: ${a === 0 ? 'they balance, a steady speed' : a > 0 ? `an acceleration of ${M`${d(a)} [m s^-2]`}` : `a deceleration of ${M`${d(-a)} [m s^-2]`}`}.`);
   if (coast) notes.push(`With the engine cut it slows at ${M`${d(coast.dec)} [m s^-2]`} and stops ${M`${d(coast.s)} [m]`} on.`);
   if (energy) notes.push(`Over the stretch the engine does ${M`${d(energy.WE)} [J]`} of work${hill ? (up ? ` and ${M`${d(Math.abs(energy.dPE))} [J]`} goes into potential energy` : `, the hill gives ${M`${d(Math.abs(energy.dPE))} [J]`}`) : ''}; ${M`${d(energy.dKE)} [J]`} is the gain in kinetic energy, and the rest, ${M`${d(energy.WR)} [J]`}, is the work against the resistance.`);
   const derived = [...(P ? [`${M`P = ${d(snap(P / 1000))} [kW]`}`] : []), ...(v ? [`${M`v = ${d(v)} [m s^-1]`}`] : []), ...(R != null ? [`${M`R = ${d(R)} [N]`}`] : []), ...(energy ? [`${M`${d(energy.WR)} [J]`} against the resistance`] : [])];
   const f = { kind: 'power', m, P: Pm, R: Rm, v, a, sa, hill, up, Wd, coast, energy, tCut, tMax: tEnd, tFlight: tEnd, pos, vel, acc: accF, tMid: snap(Math.min(CRUISE, tEnd) / 2), tStop: coast ? snap(CRUISE + coast.t) : null, params: { u: 0, theta: 0, h: 0, g } };
-  return { ok: true, mode: 'power', P: Pm, PkW: Pm != null ? snap(Pm / 1000) : null, v, a, R, coastS: coast?.s ?? null, WR: energy?.WR ?? null, rows, notes, derived, f };
+  return { ok: true, mode: 'power', find, P: Pm, PkW: Pm != null ? snap(Pm / 1000) : null, v, a, R, coastS: coast?.s ?? null, WR: energy?.WR ?? null, rows, notes, derived, f };
 }
 
 /** The working: the driving force, Newton's second law along the road, and what follows. */

@@ -83,7 +83,7 @@ export function render(canvas, cam, o) {
 
   // ── the two bodies: A's front and B's back meet at the point of collision
   const before = t < f.tc, xa = X(f.xA(t)), xb = X(f.xB(t));
-  const braking = (n) => f.brake && f.brake.on === n && t > f.tc && t - f.tc < f.brake.t;
+  const braking = (n) => f.brake && (f.brake.together || f.brake.on === n) && t > f.tc && t - f.tc < f.brake.t;
   let topA, topB;
   if (heavy) {
     topA = truck(g, xa - body, groundY, body, E.night ? '#5d3f30' : '#8c4a33', (f.xA(t) * k) / (body * 0.11), braking('A')).top;
@@ -94,20 +94,22 @@ export function render(canvas, cam, o) {
     topA = topB = groundY - 14 - 2 * r;
   }
   const midA = heavy ? xa - body / 2 : xa - clamp(body * 0.32, 16, 34), midB = heavy ? xb + body / 2 : xb + clamp(body * 0.32, 16, 34);
-  Lb.add(`A ${T`${sf(f.mA)} [kg]`}`, midA, topA - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 20 });
-  Lb.add(`B ${T`${sf(f.mB)} [kg]`}`, midB, topB - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 20 });
+  if (!(f.coalesce && t >= f.tc)) Lb.add(`A ${T`${sf(f.mA)} [kg]`}`, midA, topA - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 20 });
+  const joined = f.coalesce && t >= f.tc;
+  if (joined) Lb.add(`A and B, ${T`${sf(f.mTot)} [kg]`} together`, (midA + midB) / 2, Math.min(topA, topB) - 30, { color: P.ink, size: 14, weight: 800, pri: 10, maxPush: 20 });
+  else Lb.add(`B ${T`${sf(f.mB)} [kg]`}`, midB, topB - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 20 });
   // the jolt: a flash where they meet
   if (fired && t >= f.tc) { const e = ageOf(t, f.tc, f.tMax, 0.6); pulse(g, cx, (topA + groundY) / 2, e.age, e.life, P.mark, { radius: 34 }); if (heavy) dust(g, cx, groundY - 4, e.age, e.life, { size: 0.6 }); }
   // the braked one comes to rest: ringed
-  if (fired && f.tStop != null && t >= f.tStop) { const e = ageOf(t, f.tStop, f.tMax, 0.6); const q = f.brake.on === 'A' ? midA : midB; pulse(g, q, groundY - 20, e.age, e.life, P.mark, { radius: 28 }); }
+  if (fired && f.tStop != null && t >= f.tStop) { const e = ageOf(t, f.tStop, f.tMax, 0.6); const q = f.brake.on === 'B' ? midB : midA; pulse(g, q, groundY - 20, e.age, e.life, P.mark, { radius: 28 }); }
 
   // ── each one's velocity, over it (along the line: dashed, rule 2)
   const vmax = Math.max(Math.abs(f.uA), Math.abs(f.uB), Math.abs(f.vA), Math.abs(f.vB), 1e-9);
   const vel = (v, xm, top) => { const len = (Math.abs(v) / vmax) * 90; if (len < 5 || show.velocity === false) return; const y = top - 34, sg = Math.sign(v); arrow(g, xm - sg * len / 2, y, xm + sg * len / 2, y, { color: P.vel, width: 2.6, head: 9, dash: [6, 4] }); Lb.add(T`${sf(Math.abs(v))} [m s^-1]`, xm, y - 12, { color: P.vel, size: 13, weight: 700, pri: 8, maxPush: 20 }); };
-  if (fired) { vel(f.velA(t), midA, topA); vel(f.velB(t), midB, topB); }
+  if (fired) { if (joined) vel(f.velA(t), (midA + midB) / 2, Math.min(topA, topB)); else { vel(f.velA(t), midA, topA); vel(f.velB(t), midB, topB); } }
   // a braked one's stopping distance, under the line, once it has stopped
   if (f.brake && fired && t >= f.tStop) {
-    const a0 = X(0), a1 = X(f.brake.on === 'A' ? f.xA(f.tMax) : f.xB(f.tMax)), y = groundY + 58;
+    const a0 = X(0), a1 = X(f.brake.on === 'B' ? f.xB(f.tMax) : f.xA(f.tMax)), y = groundY + 58;
     stroke(g, [{ x: a0, y }, { x: a1, y }], { color: P.disp, width: 1.6, dash: [6, 4] });
     for (const x of [a0, a1]) stroke(g, [{ x, y: y - 6 }, { x, y: y + 6 }], { color: P.disp, width: 1.6 });
     Lb.add(T`${sf(f.brake.s)} [m] "to rest"`, (a0 + a1) / 2, y + 18, { color: P.disp, size: 13, weight: 700, pri: 9, maxPush: 14 });
@@ -119,9 +121,9 @@ export function render(canvas, cam, o) {
   const cw = phone ? w - 20 : 330, cy0 = h - (phone ? 70 : 86), cx0 = phone ? 10 : w - cw - 16;
   paper(g, cx0, cy0, cw, phone ? 60 : 72);
   const line = (txt, y, col) => { g.save(); g.font = '700 13px system-ui, sans-serif'; g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(txt, cx0 + 12, y); g.restore(); };
-  const p0 = f.mA * f.uA + f.mB * f.uB;
+  const p0 = f.pBefore;
   line(`${before ? '▶ ' : ''}before: ${T`${sf(f.mA)} * ${sf(f.uA)} + ${sf(f.mB)} * ${f.uB < 0 ? `(${sf(f.uB)})` : sf(f.uB)} = ${sf(p0)}`}`, cy0 + 18, P.ink);
-  line(`${before ? '' : '▶ '}after: ${T`${sf(f.mA)} * ${f.vA < 0 ? `(${sf(f.vA)})` : sf(f.vA)} + ${sf(f.mB)} * ${f.vB < 0 ? `(${sf(f.vB)})` : sf(f.vB)} = ${sf(f.mA * f.vA + f.mB * f.vB)}`}`, cy0 + 40, P.ink);
+  line(`${before ? '' : '▶ '}after: ${T`${sf(f.mA)} * ${f.vA < 0 ? `(${sf(f.vA)})` : sf(f.vA)} + ${sf(f.mB)} * ${f.vB < 0 ? `(${sf(f.vB)})` : sf(f.vB)} = ${sf(f.pAfter)}`}`, cy0 + 40, P.ink);
   if (!phone) line(`kinetic energy lost: ${T`${sf(f.lost)} [J]`}`, cy0 + 60, P.muted);
   return null;
 }
