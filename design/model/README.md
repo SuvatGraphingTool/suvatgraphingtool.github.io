@@ -10,9 +10,9 @@ plan", section "The recipe model".
 | File | What it is |
 |---|---|
 | `tools/recipe-dataset.mjs` | `seed` writes the library's own pairs; `check` keeps only pairs the engine solves (and gives the paper's answer, where one is named); `split` holds out whole scenarios for the test set |
-| `seed.jsonl` | 138 pairs from the library: each scenario's own question (its card line and parts, in our words) and each further answer's paper |
-| `kept.jsonl` | the 136 the engines accept (2 whose answers are objects, not numbers, are dropped) |
-| `train.jsonl`, `test.jsonl` | 130 to train, 6 held out (whole scenarios the model never sees) |
+| `seed.jsonl` | the pairs from the library: each scenario’s own question (its card line and parts, in our words) and each further answer’s paper |
+| `kept.jsonl` | the ones the engines accept (two whose answers are objects, not numbers, are dropped) |
+| `train.jsonl`, `test.jsonl` | about nine in ten to train; the rest held out as whole scenarios the model never sees |
 
 A pair: `{ "input": question, "output": { "scenario": id, "boxes": {…} }, "paper"?: { "find", "value", "tol"? } }`.
 The output is exactly what the reader already returns for a library question
@@ -20,7 +20,7 @@ The output is exactly what the reader already returns for a library question
 
 ## The steps still to run (they need the user)
 
-1. **More questions.** 136 pairs are far too few: aim for a few thousand. A large teacher model
+1. **More questions.** About 140 pairs are far too few: aim for a few thousand. A large teacher model
    (Gemini Pro or Claude) writes new questions for every scenario — new numbers, new settings,
    the wording of each exam board — and a recipe for each. This is a paid step and must not
    spend the live reader's allowance (`feedback-reader-budget`): run it with its own key.
