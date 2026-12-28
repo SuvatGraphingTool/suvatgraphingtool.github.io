@@ -612,6 +612,9 @@ export function render(canvas, cam, o) {
   // ── and how close: on the movers and going with them, or back on the whole scene
   rig.hits.ride = null;
   if (deep) { rig.hits.ride = chip(g, rig.hits.view ? rig.hits.view.x + rig.hits.view.w + 8 : 14, phone ? h - 26 : h - band + 8, deep.wide ? 'Follow' : 'Wide view', false); L.reserve(rig.hits.ride); }
+  // ── what the film is doing (js/render/shots.js): a slowed clock is said, and so is the paper's own view
+  const sh = deep?.shot, say = !sh ? '' : sh.flat > 0.5 ? 'Side view, as on the paper' : sh.slow < 0.9 ? `Slow motion ×${num(sh.slow, 1)}` : '';
+  if (say) { const r = chip(g, rig.hits.ride ? rig.hits.ride.x + rig.hits.ride.w + 8 : 14, phone ? h - 26 : h - band + 8, say, true); L.reserve(r); }
   if (done) {
     // how it ended, in words: under the chips, however many rows they took
     const low = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0;

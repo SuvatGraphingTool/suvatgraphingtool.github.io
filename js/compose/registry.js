@@ -691,3 +691,16 @@ export function placeIn(text) {
   for (const [re, backdrop, word] of ONLY_HERE) { const m = t.match(re); if (m) return { backdrop, word: word ?? m[1] }; }
   return null;
 }
+
+/** How a composed scene is filmed (js/render/shots.js, and the 3D stage's light): fixed lists, so two scenes of a
+    car on ice can look different and both stay correct. `time` is the hour of the place's light; `slow` says
+    whether the clock slows round the moment. Nothing here touches the motion. */
+export const DIRECTION = { time: ['day', 'evening', 'sunset', 'dusk'], slow: ['moment', 'none'] };
+const HOURS = ['day', 'day', 'evening', 'sunset'];
+/** A recipe's direction held to the lists. What it leaves out is chosen from its title, so the same scene is always shot the same way. */
+export function directionOf(raw, title = '') {
+  const d = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const pick = (k) => (typeof d[k] === 'string' && DIRECTION[k].includes(d[k].trim().toLowerCase()) ? d[k].trim().toLowerCase() : null);
+  let h = 0; for (const c of String(title || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return { time: pick('time') || HOURS[h % HOURS.length], slow: pick('slow') || 'moment' };
+}

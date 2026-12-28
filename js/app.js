@@ -3271,7 +3271,7 @@ function frame(now) {
   } else if (state.step === 'flight' && state.playing && traj) {
     // A kit whose motion lasts minutes plays it as a time-lapse, said on the
     // stage (js/kits/journey.js); every other scenario plays at state.rate.
-    state.t += dt * (hand()?.live?.() ? 1 : state.rate * (kit()?.lapse?.(traj) ?? 1));
+    state.t += dt * (hand()?.live?.() ? 1 : state.rate * (kit()?.lapse?.(traj) ?? 1) * stage3.slow(state.t));
     // "Show me part (b)" stops at part (b)'s moment, not at the end
     if (state.stopAt != null && state.t >= state.stopAt) {
       state.t = state.stopAt; state.stopAt = null; state.playing = false; setPlayIcon(false);

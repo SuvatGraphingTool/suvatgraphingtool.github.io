@@ -15,6 +15,7 @@
 
 import * as lab from './lab.js';
 import { objectsOf } from '../kitresolve.js';
+import { filmOf, rateAt } from './shots.js';
 
 const fin = (x) => typeof x === 'number' && isFinite(x);
 const PERSON = /runner|athlete|sprinter|girl|boy|man|woman|child|walker|jogger|skater|swimmer|diver|student|cyclist/i;
@@ -95,6 +96,11 @@ function showButton(canvas, on) {
 export function paint(canvas, cam, o, K, scenario) {
   const like = likeOf(K, o?.traj, scenario, o?.second || null);
   if (!like) { showButton(canvas, false); return false; }
+  // the film's moments: the end, and the instant the engine marks (a meeting, a landing, the top)
+  const mk = o?.markers?.mark?.t, key = `${like.tMax}|${Number.isFinite(mk) ? mk : ''}`;
+  const dir = scenario?.direction;
+  if (like.filmKey !== key) { like.film = filmOf({ tMax: like.tMax, moments: Number.isFinite(mk) ? [mk] : [], still: dir?.slow === 'none' }); like.filmKey = key; }
+  if (dir?.time && like.scene.mood !== dir.time) like.scene.mood = dir.time;   // a composed scene's hour (js/compose/registry.js DIRECTION)
   const three = lab.rig.view === 'road' && lab.ready3();
   showButton(canvas, lab.rig.view !== 'road');
   if (!three) return false;
@@ -116,6 +122,12 @@ export const hand = {
     return lab.hand.pointer(kind, x, y, e, { solved: { f: cache.like }, set() {}, start() {}, t: ctx?.t, playing: ctx?.playing });
   },
 };
+
+/** How fast the clock should run at t: slowed near a moment while the 3D stage is on show (js/render/shots.js), else 1. */
+export function slow(t) {
+  const f = cache.like?.film;
+  return f && lab.rig.view === 'road' && lab.ready3() && lab.rig.cam?.yaw === 0 && lab.rig.cam?.pitch === 0 && (lab.rig.cam?.zoom ?? 1) === 1 && lab.rig.wide == null ? rateAt(f, t) : 1;
+}
 
 /** What the 3D stage is drawing now (for looking at it from the console). */
 export const current3 = () => cache.like;

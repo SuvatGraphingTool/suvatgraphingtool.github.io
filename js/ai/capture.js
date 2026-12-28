@@ -10,6 +10,7 @@ const QUALITY = 0.82;
 
 /** File or Blob → { base64, mimeType, bytes }, resized and re-encoded. */
 import { lang } from '../i18n.js';
+import { keyOf, recall, remember } from './memo.js';
 
 export async function prepareImage(file) {
   const bitmap = await createImageBitmap(file);
@@ -54,8 +55,14 @@ export function readQuestion(endpoint, prepared, { hint, history, mode, signal }
 
 /** The same, for a question typed in or spoken aloud. */
 /** `mode: 'search'` asks for a written answer grounded in a web search instead. */
-export function readText(endpoint, text, { history, mode, signal } = {}) {
-  return post(endpoint, { text, history, mode }, signal);
+export async function readText(endpoint, text, { history, mode, signal } = {}) {
+  // a fresh question asked before is answered from this browser's memory (js/ai/memo.js): no reader call
+  const key = !history?.length && mode !== 'search' ? keyOf(text, { mode: mode || '', lang: lang() }) : '';
+  const kept = recall(key);
+  if (kept) return kept;
+  const r = await post(endpoint, { text, history, mode }, signal);
+  remember(key, r);
+  return r;
 }
 
 async function post(endpoint, body, signal) {

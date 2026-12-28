@@ -20,6 +20,7 @@
 // Where there is no WebGL the flat stage is drawn, as it always was.
 
 import * as THREE from '../../vendor/three/three.module.min.js';
+import { shotAt } from './shots.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function rng(seed) { let s = seed >>> 0; return () => { s += 0x6d2b79f5; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -279,7 +280,7 @@ const disc = (rgb) => tex(`disc-${rgb}`, 128, 128, (g, w, h) => { const r = g.cr
 
 function build(o, envFor, sets) {
   const { f, k, w, h } = o, kind = f.scene.backdrop, box = f.scene.box, wide = w / k, camX = (box.xLo + box.xHi) / 2, px = 0.01, fp = 0.05, r = rng(9);
-  const open0 = kind !== 'lab' && kind !== 'earthmoon', mood = open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[mood];
+  const open0 = kind !== 'lab' && kind !== 'earthmoon', mood = open0 && LIGHT[f.scene.mood] ? f.scene.mood : open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[mood];
   const scene = new THREE.Scene(); scene.environment = envFor(mood);
   const far = new THREE.Color(o.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
   const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range', split = kind === 'earthmoon';
@@ -469,7 +470,7 @@ function tidy(W) {
 }
 
 const round = (x) => (typeof x === 'number' ? Math.round(x * 1000) / 1000 : x);
-const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round(o.k), o.ground, o.f.scene.props.map((p) => Object.values(p).map(round)), o.f.bodies.map((b) => [b.sprite, b.kg, b.mast, !!b.second])]);
+const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.f.scene.mood || '', o.w, o.h, round(o.k), o.ground, o.f.scene.props.map((p) => Object.values(p).map(round)), o.f.bodies.map((b) => [b.sprite, b.kg, b.mast, !!b.second])]);
 
 /* Where each place is first looked at from. yaw is how far round from square-on the camera stands (towards where the
    motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
@@ -493,14 +494,19 @@ export async function make() {
   KIT = kit;
   await Promise.all(Object.entries(LOAD).map(([name, get]) => get().then((m) => { if (typeof m.dress === 'function') sets[name] = m.dress; }).catch((e) => console.error('sets3d', name, e))));
   let W = null, sig = '', size = '', last = null, wideNow = false;
+  let doneAt = null;   // when the motion last ended, for the swing to the side view
   const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 
   /** One view's camera for this instant: close on its movers and going with them, or back on the whole scene.
       A pure function of the time, so the bar can take it anywhere. */
-  function aim(view, o, t, vw, vh) {
+  function aim(view, o, t, vw, vh, F = null) {
     const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}) }, u = o.cam || {};
-    const yaw = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim) * RAD, pitch = clamp(S.pitch + (u.pitch || 0), -3, 62) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3);
-    const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide; wideNow = wideOn;
+    // the film's five shots (js/render/shots.js) hold the camera until the student takes it: a drag, a zoom or the Wide view chip
+    const film = F && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
+    const yawD = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim), pitchD = clamp(S.pitch + (u.pitch || 0), -3, 62);
+    const yaw = (film ? lerp(yawD, 0, film.flat) : yawD) * RAD, pitch = (film ? lerp(pitchD, 3, film.flat) : pitchD) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3) * (film ? film.zoom : 1);
+    const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide;
+    const w = film ? film.wide : wideOn ? 1 : 0; wideNow = film ? w > 0.5 : wideOn;
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
     let mx = 0, my = 0, n = 0, spread = 0;
     const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
@@ -508,7 +514,7 @@ export async function make() {
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
     const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
-    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * (S.lookY || 0.36), 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
+    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = lerp(mx, cx, w), Fy = lerp(my + 0.5, Math.max(bh * (S.lookY || 0.36), 1), w), d = lerp(nearD, farD, w) / zoom;
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
@@ -540,18 +546,20 @@ export async function make() {
       if (sc.right !== reach) { Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.2, far: reach * 5 }); sc.updateProjectionMatrix(); }
 
       // each view: its camera, the sky round it, its part of the picture
+      if (!o.done) doneAt = null; else if (doneAt == null) doneAt = o.now;
+      const F = o.f.film ? shotAt(o.f.film, t, o.done ? Math.max(0, (o.now - doneAt) / 1000) : null) : null;
       const S0 = CAM[o.f.id] || {}, wide0 = o.wide == null ? !!S0.wide : !!o.wide, V = W.each && !wide0 ? W.each : W.views;
       const n = V.length, vw = w / n; let dist = 0;
       renderer.setScissorTest(n > 1);
       V.forEach((view, i) => {
-        dist = aim(view, o, t, vw, h);
+        dist = aim(view, o, t, vw, h, F);
         for (const d of W.domes) if (!view.side || d.userData.side === view.side) { d.position.copy(view.cam.position); d.scale.setScalar(view.cam.far * 0.5); }
         renderer.setViewport(i * vw, 0, vw, h); if (n > 1) renderer.setScissor(i * vw, 0, vw, h);
         renderer.render(W.scene, view.cam);
       });
       last = { n, vw, w, h, dist };
       return {
-        canvas: renderer.domElement, reach: dist, split: n > 1 ? vw : 0, wide: wideNow,
+        canvas: renderer.domElement, reach: dist, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
         /** Where a point of the motion's plane is in the picture: { x, y, s (pixels to a metre there), seen }. */
         project(x, y, z = 0) {
           let i = n > 1 && x >= 0 ? 1 : 0;

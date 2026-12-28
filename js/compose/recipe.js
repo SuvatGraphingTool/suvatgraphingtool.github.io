@@ -21,7 +21,7 @@
 // only says which engine, with which boxes.
 
 import { sensible, overGiven } from './sense.js';
-import { BACKDROPS, FIGURES, EFFECTS, ENGINES, ANSWERS, LANDS_WITH, MOMENTS, CARRIERS, LAUNCHERS, figureOf, belowOf, placeOf, placeIn, carrierIn, launcherIn, pieceOf, ownWord, senderIn } from './registry.js';
+import { BACKDROPS, FIGURES, EFFECTS, ENGINES, ANSWERS, LANDS_WITH, MOMENTS, CARRIERS, LAUNCHERS, figureOf, belowOf, placeOf, placeIn, carrierIn, launcherIn, pieceOf, ownWord, senderIn, directionOf } from './registry.js';
 import { thingName, materialOf, landingFor, floats, shownName } from './things.js';
 import { toApp } from '../core/question.js';
 import { KITS } from '../kits/index.js';
@@ -258,7 +258,7 @@ export function check(raw) {
   // (`autoLanding`: the landing the place would make by itself, kept so a material the
   // catalogue or a drawing says later can still decide it: js/compose/things.js settleEffects)
   const autoLanding = raw.autoLanding ?? (thingAt && !asked && !MOMENTS[engine] && lands ? lands : null);
-  return { ok: true, recipe: { title: slip ? undefined : clip(raw.title, 60), backdrop, ...(below ? { below } : {}), ...(carrier ? { carrier } : {}), ...(carrierWord ? { carrierWord } : {}), ...(launcher ? { launcher } : {}), engine, objects, numbers, effects, notes, ...(typeof raw.at === 'string' && raw.at ? { at: clip(raw.at, 30) } : {}), ...(sender ? { sender } : {}), ...(autoLanding ? { autoLanding } : {}) } };
+  return { ok: true, recipe: { title: slip ? undefined : clip(raw.title, 60), backdrop, ...(below ? { below } : {}), ...(carrier ? { carrier } : {}), ...(carrierWord ? { carrierWord } : {}), ...(launcher ? { launcher } : {}), engine, objects, numbers, effects, notes, ...(typeof raw.at === 'string' && raw.at ? { at: clip(raw.at, 30) } : {}), ...(sender ? { sender } : {}), ...(autoLanding ? { autoLanding } : {}), v: 1, direction: directionOf(raw.direction, raw.title) } };
 }
 
 /** "A car off a cliff" — a title for a recipe that brought none. */
@@ -390,6 +390,7 @@ export function compose(raw) {
   };
   const scenario = {
     id, group: 'composed', kit: id, composed: true, recipe: r,
+    direction: r.direction || directionOf(null, r.title),
     name,
     sub: `${B.label} · ${who}`,
     note: `Composed by Ask Suvat: ${what}, ${who}, ${E.what}.`,
