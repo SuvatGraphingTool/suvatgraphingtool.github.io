@@ -66,7 +66,28 @@ export function initShell(SUVAT, { scenarios, library, experiments = [], byId })
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-goto]');
     if (g) setView(g.dataset.goto);
+    // Meridian's landing (index.html .lp): every way in presses the app's own control
+    const p = e.target.closest('[data-press]');
+    if (p) $(p.dataset.press)?.click();
+    if (e.target.closest('[data-ask-focus]')) {
+      $('screen-scenario').scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+      setTimeout(() => $('ask-text')?.focus({ preventScroll: true }), calm() ? 0 : 450);
+    }
+    const q = e.target.closest('[data-lib-q]');
+    if (q) {
+      setView('library', { focus: true });
+      const box = $('lib-q');
+      if (box) { box.value = q.dataset.libQ; box.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    const tab = e.target.closest('.lp-tabs [data-shot]');
+    if (tab) {
+      for (const b of tab.parentElement.children) b.setAttribute('aria-selected', String(b === tab));
+      const img = $('lp-show-img');
+      if (img) { img.classList.remove('is-in'); img.src = `./assets/landing/${tab.dataset.shot}.jpg`; img.onload = () => img.classList.add('is-in'); }
+      $('lp-show-say').textContent = tab.dataset.say;
+    }
   });
+  for (const el of document.querySelectorAll('[data-lp-count="library"]')) el.textContent = library.length || el.textContent;
   $('nav-lib-count').textContent = library.length || '';
 
   /* ── Home's bento: clones that press the real card ─────────────────── */
