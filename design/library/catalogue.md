@@ -185,8 +185,24 @@ this library: *covered* names the one of the twelve that does it.
 | 149 | Edexcel | 6677 M1 | Jun 2003 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 0.12 kg given an impulse to 3 m/s, hits 0.08 kg at rest, 1.2 after: the impulse, B's speed, the impulse on B | — | **built** → `a-direct-collision` |
 | 150 | CAIE | 9709/41 | Jun 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | A 1250 kg car, 850 N resistance: the power at 36 m/s; the steady speed up a hill at 63 kW; down it at 20 kW, the work against the resistance | 10 | **built** → `driven-at-a-power` |
 | 151 | CAIE | 9709/43 | Nov 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | A 3200 kg van at 36 kW, a = 0.2 at 20 m/s: the resistance; the power for 30 m/s up a 1.5° hill; the engine cut: how far to rest | 10 | **built** → `driven-at-a-power` |
+| 152 | CAIE | 9709/51 | Jun 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_51.pdf) | 0.7 kg on an elastic string (0.5 m, 20 N) on a smooth 30° plane, 1.8 J kinetic and 1.8 J elastic at A: OA; the greatest speed | 10 | **built** → `on-an-elastic-string` |
 
 ## Built, and why it is built the way it is
+
+### `on-an-elastic-string` — On an elastic string
+
+**Papers.** CAIE 9709/51 Jun 2018 Q5. Elastic strings and simple harmonic motion,
+Phase 3 of the mechanics build plan.
+
+**Why a new engine.** `js/core/elastic.js`: Hooke's law and elastic energy for a
+particle on a string from O, hanging or on a smooth plane; the balance point and the
+greatest speed by energy; the turning points (bisected); SHM's ω, period and
+amplitude when the string stays taut; and the motion integrated (RK4), so a string
+that goes slack is followed exactly.
+
+**What it looks like.** A ramp with a peg (or a clamp stand), the string taut and
+thin or slack and loose, the marks along the line, energy bars trading kinetic,
+elastic and height.
 
 ### `driven-at-a-power` — Driven at a power
 

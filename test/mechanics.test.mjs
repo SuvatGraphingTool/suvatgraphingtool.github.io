@@ -8,6 +8,7 @@ import { solveCalculus } from '../js/core/calculus.js';
 import { solveStatics } from '../js/core/statics.js';
 import { solveCollision } from '../js/core/collision.js';
 import { solvePower } from '../js/core/power.js';
+import { solveElastic } from '../js/core/elastic.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -113,6 +114,14 @@ group('The critics’ cases', () => {
   const b = solveBeam({ L: 5, W: 100, c: 1, d: 4, wp: 600, p: 3 });
   ok(b.ok && b.f.reactions(0).RC <= 700 + 1e-9 && b.f.reactions(0).RD >= -1e-9, 'the walk starts where the plank balances');
   ok(!solveStatics({ mode: 'strings', W: 10, a1: 90, a2: 90 }).ok && /vertical/.test(solveStatics({ mode: 'strings', W: 10, a1: 90, a2: 90 }).reason), 'two vertical strings: said as vertical');
+});
+
+group('On an elastic string', () => {
+  const e = solveElastic({ m: 0.7, lam: 20, l: 0.5, alpha: 30, E0: 1.8, K0: 1.8, dir: 'up', g: 10 });
+  ok(near(e.OA, 0.8) && near(e.vmax, 2.78, 0.005), '9709/51 J18 Q5: OA = 0.8, greatest speed 2.78');
+  const s = solveElastic({ m: 2, lam: 100, l: 1, d0: 1.3, u0: 0 });
+  ok(s.period != null && near(s.period, 2 * Math.PI / Math.sqrt(50), 1e-6) && near(s.f.dist(s.period), 1.3, 1e-4), 'taut all the way: SHM, back where it started after one period');
+  ok(near(e.f.dist(0), 0.8) && Math.abs(e.f.vel(e.f.tMaxSpeed) + 2.78) < 0.03, 'the integrated motion passes the balance point at the greatest speed');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
