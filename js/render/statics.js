@@ -49,9 +49,14 @@ export function render(canvas, cam, o) {
     const top = Math.max(HB[0].h * (phone ? 1.1 : 0.5) + 40, 70), cx = w / 2, L = clamp(Math.min(w, h) * 0.34, 110, 240);
     const a1 = f.a1 * D2R, a2 = f.a2 * D2R;
     // the knot sits so that both strings reach the beam (or the pulleys) at its height
-    const dy = Math.max(Math.sin(a1), Math.sin(a2), 0.25) * L, knot = { x: cx, y: top + dy };
-    const end1 = { x: knot.x - Math.cos(a1) * L * (f.a1 < 1e-9 ? 1 : (dy / Math.max(Math.sin(a1), 1e-9)) / L), y: f.a1 < 1e-9 ? knot.y : top };
-    const end2 = { x: knot.x + Math.cos(a2) * L * (f.a2 < 1e-9 ? 1 : (dy / Math.max(Math.sin(a2), 1e-9)) / L), y: f.a2 < 1e-9 ? knot.y : top };
+    // both ends on the canvas: a nearly horizontal string would run off it, so the whole figure is made smaller
+    let dy = Math.max(Math.sin(a1), Math.sin(a2), 0.25) * L;
+    const reach = (a) => (a < 1e-9 ? L : (dy / Math.max(Math.sin(a), 1e-9)) * Math.cos(a));
+    const room = w / 2 - 40, over = Math.max(reach(a1), reach(a2)) / room;
+    if (over > 1) dy /= over;
+    const knot = { x: cx, y: top + dy };
+    const end1 = { x: knot.x - (f.a1 < 1e-9 ? Math.min(L, room) : (dy / Math.max(Math.sin(a1), 1e-9)) * Math.cos(a1)), y: f.a1 < 1e-9 ? knot.y : top };
+    const end2 = { x: knot.x + (f.a2 < 1e-9 ? Math.min(L, room) : (dy / Math.max(Math.sin(a2), 1e-9)) * Math.cos(a2)), y: f.a2 < 1e-9 ? knot.y : top };
     // where a string is horizontal it is tied to a wall post, else to the beam (or runs over a pulley)
     g.fillStyle = E.night ? '#3a3f45' : '#59616a';
     g.fillRect(Math.min(end1.x, end2.x) - 40, top - 14, Math.abs(end2.x - end1.x) + 80, 12);
@@ -59,7 +64,7 @@ export function render(canvas, cam, o) {
     const cord = E.night ? '#e9e2cf' : '#7d6c4c';
     for (const e of [end1, end2]) stroke(g, [knot, e], { color: cord, width: 2.2 });
     if (f.pulleys) for (const [e, side] of [[end1, -1], [end2, 1]]) {
-      const r = 14; pulleyWheel(g, e.x, e.y + r * 0.2, r, 0);
+      const r = 14; g.strokeStyle = E.night ? '#5b636c' : '#4b535c'; g.lineWidth = 4; g.beginPath(); g.moveTo(e.x, top - 6); g.lineTo(e.x, e.y + r * 0.2); g.stroke(); pulleyWheel(g, e.x, e.y + r * 0.2, r, 0);
       const hx = e.x + side * r, hy = e.y + 70; stroke(g, [{ x: hx, y: e.y }, { x: hx, y: hy - 18 }], { color: cord, width: 2.2 });
       hangingMass(g, hx, hy, 30, side < 0 ? '#8d96a0' : '#a08a6e');
       lab(T`${f.lab[side < 0 ? 0 : 1]} = ${sf(side < 0 ? f.T1 : f.T2)} [N]`, hx + side * 26, hy, P.ink, { align: side < 0 ? 'right' : 'left' });
@@ -100,8 +105,8 @@ export function render(canvas, cam, o) {
   // the forces at this instant, to one scale
   const Pn = f.Pt(t), Rn = f.Rt(t), Fn = f.Ft(t), lim = f.mu * Rn, sc = Math.min(clamp(run * 0.32, 60, 140), floorY - ctr.y - 24) / Math.max(f.W, f.to, f.from, 1e-9);
   const th = f.theta * D2R, pd = { x: Math.cos(al + th), y: -Math.sin(al + th) };   // the force's direction on screen
-  if (Pn > 1e-6) { const st = { x: ctr.x - pd.x * (Pn * sc + bs * 0.5), y: ctr.y - pd.y * (Pn * sc + bs * 0.5) }; const from = f.theta === 0 || f.horiz ? st : ctr;
-    if (f.theta !== 0 && !f.horiz) { stroke(g, [ctr, { x: ctr.x + pd.x * (Pn * sc + 40), y: ctr.y + pd.y * (Pn * sc + 40) }], { color: E.night ? '#e9e2cf' : '#7d6c4c', width: 2 }); arrow(g, ctr.x, ctr.y, ctr.x + pd.x * Pn * sc, ctr.y + pd.y * Pn * sc, { color: P.ink, width: 2.6, head: 10 }); lab(T`P = ${sf(Pn)} [N]`, ctr.x + pd.x * (Pn * sc + 16), ctr.y + pd.y * (Pn * sc + 16) - 8, P.ink); }
+  if (Pn > 1e-6) { const st = { x: ctr.x - pd.x * (Pn * sc + bs * 0.5), y: ctr.y - pd.y * (Pn * sc + bs * 0.5) }; const from = f.theta <= 0 || f.horiz ? st : ctr;
+    if (f.theta > 0 && !f.horiz) { stroke(g, [ctr, { x: ctr.x + pd.x * (Pn * sc + 40), y: ctr.y + pd.y * (Pn * sc + 40) }], { color: E.night ? '#e9e2cf' : '#7d6c4c', width: 2 }); arrow(g, ctr.x, ctr.y, ctr.x + pd.x * Pn * sc, ctr.y + pd.y * Pn * sc, { color: P.ink, width: 2.6, head: 10 }); lab(T`P = ${sf(Pn)} [N]`, ctr.x + pd.x * (Pn * sc + 16), ctr.y + pd.y * (Pn * sc + 16) - 8, P.ink); }
     else { arrow(g, from.x, from.y, ctr.x - pd.x * bs * 0.5, ctr.y - pd.y * bs * 0.5, { color: P.ink, width: 2.6, head: 10 }); lab(T`P = ${sf(Pn)} [N]`, from.x - 6, from.y - 12, P.ink, { align: 'right' }); } }
   arrow(g, ctr.x, ctr.y, ctr.x + nx * Rn * sc, ctr.y + ny * Rn * sc, { color: P.ink, width: 2.2, head: 9 });
   lab(T`R = ${sf(Rn)} [N]`, ctr.x + nx * (Rn * sc + 16), ctr.y + ny * (Rn * sc + 16), P.ink);
@@ -112,7 +117,7 @@ export function render(canvas, cam, o) {
 
   // ── the gauge: the friction needed against the most there is, μR (it flips side as the force grows)
   unview(g);
-  const gw = phone ? w - 40 : 280, gx = phone ? 20 : w - gw - 30, gy = floorY - (phone ? 80 : 120);
+  const gw = phone ? w - 40 : 280, gx = phone ? 20 : w - gw - 30, gy = phone ? HB[0].h * 1.1 + 60 : floorY - 120;
   paper(g, gx - 12, gy - 30, gw + 24, 74);
   g.save(); g.font = '700 13px system-ui, sans-serif'; g.fillStyle = P.muted; g.textBaseline = 'middle';
   g.fillText('Friction needed, against μR', gx, gy - 14); g.restore();

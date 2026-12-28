@@ -51,6 +51,7 @@ import { beam } from './beam.js';
 import { calculus } from './calculus.js';
 import { statics } from './statics.js';
 import { collision } from './collision.js';
+import { power } from './power.js';
 import { runout } from './runout.js';
 import { drive } from './drive.js';
 import { tank } from './tank.js';
@@ -69,6 +70,6 @@ import { cart } from './cart.js';
 import { bow } from './bow.js';
 import { LAB_KITS } from './lab.js';
 
-export const KITS = { pair, journey, lanes, plane, target, bounce, height, catcher, trip, jump, twoplane, models, bench, clears, chain, collide, snapshots, xtgraph, robots, letters, twotrains, posts, vtgraph, marks, towards, ceiling, flighttime, apples, bridge, heightrange, together, roof, lift, rocket, runway, river, wind, heli, ice, twin, wall, hill, rough, sink, slide, cable, rope, pulley, beam, calculus, statics, collision, runout, drive, tank, lastfall, course, slopedrop, bicycle, slopegates, airdrag, dropramp, force, boundary,
+export const KITS = { pair, journey, lanes, plane, target, bounce, height, catcher, trip, jump, twoplane, models, bench, clears, chain, collide, snapshots, xtgraph, robots, letters, twotrains, posts, vtgraph, marks, towards, ceiling, flighttime, apples, bridge, heightrange, together, roof, lift, rocket, runway, river, wind, heli, ice, twin, wall, hill, rough, sink, slide, cable, rope, pulley, beam, calculus, statics, collision, power, runout, drive, tank, lastfall, course, slopedrop, bicycle, slopegates, airdrag, dropramp, force, boundary,
   // the experiments (js/experiments.js): each of these has a `hand`
   moondrop, cart, bow, ...LAB_KITS };

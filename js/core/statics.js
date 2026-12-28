@@ -53,8 +53,8 @@ function strings(k, W, g, fail) {
   const vert = k.fromVertical === 'yes', a1 = vert ? 90 - k.a1 : k.a1, a2 = vert ? 90 - k.a2 : k.a2;
   if (!(a1 >= 0 && a1 <= 90 && a2 >= 0 && a2 <= 90)) return fail('Each angle is between 0 and 90°.');
   const s = Math.sin((a1 + a2) * D2R);
-  if (!(s > 1e-9) || (a1 === 0 && a2 === 0)) return fail('Two horizontal strings cannot hold a weight up.');
   if (a1 === 90 && a2 === 90) return fail('Two vertical strings share the weight in any way at all: the laws do not fix each tension.');
+  if (!(s > 1e-9) || (a1 === 0 && a2 === 0)) return fail('Two horizontal strings cannot hold a weight up.');
   const T1 = snap((W * Math.cos(a2 * D2R)) / s), T2 = snap((W * Math.cos(a1 * D2R)) / s);
   const lab = k.pulleys === 'yes' ? ['A', 'B'] : ['T_1', 'T_2'];
   const ang = (a) => (vert ? `cos ${d(90 - a)}°` : `sin ${d(a)}°`), angH = (a) => (vert ? `sin ${d(90 - a)}°` : `cos ${d(a)}°`);
@@ -88,7 +88,7 @@ function plane(k, W, g, fail) {
   if (find === 'P') {
     mu = k.mu; if (!(mu >= 0)) return fail('A coefficient of friction is 0 or more.');
     const den = ct + up * mu * st;
-    if (!(den > 1e-12)) return fail('No force at that angle can bring it to that limit: pulling harder only presses it into the plane as fast as it pulls it along.');
+    if (!(den > 1e-12)) return fail(state === 'up' ? 'No force at that angle can bring it to that limit: pulling harder presses it into the plane, and friction grows as fast as the pull along it.' : 'No force at that angle holds it there: pulling harder lifts it off the plane faster than it holds it up the slope, and friction is lost.');
     P = snap((Wd + up * mu * Wn) / den);
     if (!(P > 0)) return fail(state === 'down' ? 'Friction alone holds it there: it does not need a force to stop it sliding down.' : 'No positive force does that.');
   } else {
@@ -106,7 +106,7 @@ function plane(k, W, g, fail) {
   const pc = theta === 0 ? Ps : `${Ps} cos ${d(beta)}°`, pcF = theta === 0 ? 'P' : horiz ? 'P cos alpha' : 'P cos theta';
   const perp = theta === 0 ? { f: M`R = W cos alpha`, s: M`R = ${d(W)} cos ${d(alpha)}°` }
     : theta > 0 ? { f: M`R + P sin theta = W cos alpha`, s: M`R + ${Ps} sin ${d(beta)}° = ${d(W)} cos ${d(alpha)}°` }
-    : { f: M`R = W cos alpha + P sin ${horiz ? 'alpha' : 'theta'}`, s: M`R = ${d(W)} cos ${d(alpha)}° + ${Ps} sin ${d(beta)}°` };
+    : { f: horiz ? M`R = W cos alpha + P sin alpha` : M`R = W cos alpha + P sin beta "(the force at beta below the plane)"`, s: M`R = ${d(W)} cos ${d(alpha)}° + ${Ps} sin ${d(beta)}°` };
   const rows = [
     { ...perp, r: M`R = ${d(R)} [N]` },
     state === 'up' ? { f: M`${pcF} = W sin alpha + F`, s: M`${pc} = ${d(W)} sin ${d(alpha)}° + F`, r: find === 'mu' ? M`F = ${d(F)} [N]` : '' }

@@ -54,16 +54,22 @@ const tc = (x) => { const r = rat(x, 12); return r && r.q > 1 && Math.abs(Number
 
 /** The real roots of c in [lo, hi], by sampling and bisection (exact enough for a stage and the papers' 3 s.f.). */
 export function roots(c, lo, hi) {
-  const out = [], N = 2000, f = (t) => at(c, t);
-  let t0 = lo, f0 = f(lo);
-  if (Math.abs(f0) < 1e-12) out.push(lo);
-  for (let i = 1; i <= N; i++) {
-    const t1 = lo + ((hi - lo) * i) / N, f1 = f(t1);
-    if (Math.abs(f1) < 1e-12) out.push(t1);
-    else if (f0 * f1 < 0 && Math.abs(f0) > 1e-12) { let a = t0, b = t1, fa = f0; for (let k = 0; k < 80; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } out.push((a + b) / 2); }
-    // a root where the polynomial only touches zero (a double root): a tiny local minimum of |f|
-    else if (i > 1 && i < N) { const tm = lo + ((hi - lo) * (i - 1)) / N, fm = f(tm); if (Math.abs(fm) < Math.abs(f0) && Math.abs(fm) < Math.abs(f1) && Math.abs(fm) < 1e-6) out.push(tm); }
-    t0 = t1; f0 = f1;
+  const out = [], N = 2000, f = (t) => at(c, t), scale = Math.max(1, ...c.map(Math.abs));
+  const T = (i) => lo + ((hi - lo) * i) / N, F = [];
+  for (let i = 0; i <= N; i++) F.push(f(T(i)));
+  for (let i = 0; i <= N; i++) {
+    if (Math.abs(F[i]) < 1e-12 * scale) { out.push(T(i)); continue; }
+    if (i > 0 && F[i - 1] * F[i] < 0 && Math.abs(F[i - 1]) >= 1e-12 * scale) {        // a sign change: bisect
+      let a = T(i - 1), b = T(i), fa = F[i - 1];
+      for (let k = 0; k < 80; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
+      out.push((a + b) / 2);
+    }
+    // a root it only touches (a double root): a dip of |f| between samples, refined, and kept if it reaches zero
+    if (i > 1 && Math.abs(F[i - 1]) < Math.abs(F[i - 2]) && Math.abs(F[i - 1]) < Math.abs(F[i]) && F[i - 2] * F[i] > 0) {
+      let a = T(i - 2), b = T(i);
+      for (let k = 0; k < 120; k++) { const m1 = a + (b - a) / 3, m2 = b - (b - a) / 3; if (Math.abs(f(m1)) < Math.abs(f(m2))) b = m2; else a = m1; }
+      const tm = (a + b) / 2; if (Math.abs(f(tm)) < 1e-9 * scale) out.push(tm);
+    }
   }
   return [...new Set(out.map((x) => snap(Math.round(x * 1e9) / 1e9)))].sort((a, b) => a - b);
 }
@@ -139,6 +145,7 @@ export function solveCalculus(k = {}) {
     rows.push({ f: M`s(${d(s0t)}) = ${d(s0)}`, s: M`${d(snap(at(Is, s0t)))} + C_2 = ${d(s0)}`, r: M`C_2 = ${d(Cs)}` });
   }
   const sOf = (t) => at(S, t), vOf = (t) => at(V, t), aOf = (t) => at(A2, t);
+  if (V.every((x) => Math.abs(x) < 1e-12)) return fail('Its velocity is zero at every time: it never moves.');
 
   // ── the span shown: what matters, with room after
   const probe = roots(V, 0, 60), turn = roots(A2.length ? A2 : [0], 0, 60).filter(() => A2.some((x) => Math.abs(x) > 1e-12));
@@ -160,10 +167,12 @@ export function solveCalculus(k = {}) {
   if (ask) rows.push({ f: M`"at" t = ${d(ask.t)}`, s: M`s = ${d(ask.s)}, v = ${d(ask.v)}, a = ${d(ask.a)}`, r: '' });
   rows.push({ f: M`"distance travelled, from" t = 0 "to" ${d(tMax)}`, s: cuts.length > 2 ? M`${cuts.slice(1).map((t, i) => `abs(s(${tc(t)}) - s(${tc(cuts[i])}))`).join(' + ')}` : M`abs(s(${d(tMax)}) - s(0))`, r: M`${d(dist)} [m]` });
 
-  const vMin = turning.length ? Math.min(...turning.map((x) => x.v)) : null, vMax = turning.length ? Math.max(...turning.map((x) => x.v)) : null;
+  // the least and greatest velocity over the motion shown: at a turning point of v, or at an end
+  const cand = [...turning.map((x) => x.v), snap(vOf(0)), snap(vOf(tMax))];
+  const vMin = turning.length ? Math.min(...cand) : null, vMax = turning.length ? Math.max(...cand) : null;
   const notes = [
-    `${{ s: 'Differentiating the displacement gives', v: 'The velocity is given; differentiating it gives', a: 'Integrating the acceleration twice gives' }[kind]} every one of ${M`s`}, ${M`v`} and ${M`a`} as a polynomial in ${M`t`}: the acceleration is not constant, so SUVAT does not apply.`,
-    rest.length ? `It is at instantaneous rest when ${rest.map((x) => M`t = ${d(x)} [s]`).join(' and ')}${rest.some((x) => x > 0 && x < tMax) ? ', where it turns round' : ''}.` : 'It is never at rest in this time.',
+    `${{ s: 'Differentiating the displacement gives', v: 'The velocity is given; differentiating it gives', a: 'Integrating the acceleration twice gives' }[kind]} every one of ${M`s`}, ${M`v`} and ${M`a`} as a polynomial in ${M`t`}${A2.length > 1 ? ': the acceleration is not constant, so SUVAT does not apply.' : ': here the acceleration is constant, so SUVAT would do as well.'}`,
+    rest.length ? `It is at instantaneous rest when ${rest.map((x) => M`t = ${d(x)} [s]`).join(' and ')}${rest.some((x) => x > 0 && x < tMax && vOf(x - 1e-4) * vOf(x + 1e-4) < 0) ? ', turning round where its velocity changes sign' : ''}.` : 'It is never at rest in this time.',
   ];
   if (turning.length) notes.push(`Its velocity is least or greatest where ${M`a = 0`}: ${turning.map((x) => M`v = ${d(x.v)} [m s^-1]`).join(', ')}.`);
   notes.push(`From ${M`t = 0`} to ${M`t = ${d(tMax)} [s]`} it travels ${M`${d(dist)} [m]`}, and ends ${M`${d(snap(Math.abs(sOf(tMax) - sOf(0))))} [m]`} from where it started.`);

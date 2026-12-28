@@ -101,7 +101,7 @@ export function solveBeam(k = {}) {
   }
   if (!res(u).every((x) => Math.abs(x) < 1e-6) || !u.every(have)) return fail('There is no equilibrium with these numbers.');
   u = u.map((x) => snap(x));
-  const q = geo(u), RC = Math.abs(u[0]) < 1e-9 ? 0 : u[0], RD = Math.abs(u[1]) < 1e-9 ? 0 : u[1], X = find ? u[2] : null;
+  const q = geo(u), RC = Math.abs(u[0]) < 1e-9 ? 0 : u[0], RD = Math.abs(u[1]) < 1e-9 ? 0 : u[1], X = find ? (Math.abs(u[2]) < 1e-9 ? 0 : u[2]) : null;
   if (!(q.L > 0)) return fail('That would need a plank of no length, or less.');
   const inside = (x) => x >= -1e-9 && x <= q.L + 1e-9;
   if (!inside(q.c) || !inside(q.d)) return fail(find === 'c' || find === 'd' ? `The support would have to be ${M`${d(find === 'c' ? q.c : q.d)} [m]`} from A: not on the plank.` : 'Each support is on the plank: between A and B.');
@@ -109,8 +109,8 @@ export function solveBeam(k = {}) {
   if (person && !inside(q.p)) return fail(`The person would have to stand ${M`${d(q.p)} [m]`} from A: not on the plank.`);
   if (loaded && !inside(q.b)) return fail(`The particle would have to be ${M`${d(q.b)} [m]`} from A: not on the plank.`);
   if (!inside(q.G)) return fail('The centre of mass is on the plank: between A and B.');
-  if (find === 'w' && !(X > 0)) return fail('No particle could do that: it would need a weight of no size, or less.');
-  if (find === 'W' && !(X > 0)) return fail('No plank could do that: it would need a weight of no size, or less.');
+  if (find === 'w' && !(X > 1e-9)) return fail('No particle could do that: it would need a weight of no size, or less.');
+  if (find === 'W' && !(X > 1e-9)) return fail('No plank could do that: it would need a weight of no size, or less.');
   if (RC < -1e-9 || RD < -1e-9) return fail(`A support can only push up: here ${RC < 0 ? 'C' : 'D'} would have to pull the plank down, by ${M`${d(Math.abs(RC < 0 ? RC : RD))} [N]`}. The plank would tip about ${RC < 0 ? 'D' : 'C'}.`);
 
   // ── the working: resolve vertically, then moments about the point that clears what is not wanted
@@ -141,11 +141,11 @@ export function solveBeam(k = {}) {
   if (tilt) rows.push({ f: M`R_${tilt === 'C' ? 'D' : 'C'} = 0`, s: '', r: `on the point of tilting about ${tilt}` });
   const upStr = kc === 'equal' ? '2R' : kc === 'ratio' ? `${d(conds[0].v + 1)} R_D` : kc === 'ratioD' ? `${d(conds[0].v + 1)} R_C` : tilt === 'C' ? 'R_C' : tilt === 'D' ? 'R_D' : kc === 'RC' ? `${d(RC)} + R_D` : kc === 'RD' ? `R_C + ${d(RD)}` : 'R_C + R_D';
   void ups;
-  rows.push({ f: M`"up" = "down"`, s: M`${upStr} = ${downs.map((f0) => f0.ff).join(' + ')}`, r: conds[0]?.kind === 'equal' ? M`R = ${d(RC)} [N]` : conds[0]?.kind === 'RC' ? M`R_D = ${d(RD)} [N]` : conds[0]?.kind === 'RD' ? M`R_C = ${d(RC)} [N]` : tilt === 'C' ? M`R_C = ${d(RC)} [N]` : tilt === 'D' ? M`R_D = ${d(RD)} [N]` : kc === 'ratio' ? M`R_D = ${d(RD)} [N]` : kc === 'ratioD' ? M`R_C = ${d(RC)} [N]` : M`R_C + R_D = ${d(snap(RC + RD))} [N]` });
+  rows.push({ f: M`"up" = "down"`, s: M`${upStr} = ${downs.map((f0) => f0.ff).join(' + ')}`, r: !total ? '' : conds[0]?.kind === 'equal' ? M`R = ${d(RC)} [N]` : conds[0]?.kind === 'RC' ? M`R_D = ${d(RD)} [N]` : conds[0]?.kind === 'RD' ? M`R_C = ${d(RC)} [N]` : tilt === 'C' ? M`R_C = ${d(RC)} [N]` : tilt === 'D' ? M`R_D = ${d(RD)} [N]` : kc === 'ratio' ? M`R_D = ${d(RD)} [N]` : kc === 'ratioD' ? M`R_C = ${d(RC)} [N]` : M`R_C + R_D = ${d(snap(RC + RD))} [N]` });
   // moments about the pivot: clockwise = anticlockwise, each force's arm from the pivot
   const arm = (f0) => {
     const dx = f0.x - piv, pv = pivot === 'C' ? forces[0].fx : forces[1].fx;
-    if (Math.abs(dx) < 1e-12) return null;
+    if (Math.abs(dx) < 1e-12 && f0.fx !== sym && pv !== sym) return null;
     const ax = f0.fx === sym || pv === sym || f0.fx === '1/2 L' || f0.fx === 'L' ? (pv === '0' ? f0.fx : dx > 0 ? `(${f0.fx} - ${pv})` : `(${pv} - ${f0.fx})`) : d(Math.abs(dx));
     return { ax, anti: (f0.up ? 1 : -1) * Math.sign(dx) > 0 };
   };
@@ -161,19 +161,26 @@ export function solveBeam(k = {}) {
     const rd = mC / (q.d - q.c); return { RC: tot - rd, RD: rd };
   };
   let tTip = null, tipAbout = null, tP = null;
-  const walkFrom = 0, walkTo = q.L;
+  // the reactions are linear in where the person stands: where both are 0 or more, the plank balances
+  let walkFrom = 0, walkTo = q.L, hiEnd = q.L, hiKey = null;
   if (person) {
-    tP = snap((q.p - walkFrom) / PACE);
-    // the reactions are linear in where they stand: where does one reach zero?
-    const r0 = reactAt(walkFrom), r1 = reactAt(walkTo);
+    const r0 = reactAt(0), r1 = reactAt(q.L);
     for (const key of ['RC', 'RD']) {
-      if (r0[key] >= -1e-9 && r1[key] < -1e-9) { const at = walkFrom + (r0[key] / (r0[key] - r1[key])) * (walkTo - walkFrom), tt = snap((at - walkFrom) / PACE); if (tTip == null || tt < tTip) { tTip = tt; tipAbout = key === 'RC' ? 'D' : 'C'; } }
+      const sl = (r1[key] - r0[key]) / q.L;
+      if (Math.abs(sl) < 1e-12) continue;
+      const z = -r0[key] / sl;                     // where this reaction is zero
+      if (sl > 0) walkFrom = Math.max(walkFrom, z); else if (z < hiEnd) { hiEnd = z; hiKey = key; }
     }
+    walkFrom = snap(Math.max(0, Math.min(walkFrom, q.p)));   // it starts where it balances (A, unless it cannot there)
+    tP = snap((q.p - walkFrom) / PACE);
+    if (hiKey && hiEnd < q.L - 1e-9) { tTip = snap((hiEnd - walkFrom) / PACE); tipAbout = hiKey === 'RC' ? 'D' : 'C'; }
   }
   const tWalk = person ? (tTip != null ? tTip : snap((walkTo - walkFrom) / PACE)) : 0;
   const PLACE = 0.8, tMax = person ? snap(tWalk + (tTip != null ? 1.6 : 0.8)) : 3;
   const where = (t) => (person ? walkFrom + PACE * Math.min(Math.max(t, 0), tWalk) : null);
-  const placed = (t) => !loaded || person || t >= PLACE;
+  // the particle is put down at PLACE, unless the plank could not balance without it
+  const alone = (() => { const mC = q.W * (q.G - q.c), rd = mC / (q.d - q.c); return rd >= -1e-9 && q.W - rd >= -1e-9; })();
+  const placed = (t) => !loaded || person || !alone || t >= PLACE;
   const reactions = (t) => {
     if (person) return reactAt(where(t));
     if (!placed(t)) { const mC = q.W * (q.G - q.c), rd = mC / (q.d - q.c); return { RC: q.W - rd, RD: rd }; }

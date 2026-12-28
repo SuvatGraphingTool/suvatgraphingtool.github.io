@@ -80,7 +80,8 @@ export function render(canvas, cam, o) {
   plank(g, X(0), X(L), top, th);
   Lb.reserve({ x: X(0), y: top - 2, w: X(L) - X(0), h: th + 4 });
   // the ends
-  for (const [x, n] of [[0, 'A'], [L, 'B']]) Lb.add(n, X(x) + (x === 0 ? -14 : 14), top + th / 2 + 5, { color: P.ink, size: 15, weight: 800, pri: 10, maxPush: 6, align: x === 0 ? 'right' : 'left' });
+  const rot = (x, y) => (ang ? { x: pivX + (x - pivX) * Math.cos(sgn * ang) - (y - top - th) * Math.sin(sgn * ang), y: top + th + (x - pivX) * Math.sin(sgn * ang) + (y - top - th) * Math.cos(sgn * ang) } : { x, y });
+  for (const [x, n] of [[0, 'A'], [L, 'B']]) Lb.add(n, rot(X(x) + (x === 0 ? -14 : 14), top + th / 2 + 5).x, rot(X(x) + (x === 0 ? -14 : 14), top + th / 2 + 5).y, { color: P.ink, size: 15, weight: 800, pri: 10, maxPush: 6, align: x === 0 ? 'right' : 'left' });
   // the rock (or crate) on it: placed at its moment
   if (f.loaded) {
     const bx = X(f.b), placed = f.placed(t), drop = placed ? 0 : 40 * (1 - clamp(t / f.PLACE, 0, 1)) + 20, s = clamp(k * L * 0.09, 22, 46);
@@ -100,8 +101,8 @@ export function render(canvas, cam, o) {
   if (!ang) {
     for (const [x, Rv, n] of [[f.c, R.RC, 'C'], [f.d, R.RD, 'D']]) {
       const cx = X(x) + (n === 'C' ? -8 : 8);
-      if (Rv > 1e-6) { arrow(g, cx, top - 2, cx, top - 2 - len(Rv), { color: P.ink, width: 2.6, head: 10 }); Lb.add(T`R_${n} = ${sf(Rv)} [N]`, cx + (n === 'C' ? -6 : 6), top - 10 - len(Rv), { color: P.ink, size: 13, weight: 800, align: n === 'C' ? 'right' : 'left', pri: 9, maxPush: 30 }); }
-      else Lb.add(T`R_${n} = 0`, cx, top - 18, { color: P.mark, size: 13, weight: 800, pri: 10, maxPush: 30 });
+      if (Rv > 1e-6) { arrow(g, cx, top - 2, cx, top - 2 - len(Rv), { color: P.ink, width: 2.6, head: 10 }); Lb.add(`${T`${sf(Rv)} [N]`} at ${n}`, cx + (n === 'C' ? -6 : 6), top - 10 - len(Rv), { color: P.ink, size: 13, weight: 800, align: n === 'C' ? 'right' : 'left', pri: 9, maxPush: 30 }); }
+      else Lb.add(`no reaction at ${n}`, cx, top - 18, { color: P.mark, size: 13, weight: 800, pri: 10, maxPush: 30 });
     }
     const down = (x, F, lab, y0 = top + th) => { arrow(g, X(x), y0 + 2, X(x), y0 + 2 + len(F), { color: P.ink, width: 2.2, head: 9 }); Lb.add(lab, X(x) + 8, y0 + 8 + len(F), { color: P.ink, size: 13, weight: 700, align: 'left', pri: 8, maxPush: 30 }); };
     down(f.G, f.W, T`${sf(f.W)} [N]`);

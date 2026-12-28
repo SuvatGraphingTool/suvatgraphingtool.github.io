@@ -7,6 +7,7 @@ import { solveBeam } from '../js/core/beam.js';
 import { solveCalculus } from '../js/core/calculus.js';
 import { solveStatics } from '../js/core/statics.js';
 import { solveCollision } from '../js/core/collision.js';
+import { solvePower } from '../js/core/power.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -93,6 +94,25 @@ group('A direct collision: two papers, and what cannot happen', () => {
   ok(!solveCollision({ mA: 1, mB: 1, uA: 3, uB: 0, vA: 2 }).ok, 'A passing through B: refused');
   ok(!solveCollision({ mA: 1, mB: 1, uA: 3, uB: 0, vB: 5 }).ok, 'kinetic energy made (e over 1): refused');
   ok(!solveCollision({ mA: 1, mB: 1, uA: 1, uB: 2, vA: 0 }).ok, 'never meeting: refused');
+});
+
+group('Driven at a power: two CAIE papers', () => {
+  ok(near(solvePower({ m: 1250, R: 850, v: 36, find: 'P', g: 10 }).PkW, 30.6), '9709/41 J18 Q6(i): 30.6 kW');
+  ok(near(solvePower({ m: 1250, R: 850, PkW: 63, sinA: 0.1, dir: 'up', find: 'v', g: 10 }).v, 30), '(ii): 30 m s⁻¹ up the hill');
+  ok(near(solvePower({ m: 1250, PkW: 20, sinA: 0.1, dir: 'down', eT: 8, eU: 20, eV: 24, eD: 176, g: 10 }).WR, 270000, 1), '(iii): 270 000 J against the resistance');
+  ok(near(solvePower({ m: 3200, PkW: 36, v: 20, a: 0.2, find: 'R', g: 10 }).R, 1160), '9709/43 N18 Q6(i): R = 1160 N');
+  const v2 = solvePower({ m: 3200, R: 1160, v: 30, alpha: 1.5, dir: 'up', find: 'P', coast: 'yes', g: 10 });
+  ok(near(v2.PkW, 59.9, 0.05) && near(v2.coastS, 721, 0.5), '(ii), (iii): 59.9 kW, 721 m to rest');
+  const up = solvePower({ m: 1000, R: 500, PkW: 30, find: 'a', v: 10, g: 9.8 });
+  ok(up.ok && up.f.vel(up.f.tMax) > 10 && up.f.vel(up.f.tMax) < 60, 'at constant power it speeds up towards its top speed, never past it');
+});
+
+group('The critics’ cases', () => {
+  ok(solveCalculus({ kind: 'v', c0: 4, c1: -4, c2: 1 }).rest.some((x) => near(x, 2, 1e-6)), 'a double root of v is a time at rest');
+  ok(near(solveCalculus({ kind: 'v', c0: 0, c1: 6, c2: -1, tEnd: 6 }).vMax, 9) && solveCalculus({ kind: 'v', c0: 0, c1: 6, c2: -1, tEnd: 6 }).vMin < 9, 'least and greatest are told apart');
+  const b = solveBeam({ L: 5, W: 100, c: 1, d: 4, wp: 600, p: 3 });
+  ok(b.ok && b.f.reactions(0).RC <= 700 + 1e-9 && b.f.reactions(0).RD >= -1e-9, 'the walk starts where the plank balances');
+  ok(!solveStatics({ mode: 'strings', W: 10, a1: 90, a2: 90 }).ok && /vertical/.test(solveStatics({ mode: 'strings', W: 10, a1: 90, a2: 90 }).reason), 'two vertical strings: said as vertical');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

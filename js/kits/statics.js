@@ -67,7 +67,7 @@ export const statics = {
     const lim = (x) => f.mu * f.Rt(x);
     return [
       { canvas: 'g-s', title: 'The force–time', unit: 'N', tMax: f.tMax, t, series: [{ label: 'the force', tag: T`P`, fn: f.Pt, color: P.ink }], points: [{ t: f.tMid, y: f.to, color: P.mark, label: 'limit' }] },
-      { canvas: 'g-v', title: 'Friction up the plane, and its limits–time', unit: 'N', tMax: f.tMax, t, series: [{ label: 'needed', tag: T`F`, fn: f.Ft, color: P.ink }, { label: 'most up', tag: T`mu R`, fn: lim, color: P.mark, dash: [4, 4] }, { label: 'most down', tag: T`-mu R`, fn: (x) => -lim(x), color: P.mark, dash: [4, 4] }] },
+      { canvas: 'g-v', title: 'Friction up the plane, and its limits–time', unit: 'N', tMax: f.tMax, t, series: [{ label: 'needed', tag: T`F`, fn: f.Ft, color: P.ink }, { label: 'most up', tag: T`mu R`, fn: lim, color: P.mark }, { label: 'most down', tag: T`-mu R`, fn: (x) => -lim(x), color: P.mark }] },
       { canvas: 'g-a', title: 'Normal reaction–time', unit: 'N', tMax: f.tMax, t, series: [{ label: 'reaction', tag: T`R`, fn: f.Rt, color: P.ink }] },
     ];
   },

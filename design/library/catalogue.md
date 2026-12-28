@@ -183,8 +183,25 @@ this library: *covered* names the one of the twelve that does it.
 | 147 | Edexcel | 6677 M1 | Jan 2003 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 1.5 kg on a rough 30° plane (μ 1/3), a string at 20° to the plane, about to move up: T | 9.8 | **built** → `held-in-equilibrium` |
 | 148 | Edexcel | 6677 M1 | Nov 2002 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | Trucks 1500 kg at 10 and 2500 kg at 5, P at 4 after: Q's speed; P braked by 500 N: AB; how far apart when P stops | — | **built** → `a-direct-collision` |
 | 149 | Edexcel | 6677 M1 | Jun 2003 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 0.12 kg given an impulse to 3 m/s, hits 0.08 kg at rest, 1.2 after: the impulse, B's speed, the impulse on B | — | **built** → `a-direct-collision` |
+| 150 | CAIE | 9709/41 | Jun 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | A 1250 kg car, 850 N resistance: the power at 36 m/s; the steady speed up a hill at 63 kW; down it at 20 kW, the work against the resistance | 10 | **built** → `driven-at-a-power` |
+| 151 | CAIE | 9709/43 | Nov 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | A 3200 kg van at 36 kW, a = 0.2 at 20 m/s: the resistance; the power for 30 m/s up a 1.5° hill; the engine cut: how far to rest | 10 | **built** → `driven-at-a-power` |
 
 ## Built, and why it is built the way it is
+
+### `driven-at-a-power` — Driven at a power
+
+**Papers.** CAIE 9709/41 Jun 2018 Q6; 9709/43 Nov 2018 Q6. Work, energy and power,
+Phase 2 of the mechanics build plan.
+
+**Why a new engine.** `js/core/power.js`: the driving force P ⁄ v and Newton's second
+law along a level road or a hill give any one of power, speed, acceleration and
+resistance; the engine cut gives a constant deceleration to rest; the work–energy
+principle over a stretch gives the work against a resistance that is not constant.
+The motion at constant power (a ⁄ v is not constant) is integrated numerically.
+
+**What it looks like.** A country road at the hill's true angle, the camera riding
+with the car, posts going by; the driving force, resistance and weight's part along
+the road on the car; a speedometer; brake lights when the engine is cut.
 
 ### `a-direct-collision` — A direct collision
 

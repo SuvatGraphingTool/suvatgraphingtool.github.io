@@ -27,7 +27,7 @@ export const beam = {
     fld('d', 'S', 'Support D, from A (m)', 'Blank: at B.'),
     fld('RC', 'S', 'The reaction at C (N)', 'If the paper gives it.'),
     fld('RD', 'S', 'The reaction at D (N)', 'If the paper gives it.'),
-    { key: 'cond', col: 'S', label: 'Or what the paper says about them', type: 'choice', optional: true, options: [{ v: 'equal', label: 'equal' }, { v: 'ratio', label: 'R_C = k R_D' }, { v: 'ratioD', label: 'R_D = k R_C' }, { v: 'tiltC', label: 'about to tilt about C' }, { v: 'tiltD', label: 'about to tilt about D' }] },
+    { key: 'cond', col: 'S', label: 'Or what the paper says about them', type: 'choice', optional: true, options: [{ v: 'equal', label: 'equal' }, { v: 'ratio', label: 'the reaction at C is k times that at D' }, { v: 'ratioD', label: 'the reaction at D is k times that at C' }, { v: 'tiltC', label: 'about to tilt about C' }, { v: 'tiltD', label: 'about to tilt about D' }] },
     fld('ratio', 'S', 'k, for a ratio of the reactions', ''),
     fld('w', 'L', 'A particle on it: its weight (N)', 'A rock, a box.'),
     fld('mw', 'L', 'Or its mass (kg)', ''),
