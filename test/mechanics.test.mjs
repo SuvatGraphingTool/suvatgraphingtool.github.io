@@ -4,6 +4,7 @@
 
 import { solvePulley } from '../js/core/pulley.js';
 import { solveBeam } from '../js/core/beam.js';
+import { solveCalculus } from '../js/core/calculus.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -54,6 +55,17 @@ group('A plank on two supports: the three Edexcel papers', () => {
   ok(near(b5.X, 1.2), 'M1 N02 Q4(c): the moved support 1.2 m from A');
   const no = solveBeam({ L: 4, W: 100, c: 0.5, d: 3, mp: 70, p: 3.8 });
   ok(!no.ok && /tip/.test(no.reason), 'a person past the tipping point: refused, and it says it would tip');
+});
+
+group('Variable acceleration: the two CAIE papers', () => {
+  const c1 = solveCalculus({ kind: 's', c0: 0, c1: 4, c2: -4, c3: 1 });
+  ok(near(c1.restFirst, 2 / 3, 1e-6) && near(c1.restLast, 2, 1e-6) && near(c1.vMin, -4 / 3, 1e-6), '9709/41 J18 Q4: at rest at 2/3 and 2, minimum velocity −4/3');
+  ok(c1.vStart === 4, 'and v = 3t² − 8t + 4 starts at 4');
+  const c2 = solveCalculus({ kind: 'v', c0: 0, c3: 0, c4: 0, k1t: 1, k1v: 4, k2t: 2, k2v: 4, s0t: 3, s0: 0, tAsk: 0.5 });
+  ok(near(c2.coefs[0], 6) && near(c2.coefs[1], -2) && near(c2.aAsk, 4) && near(c2.restLast, 3) && near(c2.dist0, 9), '9709/41 J17 Q6: q = 6, r = −2, a(0.5) = 4, at rest at 3, 9 m from O at t = 0');
+  const c3 = solveCalculus({ kind: 'a', c0: 2, c1: -1, v0: 0 });
+  ok(c3.ok && near(c3.f.vel(4), 0, 1e-9) && near(c3.f.pos(3), 9 - 4.5, 1e-9), 'from the acceleration, integrated twice with its constants');
+  ok(!solveCalculus({ kind: 'a', c0: 2 }).ok, 'from the acceleration with no velocity known: refused');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

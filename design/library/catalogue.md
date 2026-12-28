@@ -175,8 +175,26 @@ this library: *covered* names the one of the twelve that does it.
 | 139 | Edexcel | 6677 M1 | Jun 2003 | 1 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 40 kg plank on pivots at A and C (3 m), a man of 80 kg, equal reactions: R; where he stands | 9.8 | **built** → `plank-on-two-supports` |
 | 140 | Edexcel | 6677 M1 | Jan 2007 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 120 N plank, 3 m, on supports C (1 m) and D, R_D = 80: CD; a rock at B, on the point of tilting about D: its weight, R_D | — | **built** → `plank-on-two-supports` |
 | 141 | Edexcel | 6677 M1 | Nov 2002 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | An 80 N plank on supports at A and C (2 m), a 20 N rock at B, R_C = 90: the length; a support moved, one reaction three times the other: where | — | **built** → `plank-on-two-supports` ((b), a modelling word, out) |
+| 142 | CAIE | 9709/41 | Jun 2018 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | s = t³ − 4t² + 4t: v in terms of t; when at instantaneous rest; the minimum velocity | — | **built** → `variable-acceleration` |
+| 143 | CAIE | 9709/41 | Jun 2017 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | v = qt + rt², v = 4 at t = 1 and 2: a at t = 0.5; when at rest; at O when t = 3, how far from O at t = 0 | — | **built** → `variable-acceleration` |
 
 ## Built, and why it is built the way it is
+
+### `variable-acceleration` — Variable acceleration
+
+**Papers.** CAIE 9709/41 Jun 2018 Q4; 9709/41 Jun 2017 Q6. Calculus in kinematics,
+Phase 1 of the mechanics build plan: no SUVAT, because a is not constant.
+
+**Why a new engine.** `js/core/calculus.js` takes s, v or a as a polynomial in t
+(coefficients up to t⁴, some unknown and fixed by values at chosen times),
+differentiates down and integrates back with a constant from one known value, and
+finds what the papers ask: the instants at rest, the least or greatest velocity, a
+time's s, v and a, the distance travelled. `js/notation.js` gained the integral
+sign (`int`), so the working reads as the mark scheme does.
+
+**What it looks like.** A laboratory air track and its glider, O and a scale, the
+glider going out, turning, coming back; its path drawn above the track with each
+turn ringed; the three polynomials on a card in their quantities' colours.
 
 ### `plank-on-two-supports` — A plank on two supports
 

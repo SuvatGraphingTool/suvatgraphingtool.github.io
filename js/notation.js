@@ -355,6 +355,7 @@ function lex(src) {
       else if (w === 'abs') out.push({ k: 'abs' });
       else if (w === 'vec') out.push({ k: 'vec' });
       else if (w === 'inf') out.push({ k: 'num', v: '∞' });
+      else if (w === 'int') out.push({ k: 'text', v: '∫' });         // an integral sign, upright: int (6t - 2t^2) dt
       else if (GREEK[w]) out.push({ k: 'name', v: GREEK[w], greek: true });
       else if (FUNCS.has(w)) out.push({ k: 'fn', v: w });
       else out.push({ k: 'name', v: w });
