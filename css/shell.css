@@ -1442,3 +1442,19 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
   :root[data-look='scoreboard'] .hud-r .hbox:not(.askat-btn) .hbox-v { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { :root[data-look='scoreboard'] :is(.pcard, .xcard)::before { transition: none; } }
+
+/* ── the gate an experiment opens behind (index.html #exp-gate) ── */
+.exp-gate { position: absolute; inset: 0; z-index: 35; display: grid; place-items: center; padding: var(--sp-4, 16px);
+  background: color-mix(in srgb, #070910 38%, transparent); backdrop-filter: blur(16px) saturate(1.15); -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  cursor: pointer; animation: exp-gate-in 260ms ease-out; }
+.exp-gate[hidden] { display: none; }
+@keyframes exp-gate-in { from { opacity: 0; } to { opacity: 1; } }
+.exp-gate-card { max-width: 420px; text-align: center; color: #fff; cursor: default; }
+.exp-gate-k { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.exp-gate-h { margin: 0 0 8px; font-size: clamp(24px, 3.2vw, 34px); font-weight: 800; line-height: 1.12; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.exp-gate-claim { margin: 0 0 22px; font-size: 16px; opacity: .92; text-shadow: 0 1px 10px rgba(0,0,0,.5); }
+.exp-gate-go { font: inherit; font-size: 17px; font-weight: 700; padding: 14px 30px; border-radius: 999px; border: 0; cursor: pointer;
+  color: #12131a; background: #fff; box-shadow: 0 10px 34px rgba(0,0,0,.35), 0 0 0 6px rgba(255,255,255,.14); transition: transform 120ms ease, box-shadow 120ms ease; }
+.exp-gate-go:hover { transform: translateY(-1px) scale(1.03); box-shadow: 0 14px 40px rgba(0,0,0,.4), 0 0 0 8px rgba(255,255,255,.18); }
+.exp-gate-go:focus-visible { outline: 3px solid var(--accent, #7aa2ff); outline-offset: 4px; }
+.exp-gate-hint { margin: 14px 0 0; font-size: 13px; opacity: .75; }

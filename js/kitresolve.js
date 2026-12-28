@@ -147,7 +147,7 @@ function blocksFor(o, t, tMax, K, U, f) {
 }
 
 /** The objects to resolve, from the kit or the motion. */
-function objectsOf(K, f, t) {
+export function objectsOf(K, f, t) {
   if (K?.resolveObjects) return K.resolveObjects(f, t);
   const [nA, nB] = K?.resolveNames || ['A', 'B'];
   const still = (o) => (o?.v ? () => o.v : null);   // a constant velocity, kept on the object

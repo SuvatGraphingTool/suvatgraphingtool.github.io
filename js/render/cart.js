@@ -13,10 +13,18 @@
 // That one number goes to the engine (js/core/cart.js), and the run-in to the
 // gate is staging in front of the clock, which starts as the ball leaves
 // (rule 4). Felt on the track, one press away, is the cart slowing.
+//
+// IN THREE DIMENSIONS, by default: the same bench as a room to stand in
+// (js/render/world3d.js, dressed by js/render/sets3d/cart.js), seen by a camera
+// that goes with the cart and can be dragged round. Where each thing is still
+// comes from here and from the engine; the 3D picture is a way of looking, and
+// the words, the paths and the arrows are laid over it at the points of the
+// motion's plane they belong to. The "2D" chip brings back the flat stage.
 
 import { env, softShadow, fitSide } from './scenery.js';
 import { labWall, labBench } from './bench.js';
 import { pulse } from './effects.js';
+import { scene3, ready3, view3Chips, view3Pointer, view3Turn, rig as lab3 } from './lab.js';
 import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, cssVar, hudBoxes, noteMover } from './util.js';
 import { T, num } from '../notation.js';
 
@@ -26,6 +34,18 @@ const d2 = (x) => num(x, 2);
 /** The run-in to the gate, metres; the plunger's travel; the speed a metre of pull gives. */
 const RUN = 0.5, PULL = 0.2, PER_M = 10, FELT = -0.6;
 const speedOf = (pull) => Math.round(clamp(pull, 0, PULL) * PER_M * 20) / 20;
+/** The 3D bench, in metres from the floor: the bench top, the top of the track where the wheels run, the funnel's mouth
+    (the motion's y = 0), the cart's length and its wheels, the steel ball. sets3d/cart.js builds to these. */
+const G3 = { bench: 0.9, rail: 1.04, mouth: 1.24, cartL: 0.25, wheel: 0.018, ball: 0.016 };
+/** The world's camera looks half a metre over the middle of its movers (it is set for people on a field). The movers here
+    are drawn by the place itself, so they are handed to it this far lower than they are, and it looks at the funnel. */
+const AIM = 0.55;
+/** And it starts a little lower than the world's own, nearer the bench's height: a few degrees, added to its pitch. */
+const PITCH3 = 0;
+/** How close the 3D camera starts (the world's camera is made for a field; this is a bench). */
+const ZOOM3 = 1;
+/** The velocity arrows in 3D: metres of arrow to a metre per second. */
+const VS3 = 0.09;
 
 /* ── the rig ───────────────────────────────────────────────────────────
    armed    at rest against the plunger; pull it back, or press to send it at the speed set
@@ -34,10 +54,14 @@ const speedOf = (pull) => Math.round(clamp(pull, 0, PULL) * PER_M * 20) / 20;
    flying   the ball is in the air: the clock is running
    done     the ball is down
    shown    an instant being looked at */
-export const rig = { phase: 'shown', pull: 0, x: -RUN, hot: null, hits: { cart: null, chips: [] }, map: null, grab: 0, at: 0 };
+export const rig = { phase: 'shown', pull: 0, x: -RUN, hot: null, hits: { cart: null, chips: [] }, map: null, grab: 0, at: 0, deep: null, turn: null, grabM: null };
 export const pending = () => rig.phase === 'armed' || rig.phase === 'pulled' || rig.phase === 'rollin';
 const chipAt = (x, y) => rig.hits.chips.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
-const onCart = (x, y) => rig.hits.cart && Math.abs(x - rig.hits.cart.x) < 70 && Math.abs(y - rig.hits.cart.y) < 60;
+const onCart = (x, y) => rig.hits.cart && Math.abs(x - rig.hits.cart.x) < (rig.hits.cart.rx || 70) && Math.abs(y - rig.hits.cart.y) < (rig.hits.cart.ry || 60);
+/** Where the cart is: against the plunger, on its way in, or where the engine says (the run-in is staging, rule 4). */
+const cartNow = (f, t) => (rig.phase === 'armed' || rig.phase === 'pulled' ? -RUN - rig.pull : rig.phase === 'rollin' ? rig.x : f.cartX(t));
+/** The point of the track under the pointer, in 3D (null in 2D, or off the plane). */
+const trackAt = (x, y) => (rig.deep ? rig.deep.toPlane(x, y) : null);
 
 function send(ctx, v) {
   if (v != null && v !== ctx.values.v) ctx.set({ v });
@@ -47,6 +71,8 @@ function send(ctx, v) {
 export const hand = {
   reset() { rig.phase = 'armed'; rig.pull = 0; rig.x = -RUN; return true; },
   pointer(kind, x, y, e, ctx) {
+    const chips3 = view3Pointer(kind, x, y);
+    if (chips3) { rig.turn = null; return chips3; }
     if (kind === 'down') {
       const c = chipAt(x, y);
       if (c && (rig.phase === 'armed' || rig.phase === 'done' || rig.phase === 'shown')) {
@@ -54,10 +80,17 @@ export const hand = {
         if (rig.phase !== 'armed') hand.reset();
         return 'pointer';
       }
-      if (rig.phase === 'armed' && onCart(x, y)) { rig.phase = 'pulled'; rig.grab = x; return 'grabbing'; }
+      if (rig.phase === 'armed' && onCart(x, y)) { rig.phase = 'pulled'; rig.grab = x; rig.grabM = trackAt(x, y)?.x ?? null; return 'grabbing'; }
+      // in 3D a press anywhere else takes hold of the camera: dragged, it goes round
+      if (rig.deep) { rig.turn = { x, y }; return 'grabbing'; }
       return false;
     }
+    if (rig.turn) {
+      if (kind === 'move') { view3Turn(x - rig.turn.x, y - rig.turn.y); rig.turn = { x, y }; return 'grabbing'; }
+      rig.turn = null; return 'grab';
+    }
     if (rig.phase === 'pulled') {
+      if (kind === 'move' && rig.deep) { const q = rig.grabM != null && trackAt(x, y); if (q) rig.pull = clamp(rig.grabM - q.x, 0, PULL); return 'grabbing'; }
       if (kind === 'move' && rig.map) { rig.pull = clamp((rig.grab - x) / rig.map.k, 0, PULL); return 'grabbing'; }
       // let go: a pull sends it at the plunger's speed; no pull at all, at the speed already set
       const v = speedOf(rig.pull);
@@ -137,6 +170,117 @@ function chip(g, x, y, text, on) {
   return { x, y: y - h / 2, w, h };
 }
 
+/* ── the 3D stage ─────────────────────────────────────────────────────────
+   The motion handed to the place (js/render/lab.js scene3) as two movers on a bench. Their points are the engine's
+   (rule 4), set at the height of the funnel's mouth: y = 0 of the motion is G3.mouth in the room. The place draws them
+   itself ('none'), from state3 below, which also carries the staging before the clock: the pull, the run-in. */
+const LIKE = new WeakMap();
+/** Everything the place needs to draw an instant: where the cart and the ball are, and what the rig is doing. */
+function state3(f, t) {
+  const waiting = pending(), tt = waiting ? 0 : clamp(t, 0, f.tMax), q = f.ball(tt);
+  const flown = !waiting && tt > 0, down = flown && tt >= f.tMax - 1e-9;
+  return {
+    cx: cartNow(f, tt), bx: waiting ? cartNow(f, tt) : q.x, by: waiting ? 0 : q.y, t: tt, flown, down,
+    lit: !waiting && (tt > 0 || rig.phase === 'flying' || rig.phase === 'done'),
+    phase: rig.phase, pull: rig.pull, doneAt: rig.phase === 'done' ? rig.at : null,
+    caught: f.caught, gap: f.gap, felt: f.a < 0, xb: f.xb, xc: f.xc, T: f.T,
+  };
+}
+function likeOf(f) {
+  let k = LIKE.get(f);
+  if (k) return k;
+  // the camera goes with the movers; while the cart is being pulled back it stays put, so the pull is steady under the pointer
+  const seen = (x) => (pending() ? Math.max(x, -RUN) : x);
+  const ballAt = (t) => { if (pending()) return { x: seen(cartNow(f, 0)), y: G3.mouth - AIM }; const q = f.ball(clamp(t, 0, f.tMax)); return { x: q.x, y: G3.mouth - AIM + q.y }; };
+  const far = Math.max(f.xb, f.xc, 0.5);
+  k = {
+    kind: 'lab', any3: true, id: 'cart', tMax: f.tMax, title: '', units: ['m'],
+    geo: G3, run: RUN, pullMax: PULL, perM: PER_M, state: (t) => state3(f, t),
+    bodies: [
+      { key: 'ball', name: 'The ball', sprite: 'none', t0: 0, tEnd: f.tMax, pos: ballAt, vel: (t) => f.vel(t), speed: (t) => Math.hypot(f.v, f.up(t)) },
+      { key: 'cart', name: 'The cart', sprite: 'none', second: true, t0: 0, tEnd: f.tMax,
+        pos: (t) => ({ x: seen(cartNow(f, pending() ? 0 : clamp(t, 0, f.tMax))), y: G3.mouth - AIM }), vel: (t) => ({ x: f.cartV(t), y: 0 }), speed: (t) => Math.abs(f.cartV(t)) },
+    ],
+    // (the props entry is for the place's own set: it is what makes a new motion a new place)
+    scene: { backdrop: 'lab', box: { xLo: -RUN - PULL - 0.3, xHi: far + 0.3, yLo: G3.bench, yHi: G3.mouth + Math.max(f.H * 1.2, 0.3) + 0.1 },
+      props: [{ kind: 'cartrig', v: f.v, u: f.u, a: f.a, g: f.g, funnel: f.funnel }] },
+  };
+  LIKE.set(f, k);
+  return k;
+}
+
+/** The words, the path and the arrows over the 3D picture: the flat stage's own statements, each where the camera
+    sees the point of the motion's plane it belongs to. */
+function stage3d(g, w, h, f, t, D, { P, L, HUD, phone, waiting, fired }) {
+  g.drawImage(D.canvas, 0, 0, w, h);
+  // a little darkening towards the corners, as a lens gives, so the eye settles on the bench
+  const vg = g.createRadialGradient(w / 2, h * 0.5, Math.min(w, h) * 0.38, w / 2, h * 0.5, Math.hypot(w, h) * 0.62);
+  vg.addColorStop(0, 'rgba(8,10,16,0)'); vg.addColorStop(1, 'rgba(8,10,16,0.3)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  const at = (x, y) => D.project(x, G3.mouth + y, 0);
+  const cx = cartNow(f, t), flown = !waiting && fired && t > 0, down = flown && t >= f.tMax - 1e-9;
+  const line = (a, b, color, width, dash) => { if (!a.seen || !b.seen) return; g.save(); g.strokeStyle = color; g.lineWidth = width; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore(); };
+  const arrow3 = (a, b, dash) => { if (a.seen && b.seen && Math.hypot(b.x - a.x, b.y - a.y) > 8) arrow(g, a.x, a.y, b.x, b.y, { color: P.vel, width: 2.4, head: 9, dash }); };
+
+  // the cart, for the hand: where it is on the screen and how big
+  const cm = D.project(cx, G3.rail + 0.09, 0);
+  rig.hits.cart = cm.seen ? { x: cm.x, y: cm.y, rx: Math.max(36, 0.2 * cm.s), ry: Math.max(30, 0.14 * cm.s) } : null;
+
+  // the ball's flight through the room, with where the funnel's mouth was under each position at equal times
+  if (flown) {
+    const pts = [];
+    for (let i = 0; i <= 60; i++) { const q = f.ball((i / 60) * t), a = at(q.x, q.y); if (a.seen) pts.push(a); }
+    stroke(g, pts, { color: P.disp, width: 2.4 });
+    const dtS = f.T / 8;
+    for (let i = 1; i * dtS < t - 1e-9; i++) {
+      const q = f.ball(i * dtS), qc = f.cartX(i * dtS), a = at(q.x, q.y);
+      line(at(qc - f.funnel, 0), at(qc + f.funnel, 0), withAlpha(P.second, 0.85), 2);
+      line({ ...a, y: a.y + 6 }, at(q.x, 0), withAlpha(P.ink, 0.3), 1, [2, 5]);
+      if (a.seen) { g.fillStyle = withAlpha(P.disp, 0.8); g.beginPath(); g.arc(a.x, a.y, 3.4, 0, TAU); g.fill(); }
+    }
+  }
+  // the ball's velocity, in its two parts (rule 2): across dashed, up or down solid
+  if (flown && !down) {
+    const q = f.ball(t), b = at(q.x, q.y);
+    arrow3(b, at(q.x + f.v * VS3, q.y), [6, 4]);
+    arrow3(b, at(q.x, q.y + f.up(t) * VS3), null);
+    if (b.seen) {
+      // the ball is small at this distance: a ring round it, so the eye finds it
+      g.save(); g.strokeStyle = withAlpha(P.disp, 0.9); g.lineWidth = 1.6; g.beginPath(); g.arc(b.x, b.y, Math.max(9, G3.ball * b.s + 5), 0, TAU); g.stroke(); g.restore();
+      noteMover(g, b.x, b.y, Math.max(14, G3.ball * b.s + 8), { strong: true });
+    }
+  }
+  // the cart's own, along the track
+  if (!down && (flown || rig.phase === 'rollin')) {
+    const cv = flown ? f.cartV(t) : f.v, y = G3.rail + 0.04 - G3.mouth, x0 = cx + G3.cartL / 2 + 0.01;
+    if (cv > 0) arrow3(at(x0, y), at(x0 + cv * VS3, y), [6, 4]);
+  }
+  // the landing
+  const mouth = at(f.cartX(t), 0);
+  if (down && mouth.seen) {
+    const age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.3;
+    if (f.caught) pulse(g, mouth.x, mouth.y, Math.max(age, 0.001), 0.9, P.mark, { radius: 50 });
+    const words = f.caught ? 'back in the funnel' : T`${num(Math.abs(f.gap) * 100, 1)} [cm] "${f.gap > 0 ? 'ahead of' : 'behind'} the cart"`;
+    L.add(words, mouth.x, mouth.y - 44, { color: P.mark, size: 16, weight: 800, align: 'center', pri: 10 });
+    if (!f.caught) {
+      const a = at(f.xc, 0.03), b = at(f.xb, 0.03);
+      if (a.seen && b.seen) { g.save(); g.strokeStyle = P.mark; g.lineWidth = 2; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.moveTo(a.x, a.y - 5); g.lineTo(a.x, a.y + 5); g.moveTo(b.x, b.y - 5); g.lineTo(b.x, b.y + 5); g.stroke(); g.restore(); }
+    }
+  }
+  // what the things are
+  const gate = D.project(0, G3.rail + 0.13, 0.09);
+  if (gate.seen) L.add('gate', gate.x + 8, gate.y - 12, { color: P.ink, size: 13, weight: 600, pri: 2, maxPush: 20 });
+  if (f.a < 0) { const fe = D.project(0.3, G3.rail, 0.06); if (fe.seen) L.add('felt', fe.x, fe.y + 16, { color: P.ink, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 20 }); }
+  if (rig.phase === 'armed' || rig.phase === 'pulled') {
+    const v = rig.phase === 'pulled' ? speedOf(rig.pull) : f.v, m = at(cx, 0);
+    if (m.seen) L.add(rig.phase === 'pulled' ? T`${d2(v)} [m s^-1]` : T`"set to" ${d2(v)} [m s^-1]`, m.x, m.y - 32, { color: P.vel, size: 15, weight: 800, align: 'center', pri: 9 });
+  }
+
+  card(g, w, h, f, t, { P, L, HUD, phone, waiting, fired });
+  const m = at(cx, 0);
+  turn(g, m.seen ? m.x : w / 2, m.seen ? m.y + 6 : h / 2, f, { P, L, HUD, phone });
+  for (const r of view3Chips(g, w, h, phone, D)) L.reserve(r);
+}
+
 export function render(canvas, cam, o) {
   const { traj: f, t: tRaw, fired = true } = o;
   if (!f || f.kind !== 'cart') return null;
@@ -146,6 +290,23 @@ export function render(canvas, cam, o) {
   const t = fired && !waiting ? clamp(tRaw, 0, f.tMax) : 0;
   const HUD = hudBoxes(w, phone ? 2 : 3);
   for (const b of HUD) L.reserve(b);
+
+  // ── the place to stand in, where 3D is chosen and has arrived; otherwise the flat stage, exactly as it was
+  rig.deep = null;
+  if (lab3.view === 'road') {
+    // this bench is looked at from close to: the world's camera is set for a field
+    if (lab3.camFor !== 'cart') { lab3.camFor = 'cart'; lab3.cam = { yaw: 0, pitch: PITCH3, zoom: ZOOM3 }; lab3.wide = null; }
+    if (typeof window !== 'undefined' && window.__cam3d) { const c = window.__cam3d.cam || {}; lab3.cam = { yaw: c.yaw || 0, pitch: PITCH3 + (c.pitch || 0), zoom: ZOOM3 * (c.zoom || 1) }; if ('wide' in window.__cam3d) lab3.wide = window.__cam3d.wide; }
+    const down = !waiting && fired && t > 0 && t >= f.tMax - 1e-9;
+    const deep = scene3(w, h, likeOf(f), t, { done: down, mark: P.mark });
+    if (deep) {
+      rig.deep = deep;
+      stage3d(g, w, h, f, t, deep, { P, L, HUD, phone, waiting, fired });
+      L.draw(g, w, h);
+      unview(g);
+      return null;
+    }
+  }
 
   // ── the frame: the plunger, the run-in, the gate, and as far as the ball or the cart goes
   const far = Math.max(f.xb, f.xc, 0.5);
@@ -260,7 +421,17 @@ export function render(canvas, cam, o) {
     if (!f.caught) { g.save(); g.strokeStyle = P.mark; g.lineWidth = 2; g.beginPath(); g.moveTo(fm.x, fm.y - 12); g.lineTo(bx, fm.y - 12); g.moveTo(fm.x, fm.y - 17); g.lineTo(fm.x, fm.y - 7); g.moveTo(bx, fm.y - 17); g.lineTo(bx, fm.y - 7); g.stroke(); g.restore(); }
   }
 
-  // ── as the cart sees it: a card, the cart still and only the ball moving
+  card(g, w, h, f, t, { P, L, HUD, phone, waiting, fired });
+  turn(g, cpx + CL * 0.2, railY - mouth, f, { P, L, HUD, phone });
+  if (ready3()) for (const r of view3Chips(g, w, h, phone, null)) L.reserve(r);
+
+  L.draw(g, w, h);
+  unview(g);
+  return null;
+}
+
+/** As the cart sees it: a card, the cart still and only the ball moving. */
+function card(g, w, h, f, t, { P, L, HUD, phone, waiting, fired }) {
   const cw = phone ? 104 : 168, ch = phone ? 96 : 150, cX = w - cw - (phone ? 8 : 16), cY = phone ? h - ch - 8 : HUD[1].h + 14;
   g.save();
   g.fillStyle = withAlpha(cssVar('--surface', '#131210'), 0.86); g.strokeStyle = withAlpha(P.ink, 0.22); g.lineWidth = 1;
@@ -281,8 +452,10 @@ export function render(canvas, cam, o) {
   L.reserve({ x: cX, y: cY, w: cw, h: ch });
   g.save(); g.fillStyle = P.muted; g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('as the cart sees it', cX + cw / 2, cY + 15); g.restore();
+}
 
-  // ── the student's turn
+/** The student's turn: the two tracks, and what to do, over the cart (sx, sy: the cart's middle, the funnel's mouth). */
+function turn(g, sx, sy, f, { P, L, HUD, phone }) {
   rig.hits.chips = [];
   if (rig.phase === 'armed' || rig.phase === 'done' || rig.phase === 'shown') {
     let x = phone ? 12 : HUD[0].w + 26;
@@ -293,11 +466,7 @@ export function render(canvas, cam, o) {
   }
   if (rig.phase === 'armed') {
     const bob = Math.sin(now() / 300) * 3;
-    L.add('Pull the cart back and let it go', cpx + CL * 0.2, railY - mouth - 98 + bob, { color: P.ink, size: phone ? 14 : 16, weight: 800, pri: 10 });
-    L.add(phone ? 'drag it, then let go' : 'drag it, or press Space', cpx + CL * 0.2, railY - mouth - 74 + bob, { color: P.muted, size: 13, weight: 600, pri: 9 });
+    L.add('Pull the cart back and let it go', sx, sy - 98 + bob, { color: P.ink, size: phone ? 14 : 16, weight: 800, pri: 10 });
+    L.add(phone ? 'drag it, then let go' : 'drag it, or press Space', sx, sy - 74 + bob, { color: P.muted, size: 13, weight: 600, pri: 9 });
   }
-
-  L.draw(g, w, h);
-  unview(g);
-  return null;
 }
