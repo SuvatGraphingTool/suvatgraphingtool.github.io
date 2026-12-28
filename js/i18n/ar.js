@@ -84,6 +84,7 @@ export default {
   "The A-level mechanics playground": "ملعب الميكانيكا لطلاب إيه ليفل",
   "Visualize anything.": "تخيّل أي شيء.",
   "See the maths move.": "شاهد الرياضيات تتحرك.",
+  "Mechanics you can see.": "ميكانيكا تراها.",
   "Fun experiments!": "تجارب ممتعة!",
   "See every step.": "شاهد كل خطوة.",
   "Snap it. See it fly.": "صوّره، وشاهده يطير.",

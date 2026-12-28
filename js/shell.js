@@ -23,7 +23,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FEATURED = ['arc', 'platform-angle', 'parachute', 'time-above', 'road'];
 
 /** The headline's sayings, one fading into the next. It rests on the first when motion is unwelcome. */
-const SAYINGS = ['Visualize anything.', 'See the maths move.', 'Fun experiments!'];
+const SAYINGS = ['Visualize anything.', 'See the maths move.', 'Mechanics you can see.', 'Fun experiments!'];
 function heroSayings(view) {
   const h = $('hero-h');
   if (!h || calm()) return;
@@ -46,6 +46,11 @@ export function initShell(SUVAT, { scenarios, library, experiments = [], byId })
   const app = $('app');
   const view = () => app.dataset.view || 'home';
   heroSayings(view);
+  /* The exam boards' strip: a board's own logo, if one is in assets/landing/boards/, else its name. */
+  for (const li of document.querySelectorAll('[data-board]')) {
+    const img = new Image(); img.alt = li.textContent.trim(); img.decoding = 'async';
+    img.onload = () => li.replaceChildren(img); img.src = `./assets/landing/boards/${li.dataset.board}.svg`;
+  }
 
   /* ── views of the first screen ──────────────────────────────────────── */
   function setView(v, { focus = false } = {}) {

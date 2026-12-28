@@ -1470,14 +1470,12 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .lp { display: none; }
 
 :root[data-look='meridian'] body { font-feature-settings: 'cv11', 'ss01', 'ss03', 'cv05'; }
-:root[data-look='meridian'] :is(h1, h2) { font-variation-settings: 'SOFT' 50, 'WONK' 0; font-weight: 500; }
+:root[data-look='meridian'] :is(h1, h2) { font-weight: 600; }
 :root[data-look='meridian'] h3 { font-family: var(--font); letter-spacing: var(--track-ui); }
 :root[data-look='meridian'] .m :is(h1, h2, h3) { font-family: inherit; }
 
 /* the frame: hairlines give way to quiet planes */
 :root[data-look='meridian'] .side { background: var(--sidebar); border-inline-end-color: var(--border-soft); }
-:root[data-look='meridian'] .brand .logo { filter: none; }
-:root[data-look='meridian'] .brand-word { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em; font-size: 19px; }
 :root[data-look='meridian'] .nav-i { border-radius: var(--r-md); }
 :root[data-look='meridian'] .top { background: var(--frost); border-bottom-color: var(--border-soft); }
 
@@ -1490,9 +1488,9 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 }
 
 /* type: a serif voice for the big words */
-:root[data-look='meridian'] :is(.page-h, .pick-h) { font-size: clamp(36px, 4.6vw, 52px); line-height: 1.05; letter-spacing: var(--track-hero); font-weight: 500; }
+:root[data-look='meridian'] :is(.page-h, .pick-h) { font-size: clamp(36px, 4.6vw, 52px); line-height: 1.05; letter-spacing: var(--track-hero); font-weight: 600; }
 :root[data-look='meridian'] .page-sub { font-size: var(--fs-lg); color: var(--ink-muted); max-width: 60ch; }
-:root[data-look='meridian'] .sec-h { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; }
+:root[data-look='meridian'] .sec-h { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; }
 :root[data-look='meridian'] .sec-tag { font-family: var(--font); }
 
 /* buttons: the primary is a pill; everything else soft */
@@ -1507,14 +1505,13 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
   transition: transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out), border-color var(--dur-2) var(--ease);
 }
 :root[data-look='meridian'] :is(.pcard, .xcard):hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--border); }
-:root[data-look='meridian'] :is(.pcard b, .xcard > b) { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-xl); letter-spacing: -0.01em; }
+:root[data-look='meridian'] :is(.pcard b, .xcard > b) { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xl); letter-spacing: -0.01em; }
 :root[data-look='meridian'] .pbox { border-radius: 22px; box-shadow: var(--shadow-lg), var(--highlight); }
 :root[data-look='meridian'] .pbox-go { border-radius: 999px; }
 :root[data-look='meridian'] :is(.sbox, .hbox, .opts, .working, .float, .cmdk-box) { border-radius: var(--r-xl); }
 
 /* ── the landing: Home, in this look ────────────────────────────────────── */
 :root[data-look='meridian'] .app[data-view='home'] .lp { display: block; }
-:root[data-look='meridian'] .app[data-view='home'] .hero { display: none !important; }
 :root[data-look='meridian'] .app[data-view='home'] #screen-scenario {
   background:
     radial-gradient(60% 40% at 50% 0%, var(--aura-1), transparent 72%),
@@ -1545,7 +1542,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
   border-bottom: 1px solid var(--border-soft);
 }
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: 0.01em; }
-.lp-brand .logo { width: 26px; height: 26px; }
+.lp-brand .logo { width: 26px; height: 26px; filter: drop-shadow(0 2px 8px rgba(232,114,44,0.35)); }
 .lp-links { display: flex; gap: var(--sp-1); margin-inline-start: var(--sp-4); }
 .lp-links button, .lp-foot-col :is(button, a) {
   height: 34px; padding: 0 12px; border-radius: 999px; color: var(--ink-muted); font-size: var(--fs-sm); font-weight: 500;
@@ -1585,7 +1582,10 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .lp-proof { max-width: 980px; margin: 0 auto; padding: 0 var(--sp-6) var(--sp-12); text-align: center; }
 .lp-proof p { margin: 0 0 var(--sp-4); font-size: var(--fs-xs); color: var(--ink-faint); letter-spacing: 0.04em; text-transform: uppercase; }
 .lp-proof ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-8); margin: 0; padding: 0; list-style: none; }
-.lp-proof li { font-family: var(--font-display); font-size: 20px; font-weight: 500; color: var(--ink-strong); opacity: .78; }
+.lp-proof li { font-size: 21px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink-strong); opacity: .62; transition: opacity var(--dur-2) var(--ease); }
+.lp-proof li:hover { opacity: 1; }
+.lp-proof li img { display: block; height: 30px; width: auto; filter: grayscale(1) contrast(1.1); }
+:root:not([data-theme='light']) .lp-proof li img { filter: grayscale(1) invert(1) brightness(1.6); }
 
 .lp-shot { max-width: 1120px; margin: 0 auto; padding: 0 var(--sp-6) var(--sp-20); }
 .lp-frame {
@@ -1609,7 +1609,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 
 .lp-head { max-width: 760px; margin: 0 auto var(--sp-12); text-align: center; }
 .lp-kicker { margin: 0 0 var(--sp-3); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lp-h2 { margin: 0 0 var(--sp-4); font-family: var(--font-display); font-size: clamp(34px, 4.4vw, 52px); line-height: 1.06; letter-spacing: var(--track-hero); font-weight: 500; text-wrap: balance; }
+.lp-h2 { margin: 0 0 var(--sp-4); font-family: var(--font-display); font-size: clamp(34px, 4.4vw, 52px); line-height: 1.06; letter-spacing: var(--track-hero); font-weight: 600; text-wrap: balance; }
 .lp-sub { margin: 0 auto; max-width: 60ch; font-size: var(--fs-lg); line-height: 1.6; color: var(--ink-muted); text-wrap: pretty; }
 
 :root[data-look='meridian'] .home-fun { padding-top: var(--sp-4); padding-bottom: var(--sp-20); }
@@ -1624,13 +1624,13 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .lp-topic:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--border); }
 .lp-topic-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: var(--sp-3); border-radius: 12px; background: var(--hover); color: var(--ink); box-shadow: inset 0 0 0 1px var(--border-soft); }
 .lp-ic { width: 22px; height: 22px; }
-.lp-topic b { font-family: var(--font-display); font-size: 19px; font-weight: 500; line-height: 1.2; color: var(--ink); letter-spacing: -0.005em; }
+.lp-topic b { font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.2; color: var(--ink); letter-spacing: -0.005em; }
 .lp-topic > span:last-child { font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-muted); }
 
 .lp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); margin: 0; padding: 0; list-style: none; counter-reset: none; }
 .lp-steps li { position: relative; padding: var(--sp-8) var(--sp-6) var(--sp-6); border-radius: var(--r-2xl); background: var(--card); border: 1px solid var(--border-soft); box-shadow: var(--shadow-md), var(--highlight); }
-.lp-step-n { display: block; margin-bottom: var(--sp-6); font-family: var(--font-display); font-size: 44px; line-height: 1; font-weight: 400; color: var(--ink-faint); font-variant-numeric: lining-nums; }
-.lp-steps b { display: block; margin-bottom: var(--sp-2); font-family: var(--font-display); font-size: 22px; font-weight: 500; color: var(--ink); }
+.lp-step-n { display: block; margin-bottom: var(--sp-6); font-family: var(--font-display); font-size: 44px; line-height: 1; font-weight: 600; color: var(--ink-faint); font-variant-numeric: lining-nums; }
+.lp-steps b { display: block; margin-bottom: var(--sp-2); font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--ink); }
 .lp-steps p { margin: 0; font-size: var(--fs-base); line-height: 1.6; color: var(--ink-muted); }
 
 .lp-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); margin: 0 auto var(--sp-6); }
@@ -1654,7 +1654,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 :root[data-look='meridian'] .app[data-view='home'] .lp-numbers { display: grid; }
 :root[data-look='meridian'] .app[data-view='home'] .lp-nav { display: flex; }
 .lp-numbers div { display: grid; gap: 6px; text-align: center; }
-.lp-numbers b { font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); font-weight: 500; line-height: 1; color: var(--ink); letter-spacing: -0.02em; }
+.lp-numbers b { font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); font-weight: 600; line-height: 1; color: var(--ink); letter-spacing: -0.02em; }
 .lp-numbers b[lang='ar'] { font-family: 'IBM Plex Sans Arabic', var(--font); font-weight: 600; letter-spacing: 0; }
 .lp-numbers span { font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-muted); max-width: 26ch; margin: 0 auto; }
 
@@ -1717,3 +1717,9 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
   .lp-topic { grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; padding: var(--sp-4); }
   .lp-topic-ic { grid-row: span 2; margin: 0; }
 }
+
+/* Meridian's hero is the rotating headline again (js/shell.js heroSayings): the sayings slide up into place */
+:root[data-look='meridian'] .app[data-view='home'] .hero { max-width: 980px; padding-top: clamp(56px, 12vh, 132px); }
+:root[data-look='meridian']:not([lang='ar']) .hero-h { font-size: clamp(46px, 7.6vw, var(--fs-hero)); font-weight: 650; line-height: 1.02; }
+:root[data-look='meridian'] .hero-say { transform: translateY(.42em); }
+:root[data-look='meridian'] .hero-say.is-on { transform: none; }

@@ -358,10 +358,9 @@
     var look = l === 'meridian' || l === 'scoreboard' ? l : l === 'floodlit' ? '' : dev ? 'meridian' : '';
     if (!look) return;
     document.documentElement.dataset.look = look;
+    if (look !== 'scoreboard') return;   // Meridian is set in Inter, already loaded
     var k = document.createElement('link'); k.rel = 'stylesheet';
-    k.href = look === 'meridian'
-      ? 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..650&display=swap'
-      : 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
+    k.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
     document.head.appendChild(k);
   } catch (e) { /* the usual look it is */ }
 })();
@@ -498,11 +497,6 @@
         <button class="lp-cta-sm" data-goto="scenarios">Open the app</button>
       </div>
     </nav>
-    <header class="lp lp-hero v-home">
-      <p class="lp-eyebrow"><span class="ai-orb xs" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#spark"/></svg></span>A-level mechanics, made visible</p>
-      <h1 class="lp-h1">Mechanics you can <em>see</em>.</h1>
-      <p class="lp-lede">Type, photograph or say any A-level mechanics question. SUVAT sets up the motion, works out every number with the working shown, and lets you watch it happen, second by second.</p>
-    </header>
     <div class="v-home hero">
       <p class="hero-chip"><span class="ai-orb xs" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#spark"/></svg></span>The A-level mechanics playground</p>
       <h1 class="hero-h" id="hero-h"><span class="hero-say is-on">Visualize anything.</span></h1>
@@ -557,7 +551,7 @@
 
     <section class="lp lp-proof v-home" aria-label="Exam boards">
       <p>Built from real past papers set by</p>
-      <ul><li>AQA</li><li>Edexcel</li><li>OCR</li><li>Cambridge International</li><li>WJEC</li></ul>
+      <ul><li data-board="aqa"><span>AQA</span></li><li data-board="edexcel"><span>Pearson Edexcel</span></li><li data-board="ocr"><span>OCR</span></li><li data-board="cambridge"><span>Cambridge International</span></li><li data-board="wjec"><span>WJEC</span></li></ul>
     </section>
     <section class="lp lp-shot v-home" aria-label="The app at work">
       <figure class="lp-frame">

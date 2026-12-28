@@ -377,7 +377,7 @@
    Asked for as "a totally new look, distilled from this design system, more
    mature, more pleasing to the eye". The same discipline — roles only, chrome
    in ink, one warm note for the brand — with a quieter, richer voice: a warm
-   paper day and a deep blue-black night, a serif for display (Fraunces, its
+   paper day and a deep blue-black night, Inter throughout (a serif display was tried and dropped, its
    soft optical sizes) over Inter for everything you read or press, softer
    corners, more air, and depth from layered shadow rather than lines.
 
@@ -454,7 +454,6 @@
   --shadow-lg: 0 0 0 1px rgba(28,25,20,0.06), 0 30px 80px -28px rgba(28,25,20,0.28), 0 8px 24px -10px rgba(28,25,20,0.12);
 }
 :root[data-look='meridian']:not([lang='ar']) {
-  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  --fs-hero: 76px;
-  --track-hero: -0.025em; --track-h: -0.015em;
+  --fs-hero: 80px;
+  --track-hero: -0.035em; --track-h: -0.02em;
 }
