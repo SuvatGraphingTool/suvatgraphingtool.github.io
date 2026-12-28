@@ -181,8 +181,25 @@ this library: *covered* names the one of the twelve that does it.
 | 145 | CAIE | 9709/41 | Jun 2017 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | A 25 N particle held by strings over two pulleys at 30° and 40° to the vertical: the hanging weights A, B | — | **built** → `held-in-equilibrium` |
 | 146 | Edexcel | 6677 M1 | Jan 2005 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 2.5 kg on a rough 20° plane (μ 0.4), a force X up the plane, on the point of moving up: R, X; the force removed: does it stay? | 9.8 | **built** → `held-in-equilibrium` |
 | 147 | Edexcel | 6677 M1 | Jan 2003 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 1.5 kg on a rough 30° plane (μ 1/3), a string at 20° to the plane, about to move up: T | 9.8 | **built** → `held-in-equilibrium` |
+| 148 | Edexcel | 6677 M1 | Nov 2002 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | Trucks 1500 kg at 10 and 2500 kg at 5, P at 4 after: Q's speed; P braked by 500 N: AB; how far apart when P stops | — | **built** → `a-direct-collision` |
+| 149 | Edexcel | 6677 M1 | Jun 2003 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 0.12 kg given an impulse to 3 m/s, hits 0.08 kg at rest, 1.2 after: the impulse, B's speed, the impulse on B | — | **built** → `a-direct-collision` |
 
 ## Built, and why it is built the way it is
+
+### `a-direct-collision` — A direct collision
+
+**Papers.** Edexcel 6677 M1 Nov 2002 Q6; Jun 2003 Q2. Momentum and collisions, and
+restitution, Phase 2 of the mechanics build plan.
+
+**Why a new engine.** `js/core/collision.js`: conservation of momentum with one
+more fact (a velocity after, coalescing, or e by Newton's law of restitution), or a
+mass from both velocities after; refuses what cannot happen (passing through, e
+over 1); the impulse on each, the kinetic energy lost; a braking force afterwards
+to rest and how far apart they are then.
+
+**What it looks like.** Goods trucks on a siding (or two balls on a smooth table
+for small masses) close, meet with a flash at the marked point and part; a braked
+truck sparks to rest; a card adds the momentum up before and after.
 
 ### `held-in-equilibrium` — Held in equilibrium
 

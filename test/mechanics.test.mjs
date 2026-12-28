@@ -6,6 +6,7 @@ import { solvePulley } from '../js/core/pulley.js';
 import { solveBeam } from '../js/core/beam.js';
 import { solveCalculus } from '../js/core/calculus.js';
 import { solveStatics } from '../js/core/statics.js';
+import { solveCollision } from '../js/core/collision.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -80,6 +81,18 @@ group('Held in equilibrium: four papers', () => {
   ok(near(e.P, 11.0, 0.05), 'M1 J03 Q5: T = 11.0');
   ok(near(c.f.Ft(c.f.tMid), -c.F) && near(c.f.Ft(0), 2.5 * 9.8 * Math.sin(20 * Math.PI / 180)), 'the ramp: friction holds it up the plane at first, then is μR down the plane at the limit');
   ok(!solveStatics({ mode: 'strings', W: 10, a1: 0, a2: 0 }).ok, 'two horizontal strings: refused');
+});
+
+group('A direct collision: two papers, and what cannot happen', () => {
+  const a = solveCollision({ mA: 1500, mB: 2500, uA: 10, uB: 5, vA: 4, brake: 500, brakeOn: 'A' });
+  ok(near(a.vB, 8.6) && near(a.brakeS, 24) && near(a.apart, 79.2), 'M1 N02 Q6: 8.6 m s⁻¹, 24 m, 79.2 m apart');
+  const b = solveCollision({ mA: 0.12, mB: 0.08, uA: 3, uB: 0, vA: 1.2 });
+  ok(near(b.IstartA, 0.36) && near(b.vB, 2.7) && near(b.I, 0.216), 'M1 J03 Q2: 0.36 N s, 2.7 m s⁻¹, 0.216 N s');
+  const c = solveCollision({ mA: 2, mB: 1, uA: 4, uB: -2, e: 0.5 });
+  ok(near(c.vA, 1) && near(c.vB, 4) && near(c.e, 0.5), 'with e: momentum and Newton’s law together');
+  ok(!solveCollision({ mA: 1, mB: 1, uA: 3, uB: 0, vA: 2 }).ok, 'A passing through B: refused');
+  ok(!solveCollision({ mA: 1, mB: 1, uA: 3, uB: 0, vB: 5 }).ok, 'kinetic energy made (e over 1): refused');
+  ok(!solveCollision({ mA: 1, mB: 1, uA: 1, uB: 2, vA: 0 }).ok, 'never meeting: refused');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
