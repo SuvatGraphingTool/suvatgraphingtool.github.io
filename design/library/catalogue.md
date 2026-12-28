@@ -172,8 +172,28 @@ this library: *covered* names the one of the twelve that does it.
 | 136 | CAIE | 9709/43 | Nov 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | 0.3 kg and 0.5 kg hanging over a pulley, Q reaches the floor in 0.6 s: a, h; P's speed then; the time until the string is taut again | 10 | **built** → `over-a-pulley` |
 | 137 | CAIE | 9709/41 | Jun 2018 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | 0.8 kg and 1.2 kg on the 45° and 30° faces of a wedge, over a pulley at the top: the speed after 0.4 m (smooth); μ for limiting equilibrium (rough) | 10 | **built** → `over-a-pulley` |
 | 138 | CAIE | 9709/41 | Jun 2017 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | 0.8 kg and 1.2 kg on planes at 30° and 60° over a pulley: a and T (smooth); μ for limiting equilibrium (rough) | 10 | **built** → `over-a-pulley` |
+| 139 | Edexcel | 6677 M1 | Jun 2003 | 1 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 40 kg plank on pivots at A and C (3 m), a man of 80 kg, equal reactions: R; where he stands | 9.8 | **built** → `plank-on-two-supports` |
+| 140 | Edexcel | 6677 M1 | Jan 2007 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 120 N plank, 3 m, on supports C (1 m) and D, R_D = 80: CD; a rock at B, on the point of tilting about D: its weight, R_D | — | **built** → `plank-on-two-supports` |
+| 141 | Edexcel | 6677 M1 | Nov 2002 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | An 80 N plank on supports at A and C (2 m), a 20 N rock at B, R_C = 90: the length; a support moved, one reaction three times the other: where | — | **built** → `plank-on-two-supports` ((b), a modelling word, out) |
 
 ## Built, and why it is built the way it is
+
+### `plank-on-two-supports` — A plank on two supports
+
+**Papers.** Edexcel 6677 M1 Jun 2003 Q1; Jan 2007 Q2; Nov 2002 Q4 (a), (c).
+Moments, Phase 1 of the mechanics build plan.
+
+**Why a new engine.** Equilibrium of a rigid body: resolve vertically and take
+moments, two equations for two unknowns. `js/core/beam.js` takes the plank, two
+supports, a particle and a person, the one quantity to find and the one thing
+the paper says about the reactions (a size, equal, a ratio, on the point of
+tilting), and solves them together. The working takes moments about the support
+whose reaction is not wanted, as the mark schemes do.
+
+**What moves.** Equilibrium has no motion, so the stage gives it one that
+teaches: the person walks along the plank, the reactions follow at every step
+(on the graphs too), and where one reaches zero the plank tips about the other
+support. A rock is put down at its moment.
 
 ### `over-a-pulley` — Over a pulley
 
