@@ -26,7 +26,7 @@ export function likeOf(K, traj, scenario, second = null) {
   if (cache.traj === traj && cache.second === second) return cache.like;
   cache = { traj, second, like: null };
   if (traj && (scenario?.id === 'bullet' || scenario?.id === 'monkey')) { try { cache.like = pairOf(traj, second, scenario); } catch (e) { console.error('stage3', e); cache.like = null; } return cache.like; }
-  if (!traj || traj.kind === 'lab' || K?.hand || scenario?.descent) return null;
+  if (!traj || traj.kind === 'lab' || K?.hand || K?.flat || scenario?.descent) return null;
   let objs = null; try { objs = objectsOf(K, traj, 0); } catch { objs = null; }
   const tMax = fin(traj.tMax) ? traj.tMax : traj.tFlight;
   if (!objs || !objs.length || !(tMax > 0)) return null;

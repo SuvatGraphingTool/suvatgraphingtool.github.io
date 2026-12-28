@@ -168,8 +168,31 @@ this library: *covered* names the one of the twelve that does it.
 | 111 | Edexcel | 6677/01 M1 | Jan 2010 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | (a), (b): 0.8 kg released from rest on a rough 30° plane moves 2.7 m in 3 s: its acceleration, μ ((c), held by a horizontal force, is equilibrium: out) | 9.8 | **built** → `down-a-rough-slope` |
 | 107 | Edexcel | 6677 M1 | Jan 2003 | 7 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | Ball projected up from 1.5 m above the ground, rising 25.6 m above its start: show u = 22.4; time to the ground; 0.6 kg sinks 2.5 cm into soft ground: the constant resistance | 9.8 | **built** → `into-soft-ground` |
 | 108 | Edexcel | 6677/01 M1 | Jun 2012 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | (c) only (the link is the combined M1 file, Jun 2012 inside it): 4 kg particle reaching soft ground at 28 m/s against a 5000 N resistance: how far it sinks ((a), (b) were already covered by `from-a-height`) | 9.8 | **built** → `into-soft-ground` |
+| 135 | CAIE | 9709/42 | Jun 2019 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s19_qp_42.pdf) | 0.4 kg and 0.2 kg hanging over a smooth pulley, both 0.5 m up: a = 10/3, the tension; the greatest height of the lighter | 10 | **built** → `over-a-pulley` |
+| 136 | CAIE | 9709/43 | Nov 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | 0.3 kg and 0.5 kg hanging over a pulley, Q reaches the floor in 0.6 s: a, h; P's speed then; the time until the string is taut again | 10 | **built** → `over-a-pulley` |
+| 137 | CAIE | 9709/41 | Jun 2018 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | 0.8 kg and 1.2 kg on the 45° and 30° faces of a wedge, over a pulley at the top: the speed after 0.4 m (smooth); μ for limiting equilibrium (rough) | 10 | **built** → `over-a-pulley` |
+| 138 | CAIE | 9709/41 | Jun 2017 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | 0.8 kg and 1.2 kg on planes at 30° and 60° over a pulley: a and T (smooth); μ for limiting equilibrium (rough) | 10 | **built** → `over-a-pulley` |
 
 ## Built, and why it is built the way it is
+
+### `over-a-pulley` — Over a pulley
+
+**Papers.** CAIE 9709/42 Jun 2019 Q5; 9709/43 Nov 2018 Q5; 9709/41 Jun 2018 Q7;
+9709/41 Jun 2017 Q7 (g = 10). Connected particles is the first topic of Phase 1
+of the mechanics build plan: a whole topic, no longer an out-of-scope part.
+
+**Why a new engine.** Nothing in the library has two bodies joined by a string:
+one tension, one acceleration, found from Newton's second law for each along its
+own line. `js/core/pulley.js` takes each particle hanging, on a table or on a
+face at its own angle, smooth or rough; finds which way it moves (or that
+friction holds it, and the μ for limiting equilibrium); and when the falling one
+meets the floor, the other alone: free under g if it hangs (to the string taut
+again), or up its plane to rest.
+
+**What it looks like.** A laboratory: a pulley on a beam for two hanging masses,
+or at the top of a wooden wedge or the edge of a table; slotted masses or
+wooden blocks; the string over the wheel, slack and sagging after the landing;
+a thud and dust at the floor; the free-body diagram of each on a card.
 
 ### `pair-vertical` — Two in one vertical line
 
