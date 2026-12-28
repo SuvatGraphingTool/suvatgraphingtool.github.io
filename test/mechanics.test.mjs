@@ -9,6 +9,7 @@ import { solveStatics } from '../js/core/statics.js';
 import { solveCollision } from '../js/core/collision.js';
 import { solvePower } from '../js/core/power.js';
 import { solveElastic } from '../js/core/elastic.js';
+import { solveCircular } from '../js/core/circular.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -122,6 +123,14 @@ group('On an elastic string', () => {
   const s = solveElastic({ m: 2, lam: 100, l: 1, d0: 1.3, u0: 0 });
   ok(s.period != null && near(s.period, 2 * Math.PI / Math.sqrt(50), 1e-6) && near(s.f.dist(s.period), 1.3, 1e-4), 'taut all the way: SHM, back where it started after one period');
   ok(near(e.f.dist(0), 0.8) && Math.abs(e.f.vel(e.f.tMaxSpeed) + 2.78) < 0.03, 'the integrated motion passes the balance point at the greatest speed');
+});
+
+group('Round a horizontal circle', () => {
+  const c = solveCircular({ m: 0.15, L: 0.5, l0: 0.4, lam: 12, g: 10 });
+  ok(near(c.omega, 6.32, 0.005) && near(c.theta, 60) && near(c.diffE, 0.4125), '9709/51 J17 Q6: ω = 6.32, θ = 60°, difference 0.4125 J');
+  const a = solveCircular({ m: 1, L: 2, theta: 30 }), b = solveCircular({ m: 1, L: 2, v: a.v });
+  ok(near(b.theta, 30, 1e-6), 'from the speed back to the same angle');
+  ok(!solveCircular({ m: 1, L: 2, omega: 1 }).ok, 'too slow to lift the string: refused');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

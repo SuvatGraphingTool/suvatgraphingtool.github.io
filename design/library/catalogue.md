@@ -186,8 +186,23 @@ this library: *covered* names the one of the twelve that does it.
 | 150 | CAIE | 9709/41 | Jun 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | A 1250 kg car, 850 N resistance: the power at 36 m/s; the steady speed up a hill at 63 kW; down it at 20 kW, the work against the resistance | 10 | **built** → `driven-at-a-power` |
 | 151 | CAIE | 9709/43 | Nov 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | A 3200 kg van at 36 kW, a = 0.2 at 20 m/s: the resistance; the power for 30 m/s up a 1.5° hill; the engine cut: how far to rest | 10 | **built** → `driven-at-a-power` |
 | 152 | CAIE | 9709/51 | Jun 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_51.pdf) | 0.7 kg on an elastic string (0.5 m, 20 N) on a smooth 30° plane, 1.8 J kinetic and 1.8 J elastic at A: OA; the greatest speed | 10 | **built** → `on-an-elastic-string` |
+| 153 | CAIE | 9709/51 | Jun 2017 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | 0.15 kg on an elastic string (0.4 m, 12 N), AP = 0.5 m, in a horizontal circle: ω and θ; EPE − KE | 10 | **built** → `round-a-horizontal-circle` |
 
 ## Built, and why it is built the way it is
+
+### `round-a-horizontal-circle` — Round a horizontal circle
+
+**Papers.** CAIE 9709/51 Jun 2017 Q6. Circular motion, Phase 3 of the mechanics
+build plan.
+
+**Why a new engine.** `js/core/circular.js`: a conical pendulum on an inextensible or
+an elastic string; T cos θ = mg and T sin θ = mω²r (so T = mω²L); any one of the
+angle, ω, v, T, r or the depth fixes the rest, and an elastic string's tension comes
+from Hooke's law; the energies.
+
+**What it looks like.** Seen a little from above: the string sweeping a cone, the
+particle going round in front of and behind the axis, the radius, depth and angle
+marked, the forces and their sum towards the centre on a card.
 
 ### `on-an-elastic-string` — On an elastic string
 
