@@ -10,6 +10,7 @@ import { solveCollision } from '../js/core/collision.js';
 import { solvePower } from '../js/core/power.js';
 import { solveElastic } from '../js/core/elastic.js';
 import { solveCircular } from '../js/core/circular.js';
+import { solveCom } from '../js/core/com.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -131,6 +132,15 @@ group('Round a horizontal circle', () => {
   const a = solveCircular({ m: 1, L: 2, theta: 30 }), b = solveCircular({ m: 1, L: 2, v: a.v });
   ok(near(b.theta, 30, 1e-6), 'from the speed back to the same angle');
   ok(!solveCircular({ m: 1, L: 2, omega: 1 }).ok, 'too slow to lift the string: refused');
+});
+
+group('Centre of mass', () => {
+  const a = solveCom({ p1shape: 'hemisphere', p1r: 0.56, p1side: 'down', p2shape: 'hemisphere', p2r: 0.28, p2side: 'down', p2op: 'remove' });
+  ok(near(a.absX, 0.225, 0.0005), '9709/51 J17 Q3(i): 0.225 m from O');
+  const b = solveCom({ p1shape: 'hemisphere', p1r: 0.56, p1side: 'down', p2shape: 'hemisphere', p2r: 0.28, p2side: 'down', p2op: 'remove', Wuni: 24, p3shape: 'hemisphere', p3r: 0.28, p3side: 'down', p3W: -1, find: 'W', X: -0.15 });
+  ok(near(b.W, 40, 0.05), '(ii): the hemisphere put back weighs 40 N');
+  ok(near(solveCom({ p1shape: 'hemisphere', p1r: 1, p1side: 'down', p2shape: 'cone', p2r: 1, p2h: 2 }).X, 0.0625), 'a hemisphere and a cone on one base: 1/16 above the base');
+  ok(!solveCom({ p1shape: 'hemisphere', p1r: 0.2, p2shape: 'hemisphere', p2r: 0.3, p2op: 'remove' }).ok, 'more cut away than is there: refused');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

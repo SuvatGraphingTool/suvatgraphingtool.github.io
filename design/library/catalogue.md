@@ -187,8 +187,22 @@ this library: *covered* names the one of the twelve that does it.
 | 151 | CAIE | 9709/43 | Nov 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | A 3200 kg van at 36 kW, a = 0.2 at 20 m/s: the resistance; the power for 30 m/s up a 1.5° hill; the engine cut: how far to rest | 10 | **built** → `driven-at-a-power` |
 | 152 | CAIE | 9709/51 | Jun 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_51.pdf) | 0.7 kg on an elastic string (0.5 m, 20 N) on a smooth 30° plane, 1.8 J kinetic and 1.8 J elastic at A: OA; the greatest speed | 10 | **built** → `on-an-elastic-string` |
 | 153 | CAIE | 9709/51 | Jun 2017 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | 0.15 kg on an elastic string (0.4 m, 12 N), AP = 0.5 m, in a horizontal circle: ω and θ; EPE − KE | 10 | **built** → `round-a-horizontal-circle` |
+| 154 | CAIE | 9709/51 | Jun 2017 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | A solid hemisphere (0.56 m) with a hemisphere (0.28 m) cut from it: its centre of mass; a hemisphere put back: its weight | — | **built** → `centre-of-mass` |
 
 ## Built, and why it is built the way it is
+
+### `centre-of-mass` — Centre of mass
+
+**Papers.** CAIE 9709/51 Jun 2017 Q3. Centres of mass, Phase 3 of the mechanics
+build plan.
+
+**Why a new engine.** `js/core/com.js`: up to three standard pieces on one axis
+(hemisphere, cone, cylinder, semicircular and rectangular laminae, particle), added
+or cut away, of one material or each with its own weight; Σ W x ⁄ Σ W, or the weight
+of one piece from the centre of the whole.
+
+**What it looks like.** A cross-section through the axis to scale, the hollow left
+where a piece is cut away, each piece's centre, G with its distance from O.
 
 ### `round-a-horizontal-circle` — Round a horizontal circle
 
