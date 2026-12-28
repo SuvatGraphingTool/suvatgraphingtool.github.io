@@ -32,8 +32,42 @@ Not done in Phase 0, on purpose: a cache in the Worker (shared by every student)
 `worker/` deploy, which changes the live site. It is written up as the next Worker change
 for the user to approve.
 
-## Phase 1 · forces — next
+## Phase 1 · forces — done 28 Dec
 
-Topics 4–9 of the map: variable acceleration, Newton's laws (a general resolver), friction
-on slopes at the point of slipping, connected particles and pulleys, statics of a particle,
-moments.
+| Topic | Library id | Engine | Papers |
+|---|---|---|---|
+| Connected particles, pulleys | `over-a-pulley` | `js/core/pulley.js` | CAIE 9709/42 J19 Q5, /43 N18 Q5, /41 J18 Q7, /41 J17 Q7 |
+| Moments | `plank-on-two-supports` | `js/core/beam.js` | Edexcel M1 J03 Q1, J07 Q2, N02 Q4 |
+| Variable acceleration | `variable-acceleration` | `js/core/calculus.js` (+ `int` in js/notation.js) | CAIE 9709/41 J18 Q4, J17 Q6 |
+| Statics, limiting friction | `held-in-equilibrium` | `js/core/statics.js` | Edexcel M1 J07 Q1, J05 Q4, J03 Q5; CAIE /41 J17 Q3 |
+
+Newton's laws in general were already covered (force, rope, cable, slide, rough, drive).
+
+## Phase 2 · momentum and energy — done 28 Dec
+
+| Topic | Library id | Engine | Papers |
+|---|---|---|---|
+| Momentum, collisions, restitution | `a-direct-collision` | `js/core/collision.js` | Edexcel M1 N02 Q6, J03 Q2 |
+| Work, energy, power | `driven-at-a-power` | `js/core/power.js` | CAIE 9709/41 J18 Q6, /43 N18 Q6 |
+
+## Phase 3 · Further Maths — done 28 Dec, but one topic
+
+| Topic | Library id | Engine | Papers |
+|---|---|---|---|
+| Elastic strings, SHM | `on-an-elastic-string` | `js/core/elastic.js` | CAIE 9709/51 J18 Q5 |
+| Circular motion | `round-a-horizontal-circle` | `js/core/circular.js` | CAIE 9709/51 J17 Q6 |
+| Centres of mass | `centre-of-mass` | `js/core/com.js` | CAIE 9709/51 J17 Q3 |
+| Resisted motion | — | the existing `airdrag` covers constant resistance; resistance that varies with v is not built |
+
+Not built in Phase 3: vertical circles, the "particle on a table through a hole" setting,
+toppling and suspension angles for centres of mass, resistance kv, orbits (Physics only).
+
+## The recipe model — dataset ready, training waits on the user
+
+`tools/recipe-dataset.mjs` and `design/model/` (README there): 136 engine-checked pairs from
+the library, split 130 / 6. The teacher step (thousands more questions) and the distil labs
+training are paid steps for the user to start.
+
+## Every engine is held to its papers
+
+`node test/mechanics.test.mjs` checks every paper answer above, and the critics' cases.
