@@ -177,8 +177,28 @@ this library: *covered* names the one of the twelve that does it.
 | 141 | Edexcel | 6677 M1 | Nov 2002 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | An 80 N plank on supports at A and C (2 m), a 20 N rock at B, R_C = 90: the length; a support moved, one reaction three times the other: where | — | **built** → `plank-on-two-supports` ((b), a modelling word, out) |
 | 142 | CAIE | 9709/41 | Jun 2018 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | s = t³ − 4t² + 4t: v in terms of t; when at instantaneous rest; the minimum velocity | — | **built** → `variable-acceleration` |
 | 143 | CAIE | 9709/41 | Jun 2017 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | v = qt + rt², v = 4 at t = 1 and 2: a at t = 0.5; when at rest; at O when t = 3, how far from O at t = 0 | — | **built** → `variable-acceleration` |
+| 144 | Edexcel | 6677 M1 | Jan 2007 | 1 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 24 N weight on two strings, one horizontal (Q), one at 30° (P): P, Q | — | **built** → `held-in-equilibrium` |
+| 145 | CAIE | 9709/41 | Jun 2017 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | A 25 N particle held by strings over two pulleys at 30° and 40° to the vertical: the hanging weights A, B | — | **built** → `held-in-equilibrium` |
+| 146 | Edexcel | 6677 M1 | Jan 2005 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 2.5 kg on a rough 20° plane (μ 0.4), a force X up the plane, on the point of moving up: R, X; the force removed: does it stay? | 9.8 | **built** → `held-in-equilibrium` |
+| 147 | Edexcel | 6677 M1 | Jan 2003 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 1.5 kg on a rough 30° plane (μ 1/3), a string at 20° to the plane, about to move up: T | 9.8 | **built** → `held-in-equilibrium` |
 
 ## Built, and why it is built the way it is
+
+### `held-in-equilibrium` — Held in equilibrium
+
+**Papers.** Edexcel 6677 M1 Jan 2007 Q1, Jan 2005 Q4, Jan 2003 Q5; CAIE 9709/41
+Jun 2017 Q3. Statics of a particle and friction at the point of slipping, Phase 1
+of the mechanics build plan.
+
+**Why a new engine.** `js/core/statics.js` resolves in two directions for two
+unknowns: two strings' tensions (angles from the horizontal or the vertical, over
+pulleys or not), or on a rough plane the normal reaction and the force (along the
+plane, horizontal, or at an angle) or the coefficient of friction, at the limit
+the paper names; and whether it stays when the force is removed.
+
+**What moves.** On a plane the force is ramped up to its limit (staging): a gauge
+shows the friction needed against μR, flipping from up the plane to down it as the
+force grows, until it is at the limit and the stage says so.
 
 ### `variable-acceleration` — Variable acceleration
 

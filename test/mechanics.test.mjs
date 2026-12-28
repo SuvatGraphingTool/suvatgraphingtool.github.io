@@ -5,6 +5,7 @@
 import { solvePulley } from '../js/core/pulley.js';
 import { solveBeam } from '../js/core/beam.js';
 import { solveCalculus } from '../js/core/calculus.js';
+import { solveStatics } from '../js/core/statics.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -66,6 +67,19 @@ group('Variable acceleration: the two CAIE papers', () => {
   const c3 = solveCalculus({ kind: 'a', c0: 2, c1: -1, v0: 0 });
   ok(c3.ok && near(c3.f.vel(4), 0, 1e-9) && near(c3.f.pos(3), 9 - 4.5, 1e-9), 'from the acceleration, integrated twice with its constants');
   ok(!solveCalculus({ kind: 'a', c0: 2 }).ok, 'from the acceleration with no velocity known: refused');
+});
+
+group('Held in equilibrium: four papers', () => {
+  const a = solveStatics({ mode: 'strings', W: 24, a1: 0, a2: 30 });
+  ok(near(a.T2, 48) && near(a.T1, 41.6, 0.05), 'M1 J07 Q1: P = 48, Q = 41.6');
+  const b = solveStatics({ mode: 'strings', W: 25, a1: 30, a2: 40, fromVertical: 'yes', pulleys: 'yes' });
+  ok(near(b.T1, 17.1, 0.05) && near(b.T2, 13.3, 0.05), '9709/41 J17 Q3: A = 17.1, B = 13.3');
+  const c = solveStatics({ mode: 'plane', m: 2.5, alpha: 20, mu: 0.4, state: 'up', find: 'P' });
+  ok(near(c.R, 23.0, 0.05) && near(c.P, 17.6, 0.05) && c.stays, 'M1 J05 Q4: R = 23.0, X = 17.6, and it stays without X');
+  const e = solveStatics({ mode: 'plane', m: 1.5, alpha: 30, mu: 1 / 3, theta: 20, state: 'up', find: 'P' });
+  ok(near(e.P, 11.0, 0.05), 'M1 J03 Q5: T = 11.0');
+  ok(near(c.f.Ft(c.f.tMid), -c.F) && near(c.f.Ft(0), 2.5 * 9.8 * Math.sin(20 * Math.PI / 180)), 'the ramp: friction holds it up the plane at first, then is μR down the plane at the limit');
+  ok(!solveStatics({ mode: 'strings', W: 10, a1: 0, a2: 0 }).ok, 'two horizontal strings: refused');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
