@@ -690,13 +690,13 @@ export const LIBRARY = [
     reader: 'mA and mB are the masses; alphaA, alphaB each particle\'s plane angle in degrees (leave out for one hanging freely, 0 for a horizontal table). mu the coefficient of friction if rough. h is how far the falling particle is above the floor, or tFloor the time it takes to reach it; hUp the rising one\'s starting height above the floor; s a distance moved, for the speed then.',
     parts: [
       { label: 'i', kind: 'acceleration', ask: 'Show that each particle accelerates at $10/3$ m s⁻² before A reaches the ground, and find the tension in the string.', find: 'a', sym: 'a', unit: 'm s^-2', dp: 3, at: 'f.tMid', step: 'Along the string', paper: 10 / 3, tol: 0.002 },
-      { label: 'ii', kind: 'height', ask: 'Find the greatest height of B above the ground.', find: 'top', sym: 'H', unit: 'm', dp: 2, at: 'f.t1', step: 'meets the floor', paper: 1.17, tol: 0.005 },
+      { label: 'ii', kind: 'height', ask: 'Find the greatest height of B above the ground.', find: 'top', sym: 'H', unit: 'm', dp: 2, at: 'f.tTop', step: 'meets the floor', paper: 1.17, tol: 0.005 },
     ],
     answers: [
       { kind: 'force', say: 'the tension in the string while both move', find: 'T', sym: 'T', unit: 'N', dp: 3, at: 'f.tMid', step: 'Along the string', paper: 8 / 3 },
-      { kind: 'acceleration', say: 'the acceleration of Q before it reaches the floor', find: 'a', sym: 'a', unit: 'm s^-2', dp: 2, at: 'f.tMid', step: 'Along the string', example: { mA: 0.3, mB: 0.5, tFloor: 0.6, g: 10 }, paper: 2.5 },
+      { kind: 'acceleration', say: 'the acceleration before the falling one (Q in the paper) reaches the floor', find: 'a', sym: 'a', unit: 'm s^-2', dp: 2, at: 'f.tMid', step: 'Along the string', example: { mA: 0.3, mB: 0.5, tFloor: 0.6, g: 10 }, paper: 2.5 },
       { kind: 'height', say: 'the height h it falls to the floor, from the time it takes', find: 'h', sym: 'h', unit: 'm', dp: 2, at: 'f.t1', step: 'Along the string', example: { mA: 0.3, mB: 0.5, tFloor: 0.6, g: 10 }, paper: 0.45 },
-      { kind: 'speed', say: 'the speed of P when Q reaches the floor', find: 'v1', sym: 'v', unit: 'm s^-1', dp: 2, at: 'f.t1', step: 'Along the string', example: { mA: 0.3, mB: 0.5, tFloor: 0.6, g: 10 }, paper: 1.5 },
+      { kind: 'speed', say: 'the speed of the rising one (P in the paper) when the other reaches the floor', find: 'v1', sym: 'v', unit: 'm s^-1', dp: 2, at: 'f.t1', step: 'Along the string', example: { mA: 0.3, mB: 0.5, tFloor: 0.6, g: 10 }, paper: 1.5 },
       { kind: 'time', say: 'the total time from release until the string is taut again', find: 'tTaut', sym: 't', unit: 's', dp: 2, at: 'f.tTaut', step: 'meets the floor', example: { mA: 0.3, mB: 0.5, tFloor: 0.6, g: 10 }, paper: 0.9 },
       { kind: 'speed', say: 'the speed after each has moved a given distance along two smooth faces of a wedge', find: 'vs', sym: 'v', unit: 'm s^-1', dp: 3, at: 'f.tS', step: 'Along the string', example: { mA: 0.8, mB: 1.2, alphaA: 45, alphaB: 30, s: 0.4, g: 10 }, paper: 0.370 },
       { kind: 'other', say: 'the coefficient of friction for limiting equilibrium on the two faces', find: 'muLim', sym: 'mu', unit: '', dp: 4, at: 'f.tMid', step: 'Along the string', example: { mA: 0.8, mB: 1.2, alphaA: 45, alphaB: 30, g: 10 }, paper: 0.0214 },

@@ -72,17 +72,19 @@ export function solvePulley(k = {}) {
   const along = (p) => (p.hang ? 'm g' : `m g sin ${d(p.alpha)}°`);
   const alongS = (p) => (p.hang ? `${d(p.m)} * ${d(g)}` : `${d(p.m)} * ${d(g)} sin ${d(p.alpha)}°`);
   const across = [];
-  for (const p of [P.A, P.B]) if (!p.hang && (rough || moves === false)) across.push({ f: p.flat ? M`R_${p.name} = m_${p.name} g` : M`R_${p.name} = m_${p.name} g cos alpha_${p.name}`, s: p.flat ? M`R_${p.name} = ${d(p.m)} * ${d(g)}` : M`R_${p.name} = ${d(p.m)} * ${d(g)} cos ${d(p.alpha)}°`, r: M`R_${p.name} = ${d(p.R)} [N]` });
+  const showMu = denom > 0 && Math.abs(Dpull) > 0;
+  for (const p of [P.A, P.B]) if (!p.hang && (rough || moves === false || showMu)) across.push({ f: p.flat ? M`R_${p.name} = m_${p.name} g` : M`R_${p.name} = m_${p.name} g cos alpha_${p.name}`, s: p.flat ? M`R_${p.name} = ${d(p.m)} * ${d(g)}` : M`R_${p.name} = ${d(p.m)} * ${d(g)} cos ${d(p.alpha)}°`, r: M`R_${p.name} = ${d(p.R)} [N]` });
   if (rough) for (const p of [P.A, P.B]) if (!p.hang && p.R > 0) across.push({ f: M`F_${p.name} = mu R_${p.name}`, s: M`F_${p.name} = ${d(mu)} * ${d(p.R)}`, r: M`F_${p.name} = ${d(p.Fmax)} [N] "at most"` });
 
   const pull = [], alone = [];
-  let a = 0, T, t1 = null, h = null, v1 = null, vs = null, tS = null;
+  let a = 0, T, Trange = null, t1 = null, h = null, v1 = null, vs = null, tS = null;
   if (!moves) {
     // friction holds them: the tension and the friction just balance the pull
     const heavy = Dpull >= 0 ? P.B : P.A, light = heavy === P.B ? P.A : P.B;
-    // at rest the split of friction between them is not fixed by the laws; taken as the same share of each one's limit
-    const r0 = Fmax > 0 ? Math.abs(Dpull) / Fmax : 0;
-    T = snap(light.Wd + r0 * light.Fmax);
+    // at rest: with friction on only one, the other fixes the tension; with friction on both, the laws give only a range
+    const holders = [P.A, P.B].filter((p) => p.Fmax > 0);
+    if (holders.length < 2) { const free = holders.length ? (holders[0] === P.A ? P.B : P.A) : light; T = free.Wd; }
+    else { T = null; Trange = [snap(Math.max(0, P.A.Wd - P.A.Fmax, P.B.Wd - P.B.Fmax)), snap(Math.min(P.A.Wd + P.A.Fmax, P.B.Wd + P.B.Fmax))]; }
     pull.push({ f: M`${heavy.hang ? `m_${heavy.name} g` : `m_${heavy.name} g sin alpha_${heavy.name}`} - ${light.hang ? `m_${light.name} g` : `m_${light.name} g sin alpha_${light.name}`}`, s: M`${alongS(heavy)} - ${alongS(light)}`, r: M`${d(Math.abs(Dpull))} [N] "the pull"` });
     if (Fmax > 0) pull.push({ f: M`F_A + F_B "at most"`, s: M`${d(P.A.Fmax)} + ${d(P.B.Fmax)}`, r: M`${d(Fmax)} [N] ${Math.abs(Math.abs(Dpull) - Fmax) < 1e-9 ? '=' : '>='} "the pull"` });
   } else {
@@ -104,7 +106,7 @@ export function solvePulley(k = {}) {
     }
     if (have(k.s) && !(h != null && k.s > h)) { vs = snap(Math.sqrt(2 * a * k.s)); tS = snap(Math.sqrt((2 * k.s) / a)); pull.push({ f: M`v^2 = u^2 + 2as`, s: M`v^2 = 0 + 2 * ${d(a)} * ${d(k.s)}`, r: M`v = ${d(vs)} [m s^-1]` }); }
   }
-  if (muLim != null && (rough || !moves || P.A.cos > 0 || P.B.cos > 0) && Math.abs(Dpull) > 0) {
+  if (showMu) {
     // the μ for limiting equilibrium, as the papers ask: friction at its most, with the pull balanced
     pull.push({ f: M`mu (R_A + R_B) = ${d(Math.abs(Dpull))} "for limiting equilibrium"`, s: M`mu * ${d(denom)} = ${d(Math.abs(Dpull))}`, r: M`mu = ${d(muLim)}` });
   }
@@ -168,21 +170,33 @@ export function solvePulley(k = {}) {
   const forces = (t) => {
     const slack = moves && t1 != null && t >= t1 && !taut(t);
     return Object.fromEntries(['A', 'B'].map((n) => {
-      const p = P[n], moving = moves && !(slack && p === down);
-      // friction along the line, towards the pulley positive: against the motion, or at rest the same share of each one's limit
-      const heavy = Dpull >= 0 ? P.B : P.A, r0 = Fmax > 0 ? Math.min(1, Math.abs(Dpull) / Fmax) : 0;
-      const fr = p.hang || mu === 0 ? 0 : !moves ? snap(r0 * p.Fmax * (p === heavy ? 1 : -1)) : moving ? (p === up ? -p.Fmax : p.Fmax) : 0;
+      const p = P[n];
+      // friction along the line, towards the pulley positive: against the motion while it slides; at rest, what holds it
+      let fr = 0;
+      if (!p.hang && mu > 0) {
+        if (!moves) fr = T == null ? null : snap(T == null ? 0 : p.Wd - T);          // T − W sin α + F = 0 along the line
+        else {
+          const v = speedOf[n](t);
+          if (Math.abs(v) > 1e-9) fr = v > 0 ? -p.Fmax : p.Fmax;
+          else if (p === up && t1 != null && t > t1) fr = p.flat ? 0 : p.Wd;      // stopped alone on its slope: friction holds it
+          else if (!slack) fr = p === up ? -p.Fmax : p.Fmax;                          // the first instant, setting off
+        }
+      }
       return [n, { T: slack ? 0 : T, R: p.R, W: p.W, F: fr }];
     }));
   };
 
   const notes = [];
+  if (T == null && Trange) notes.push(`Friction holds both, and the laws do not say how it is shared: the tension could be anything from ${M`${d(Trange[0])} [N]`} to ${M`${d(Trange[1])} [N]`}.`);
+  if (!moves && (have(k.h) || have(k.tFloor) || have(k.s))) notes.push('Nothing moves, so the distances and times given for the motion are not used.');
+  if (moves && have(k.s) && h != null && k.s > h) notes.push(`The distance ${M`${d(k.s)} [m]`} is more than the drop to the floor: the speed then is not asked of this motion.`);
+  if (have(k.hUp) && up && !up.hang) notes.push('A height above the floor is used only for one that hangs: it is not used for one on a plane.');
   if (!moves) notes.push(Math.abs(Dpull) === 0 ? 'The weights’ pulls along the string balance exactly: released from rest, neither moves.' : `The pull along the string, ${M`${d(Math.abs(Dpull))} [N]`}, is no more than friction can give, ${M`${d(Fmax)} [N]`}: released from rest, neither moves.`);
   else notes.push(`${down.name} falls and ${up.name} rises, together, at ${M`${d(a)} [m s^-2]`}; the string pulls on each with ${M`${d(T)} [N]`}${down.hang && up.hang ? ', between the two weights' : ''}.`);
   if (vs != null) notes.push(`After ${M`${d(k.s)} [m]`} each is moving at ${M`${d(vs)} [m s^-1]`}.`);
   if (moves && t1 != null) notes.push(`${down.name} meets the floor after ${M`${d(t1)} [s]`}, at ${M`${d(v1)} [m s^-1]`}; the string goes slack and ${up.name} carries on alone${up.hang ? `, up another ${M`${d(rise)} [m]`} and back: the string is taut again at ${M`t = ${d(tTaut)} [s]`}` : a2 >= 0 ? ' at the same speed, with nothing to slow it' : `, ${M`${d(rise)} [m]`} further to rest${stays === false ? ', then slides back' : ''}`}.`);
   if (muLim != null && Math.abs(Dpull) > 0) notes.push(`Friction would just hold them with ${M`mu = ${d(muLim)}`}: limiting equilibrium.`);
-  const derived = [`${M`a = ${d(a)} [m s^-2]`}`, `${M`Ten = ${d(T)} [N]`}`, ...(h != null && have(k.tFloor) ? [`${M`h = ${d(h)} [m]`}`] : []), ...(v1 != null ? [`${M`${d(v1)} [m s^-1]`} at the floor`] : []), ...(top != null ? [`highest ${M`${d(top)} [m]`}`] : []), ...(muLim != null && Math.abs(Dpull) > 0 ? [`${M`mu = ${d(muLim)}`} to hold`] : [])];
+  const derived = [`${M`a = ${d(a)} [m s^-2]`}`, ...(T != null ? [`${M`Ten = ${d(T)} [N]`}`] : []), ...(h != null && have(k.tFloor) ? [`${M`h = ${d(h)} [m]`}`] : []), ...(v1 != null ? [`${M`${d(v1)} [m s^-1]`} at the floor`] : []), ...(top != null ? [`highest ${M`${d(top)} [m]`}`] : []), ...(muLim != null && Math.abs(Dpull) > 0 ? [`${M`mu = ${d(muLim)}`} to hold`] : [])];
 
   const f = {
     kind: 'pulley', A: P.A, B: P.B, mu, g, a, T, moves, down: down?.name || null, up: up?.name || null, Dpull, Fmax, muLim,
@@ -190,6 +204,7 @@ export function solvePulley(k = {}) {
     towards, speedOf, taut, forces,
     // the one that rises, along its line towards the pulley: the graphs' and the readouts' motion
     pos: upMove, vel: upVel, acc: upAcc,
+    tTop: t2 != null && t1 != null ? snap(t1 + t2) : null, Trange,
     tMid: snap(tEnd1 / 2), params: { u: 0, theta: 0, h: 0, g },
   };
   return { ok: true, mode: 'pulley', a, T, h, t1, v1, rise, top, tTaut, vs, muLim, moves, across, pull, alone, rows: [...across, ...pull, ...alone], notes, derived, f };

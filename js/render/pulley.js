@@ -103,6 +103,7 @@ function layout(f) {
   const planeEnd = {};
   for (const n of ['A', 'B']) if (!lines[n].p.hang) planeEnd[n] = d0[n] + (n === down ? downMax : 0) + 0.45 * L;
   for (const n of Object.keys(planeEnd)) { const l = lines[n]; low = Math.min(low, l.attach.y + l.dir.y * planeEnd[n] - b); }
+  if (down && !lines[down].p.hang && f.h != null) { const l = lines[down]; floorDepth = -(l.attach.y + l.dir.y * (d0[down] + f.h)) + b * 0.45; }
   const floorY = floorDepth != null ? -floorDepth : Math.min(low - b * 0.9, -(L * 0.9));
   // a face meets the floor: lengthen it to there
   for (const n of Object.keys(planeEnd)) { const l = lines[n]; if (l.p.alpha > 0) planeEnd[n] = (l.attach.y - b * 0.0 - floorY) / -l.dir.y; }
@@ -120,7 +121,8 @@ export function render(canvas, cam, o) {
   const cardW = compact ? 0 : 300, cardH = 176;
   if (cardW) Lb.reserve({ x: w - cardW - 16, y: h - cardH - 16, w: cardW, h: cardH });
 
-  const Y0 = layout(f), { L, r, b, lines, floorY, d0, at } = Y0;
+  const Y0 = layout(f), { L, r, b, lines, floorY, at } = Y0;
+  const d0 = { ...Y0.d0 };
   let { planeEnd } = Y0;
   // the box: the pulley, both lines' reach, the floor
   const xs = [-r * 2, r * 2], ys = [r * 2.4, floorY];
@@ -131,13 +133,17 @@ export function render(canvas, cam, o) {
   const area = { left: phone ? 14 : HB[0].w + 30, right: w - (cardW ? cardW + 34 : 14), top: HB[0].h * (phone ? 1.1 : 0.5) + 10, bottom: h - (compact ? 60 : 40) };
   const fit = fitSide({ xLo: Math.min(...xs) - b * 2.5, xHi: Math.max(...xs) + b * 2.5, yLo: floorY, yHi: Math.max(...ys) + b }, area, { sky: 0.5 });
   const { k, X, Y } = fit, S = (q) => ({ x: X(q.x), y: Y(q.y) });
-  const floorPx = Y(floorY), bpx = clamp(b * k * 1.6, 34, 70), rpx = clamp(bpx * 0.72, 16, 46);
+  const bpx = clamp(b * k * 1.6, 34, 70), rpx = clamp(bpx * 0.72, 16, 46);
+  // the rising one never jams against the wheel: when it would, the pulley stands higher (both lines lengthen alike, so the heights keep)
+  if (f.up) { const gap = (d0[f.up] - Y0.upMax) * k, need = rpx * 1.5 + bpx * 0.6; if (gap < need) { const dd = (need - gap) / k; if (lines.A.p.hang && lines.B.p.hang) { d0.A += dd; d0.B += dd; } else d0[f.up] += dd; } }
   // the lines on screen, from the wheel's rim: a hanging string drops from its side, a face's string leaves it square to the face
   const C0 = S({ x: 0, y: 0 });
   const attS = (n) => { const l = lines[n]; return l.p.hang ? { x: C0.x + l.sx * rpx, y: C0.y } : { x: C0.x + l.nor.x * rpx, y: C0.y - l.nor.y * rpx }; };
   const dirS = (n) => ({ x: lines[n].dir.x, y: -lines[n].dir.y });
   const SP = (n, t) => { const a0 = attS(n), dd = dirS(n), s = (d0[n] - f.towards[n](t)) * k; return { x: a0.x + dd.x * s, y: a0.y + dd.y * s }; };
-  void at;
+  // the floor: under a hanging mass's bottom where it lands, else the layout's
+  const hangDown = f.down && lines[f.down].p.hang && f.h != null;
+  const floorPx = hangDown ? SP(f.down, f.t1).y + bpx * 0.444 : f.down && f.h != null ? SP(f.down, f.t1).y + lines[f.down].nor.y * bpx * 0.36 + 2 : Y(floorY);
 
   // ── the room: the lab wall down to the floor
   labWall(g, w, floorPx, h);
@@ -178,7 +184,7 @@ export function render(canvas, cam, o) {
   }
   if (tabled.length) {
     const n = tabled[0], l = lines[n], q = faceAt(n, 0), o2 = baseOff(n), topY = q.y + o2.y;
-    const edge = C.x + l.sx * -1 * 0 + (l.sx < 0 ? 1 : -1) * 0 + (l.sx < 0 ? Math.max(2, rpx - bpx * 0.55 - 4) : -Math.max(2, rpx - bpx * 0.55 - 4));
+    const edge = C.x + (l.sx < 0 ? 1 : -1) * Math.max(2, rpx - bpx * 0.55 - 4);
     const back = faceAt(n, planeEnd[n]).x;
     if (l.sx < 0) table(g, back, edge, topY, floorPx); else { g.save(); g.translate(2 * C.x, 0); g.scale(-1, 1); table(g, 2 * C.x - back, 2 * C.x - edge, topY, floorPx); g.restore(); }
   }
@@ -197,7 +203,7 @@ export function render(canvas, cam, o) {
   const pos = { A: SP('A', t), B: SP('B', t) }, taut = f.taut(t);
   const att = { A: attS('A'), B: attS('B') };
   const tie = (n) => { const l = lines[n]; return l.p.hang ? { x: pos[n].x, y: pos[n].y - bpx * 0.62 } : { x: pos[n].x + l.nor.x * 0, y: pos[n].y }; };
-  g.save(); g.strokeStyle = E.night ? '#e9e2cf' : '#f6f0de'; g.lineWidth = 2; g.lineCap = 'round';
+  g.save(); g.strokeStyle = E.night ? '#e9e2cf' : '#7d6c4c'; g.lineWidth = 2; g.lineCap = 'round';
   const sAng = (q) => Math.atan2(q.y - C.y, q.x - C.x);
   g.beginPath(); g.arc(C.x, C.y, rpx, sAng(att.A), sAng(att.B) + (sAng(att.B) < sAng(att.A) ? TAU : 0)); g.stroke();
   for (const n of ['A', 'B']) {
@@ -215,14 +221,13 @@ export function render(canvas, cam, o) {
   // ── the floor marks: where the falling one lands
   const thudT = f.t1;
   if (f.down && lines[f.down].p.hang && f.h != null) {
-    const q = SP(f.down, f.tMax), x0 = q.x - bpx * 0.7;
+    const q = SP(f.down, f.tMax);
     g.fillStyle = withAlpha(P.ink, 0.08); g.beginPath(); g.ellipse(q.x, floorPx + 2, bpx * 0.7, 4, 0, 0, TAU); g.fill();
     // the drop: from where it started to the floor (a vertical dimension, solid: rule 2)
-    const s0 = SP(f.down, 0), xd = q.x + lines[f.down].sx * (bpx * 0.6 + 52);
+    const s0 = SP(f.down, 0), xd = q.x + lines[f.down].sx * (bpx * 0.6 + 110);
     stroke(g, [{ x: xd, y: s0.y + bpx * 0.43 }, { x: xd, y: floorPx }], { color: P.disp, width: 1.6 });
     for (const yy of [s0.y + bpx * 0.43, floorPx]) stroke(g, [{ x: xd - 6, y: yy }, { x: xd + 6, y: yy }], { color: P.disp, width: 1.6 });
     Lb.add(T`h = ${sf(f.h)} [m]`, xd + lines[f.down].sx * 10, (s0.y + floorPx) / 2, { color: P.disp, size: 13, weight: 700, align: lines[f.down].sx > 0 ? 'left' : 'right', pri: 9, maxPush: 20 });
-    void x0;
   }
 
   // ── the particles
@@ -232,14 +237,16 @@ export function render(canvas, cam, o) {
     else { const o2 = baseOff(n); slideBlock(g, q.x + o2.x, q.y + o2.y, bpx, l.sx < 0 ? -l.al : l.al, n === 'A' ? '#b98a55' : '#9c7a4e'); }
     Lb.reserve({ x: q.x - bpx * 0.5, y: q.y - bpx * 0.6, w: bpx, h: bpx * 1.1 });
     const lx = q.x, ly = l.p.hang ? q.y + bpx * 0.78 : q.y - bpx * 0.95;
-    Lb.add(`${n} ${T`${sf(l.p.m)} [kg]`}`, lx, ly, { color: P.ink, size: 14, weight: 800, align: 'center', pri: 10, maxPush: 26 });
+    Lb.add(`${n} ${T`${sf(l.p.m)} [kg]`}`, lx, ly, { color: P.ink, size: 14, weight: 800, align: 'center', pri: 8, maxPush: 26 });
   }
   // the landing: a thud and a puff of dust
-  if (fired && thudT != null && t >= thudT && f.down && lines[f.down].p.hang) {
+  if (fired && thudT != null && t >= thudT && f.down) {
     const q = SP(f.down, thudT), e = ageOf(t, thudT, f.tMax, 0.7);
     dust(g, q.x, floorPx, e.age, e.life, { size: 0.9 });
-    pulse(g, q.x, floorPx - 4, e.age, e.life, P.mark, { radius: 26 });
+    pulse(g, q.x, Math.min(q.y, floorPx - 4), e.age, e.life, P.mark, { radius: 26 });
   }
+  // the distance it slides to the floor, said along its face
+  if (f.down && !lines[f.down].p.hang && f.h != null) { const a0 = SP(f.down, 0), a1 = SP(f.down, f.t1), l = lines[f.down]; Lb.add(T`h = ${sf(f.h)} [m]`, (a0.x + a1.x) / 2 - l.nor.x * (bpx + 26), (a0.y + a1.y) / 2 + l.nor.y * (bpx + 26), { color: P.disp, size: 13, weight: 700, pri: 9, maxPush: 20 }); }
   // the moment it is taut again, the one that rose is back where the string catches it
   if (fired && f.tTaut != null && t >= f.tTaut - 1e-9) { const q = pos[f.up], e = ageOf(t, f.tTaut, f.tMax + 0.8, 0.8); pulse(g, q.x, q.y, e.age, e.life, P.mark, { radius: 24 }); }
 
@@ -255,7 +262,7 @@ export function render(canvas, cam, o) {
       const len = Math.min((Math.abs(val) / max) * 70, 70); if (!(len >= 5)) return;
       const sgn = Math.sign(val), bx = q.x + off.x + (l.p.hang ? l.sx * shift : 0), by = q.y + off.y + (l.p.hang ? 0 : -shift);
       arrow(g, bx, by, bx + sgn * u.x * len, by + sgn * u.y * len, { color: col, width, head: Math.min(9, len * 0.6), dash });
-      Lb.add(T`${s3(Math.abs(val))} [${unit}]`, bx + sgn * u.x * (len + 12) + (l.p.hang ? 0 : 0), by + sgn * u.y * (len + 12) + 4, { color: col, size: 13, weight: 700, align: l.p.hang ? (l.sx > 0 ? 'left' : 'right') : 'center', pri: 7, maxPush: 26 });
+      Lb.add(T`${s3(Math.abs(val))} [${unit}]`, bx + sgn * u.x * (len + 12) + (l.p.hang ? 0 : 0), by + sgn * u.y * (len + 12) + 4, { color: col, size: 13, weight: 700, align: l.p.hang ? (l.sx > 0 ? 'left' : 'right') : 'center', pri: 9, maxPush: 26 });
     };
     if (show.velocity !== false && fired) row(v, vmax, P.vel, 'm s^-1', 2.6, 0);
     if (fired && Math.abs(A) > 1e-9) row(A, amax, P.acc, 'm s^-2', 2.2, 18);
@@ -280,10 +287,11 @@ export function render(canvas, cam, o) {
       const tips = [];
       // the tension: along the string, towards the pulley (up when it hangs; up the face, inward, on a plane)
       const tx = l.p.hang ? 0 : -l.sx, ty = l.p.hang ? -1 : 0;
-      if (F0.T > 1e-9) { const lt = Lm(F0.T); arrow(g, tx * 13, ty * 10, tx * (13 + lt), ty * (10 + lt), { color: P.ink, width: 2.3, head: 8 }); tips.push(['T', tx * (13 + lt + 9), ty * (10 + lt + 9)]); }
+      const ty0 = l.p.hang ? 0 : -4;
+      if (F0.T > 1e-9) { const lt = Lm(F0.T); arrow(g, tx * 13, ty * 10 + ty0, tx * (13 + lt), ty * (10 + lt) + ty0, { color: P.ink, width: 2.3, head: 8 }); tips.push(['T', tx * (13 + lt + 9), ty * (10 + lt + 9) + ty0 - (l.p.hang ? 0 : 8)]); }
       if (!l.p.hang) {
         arrow(g, 0, -10, 0, -10 - Lm(F0.R), { color: P.ink, width: 2, head: 7 }); tips.push(['R', 6, -10 - Lm(F0.R) - 6]);
-        if (Math.abs(F0.F) > 1e-9) { const fx = Math.sign(F0.F) * tx; arrow(g, fx * 13, 6, fx * (13 + Lm(Math.abs(F0.F))), 6, { color: P.ink, width: 2, head: 7 }); tips.push(['F', fx * (13 + Lm(Math.abs(F0.F)) + 8), 14]); }
+        if (Math.abs(F0.F) > 1e-9) { const fx = Math.sign(F0.F) * tx; arrow(g, fx * 13, 7, fx * (13 + Lm(Math.abs(F0.F))), 7, { color: P.ink, width: 2, head: 7 }); tips.push(['F', fx * (13 + Lm(Math.abs(F0.F)) + 8), 18]); }
       }
       g.restore();
       arrow(g, bx, by + 10, bx, by + 10 + Lm(F0.W), { color: P.ink, width: 2.2, head: 8 });
@@ -291,10 +299,11 @@ export function render(canvas, cam, o) {
       for (const [sym, x, y] of tips) lab(T`${sym}`, bx + x * c0 + y * s0, by - x * s0 + y * c0, P.ink, 'center');
       lab(T`${sf(F0.W)} [N]`, bx + 8, by + 10 + Lm(F0.W) - 2, P.ink);
       lab(n, bx - 42, cy + 40, P.ink);
+      if (!l.p.hang) lab(`${T`R = ${sf(F0.R)} [N]`}${F0.F != null && Math.abs(F0.F) > 1e-9 ? `, ${T`F = ${sf(Math.abs(F0.F))} [N]`}` : ''}`, bx, cy + cardH - 14, P.ink, 'center');
     });
-    lab(T`T = ${sf(taut || !f.moves ? f.T : 0)} [N]`, cx + cardW - 12, cy + 16, P.ink, 'right');
+    lab(f.T == null ? 'T not fixed by the laws' : T`T = ${sf(taut || !f.moves ? f.T : 0)} [N]`, cx + cardW - 12, cy + 16, P.ink, 'right');
   } else {
-    const parts = [taut || !f.moves ? T`T = ${sf(f.T)} [N]` : 'slack: no tension', f.moves ? T`a = ${sf(f.a)} [m s^-2]` : 'at rest'];
+    const parts = [f.T == null ? 'T not fixed by the laws' : taut || !f.moves ? T`T = ${sf(f.T)} [N]` : 'slack: no tension', f.moves ? T`a = ${sf(f.a)} [m s^-2]` : 'at rest'];
     g.save(); g.font = '700 13px system-ui, sans-serif'; g.textBaseline = 'middle';
     const one = parts.join(', '), tw = g.measureText(one).width + 14;
     paper(g, 10, h - 34, tw, 26); g.fillStyle = P.ink; g.fillText(one, 17, h - 21); g.restore();

@@ -9908,7 +9908,7 @@ export default {
   "Blank: A hangs. 0: a table.": "فارغ: أ معلّق. 0: طاولة.",
   "Blank: B hangs. 0: a table.": "فارغ: ب معلّق. 0: طاولة.",
   "Blank: smooth.": "فارغ: أملس.",
-  "How far the falling one is above the floor (m)": "ارتفاع الجسيم الهابط فوق الأرض (م)",
+  "How far the falling one goes before it meets the floor (m)": "المسافة التي يقطعها الجسيم الهابط قبل أن يصل إلى الأرض (م)",
   "Blank: it never meets the floor.": "فارغ: لا يصل إلى الأرض أبدًا.",
   "Or how long it takes to reach the floor (s)": "أو الزمن الذي يستغرقه ليصل إلى الأرض (ث)",
   "Then the distance is found.": "فتُحسب المسافة.",
@@ -10020,7 +10020,13 @@ export default {
   "tips": "ينقلب",
   "Walking from A to B, both reactions stay positive: the plank never tips.": "بالمشي من أ إلى ب يبقى رد الفعلين موجبين: لا ينقلب اللوح أبدًا.",
   "In equilibrium the forces up balance the forces down, and about any point the clockwise moments balance the anticlockwise ones. Moments here are taken about {0}{1}, which leaves out its reaction.": "في الاتزان تتوازن القوى إلى أعلى مع القوى إلى أسفل، وحول أي نقطة تتوازن العزوم مع عقارب الساعة مع العزوم عكسها. تؤخذ العزوم هنا حول {0}{1}، فلا يدخل رد الفعل عندها.",
-  ", the support it is about to tilt over": "، الدعامة التي يوشك أن ينقلب فوقها"
+  ", the support it is about to tilt over": "، الدعامة التي يوشك أن ينقلب فوقها",
+  "T not fixed by the laws": "الشد لا تحدده القوانين",
+  "Friction holds both, and the laws do not say how it is shared: the tension could be anything from {0} to {1}.": "الاحتكاك يمسك الاثنين، والقوانين لا تحدد كيف يتوزع بينهما: قد يكون الشد أي قيمة من {0} إلى {1}.",
+  "Nothing moves, so the distances and times given for the motion are not used.": "لا شيء يتحرك، فلا تُستخدم المسافات والأزمنة المعطاة للحركة.",
+  "The distance {0} is more than the drop to the floor: the speed then is not asked of this motion.": "المسافة {0} أكبر من المسافة حتى الأرض: فلا تُطلب السرعة عندها في هذه الحركة.",
+  "A height above the floor is used only for one that hangs: it is not used for one on a plane.": "الارتفاع فوق الأرض يُستخدم فقط للجسيم المعلّق، ولا يُستخدم للجسيم على مستوى.",
+  "the acceleration before the falling one (Q in the paper) reaches the floor": "التسارع قبل أن يصل الجسيم الهابط إلى الأرض"
 };
 
 /**

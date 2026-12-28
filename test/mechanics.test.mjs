@@ -1,0 +1,60 @@
+// mechanics.test.mjs — the Phase 1 engines against their papers' mark schemes,
+// and the cases a critic found wrong. Run with:
+//     node test/mechanics.test.mjs
+
+import { solvePulley } from '../js/core/pulley.js';
+import { solveBeam } from '../js/core/beam.js';
+
+let pass = 0, fail = 0;
+const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
+function ok(cond, label) {
+  if (cond) { pass++; console.log(`  ok   ${label}`); }
+  else { fail++; console.log(`  FAIL ${label}`); }
+}
+function group(name, fn) { console.log(`\n${name}`); fn(); }
+
+group('Over a pulley: the four CAIE papers (g = 10)', () => {
+  const p1 = solvePulley({ mA: 0.4, mB: 0.2, h: 0.5, hUp: 0.5, g: 10 });
+  ok(near(p1.a, 10 / 3) && near(p1.T, 8 / 3) && near(p1.top, 7 / 6), '9709/42 J19 Q5: a = 10/3, T = 8/3, greatest height 7/6');
+  ok(near(p1.f.pos(p1.f.tTop), 0.5 + 1 / 6), 'and the part’s moment is at the top, not at the landing');
+  const p2 = solvePulley({ mA: 0.3, mB: 0.5, tFloor: 0.6, g: 10 });
+  ok(near(p2.a, 2.5) && near(p2.h, 0.45) && near(p2.v1, 1.5) && near(p2.tTaut, 0.9), '9709/43 N18 Q5: a = 2.5, h = 0.45, v = 1.5, taut at 0.9 s');
+  const p3 = solvePulley({ mA: 0.8, mB: 1.2, alphaA: 45, alphaB: 30, s: 0.4, g: 10 });
+  ok(near(p3.vs, 0.370, 5e-4) && near(p3.muLim, 0.0214, 5e-5), '9709/41 J18 Q7: speed 0.370 after 0.4 m, μ = 0.0214');
+  const p4 = solvePulley({ mA: 0.8, mB: 1.2, alphaA: 30, alphaB: 60, g: 10 });
+  ok(near(p4.a, 3.20, 5e-3) && near(p4.T, 6.56, 5e-3) && near(p4.muLim, 0.494, 5e-4), '9709/41 J17 Q7: a = 3.20, T = 6.56, μ = 0.494');
+});
+
+group('Over a pulley: friction and tension where the laws decide them', () => {
+  // A on a rough 30° slope pulled up by a falling B; B lands; A slides on, stops, and friction holds it (μ ≥ tan 30°)
+  const s = solvePulley({ mA: 1, mB: 3, alphaA: 30, mu: 0.7, h: 0.5, g: 9.8 });
+  const tRest = s.f.t1 + s.f.t2 + 0.1, F = s.f.forces(tRest).A.F;
+  ok(s.f.stays === true && near(F, 1 * 9.8 * 0.5, 1e-6), 'at rest on its slope, friction holds it up the slope with m g sin α');
+  const going = s.f.forces(s.f.t1 * 0.5).A.F;
+  ok(near(going, -0.7 * 9.8 * Math.cos(Math.PI / 6), 1e-6), 'while it slides up, friction is μR down the slope');
+  const tbl = solvePulley({ mA: 2, mB: 1, alphaA: 0, mu: 0.2, h: 1, g: 9.8 });
+  ok(tbl.f.forces(tbl.f.tMax).A.F === 0, 'stopped on a table: no friction at all');
+  const held = solvePulley({ mA: 1, mB: 1, alphaA: 30, alphaB: 60, mu: 0.5, g: 9.8 });
+  ok(!held.moves && held.T == null && held.f.Trange && held.f.Trange[0] < held.f.Trange[1], 'held on two rough faces: no one tension, a range');
+  const one = solvePulley({ mA: 3, mB: 0.5, alphaA: 0, mu: 0.3, g: 9.8 });
+  ok(!one.moves && near(one.T, 0.5 * 9.8) && near(one.f.forces(0).A.F, -0.5 * 9.8), 'held on a table by a hanging one: T is its weight, friction balances it');
+});
+
+group('A plank on two supports: the three Edexcel papers', () => {
+  const b1 = solveBeam({ L: 4, m: 40, c: 0, d: 3, mp: 80, find: 'p', cond: 'equal', g: 9.8 });
+  ok(near(b1.R, 588) && near(b1.X, 1.25), 'M1 J03 Q1: R = 588 N, the man 1.25 m from A');
+  ok(b1.f.tTip != null && b1.f.tipAbout === 'D' && near(b1.f.where(b1.f.tTip), 3.5), 'walking on, it tips about D at 3.5 m');
+  const b2 = solveBeam({ L: 3, W: 120, c: 1, find: 'd', RD: 80 });
+  ok(near(b2.CD, 0.75) && near(b2.RC, 40), 'M1 J07 Q2(a): CD = 0.75');
+  const b3 = solveBeam({ L: 3, W: 120, c: 1, d: 1.75, find: 'w', cond: 'tiltD' });
+  ok(near(b3.X, 24) && near(b3.RD, 144) && b3.RC === 0, 'M1 J07 Q2(b), (c): the rock 24 N, R_D = 144 N');
+  const b4 = solveBeam({ W: 80, c: 0, d: 2, w: 20, find: 'L', RD: 90 });
+  ok(near(b4.X, 3), 'M1 N02 Q4(a): the plank is 3 m');
+  const b5 = solveBeam({ L: 3, W: 80, d: 2, w: 20, find: 'c', cond: 'ratioD', ratio: 3 });
+  ok(near(b5.X, 1.2), 'M1 N02 Q4(c): the moved support 1.2 m from A');
+  const no = solveBeam({ L: 4, W: 100, c: 0.5, d: 3, mp: 70, p: 3.8 });
+  ok(!no.ok && /tip/.test(no.reason), 'a person past the tipping point: refused, and it says it would tip');
+});
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

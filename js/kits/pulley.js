@@ -26,7 +26,7 @@ export const pulley = {
     fld('mB', 'B', 'Mass of B (kg)', ''),
     fld('alphaB', 'B', 'B’s plane, its angle (°)', 'Blank: B hangs. 0: a table.', true),
     fld('mu', 'S', 'Coefficient of friction', 'Blank: smooth.', true),
-    fld('h', 'S', 'How far the falling one is above the floor (m)', 'Blank: it never meets the floor.', true),
+    fld('h', 'S', 'How far the falling one goes before it meets the floor (m)', 'Blank: it never meets the floor.', true),
     fld('tFloor', 'S', 'Or how long it takes to reach the floor (s)', 'Then the distance is found.', true),
     fld('s', 'S', 'A distance each has moved, for the speed then (m)', '', true),
     fld('hUp', 'S', 'The rising one’s height above the floor at the start (m)', 'For its greatest height.', true),
@@ -52,7 +52,7 @@ export const pulley = {
         { k: `${who}’s velocity`, v: num(f.vel(t), 2), unit: 'm s⁻¹', hue: 'vel' },
         { k: 'Acceleration', v: p2(f.acc(t)), unit: 'm s⁻²', hue: 'acc' },
       ],
-      right: [{ k: 'Time', v: num(t, 2), unit: 's' }, { k: 'Tension', v: num(f.taut(t) || !f.moves ? f.T : 0, 2), unit: 'N' }],
+      right: [{ k: 'Time', v: num(t, 2), unit: 's' }, { k: 'Tension', v: f.T == null ? '—' : num(f.taut(t) || !f.moves ? f.T : 0, 2), unit: f.T == null ? '' : 'N' }],
     };
   },
 
