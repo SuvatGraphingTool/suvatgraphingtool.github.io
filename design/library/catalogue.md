@@ -190,8 +190,87 @@ this library: *covered* names the one of the twelve that does it.
 | 154 | CAIE | 9709/51 | Jun 2017 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | A solid hemisphere (0.56 m) with a hemisphere (0.28 m) cut from it: its centre of mass; a hemisphere put back: its weight | — | **built** → `centre-of-mass` |
 | 155 | CAIE | 9709/51 | Jun 2016 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s16_qp_51.pdf) | 0.4 kg from rest down a smooth 30° plane against 0.8e^(−x) N: v dv/dx; v at x = 0.6 | 10 | **built** → `force-that-changes` |
 | 156 | CAIE | 9709/51 | Nov 2018 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_51.pdf) | 0.5 kg on a smooth surface, an elastic string to A and a resistance 24x²: v dv/dx; greatest speed 4.5, the initial speed | — | **built** → `force-that-changes` |
+| 157 | CAIE | 9709/51 | Jun 2014 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s14_qp_51.pdf) | 0.6 kg falls from rest against 3v N, 1.95 m/s at the ground: the time; then sent across a smooth floor at 1.95 against 3v: how far | 10 | **built** → `against-a-resistance-kv` |
+| 158 | CAIE | 9709/51 | Nov 2012 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w12_qp_51.pdf) | 0.2 kg from rest against 0.8v N: a = 10 − 4v; v at t = 0.6 | 10 | **built** → `against-a-resistance-kv` |
+| 159 | CAIE | 9709/51 | Jun 2013 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s13_qp_51.pdf) | 0.2 kg projected down at 4 m/s against 0.09v N: a = 10 − 0.45v; v at t = 1.5 | 10 | **built** → `against-a-resistance-kv` |
+| 160 | CAIE | 9231/31 | Nov 2022 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20-%20Further%20(9231)/9231_w22_qp_31.pdf) | 0.5 kg driven by 50 N against 2v² N from 3 m/s: v in terms of t (partial fractions); the limit as t grows | — | **built** → `against-a-resistance-kv` |
+| 161 | Edexcel | M3 | Jun 2015 | 7 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202015%20QP%20-%20M3%20Edexcel.pdf) | A particle flicked at √(gr)/2 off the top of a smooth sphere on the floor: v²; where it leaves (cos α = 3/4); with r = 0.5, where it lands, AC | 9.8 | **built** → `round-a-vertical-circle` |
+| 162 | Edexcel | M3 | Jun 2012 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202012%20QP%20-%20M3%20Edexcel.pdf) | Released from rest on a smooth sphere at cos α = 3/5: v²; the speed when it loses contact (cos θ = 2/5) | — | **built** → `round-a-vertical-circle` |
+| 163 | Edexcel | M3 | Jun 2014 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202014%20QP%20-%20M3%20Edexcel.pdf) | On a string from the lowest point at U: U² ≥ 5ag for a complete circle; with U = 3√(ag), greatest tension over least, k = 5/2 | — | **built** → `round-a-vertical-circle` |
+| 164 | CAIE | 9231/31 | Jun 2022 | 2 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20-%20Further%20(9231)/9231_s22_qp_31.pdf) | On a string from cos α = 4/5 below O at √(3ga), upwards: where the string first goes slack (cos θ = 7/15 from the upward vertical) | — | **built** → `round-a-vertical-circle` |
+| 165 | CAIE | 9231/31 | Nov 2022 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20-%20Further%20(9231)/9231_w22_qp_31.pdf) | On a string, sent straight down at √(ag/3) from level with O; at Q the tension is 11mg/6: k = 4/3, cos θ = 1/2; detached there, its greatest height (a) | — | **built** → `round-a-vertical-circle` |
+| 166 | CAIE | 9709/51 | Jun 2015 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s15_qp_51.pdf) | A 21 N prism (rectangle on a right isosceles triangle) on a rough 45° plane, held by a horizontal P: its centre; the least P (2.5); μ (0.787); P grows: topples at 26 before it slides | — | **built** → `slide-or-topple` |
+| 167 | CAIE | 9709/52 | Nov 2018 | 2 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_52.pdf) | A cone on a cylinder (each 0.3 m radius, 0.4 m high) on a floor, kW at its vertex at 30° to the upward vertical: its centre (0.525 m from the vertex); the greatest k (0.455) | — | **built** → `slide-or-topple` |
+| 168 | Edexcel | M3 | Jun 2010 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202010%20QP%20-%20M3%20Edexcel.pdf) | A cylinder (2l, 6l) with a cone (l, 4l) cut from one end, on a rough plane, open face up: its centre; on the point of toppling, θ = 34.8° | — | **built** → `slide-or-topple` |
+| 169 | Edexcel | M3 | Jun 2011 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202011%20QP%20-%20M3%20Edexcel.pdf) | A cylinder (3l, 5l) and a hemisphere twice as dense on its end, standing on its other end: its centre; on the point of toppling, θ = 36.1° | — | **built** → `slide-or-topple` |
 
 ## Built, and why it is built the way it is
+
+### `against-a-resistance-kv` — Against a resistance kv
+
+**Papers.** CAIE 9709/51 Jun 2014 Q6, Nov 2012 Q3, Jun 2013 Q4; 9231/31 Nov 2022 Q4. The
+resistance kv, left unbuilt in Phase 3 of the mechanics build plan; built 29 Dec.
+
+**Why a new engine.** `js/core/resisted.js`: Newton's second law with the speed in it, a(v) =
+A − k₁v ⁄ m − k₂v² ⁄ m, where A is the weight's part (a fall, a slope, a throw upwards) and any
+driving force. The variables separate, and each pure case is integrated exactly the way the
+mark schemes do it: a logarithm for kv, partial fractions for kv² below or above the terminal
+speed, 1 ⁄ v when nothing drives it, an arctangent going up against both the weight and kv².
+Two resistances together are integrated numerically. It refuses what cannot happen: a speed
+beyond the terminal speed, the terminal speed itself (only ever approached), a coasting particle
+"stopping", a distance it never reaches. A throw upwards is two motions — up with both forces
+against it, down with the resistance turned round — so it comes back slower than it went.
+
+**What it looks like.** A short fall is a ball bearing sinking through a tall cylinder of oil
+in a laboratory, past rubber-band markers; a long fall or a throw is outdoors; motion on the
+level is a motor boat on a lake, coasting or driven, past buoys. Images at equal steps of time
+close up to a steady spacing — the terminal speed made visible. A card plots the resistance
+against the speed with the push forwards as a level line: they cross at the terminal speed.
+
+### `round-a-vertical-circle` — Round a vertical circle
+
+**Papers.** Edexcel M3 Jun 2015 Q7, Jun 2012 Q5, Jun 2014 Q6; CAIE 9231/31 Jun 2022 Q2, Nov
+2022 Q5. Vertical circles, left unbuilt in Phase 3; built 29 Dec.
+
+**Why a new engine.** `js/core/vcircle.js`: one model for every exam setting — a string, a rod,
+a bead on a wire, the inside of a smooth sphere or cylinder, the outside of a smooth sphere (on
+the floor, or a hemisphere on its flat face). Energy gives the speed at any angle, Newton's
+second law towards the centre the tension or reaction. Because both are linear in cos θ, the
+leaving angle, the turning angle and the speed at the top come out exactly; the engine decides
+which happens first: it goes right round, swings back (a string never goes slack below the level
+of O), goes slack or leaves the surface, or just balances at the top. After it leaves, it is a
+projectile until the floor (outside), or until the string is taut again or it meets the surface
+(inside) — where the model honestly stops, because the jerk is not in it. A string can be cut at
+an asked point (the paper's 'becomes detached'). Speeds can be given as √(k a g), so papers set in
+a and g alone are solved with a = 1.
+
+**What it looks like.** A steel bracket on a laboratory wall with the pin at O, the string or rod
+to a red bob; a wire hoop on a retort stand; a cut-away drum; a polished sphere on the floor.
+The angle from the vertical the paper uses, the weight and the tension or reaction to one scale,
+the moment it leaves pulsed, the flight after it drawn, AC measured. A card plots the force
+against the angle round the circle, its zero marked.
+
+### `slide-or-topple` — Slide or topple?
+
+**Papers.** CAIE 9709/51 Jun 2015 Q7, 9709/52 Nov 2018 Q2; Edexcel M3 Jun 2010 Q4, Jun 2011 Q3.
+Toppling, left unbuilt in Phase 3; built 29 Dec.
+
+**Why a new engine.** `js/core/topple.js`: a body standing on one face — a block, a solid of
+revolution built of `com.js` pieces (now with a relative density per piece), any prism given by
+its cross-section's corners, or a stated centre of mass — on a rough plane or a floor, with or
+without a force P anywhere on it in any direction. The plane's push is one normal force R at a
+point s of the base and one friction force F. Resolving gives R and F, moments about the lower
+edge give R·s; equilibrium needs R ≥ 0, 0 ≤ s ≤ b, |F| ≤ μR. All five are linear in P, so the
+forces that keep it standing are one interval: the engine finds both ends and which condition
+gives way at each — the least force that stops it toppling, the force at which it topples or
+slides first, or that no force in that direction can hold it. Tilting the plane, it compares
+tan α = μ with tan α = x_G ⁄ y_G.
+
+**What it looks like.** A hinged oak ramp with a grit strip and a screw jack (or the floor), the
+body as the paper's cross-section through G — oak, painted steel, or hatched cast iron with a
+cut-away piece hollow. G and the vertical through it, the push, R where it acts now and F; the
+plane tilts or P grows until it goes, then it tips about its edge or slides. A card shows R's
+point moving along the base and the friction needed against μR.
 
 ### `force-that-changes` — A force that changes with distance
 

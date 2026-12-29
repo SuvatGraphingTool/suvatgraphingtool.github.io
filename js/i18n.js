@@ -238,7 +238,7 @@ function lookup(key, split = true) {
   }
   // A part's label on its own: (a), (ii), b.ii
   if (out == null) {
-    const r = key.match(/^\(?((?:[a-g]|i{1,3}|iv|vi{0,3})(?:[.)(]+(?:[a-g]|i{1,3}|iv|vi{0,3}))*)\)?$/);
+    const r = key.match(/^\(?((?:[a-g]|i{1,3}|iv|vi{0,3})(?:[.)(]+(?:[a-g]|i{1,3}|iv|vi{0,3}))*)\)*$/);
     if (r && /^\(/.test(key)) out = key.replace(/[a-z]+/g, (x) => PART_LETTERS[x] ?? x);
   }
   // A sentence carrying on from an equation: ". Everything else followed…"
