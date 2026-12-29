@@ -93,7 +93,11 @@ export function verify(pair) {
     if (!K) return 'no kit';
     // "show me one", "can you do vectors?": { scenario, example: true } and no boxes — the app plays the scenario's own numbers
     if (out.example === true && (out.boxes || !s.example)) return 'an example request carries no boxes';
-    try { solved = K.solve(K.read({ ...(out.example === true ? s.example : out.boxes) })); } catch (e) { return `engine threw: ${e.message}`; }
+    // a kit that asks which g the paper uses gets the student's choice in the app (js/ai/gchoice.js) when the
+    // question states none: the recipe leaves g out, and the check stands the kit's first g in for that choice
+    const boxes = { ...(out.example === true ? s.example : out.boxes) };
+    if (Array.isArray(K.g) && boxes.g == null) boxes.g = K.g[0];
+    try { solved = K.solve(K.read(boxes)); } catch (e) { return `engine threw: ${e.message}`; }
   }
   if (!solved?.ok) return `engine refused: ${String(solved?.reason || '').replace(/<[^>]+>/g, '').slice(0, 80)}`;
   if (pair.paper) {
