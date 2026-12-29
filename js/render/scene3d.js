@@ -10,8 +10,10 @@
 // What it takes, as the first argument:
 //   - a composer recipe (js/compose/recipe.js: what Ask Suvat writes for a question no library scenario fits);
 //   - { library: 'over-a-pulley', values: {…} } — a library scenario (js/library.js), with its example
-//     numbers unless `values` says otherwise; any scenario with a kit, the ten mechanics kits included;
-//   - { scenario, kit, values } — a scenario already made.
+//     numbers, or with `values` in their place (all of them: they are not laid over the example's); any scenario with a kit, the ten mechanics kits included;
+//   - { scenario, kit, values } — a scenario already made;
+//   - { scenario, traj, second, kit? } — a motion already solved (the whiteboard's: js/board/blueprint.js solveObject
+//     gives { scenario, traj, second }), the twelve included.
 //
 // The AI's only job stays writing the recipe. Nothing is generated here: the engine solves it (rule 4), the
 // 3D stage builds the place from the kit of parts (js/render/parts3d.js, js/render/kits3d.js,
@@ -33,12 +35,13 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 /** The scenario, its kit and its numbers, from whatever was handed in. */
 function resolve(input) {
   if (!input || typeof input !== 'object') return { ok: false, reason: 'Nothing to build.' };
+  if (input.scenario && input.traj) return { ok: true, scenario: input.scenario, kit: input.kit || null, traj: input.traj, second: input.second || null };
   if (input.scenario && input.kit) return { ok: true, scenario: input.scenario, kit: input.kit, values: input.values || input.scenario.example || {} };
   if (input.library) {
     const s = byId(input.library), K = s && KITS[s.kit];
     if (!s) return { ok: false, reason: `There is no scenario called “${String(input.library).slice(0, 40)}”.` };
     if (!K) return { ok: false, reason: 'That scenario has no scene of its own to stand in yet.' };
-    return { ok: true, scenario: s, kit: K, values: { ...(s.example || s.params || {}), ...(input.values || {}) } };
+    return { ok: true, scenario: s, kit: K, values: input.values || s.example || s.params || {} };   // (values whole, not laid over the example: a kit's facts go together)
   }
   const c = input.kindly === false ? compose(input) : composeKindly(input);
   if (!c.ok) return { ok: false, reason: c.reason };
@@ -58,9 +61,12 @@ export async function openScene(input, container, opts = {}) {
   if (!r.ok) return r;
   const { scenario, kit: K } = r;
   let solved;
-  try { solved = K.solve(K.read(r.values)); } catch (e) { return { ok: false, reason: 'The numbers do not make a motion the engine can run.' }; }
-  if (!solved?.ok) return { ok: false, reason: solved?.reason || 'The numbers do not make a motion the engine can run.' };
-  const like = buildLike(K, solved.f, scenario, null);
+  if (r.traj) solved = { ok: true, f: r.traj };   // (a motion already solved: the whiteboard's own, js/board/blueprint.js solveObject)
+  else {
+    try { solved = K.solve(K.read(r.values)); } catch (e) { return { ok: false, reason: 'The numbers do not make a motion the engine can run.' }; }
+    if (!solved?.ok) return { ok: false, reason: solved?.reason || 'The numbers do not make a motion the engine can run.' };
+  }
+  const like = buildLike(K, solved.f, scenario, r.second || null);
   if (!like) return { ok: false, reason: 'This one is drawn side on only, for now.' };
   let world;
   try { world = await (await import('./world3d.js')).make(); } catch { return { ok: false, reason: 'This browser cannot draw in 3D (no WebGL).' }; }

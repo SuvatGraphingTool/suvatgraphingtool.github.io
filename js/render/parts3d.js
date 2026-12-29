@@ -234,9 +234,11 @@ export function makeParts(THREE, tex, TEX) {
   }
   function glider(len = 0.2) {
     const g = new THREE.Group();
-    for (const s of [-1, 1]) { const p = mesh(new THREE.BoxGeometry(len, 0.004, 0.045), M.alu); p.position.set(0, 0.03, s * 0.022); p.rotation.x = s * 0.785; g.add(p); }
-    g.add(at(mesh(new THREE.BoxGeometry(len * 0.98, 0.012, 0.03), paint(0xc0392b)), 0, 0.058, 0));
-    g.add(at(mesh(new THREE.BoxGeometry(0.004, 0.05, 0.03), M.black), 0, 0.09, 0));           // the flag that cuts the light gate
+    // an inverted V that rides on the track's ridge (the group stands where the track does: the ridge is 0.11 up)
+    for (const s of [-1, 1]) { const p = mesh(new THREE.BoxGeometry(len, 0.005, 0.05), M.alu); p.position.set(0, 0.1, s * 0.021); p.rotation.x = s * 0.76; g.add(p); }
+    g.add(at(mesh(new THREE.BoxGeometry(len * 0.98, 0.016, 0.034), paint(0xc0392b)), 0, 0.124, 0));
+    for (const sx of [-1, 1]) g.add(at(rounded(0.012, 0.03, 0.05, 0.004, M.black), sx * len * 0.5, 0.105, 0));   // its bumpers
+    g.add(at(mesh(new THREE.BoxGeometry(0.004, 0.06, 0.03), M.black), 0, 0.162, 0));           // the flag that cuts the light gate
     return g;
   }
 

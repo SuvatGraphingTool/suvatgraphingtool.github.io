@@ -56,7 +56,7 @@ function pulley(f) {
   const box = boxOf(pts, 0.25);
   return like('pulley', tMax, bodies, {
     backdrop: big ? 'field' : 'room', mood: 'evening', room: { x0: box.xLo - 2.5, x1: box.xHi + 2.5 }, box: { ...box, yLo: 0 },
-    cam: { fit: true, frame: 1.05, yaw: 24, pitch: big ? 8 : 10, fov: 40, lookY: 0.5, lim: 60 },
+    cam: { fit: true, frame: big ? 1.05 : 1.2, yaw: 24, pitch: big ? 8 : ['A', 'B'].some((n) => Lo.lines[n].p.flat) ? 15 : 10, fov: 40, lookY: 0.55, lim: 60 },
     build(c) {
       const { P: K, THREE } = c, py = oy, R = Lo.r;
       const wheel = K.pulley(R); wheel.o.position.set(0, py, 0); c.add(wheel.o);
@@ -66,14 +66,25 @@ function pulley(f) {
       const planes = ['A', 'B'].filter((n) => !Lo.lines[n].p.hang && !Lo.lines[n].p.flat);
       if (table) {
         const l = Lo.lines[table], top = py + l.attach.y - s * 0.5, x1 = l.sx * (R * 1.3), x0 = l.sx * (Lo.planeEnd[table] + 0.6);
-        const b = K.bench(Math.min(x0, x1), Math.max(x0, x1), top, 0.7); c.add(b);
+        // a bench where it is bench height; a drop longer than that, a tall table on four legs, the mass hanging past its end to the floor
+        const xa = Math.min(x0, x1), xb = Math.max(x0, x1);
+        if (top < 1.15) c.add(K.bench(xa, xb, top, 0.7));
+        else {
+          const slab = K.rounded(xb - xa, 0.05, 0.75, 0.012, K.M.oak); slab.position.set((xa + xb) / 2, top - 0.025, 0); c.add(slab);
+          for (const lx of [xa + 0.08, xb - 0.08]) for (const lz of [-0.3, 0.3]) { const leg = K.rounded(0.06, top - 0.05, 0.06, 0.01, K.M.darkWood); leg.position.set(lx, (top - 0.05) / 2, lz); c.add(leg); }
+          for (const lz of [-0.3, 0.3]) { const rail = K.rounded(xb - xa - 0.16, 0.05, 0.03, 0.008, K.M.darkWood); rail.position.set((xa + xb) / 2, 0.22, lz); c.add(rail); }
+          const apron = K.rounded(xb - xa - 0.1, 0.09, 0.66, 0.01, K.M.darkWood); apron.position.set((xa + xb) / 2, top - 0.095, 0); c.add(apron);
+        }
         const cl = K.rounded(0.05, 0.12, 0.06, 0.01, K.M.black); cl.position.set(l.sx * R * 0.6, top - 0.05, 0); c.add(cl);
         const arm = K.rounded(0.03, py - top + 0.02, 0.025, 0.006, K.M.satin); arm.position.set(l.sx * R * 0.6, (py + top) / 2, 0.05); c.add(arm);
       } else if (!planes.length) {
         // both hang: a heavy stand on the bench behind, its arm reaching out over the floor
-        const bt = 0.92, b = K.bench(-1.2, 1.2, bt, 0.7); b.position.z = -0.75; c.add(b);
-        const st = K.stand(Math.max(0.3, py - bt + 0.16), 0); st.position.set(0.08, bt, -0.6); c.add(st);
-        const rod = K.mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.62, 10), K.M.steel); rod.rotation.x = Math.PI / 2; rod.position.set(0, py, -0.31); c.add(rod);
+        // both hang: a heavy stand at the end of a bench, its arm out past the end, the masses hanging clear of it to the floor
+        const bt = 0.92, ex = -R - Lo.b * 0.5 - 0.22, b = K.bench(ex - 2.2, ex, bt, 0.75); c.add(b);
+        const sx = ex - 0.25, armY = py + R + 0.06, st = K.stand(Math.max(0.3, armY - bt + 0.06), 0); st.position.set(sx + 0.08, bt, -0.035); c.add(st);
+        const arm = K.mesh(new THREE.CylinderGeometry(0.007, 0.007, -sx + 0.02, 10), K.M.steel); arm.rotation.z = Math.PI / 2; arm.position.set(sx / 2, armY, -0.035); c.add(arm);
+        const boss = K.rounded(0.04, 0.04, 0.04, 0.006, K.M.black); boss.position.set(sx, armY, -0.035); c.add(boss);
+        const strap = K.rounded(0.014, armY - py + 0.01, 0.006, 0.002, K.M.satin); strap.position.set(0, (armY + py) / 2, -0.03); c.add(strap);
       }
       for (const n of planes) {
         const l = Lo.lines[n], deg = l.p.alpha, len = Lo.planeEnd[n] + 0.02, foot = { x: l.attach.x + l.dir.x * len, y: py + l.attach.y + l.dir.y * len };
@@ -165,25 +176,25 @@ function beam(f) {
 
 /* ── a straight line: an air track on the lab bench, a glider on it ── */
 function trackScene(id, f, { pos, vel, len = 0.2, color, marks = [], forces = null }) {
-  const tMax = f.tMax, top = 0.92 + 0.092;
+  const tMax = f.tMax, top = 0.92 + 0.13;
   const xs = sample(tMax, 120, pos), lo = Math.min(0, ...xs), hi = Math.max(0, ...xs), span = Math.max(hi - lo, 0.6);
   const bodies = [mover('g', '', tMax, (t) => ({ x: pos(t), y: top }), (t) => ({ x: vel(t), y: 0 }), { size: { lift: 0.05, r: len * 0.6, top: 0.12 }, line: true })];
   const box = { xLo: lo - 0.3, xHi: hi + 0.3, yLo: 0, yHi: top + 0.4 };
   return like(id, tMax, bodies, {
     backdrop: 'room', room: { x0: lo - 2.5, x1: hi + 2.5 }, box, ruler: top - 0.09,
-    cam: { fit: true, yaw: 20, pitch: 17, fov: 40, near: 0.95, far: span * 1.15 + 1.1, lookY: 0.8, lim: 70 },
+    cam: { fit: true, yaw: 20, pitch: 19, fov: 40, near: 1.35, far: span * 1.15 + 1.3, lookY: 0.8, lim: 70 },
     build(c) {
       const K = c.P, x0 = lo - span * 0.08 - 0.15, x1 = hi + span * 0.08 + 0.15;
       c.add(K.bench(x0 - 0.5, x1 + 0.5, 0.92, 0.75));
       const tr = K.airTrack(x1 - x0); tr.position.set((x0 + x1) / 2, 0.92, 0); c.add(tr);
       const gl = K.glider(len); if (color) gl.children[2].material = K.paint(color); c.add(gl);
-      c.live((t) => { gl.position.set(pos(clamp(t, 0, tMax)), 0.92 + 0.035, 0); });
+      c.live((t) => { gl.position.set(pos(clamp(t, 0, tMax)), 0.92, 0); });
     },
     marks: () => [{ x: 0, y: top, label: 'O' }, ...marks],
     forces,
   });
 }
-const calculus = (f) => trackScene('calculus', f, { pos: f.pos, vel: f.vel, marks: (f.rest || []).filter((t) => t > 0 && t < f.tMax).map((t) => ({ x: f.pos(t), y: 0.92 + 0.092, label: `at rest, ${T`t = ${sf(t)} [s]`}`, small: true })) });
+const calculus = (f) => trackScene('calculus', f, { pos: f.pos, vel: f.vel, marks: (f.rest || []).filter((t) => t > 0 && t < f.tMax).map((t) => ({ x: f.pos(t), y: 0.92 + 0.13, label: `at rest, ${T`t = ${sf(t)} [s]`}`, small: true })) });
 
 /* ── a slope from O: a wooden ramp on the bench (or, level, the air track), a parcel along it ── */
 function slopeScene(id, f, { dist, vel, alpha, string = null, forces = null, marks = [] }) {
@@ -261,7 +272,7 @@ function collision(f) {
   const tMax = f.tMax, heavy = Math.max(f.mA, f.mB) >= 50;
   const xs = [...sample(tMax, 80, f.xA), ...sample(tMax, 80, f.xB)], lo = Math.min(...xs), hi = Math.max(...xs);
   if (!heavy) {
-    const top = 0.92 + 0.092, gl = 0.18;
+    const top = 0.92 + 0.13, gl = 0.18;
     const A = (t) => ({ x: f.xA(t) - gl / 2, y: top }), B = (t) => ({ x: f.xB(t) + gl / 2, y: top });
     const bodies = [mover('A', 'A', tMax, A, (t) => ({ x: f.velA(t), y: 0 }), { kg: f.mA, line: true, size: { lift: 0.06, r: 0.12, top: 0.13 } }), mover('B', 'B', tMax, B, (t) => ({ x: f.velB(t), y: 0 }), { kg: f.mB, second: true, line: true, size: { lift: 0.06, r: 0.12, top: 0.13 } })];
     const span = hi - lo + 0.4;
@@ -273,7 +284,7 @@ function collision(f) {
         c.add(K.bench(x0 - 0.4, x1 + 0.4, 0.92, 0.75));
         const tr = K.airTrack(x1 - x0); tr.position.set((x0 + x1) / 2, 0.92, 0); c.add(tr);
         const a = K.glider(gl), b = K.glider(gl); b.children[2].material = K.paint(0x2f6fb0); c.add(a, b);
-        c.live((t) => { a.position.set(A(t).x, 0.955, 0); b.position.set(B(t).x, 0.955, 0); });
+        c.live((t) => { a.position.set(A(t).x, 0.92, 0); b.position.set(B(t).x, 0.92, 0); });
       },
       marks: () => [{ x: 0, y: top + 0.01, label: 'where they meet', small: true }],
     });
@@ -382,8 +393,9 @@ function statics(f) {
   const bodies = [still('k', '', K0, { size: { lift: 0, r: 0.1, top: 0.08 } })];
   const xLo = Math.min(E1.x, -0.6) - 0.3, xHi = Math.max(E2.x, 0.6) + 0.3;
   return like('statics', tMax, bodies, {
-    backdrop: 'room', room: { x0: xLo - 2, x1: xHi + 2 }, box: { xLo, xHi, yLo: 0.6, yHi: top + 0.2 },
-    cam: { fit: true, frame: 1.05, yaw: 18, pitch: 4, fov: 40, lookY: 0.5, lim: 70 },
+    // (framed on the strings and the weight: the frame's legs are allowed off the edges)
+    backdrop: 'room', room: { x0: xLo - 2, x1: xHi + 2 }, box: { xLo: Math.min(E1.x, -0.45) - 0.12, xHi: Math.max(E2.x, 0.45) + 0.12, yLo: hang.y - 0.35, yHi: top + 0.12 },
+    cam: { fit: true, frame: 1.08, yaw: 12, pitch: 5, fov: 40, lookY: 0.5, lim: 70 },
     build(c) {
       const K = c.P, THREE = c.THREE;
       const beamW = xHi - xLo, b = K.rounded(beamW, 0.1, 0.12, 0.015, K.M.darkWood); b.position.set((xLo + xHi) / 2, top + 0.05, 0); c.add(b);
@@ -412,7 +424,10 @@ function com(f) {
   const tMax = f.tMax, pieces = f.pieces || [];
   let lo = 0, hi = 0, wide = 0.1;
   for (const p of pieces) { if (p.shape === 'particle') { lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); continue; } for (const [x, y] of outline(p)) { wide = Math.max(wide, Math.abs(x)); lo = Math.min(lo, y); hi = Math.max(hi, y); } }
-  const base = 0.92 + 0.14 + Math.max(0.05, -lo) + 0.06, G = { x: 0, y: base + f.X };
+  // (a solid a metre across is shown as a model on the bench, at a scale: every length below is the engine's times k, and
+  // the labels say the engine's own numbers)
+  const k = Math.min(1, 0.42 / Math.max(2 * wide, hi - lo, 1e-6)); lo *= k; hi *= k; wide *= k;
+  const base = 0.92 + 0.14 + Math.max(0.05, -lo) + 0.06, G = { x: 0, y: base + f.X * k };
   const bodies = [still('G', '', G, { size: { lift: 0, r: 0.05, top: 0.05 } })];
   const box = { xLo: -wide - 0.4, xHi: wide + 0.4, yLo: 0.8, yHi: base + hi + 0.2 };
   return like('com', tMax, bodies, {
@@ -423,7 +438,7 @@ function com(f) {
       c.add(K.bench(-wide - 0.8, wide + 0.8, 0.92, 0.9));
       const pl = K.plinth(base - 0.92 - Math.max(0.05, -lo) + 0.02, Math.max(0.12, wide * 0.6)); pl.position.set(0, 0.92, -0.05); c.add(pl);
       const brass = K.M.brass, hollow = K.matt(0x2a2418, { side: THREE.BackSide, roughness: 0.6 }), face = K.paint(0xc89a46, { clearcoat: 0.4, roughness: 0.35, metalness: 0.6 });
-      const g = new THREE.Group(); g.position.set(0, base, -0.05); c.add(g);
+      const g = new THREE.Group(); g.position.set(0, base, -0.05); g.scale.setScalar(k); c.add(g);
       const solids = pieces.filter((p) => p.S?.solid);
       const toV = (pts) => pts.map(([x, y]) => ({ x, y }));
       // the solids, revolved and cut through: the back half, and the cut face where the paper's cross-section is
@@ -435,8 +450,8 @@ function com(f) {
       }
       // the cut face: every added piece's section, the removed ones as holes in it
       const add = pieces.filter((p) => p.op > 0 && p.shape !== 'particle'), cut = pieces.filter((p) => p.op < 0 && p.shape !== 'particle');
-      for (const p of add) { const lam = K.lamina(toV(outline(p)), p.S?.solid ? 0.004 : 0.02, p.S?.solid ? face : brass, cut.filter((q) => q.side === p.side).map((q) => toV(outline(q)).reverse())); lam.position.z = p.S?.solid ? 0.002 : 0; g.add(lam); }
-      for (const p of pieces.filter((q) => q.shape === 'particle')) { const s = K.mesh(new THREE.SphereGeometry(0.02, 18, 12), K.M.black); s.position.set(0, p.x, 0.01); g.add(s); }
+      for (const p of add) { const lam = K.lamina(toV(outline(p)), (p.S?.solid ? 0.004 : 0.02) / k, p.S?.solid ? face : brass, cut.filter((q) => q.side === p.side).map((q) => toV(outline(q)).reverse())); lam.position.z = p.S?.solid ? 0.002 / k : 0; g.add(lam); }
+      for (const p of pieces.filter((q) => q.shape === 'particle')) { const s = K.mesh(new THREE.SphereGeometry(0.02 / k, 18, 12), K.M.black); s.position.set(0, p.x, 0.01); g.add(s); }
     },
     marks: () => [{ x: 0, y: base, z: -0.03, label: 'O' }, { x: 0, y: G.y, z: 0.03, label: `G, ${T`${sf(Math.abs(f.X))} [m]`} ${f.X < 0 ? 'below' : 'above'} O`, dot: true }],
   });

@@ -217,7 +217,7 @@ export function dress(ctx) {
     rockGeo.setIndex(ri);
     rockGeo.computeVertexNormals();
     const rocks = new THREE.Mesh(rockGeo, new THREE.MeshStandardMaterial({
-      vertexColors: true, flatShading: true, roughness: 0.93, metalness: 0,
+      vertexColors: true, flatShading: false, roughness: 0.93, metalness: 0,   // (weathered smooth, not cut glass)
     }));
     rocks.castShadow = true;
     rocks.receiveShadow = true;

@@ -116,7 +116,7 @@ export function paint(canvas, cam, o, K, scenario) {
   const mk = o?.markers?.mark?.t, key = `${like.tMax}|${Number.isFinite(mk) ? mk : ''}`, own = like.moments || [];
   const dir = scenario?.direction;
   if (like.filmKey !== key) { like.film = filmOf({ tMax: like.tMax, moments: [...own, ...(Number.isFinite(mk) ? [mk] : [])], still: dir?.slow === 'none' || like.still }); like.filmKey = key; }
-  if (dir?.time && like.scene.mood !== dir.time) like.scene.mood = dir.time;   // a composed scene's hour (js/compose/registry.js DIRECTION)
+  if (dir?.time && like.scene.mood !== dir.time && like.scene.mood !== 'moon' && like.scene.mood !== 'mars') like.scene.mood = dir.time;   // a composed scene's hour (js/compose/registry.js DIRECTION); the Moon has none
   const three = lab.rig.view === 'road' && lab.ready3();
   showButton(canvas, lab.rig.view !== 'road');
   if (!three) return false;

@@ -363,9 +363,10 @@ function build(o, envFor, sets) {
   const scene = new THREE.Scene(); scene.environment = envFor(indoor ? 'room' : mood);
   const far = new THREE.Color(o.ground || f.scene.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
   const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range' && !indoor, split = kind === 'earthmoon';
-  const haze = new THREE.Color(K.low).lerp(far, 0.35);
+  const airless = mood === 'moon';   // (no air: no haze, the black sky comes down to the ground)
+  const haze = airless ? new THREE.Color(K.low) : new THREE.Color(K.low).lerp(far, 0.35);
   // the air between here and the horizon: the haze the sky meets the ground in, so the far things soften (aerial perspective)
-  if (open) scene.fog = new THREE.Fog(haze, wide * 1.2 + 30, wide * 8 + 230);
+  if (open && !airless) scene.fog = new THREE.Fog(haze, wide * 1.2 + 30, wide * 8 + 230);
   scene.add(new THREE.HemisphereLight(K.sky, K.floor, open || indoor ? K.amb : 0.6));
   const sun = new THREE.DirectionalLight(K.sun, K.power); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0005; sun.shadow.normalBias = indoor ? 0.004 : 0.02;
   scene.add(sun, sun.target);
@@ -415,13 +416,25 @@ function build(o, envFor, sets) {
   } else {
     const dry = mood === 'desert';
     const bare = mood === 'moon' || mood === 'mars' || !!f.scene.ground;   // (the Moon, Mars, sand, snow: no grass, no trees)
-    lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 14, GD / 14) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz);
+    lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz);
     if (kind === 'road') {
       lie(new THREE.PlaneGeometry(GW, 7.4), std({ map: tiled(TEX.tarmac(), GW / 4, 2), roughness: 0.88 }), camX, 0.012, 0);
       const paint = std({ color: 0xf1efe4, roughness: 0.7 });
       for (const s of [-1, 1]) lie(new THREE.PlaneGeometry(GW, 0.15), paint, camX, 0.02, s * 3.3);
     }
     const M = new THREE.Matrix4(), I = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
+    if (mood === 'moon' || mood === 'mars') {
+      // an airless (or nearly) plain: boulders lying where they fell, a rim of low hills, and the Earth up in the black
+      const moon = mood === 'moon', n = 60, stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), std({ color: 0xffffff, roughness: 1, bumpMap: TEX.moon(), bumpScale: 2 }), n);
+      for (let i = 0; i < n; i++) { const near = i < 12, s = near ? 0.1 + r() * 0.25 : 0.3 + r() * r() * 2.6; stones.setMatrixAt(i, M.compose(V.set(camX + (r() - 0.5) * wide * 3.6, s * 0.2, near ? 4 + r() * wide * 0.25 : -(5 + r() * wide * 2.8)), I.setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), S.set(s * (1 + r() * 0.6), s * (0.45 + r() * 0.3), s * (1 + r() * 0.6)))); stones.setColorAt(i, tint.copy(far).multiplyScalar(0.7 + r() * 0.4)); }
+      stones.castShadow = stones.receiveShadow = true; scene.add(stones); I.identity();
+      const hills = std({ color: far.clone().multiplyScalar(0.8), roughness: 1, map: tiled(TEX.moon(), 6, 2) });
+      for (let i = 0; i < 9; i++) { const hm = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), hills), wd = 60 + r() * 140; hm.scale.set(wd, 6 + r() * 18, wd * 0.5); hm.position.set(camX + (i - 4) * 150 + (r() - 0.5) * 60, -0.5, -(wide * 5 + 260 + r() * 120)); hm.receiveShadow = true; scene.add(hm); }
+      if (moon) {
+        const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ map: tex('earth-disc', 256, 128, (g, w, h) => { g.fillStyle = '#2a5fa8'; g.fillRect(0, 0, w, h); const q = rng(4); for (let k = 0; k < 26; k++) { g.fillStyle = q() < 0.5 ? '#4f8a4a' : '#b49a64'; g.beginPath(); g.ellipse(q() * w, h * (0.2 + q() * 0.6), 6 + q() * 22, 4 + q() * 12, q() * 3, 0, 7); g.fill(); } g.fillStyle = 'rgba(255,255,255,0.7)'; for (let k = 0; k < 40; k++) { g.beginPath(); g.ellipse(q() * w, q() * h, 4 + q() * 18, 1.5 + q() * 3, q(), 0, 7); g.fill(); } }), fog: false }));
+        earth.scale.setScalar(26); earth.position.set(camX - 260, 380, -1400); earth.rotation.set(0.3, 2, 0); scene.add(earth);
+      }
+    }
     if (dry) {
       // a desert: stones lying about, and a few cactuses
       const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), std({ color: 0xffffff, roughness: 0.95, flatShading: true }), 70);
@@ -624,7 +637,7 @@ export async function make() {
     const film = F && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
     const yawD = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim), pitchD = clamp(S.pitch + (u.pitch || 0), -3, 62);
     // the film's slow arc round the motion as it goes, and the crane down onto it as it starts (js/render/shots.js)
-    const yaw = (film ? lerp(yawD + (film.drift || 0) * (S.drift ?? 7), 0, film.flat) : yawD) * RAD, pitch = (film ? lerp(pitchD + (film.crane || 0) * (S.crane ?? 6), 3, film.flat) : pitchD) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3) * (film ? film.zoom : 1);
+    const yaw = (film ? lerp(yawD + (film.drift || 0) * (S.drift ?? 7), 0, film.flat) : yawD) * RAD, pitch = (film ? lerp(pitchD + (film.crane || 0) * (S.crane ?? 6), 3, film.flat) : pitchD) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3) * (film ? (S.frame ? 1 + (film.zoom - 1) * 0.35 : film.zoom) : 1);   // (a rig framed whole leans in only a little at its moment)
     const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide;
     const w = film ? film.wide : wideOn ? 1 : 0; wideNow = film ? w > 0.5 : wideOn;
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
@@ -637,7 +650,7 @@ export async function make() {
     // (a setting built to real size keeps every mover in frame while it follows them: never nearer than their spread allows)
     let nearFit = S.fit ? Math.max(nearD, spread * 2.4 + nearD * 0.35) : nearD, farFit = farD;
     // (a rig on a bench is framed whole, always: the follow shot is only a little closer, and leans towards what moves)
-    if (S.frame) { const tanH = Math.tan((S.fov * RAD) / 2), fitD = Math.max(bh / (2 * tanH), (bw * Math.cos(yaw * 0.6)) / (2 * tanH * (vw / vh))) * S.frame + 0.25; farFit = fitD; nearFit = fitD * 0.8; }
+    if (S.frame) { const tanH = Math.tan((S.fov * RAD) / 2), fitD = Math.max(bh / (2 * tanH), (bw * Math.cos(yaw * 0.6)) / (2 * tanH * (vw / vh))) * S.frame + 0.25; farFit = fitD; nearFit = fitD * 0.88; }
     const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, cy = box.yLo + bh * (S.lookY ?? 0.5);
     const Fx = S.frame ? lerp(lerp(cx, mx, 0.35), cx, w) : lerp(mx, cx, w), Fy = S.frame ? lerp(lerp(cy, my, 0.35), cy, w) : S.fit ? lerp(my, cy, w) : lerp(my + 0.5, Math.max(bh * (S.lookY || 0.36), 1), w), d = lerp(nearFit, farFit, w) / zoom;
     const cam = view.cam, lvl = W.level || 0;
