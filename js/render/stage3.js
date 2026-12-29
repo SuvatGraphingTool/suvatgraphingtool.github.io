@@ -14,6 +14,7 @@
 // stage and a rig of their own. The flat stage is always one press away (2D).
 
 import * as lab from './lab.js';
+import * as veil from './veil3d.js';
 import { objectsOf } from '../kitresolve.js';
 import { filmOf, rateAt } from './shots.js';
 import { kitLike } from './kits3d.js';
@@ -113,6 +114,7 @@ function showButton(canvas, on) {
 let r3 = null, r3p = null, ranged = false;
 export function paint(canvas, cam, o, K, scenario) {
   drew = false; ranged = false;
+  veil.label(scenario?.name);
   const like = likeOf(K, o?.traj, scenario, o?.second || null);
   if (!like) { showButton(canvas, false); r3?.hide2D(); return false; }
   // the film's moments: the end, and the instant the engine marks (a meeting, a landing, the top)
@@ -122,10 +124,10 @@ export function paint(canvas, cam, o, K, scenario) {
   if (dir?.time && like.scene.mood !== dir.time && like.scene.mood !== 'moon' && like.scene.mood !== 'mars') like.scene.mood = dir.time;   // a composed scene's hour (js/compose/registry.js DIRECTION); the Moon has none
   const three = lab.rig.view === 'road' && lab.ready3();
   showButton(canvas, lab.rig.view !== 'road');
-  if (!three) { r3?.hide2D(); return false; }
+  if (!three) { r3?.hide2D(); if (lab.rig.view === 'road') lab.waiting3(canvas); return false; }
   // the bullet: its own range, one rig on a bench, the string pulled as on the flat stage, then two cameras (js/render/range3d.js)
   if (scenario?.stage === 'range') {
-    if (!r3) { (r3p ||= import('./range3d.js').then((m) => { r3 = m; })); return false; }
+    if (!r3) { lab.waiting3(canvas, true); if (!r3p) { r3p = import('./range3d.js').then((m) => { r3 = m; window.dispatchEvent(new Event('resize')); }); veil.hold(r3p, canvas.parentElement); } return false; }
     lab.rig.hits = { chips: [], view: null, ride: null };
     if (r3.paint(canvas, o)) { drew = true; ranged = true; return true; }
     r3.hide2D(); return false;
