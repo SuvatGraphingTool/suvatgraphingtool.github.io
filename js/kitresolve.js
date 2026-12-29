@@ -101,12 +101,12 @@ function blocksFor(o, t, tMax, K, U, f) {
         // from above, where it set off is not O: how far it is from there too
         ...(flat && Math.hypot(p0.x, p0.y) > 1e-9 ? [(() => { const s0 = Math.hypot(p.x - p0.x, p.y - p0.y); return { name: 'From where it started', value: s0, unit: U.s, formula: M`abs(vec r - vec r_0)`, sub: d(s0), note: 'The size of its displacement.', hue: 'disp', part: 'r' }; })()] : []),
       ] },
-      // from above, a constant acceleration in two parts too, where the engine gives one
+      // from above, the acceleration in two parts too, where the engine gives one (constant, or as it is now: js/core/vcalc.js)
       ...(flat && acc && Math.hypot(acc.x, acc.y) > 1e-9 ? [{ name: `${who}acceleration`, hue: 'acc', rows: [
         { name: nx, value: acc.x, unit: U.a, formula: M`a_x`, sub: d(acc.x), note: '', hue: 'acc', part: 'x' },
         { name: ny, value: acc.y, unit: U.a, formula: M`a_y`, sub: d(acc.y), note: '', hue: 'acc', part: 'y' },
         { name: 'Size', value: Math.hypot(acc.x, acc.y), unit: U.a, formula: M`sqrt(a_x^2 + a_y^2)`, sub: d(Math.hypot(acc.x, acc.y)), hue: 'acc', part: 'r',
-          note: `Constant: ${map || (ij && K?.resolveBearing) ? `on a bearing of ${three((Math.atan2(acc.x, acc.y) * 180 / Math.PI + 360) % 360)}°` : ij ? `at ${d((Math.atan2(acc.y, acc.x) * 180 / Math.PI + 360) % 360, 1)}° to ${M`vec i`}, measured anticlockwise` : 'the same at every instant'}.` },
+          note: `${f?.accVaries ? 'At this instant' : 'Constant'}: ${map || (ij && K?.resolveBearing) ? `on a bearing of ${three((Math.atan2(acc.x, acc.y) * 180 / Math.PI + 360) % 360)}°` : ij ? `at ${d((Math.atan2(acc.y, acc.x) * 180 / Math.PI + 360) % 360, 1)}° to ${M`vec i`}, measured anticlockwise` : f?.accVaries ? 'it changes from moment to moment' : 'the same at every instant'}.` },
       ] }] : []),
     ];
   }

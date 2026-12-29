@@ -1369,6 +1369,42 @@ group('The Past-paper library: resisted, round a vertical circle, slide or toppl
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
 
+group('The Past-paper library: the breadth topics of 29 Dec, everything they say', () => {
+  const CASES = {
+    vcalc: [
+      { kind: 'v', i0: -4, i2: 3, j0: -5, j1: 2, tAsk: 2, par: 'i', m: 0.5, rx: 1, ry: 2 },
+      { kind: 'r', i1: 6, i2: -1, j0: 4, j2: 1, due: 'N', tAsk: 3, speed: 10 },
+      { kind: 'a', i1: 6, j0: -4, vt: 0, vx: 2, vy: 3, rt: 1, rx: 0, ry: 5, least: 'yes', parx: 1, pary: -1 },
+      { kind: 'v', i0: 2, j0: 3, moving: 'NE' }, { kind: 'v', i1: 1, j1: 2, par: 'j' }, { kind: 'r', i2: 1, j2: -1, due: 'SE', least: 'yes' },
+      { kind: 'v', i0: -2, i1: 1, j0: 1, j1: -0.5, par: 'i', tAsk: 0 }, { kind: 'a' }, {},
+    ],
+    ladder: [
+      { setup: 'ladder', L: 4, m: 25, mp: 75, xp: 2.8, mu: 11 / 25, find: 'theta' }, { setup: 'ladder', L: 5, m: 18, mp: 60, xp: 3, tanT: 4 / 3, find: 'mu' },
+      { setup: 'ladder', L: 2, W: 10, muW: 1 / 3, tanT: 5 / 3, find: 'mu' }, { setup: 'ladder', L: 6, m: 1, top: 'rail', AC: 5, hRail: 4 },
+      { setup: 'ladder', L: 4, m: 20, alpha: 30, mu: 0.2, find: 'check' }, { setup: 'ladder', L: 4, m: 25, mp: 75, theta: 60, mu: 0.4, muW: 0.2, find: 'x' },
+      { setup: 'hinge', L: 1.5, m: 3, c: 0.5, hC: -0.5 }, { setup: 'hinge', L: 4, m: 5, phi: 25, beta: 40 }, { setup: 'hinge', L: 2, m: 1, mp: 3, beta: 36.87, Tmax: 49 },
+      { setup: 'ladder', L: 4 }, { setup: 'hinge', L: 2, m: 1, beta: 0 },
+    ],
+  };
+  const bag = [];
+  let said = 0;
+  for (const [id, inputs] of Object.entries(CASES)) {
+    const K = KITS[id];
+    for (const k of inputs) {
+      const r = K.solve(k);
+      for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : [])]) { said++; check(`${id} said`, x, bag); }
+      if (!r.ok) continue;
+      for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) { said++; check(`${id} row`, x, bag); } }
+      const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check(`${id} ending`, x, bag);
+      for (const t of [0, r.f.tMax / 2, r.f.tMax]) { const h = K.hud(r.f, t); for (const c of [...h.left, ...h.right]) { check(`${id} hud`, c.k, bag); check(`${id} hud`, String(c.v), bag); if (c.unit) check(`${id} hud`, c.unit, bag); } }
+    }
+    if (!ARABIC_RUN) for (const f of [...K.fields, ...(K.rows || []).flatMap((r) => r.fields)]) check(`${id} box`, `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
+    if (!ARABIC_RUN) check(`${id} voice`, `${K.voice.h} ${K.voice.sub}`, bag);
+  }
+  ok(said > 60, `the sweep reaches what the new engines say (${said} lines)`);
+  ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
+});
+
 group('What Ask Suvat\'s Solve switch shows: the engine\'s working, laid out', () => {
   const bag = [];
   let rows = 0;

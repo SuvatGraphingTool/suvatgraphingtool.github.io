@@ -15,6 +15,8 @@ import { solveVarforce } from '../js/core/varforce.js';
 import { solveResisted, phase } from '../js/core/resisted.js';
 import { solveVcircle } from '../js/core/vcircle.js';
 import { solveTopple } from '../js/core/topple.js';
+import { solveVcalc } from '../js/core/vcalc.js';
+import { solveLadder } from '../js/core/ladder.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -330,6 +332,143 @@ group('The independent examiner\'s cases (29 Dec 2026): each was wrong or refuse
   ok(k1.ok && k1.dist === 12 && k1.rows.some((x) => /s\(1\)=4/.test(strip(x.s).replace(/\s/g, ''))), 'calculus: the distance in the first 4 s, 12 m, with s(1) = 4 and s(3) = 0 shown');
   ok(k2.ok && !k2.rows.some((x) => /distance travelled/.test(strip(x.f))), 'calculus: no distance over a span nobody asked about');
 });
+
+group('Variable acceleration in i and j: five Edexcel papers', () => {
+  const j18 = solveVcalc({ kind: 'v', i1: 4, i2: -3, j0: -40, j1: -8, j2: 1, m: 0.5, tAsk: 3, parx: -1, pary: -1, dirOnly: 'yes', tFrom: 1, tTo: 2 });
+  ok(j18.ok && near(j18.forceAsk, Math.sqrt(50), 1e-9) && j18.ask.F.x === -7 && j18.ask.F.y === -1, 'M2 J18 Q6(a)(i): F = −7i − j, √50 N');
+  ok(j18.tPar === 5 && j18.aPar.x === -26 && j18.aPar.y === 2, '(a)(ii): in the direction −i − j at t = 5, a = −26i + 2j');
+  ok(near(j18.AB.x, -1, 1e-9) && near(j18.AB.y, -149 / 3, 1e-9), '(b): AB = −i − 149⁄3 j');
+  const j12 = solveVcalc({ kind: 'v', i0: -1, i2: 3, j1: 4, j2: -1, rx: 1, tAsk: 1 });
+  ok(near(j12.accAsk, Math.sqrt(40), 1e-9) && near(j12.f.r(3).x, 25, 1e-9) && near(j12.f.r(3).y, 9, 1e-9), 'M2 J12 Q1: |a| = √40 at t = 1; r = 25i + 9j at t = 3 from r = i');
+  const j14 = solveVcalc({ kind: 'a', i1: -4, i2: 3, j0: -5, j1: 6, vt: 3, vx: 11, vy: 10, par: 'i' });
+  ok(j14.ok && j14.f.VX.join() === '2,0,-2,1' && j14.f.VY.join() === '-2,-5,3' && j14.tPar === 2 && j14.speedPar === 2, 'M2 J14 Q2: v = (t³ − 2t² + 2)i + (3t² − 5t − 2)j; parallel to i at t = 2, speed 2');
+  const j23 = solveVcalc({ kind: 'v', i0: 7, i1: -3, i2: 1, j0: -3, j2: 2, tAsk: 0, parx: 1, pary: 1, accPar: 'j' });
+  ok(near(j23.speedAsk, Math.sqrt(58), 1e-9) && j23.par.times.join() === '2' && j23.tAccPar === 1.5, '9MA0/32 J23 Q3: √58 at t = 0; parallel to i + j only at t = 2 (t = −5 is before it starts); a ⊥ i at 1.5');
+  const o20 = solveVcalc({ kind: 'a', i0: 1, i1: -4, j0: 3, j2: -1, vx: 36, vy: 0, tAsk: 4, par: 'j' });
+  ok(o20.ask.v.x === 8 && near(o20.ask.v.y, -28 / 3, 1e-9) && o20.tPar === 4.5, '9MA0/32 O20 Q3(i): v = 8i − 28⁄3 j at t = 4; perpendicular to i at 4.5');
+  ok(solveVcalc({ kind: 'r', i1: -1, i2: 1, j1: 3, speed: 5 }).tSpeed === 2.5, '(ii): r = (t² − t)i + 3tj has speed 5 at t = 2.5');
+});
+
+group('Variable acceleration in i and j: the edges', () => {
+  const strip = (h) => String(h).replace(/<[^>]+>/g, '');
+  // v = (t − 2)i + (t − 2)j: parallel to i + j always, but at rest at t = 2
+  const al = solveVcalc({ kind: 'v', i0: -2, i1: 1, j0: -2, j1: 1, parx: 1, pary: 1 });
+  ok(al.ok && al.par.always, 'a velocity along one line is parallel to it at every moment it moves');
+  // v = (t − 2)i + (t² − 4)j: v_y = 0 at t = 2, but v_x = 0 too: at rest, not parallel to i
+  const rest = solveVcalc({ kind: 'v', i0: -2, i1: 1, j0: -4, j2: 1, par: 'i' });
+  ok(rest.ok && rest.tPar === null && rest.par.rejected.includes(2) && rest.notes.some((n) => /at rest/.test(strip(n))), 'at rest when the equation holds: no direction, said so');
+  // the opposite way is rejected for "in the direction", kept for "parallel to"
+  const opp = solveVcalc({ kind: 'v', i0: 2, i1: -1, parx: 1, pary: 0, dirOnly: 'yes', j0: 0 });
+  ok(opp.ok && opp.f.answers.every((a) => a.kind !== 'moving' || a.times.every((t) => opp.f.vel(t).x > 0)), 'in the direction i: never while it moves the other way');
+  const due = solveVcalc({ kind: 'r', i0: -4, i2: 1, j0: 3, j1: 1, due: 'N' });
+  ok(due.ok && due.tDue === 2 && near(due.due.dist, 5, 1e-9), 'due north of O when x = 0 and y > 0: t = 2, 5 m');
+  const least = solveVcalc({ kind: 'v', i0: -3, i1: 1, j0: 4, least: 'yes' });
+  ok(least.ok && least.tLeast === 3 && least.leastSpeed === 4, 'the least speed where v · a = 0: 4 at t = 3');
+  ok(solveVcalc({ kind: 'v', i0: 3, rx: 2, ry: 1, tAsk: 1 }).ask.r.x === 5, 'a starting place carries through the integration');
+  ok(!solveVcalc({ kind: 'a', i0: 1 }).ok && !solveVcalc({ kind: 'v' }).ok && !solveVcalc({}).ok, 'nothing to integrate from, nothing given, nothing chosen: refused in words');
+  ok(!solveVcalc({ kind: 'v', i0: 1, parx: 0, pary: 0 }).ok, 'parallel to the zero vector: refused');
+  const w = solveVcalc({ kind: 'v', i1: 4, i2: -3, j0: -40, j1: -8, j2: 1, tAsk: 3 });
+  ok(w.assumedO && /taken at/.test(strip(w.steps[0].note)), 'no starting place given: it says it took O at t = 0');
+  ok(w.steps[1].rows.some((r) => /\(−3\(3\)2\+4\(3\)\)/.test(strip(r.s).replace(/\s/g, ''))), 'the time is substituted into each component, as the mark scheme shows it');
+  // the critic's cases (29 Dec)
+  const flat = (st) => st.rows.map((r) => `${strip(r.f)}|${strip(r.s)}|${strip(r.r)}`.replace(/\s/g, '')).join('\n');
+  const j18 = solveVcalc({ kind: 'v', i1: 4, i2: -3, j0: -40, j1: -8, j2: 1, parx: -1, pary: -1, dirOnly: 'yes' });
+  ok(/t2−3t−10=0/.test(flat(j18.steps[1])) && /\(t−5\)\(t\+2\)=0/.test(flat(j18.steps[1])) && /t=−2\|\|beforethestart/.test(flat(j18.steps[1])), 'M2 J18: the quadratic rearranged, factorised, and t = −2 rejected in words');
+  const dbl = solveVcalc({ kind: 'v', i0: 1, j0: 4, j1: -4, j2: 1, par: 'i' });
+  ok(dbl.par.times.length === 1 && dbl.par.times[0] === 2 && /\(t−2\)2=0/.test(flat(dbl.steps[1])), 'a double root is one time, not two');
+  ok(solveVcalc({ kind: 'v', i0: 1, j0: 1.02, j1: -2.02, j2: 1, par: 'i' }).par.times.length === 2, 'two roots 0.02 s apart are both found');
+  const sq = solveVcalc({ kind: 'v', i1: 6, j0: 2, speed: 10 });
+  ok(/\(6t\)2\+22=102/.test(flat(sq.steps[1])), 'a one-term component is bracketed before it is squared');
+  const ls = solveVcalc({ kind: 'v', i0: -3, i1: 1, j0: 4, least: 'yes' });
+  ok(/\(t−3\)\(1\)\+\(4\)\(0\)=0/.test(flat(ls.steps[1])), 'v · a with every factor bracketed');
+  const line = solveVcalc({ kind: 'v', i0: -2, i1: 1, j0: -2, j1: 1, parx: 1, pary: 1, dirOnly: 'yes' });
+  ok(line.par.always && /t(>|&gt;)2/.test(strip(line.par.when).replace(/\s/g, "")) && !line.notes.some((n) => /every moment it is moving/.test(strip(n))), 'along one line, in the direction asked only for t > 2: not "always"');
+  const dueE = solveVcalc({ kind: 'r', i0: -2, i1: 1, due: 'E' });
+  ok(dueE.due.always && /t(>|&gt;)2/.test(strip(dueE.due.when).replace(/\s/g, "")), 'on the x-axis throughout, but due east of O only for t > 2');
+  ok(w.ask.r === null && !w.steps[1].rows.some((r) => /^r=/.test(strip(r.f).replace(/\s/g, ''))), 'no starting place: no position given as an answer');
+  ok(solveVcalc({ kind: 'v', i0: 3, j0: 4, least: 'yes' }).least.constant, 'a constant velocity: the speed never changes, said so');
+  ok(/1493/.test(strip(solveVcalc({ kind: 'v', i1: 4, i2: -3, j0: -40, j1: -8, j2: 1, tFrom: 1, tTo: 2 }).html.AB).replace(/\s/g, '')), 'AB as the mark scheme writes it, −149⁄3 j');
+});
+
+group('A ladder against a wall, and a hinged rod: eight Edexcel papers (g = 9.8)', () => {
+  const j09 = solveLadder({ setup: 'ladder', L: 4, m: 25, mp: 75, xp: 2.8, mu: 11 / 25, find: 'theta' });
+  ok(j09.ok && near(j09.F, 431.2) && near(j09.R, 980) && near(j09.theta, 55.9, 0.05), 'M2 J09 Q2: F = 431.2 N, R = 980 N, θ = 56°');
+  const j13 = solveLadder({ setup: 'ladder', L: 5, m: 18, mp: 60, xp: 3, tanT: 4 / 3, find: 'mu' });
+  ok(j13.ok && near(j13.mu, 45 / 104, 1e-9) && near(j13.mu, 0.433, 5e-4), 'M2 J13 Q3: μ = 45⁄104 = 0.433');
+  const j15 = solveLadder({ setup: 'ladder', L: 2, W: 10, muW: 1 / 3, tanT: 5 / 3, find: 'mu' });
+  ok(j15.ok && near(j15.mu, 3 / 11, 1e-9) && near(j15.Fw, j15.S / 3, 1e-9), 'M2 J15 Q4: a rough wall too, both limiting: μ = 3⁄11');
+  const o20 = solveLadder({ setup: 'ladder', L: 6, m: 1, top: 'rail', AC: 5, hRail: 4 });
+  ok(o20.ok && near(o20.N, 9 * 9.8 / 25, 1e-9) && near(o20.mu, 18 / 49, 1e-9), '9MA0/32 O20 Q4: on a smooth rail, N = 9g⁄25, μ = 18⁄49');
+  const j23 = solveLadder({ setup: 'ladder', L: 2, W: 1, tanT: 3 / 4, find: 'mu' });
+  ok(j23.ok && near(j23.mu, 2 / 3, 1e-9) && near(j23.RA, Math.sqrt(13) / 3, 1e-9), '9MA0/32 J23 Q6: μ = 2⁄3, the whole force at A = √13 Mg ⁄ 3');
+  const h09 = solveLadder({ setup: 'hinge', L: 1.5, m: 3, c: 0.5, hC: -0.5 });
+  ok(h09.ok && h09.thrust && near(h09.T, 62.4, 0.05) && near(h09.X, 44.1) && near(h09.Y, -14.7) && near(h09.Rh, 46.5, 0.05) && near(h09.angle, 18.4, 0.05), 'M2 J09 Q4: a strut, thrust 62.4 N; the hinge 46.5 N at 18.4°, its vertical part downwards');
+  const h12 = solveLadder({ setup: 'hinge', L: 4, m: 5, phi: 25, beta: 40 });
+  ok(h12.ok && !h12.thrust && near(h12.T, 34.5, 0.05) && near(h12.Y, 40.1, 0.05), 'M2 J12 Q3: a rod at 25°, the string at 40° to it: T = 34.5 N, Y = 40.1 N');
+  const h18 = solveLadder({ setup: 'hinge', L: 2, m: 1, mp: 3, beta: Math.atan(3 / 4) * 180 / Math.PI, Tmax: 49 });
+  ok(h18.ok && near(h18.xmax, 5 / 3, 1e-9), '9MA0/03 J18 Q9: a string that breaks at 5g: the load at most 5⁄3 m out');
+});
+
+group('A ladder and a hinged rod: the edges', () => {
+  const x = solveLadder({ setup: 'ladder', L: 4, m: 25, mp: 75, theta: 60, mu: 0.4, find: 'x' });
+  ok(x.ok && near(x.x, (392 * 4 * Math.tan(Math.PI / 3) - 490) / 735, 1e-9), 'how far up the person can climb, from moments about A');
+  const slip = solveLadder({ setup: 'ladder', L: 4, m: 20, theta: 60, mu: 0.2, find: 'check' });
+  const hold = solveLadder({ setup: 'ladder', L: 4, m: 20, theta: 60, mu: 0.3, find: 'check' });
+  ok(slip.ok && slip.stays === false && hold.ok && hold.stays === true, 'a check: μ = 0.2 slips at 60°, μ = 0.3 holds (it needs 0.289)');
+  ok(!solveLadder({ setup: 'ladder', L: 4 }).ok && !solveLadder({ setup: 'ladder', L: 4, m: 1, theta: 95, mu: 0.3 }).ok && !solveLadder({ setup: 'hinge', L: 2, m: 1, beta: 0 }).ok, 'no weight, a ladder past upright, a string along the rod: refused in words');
+  const f = solveLadder({ setup: 'ladder', L: 4, m: 25, mp: 75, xp: 2.8, mu: 11 / 25, find: 'theta' }).f;
+  const atTop = f.forcesAt(f.t1);
+  ok(near(atTop.F, 431.2, 1e-6) && f.forcesAt(0).F < atTop.F, 'on the stage: the friction it needs grows as the person climbs, to μR at the top');
+  // the critic's cases (29 Dec)
+  const st = (h) => String(h).replace(/<[^>]+>/g, '').replace(/\s/g, '');
+  const strut = solveLadder({ setup: 'hinge', L: 1.5, m: 3, c: 0.5, hC: -0.5 });
+  ok(strut.rows.some((r) => /^resolvingvertically:Y\+Psinγ=W/.test(st(r.f)) && /Y=29.4−62.367sin45°=29.4−44.1/.test(st(r.s))), 'a strut: Y + P sin γ = W, then Y = 29.4 − 44.1, the signs agreeing');
+  ok(!strut.rows.some((r) => /√\(?−/.test(st(r.s))), 'no negative number under a square root');
+  const railX = solveLadder({ setup: 'ladder', top: 'rail', L: 6, AC: 5, hRail: 4, m: 10, mp: 60, mu: 0.4, find: 'x' });
+  ok(railX.ok && railX.x > 0 && near(railX.f.forcesAt(railX.f.t1).F, 0.4 * railX.f.forcesAt(railX.f.t1).R, 1e-6), 'on a rail, how far up: solved, and F = μR there');
+  const early = solveLadder({ setup: 'ladder', L: 4, m: 20, mp: 70, xp: 3.5, theta: 60, mu: 0.2, find: 'check' });
+  ok(early.stays === false && near(early.xSlip, 1.21, 0.005) && near(early.f.xAt(early.f.tMax), early.xSlip, 1e-9), 'it slips when the person is 1.21 m up, and the climb stops there');
+  const never = solveLadder({ setup: 'ladder', L: 4, m: 20, theta: 30, mu: 0.1, find: 'check' });
+  ok(never.stays === false && never.f.t1 < 1 && never.f.forcesAt(0).F <= 0.1 * never.f.forcesAt(0).R + 1e-9, 'a ladder that cannot stand slips at once, with no more friction than μR');
+  ok(!solveLadder({ setup: 'ladder', L: 4, m: 25, mp: 75, xp: 2.8, mu: 0, find: 'theta' }).ok, 'smooth ground, find the angle: refused');
+  ok(!solveLadder({ setup: 'hinge', L: 2, m: 1, beta: 120 }).ok && !solveLadder({ setup: 'hinge', L: 2, m: 1, beta: 90 }).ok, 'a string leading away from the wall: refused');
+  const sb = solveLadder({ setup: 'hinge', L: 2, m: 1, hold: 'strut', beta: 45 });
+  ok(sb.ok && sb.thrust && sb.what === 'strut', 'a strut given by its angle below the rod: a thrust');
+  ok(!solveLadder({ setup: 'ladder', L: 4, m: 1, theta: 60, alpha: 30 }).ok && !solveLadder({ setup: 'ladder', L: 6, m: 1, top: 'rail', AC: 5, hRail: 4, theta: 50 }).ok, 'two angles given: refused, not one silently kept');
+  const o20 = solveLadder({ setup: 'ladder', L: 6, m: 1, top: 'rail', AC: 5, hRail: 4 });
+  ok(/N=3.53N=925g/.test(st(o20.rows[0].r)) && /\(g×3\)/.test(st(o20.rows[0].s)), 'a paper in m and g: the weight is g, and N = 9g⁄25 as the paper shows it');
+  const top = solveLadder({ setup: 'ladder', L: 4, m: 10, mp: 50, theta: 75, mu: 0.6, find: 'x' });
+  ok(top.ok && top.x === 4 && near(top.F, top.f.forcesAt(top.f.tMax).F, 1e-6), 'past the top: it climbs to the top, and the forces are the ones there');
+});
+
+console.log('\nThe new stages draw every case, at every moment, without throwing');
+{
+  const { installDom, makeCanvas } = await import('../tools/stageshot/canvas2svg.mjs');
+  installDom('light');
+  const { KITS } = await import('../js/kits/index.js');
+  const CASES = {
+    vcalc: [{ kind: 'v', i1: 4, i2: -3, j0: -40, j1: -8, j2: 1, m: 0.5, tAsk: 3, parx: -1, pary: -1, dirOnly: 'yes', tFrom: 1, tTo: 2 },
+      { kind: 'a', i1: -4, i2: 3, j0: -5, j1: 6, vt: 3, vx: 11, vy: 10, par: 'i' }, { kind: 'v', i0: 7, i1: -3, i2: 1, j0: -3, j2: 2, tAsk: 0, parx: 1, pary: 1, accPar: 'j' },
+      { kind: 'r', i0: -4, i2: 1, j0: 3, j1: 1, due: 'N', least: 'yes' }, { kind: 'v', i0: -2, i1: 1, j0: -4, j2: 1, par: 'i' }, { kind: 'v', i0: 3, rx: 2, ry: 1 }],
+    ladder: [{ setup: 'ladder', L: 4, m: 25, mp: 75, xp: 2.8, mu: 11 / 25, find: 'theta' }, { setup: 'ladder', L: 5, m: 18, mp: 60, xp: 3, tanT: 4 / 3, find: 'mu' },
+      { setup: 'ladder', L: 2, W: 10, muW: 1 / 3, tanT: 5 / 3, find: 'mu' }, { setup: 'ladder', L: 6, m: 1, top: 'rail', AC: 5, hRail: 4 },
+      { setup: 'ladder', L: 4, m: 20, theta: 60, mu: 0.2, find: 'check' }, { setup: 'ladder', L: 4, m: 25, mp: 75, theta: 60, mu: 0.4, find: 'x' },
+      { setup: 'hinge', L: 1.5, m: 3, c: 0.5, hC: -0.5 }, { setup: 'hinge', L: 4, m: 5, phi: 25, beta: 40 }, { setup: 'hinge', L: 2, m: 1, mp: 3, beta: 36.87, Tmax: 49 }],
+  };
+  for (const [id, list] of Object.entries(CASES)) {
+    const K = KITS[id];
+    let drawn = 0, threw = [];
+    for (const k of list) {
+      const s = K.solve(k);
+      if (!s.ok) { threw.push(`${JSON.stringify(k)}: ${s.reason}`); continue; }
+      for (const [w, h] of [[1100, 640], [420, 700]]) for (const fr of [0, 0.25, 0.5, 0.75, 1]) {
+        const canvas = makeCanvas(w, h);
+        try { K.render(canvas, null, { traj: s.f, t: s.f.tMax * fr, fired: true, solved: s, show: { components: true, acceleration: true } }); K.hud(s.f, s.f.tMax * fr); K.graphs(s.f, s.f.tMax * fr, {}); K.ending(s); drawn++; } catch (e) { threw.push(`${JSON.stringify(k)} at ${fr}: ${e.message}`); }
+      }
+    }
+    ok(threw.length === 0 && drawn > 0, `${id}: ${drawn} frames drawn${threw.length ? `\n         ${threw.join('\n         ')}` : ''}`);
+  }
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

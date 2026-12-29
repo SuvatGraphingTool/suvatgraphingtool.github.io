@@ -203,6 +203,19 @@ this library: *covered* names the one of the twelve that does it.
 | 167 | CAIE | 9709/52 | Nov 2018 | 2 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_52.pdf) | A cone on a cylinder (each 0.3 m radius, 0.4 m high) on a floor, kW at its vertex at 30° to the upward vertical: its centre (0.525 m from the vertex); the greatest k (0.455) | — | **built** → `slide-or-topple` |
 | 168 | Edexcel | M3 | Jun 2010 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202010%20QP%20-%20M3%20Edexcel.pdf) | A cylinder (2l, 6l) with a cone (l, 4l) cut from one end, on a rough plane, open face up: its centre; on the point of toppling, θ = 34.8° | — | **built** → `slide-or-topple` |
 | 169 | Edexcel | M3 | Jun 2011 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202011%20QP%20-%20M3%20Edexcel.pdf) | A cylinder (3l, 5l) and a hemisphere twice as dense on its end, standing on its other end: its centre; on the point of toppling, θ = 36.1° | — | **built** → `slide-or-topple` |
+| 170 | Edexcel | 6678/01 M2 | Jun 2018 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202018%20QP%20-%20M2%20Edexcel.pdf) | 0.5 kg, v = (4t − 3t²)i + (t² − 8t − 40)j: the force at t = 3 (√50 N); the acceleration when moving in the direction −i − j (t = 5, −26i + 2j); AB from t = 1 to t = 2 | — | **built** → `vectors-in-t` |
+| 171 | Edexcel | 6678/01 M2 | Jun 2012 | 1 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202012%20QP%20-%20M2%20Edexcel.pdf) | v = (3t² − 1)i + (4t − t²)j: |a| at t = 1 (√40); from r = i at t = 0, r at t = 3 (25i + 9j) | — | **built** → `vectors-in-t` |
+| 172 | Edexcel | 6678/01 M2 | Jun 2014 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202014%20QP%20-%20M2%20Edexcel.pdf) | a = (3t² − 4t)i + (6t − 5)j, v = 11i + 10j at t = 3: v in t; the speed when moving parallel to i (2) | — | **built** → `vectors-in-t` |
+| 173 | Edexcel | 9MA0/32 | Jun 2023 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/June%202023%20QP%20%28Mech%29.pdf) | v = (t² − 3t + 7)i + (2t² − 3)j: the speed at t = 0 (√58); parallel to i + j (t = 2); a in t; a perpendicular to i (t = 1.5) | — | **built** → `vectors-in-t` |
+| 174 | Edexcel | 9MA0/32 | Oct 2020 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/October%202020%20QP%20%28Mech%29.pdf) | a = (1 − 4t)i + (3 − t²)j, v = 36i at t = 0: v at t = 4; perpendicular to i (t = 4.5); r = (t² − t)i + 3tj: speed 5 at t = 2.5 | — | **built** → `vectors-in-t` |
+| 175 | Edexcel | 6678/01 M2 | Jan 2009 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/January%202009%20QP%20-%20M2%20Edexcel.pdf) | A 25 kg, 4 m ladder, rough ground (μ = 11⁄25), smooth wall, a 75 kg man 2.8 m up, about to slip: friction (44g); the angle (56°) | 9.8 | **built** → `ladder-against-a-wall` |
+| 176 | Edexcel | 6678/01 M2 | Jan 2013 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/January%202013%20QP%20-%20M2%20Edexcel.pdf) | An 18 kg, 5 m ladder at tan α = 4⁄3, a 60 kg woman 3 m up, about to slip: μ = 45⁄104 | 9.8 | **built** → `ladder-against-a-wall` |
+| 177 | Edexcel | 6678/01 M2 | Jun 2015 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202015%20QP%20-%20M2%20Edexcel.pdf) | A ladder, rough wall (1⁄3) and rough ground, both limiting, tan θ = 5⁄3: μ = 3⁄11 | — | **built** → `ladder-against-a-wall` |
+| 178 | Edexcel | 9MA0/32 | Oct 2020 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/October%202020%20QP%20%28Mech%29.pdf) | A ladder of length 6a on a smooth rail 4a up at AC = 5a, limiting: the rail force 9Mg⁄25; μ = 18⁄49 | — | **built** → `ladder-against-a-wall` |
+| 179 | Edexcel | 9MA0/32 | Jun 2023 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/June%202023%20QP%20%28Mech%29.pdf) | A rod on rough ground against a smooth wall, tan θ = 3⁄4, limiting: S = ½Mg cot θ; μ = 2⁄3; the force at A (√13⁄3)Mg | — | **built** → `ladder-against-a-wall` |
+| 180 | Edexcel | 6678/01 M2 | Jun 2009 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202009%20QP%20-%20M2%20Edexcel.pdf) | A 3 kg, 1.5 m rod hinged horizontal, a strut from 0.5 m below A to 0.5 m along: the thrust (62.4 N); the hinge force (46.5 N at 18.4° below) | 9.8 | **built** → `ladder-against-a-wall` |
+| 181 | Edexcel | 6678/01 M2 | Jun 2012 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202012%20QP%20-%20M2%20Edexcel.pdf) | A 5 kg, 4 m rod hinged at 25° above the horizontal, a force at B at 40° to it: the force (35 N); the hinge’s vertical part (40 N up) | 9.8 | **built** → `ladder-against-a-wall` |
+| 182 | Edexcel | 9MA0/03 | Jun 2018 | 9 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/June%202018%20QP.pdf) | A plank against a rough wall held horizontal by a rope at tan α = 3⁄4, a 3M block at x: T; x from the wall force; its direction; the rope breaks at 5Mg: x ≤ 5a⁄3 | — | **built** → `ladder-against-a-wall` |
 
 ## Built, and why it is built the way it is
 
@@ -249,6 +262,50 @@ to a red bob; a wire hoop on a retort stand; a cut-away drum; a polished sphere 
 The angle from the vertical the paper uses, the weight and the tension or reaction to one scale,
 the moment it leaves pulsed, the flight after it drawn, AC measured. A card plots the force
 against the angle round the circle, its zero marked.
+
+### `vectors-in-t` — Variable acceleration in i and j
+
+**Papers.** Edexcel M2 Jun 2018 Q6, Jun 2012 Q1, Jun 2014 Q2; 9MA0/32 Jun 2023 Q3, Oct 2020 Q3.
+The most common mechanics topic on Edexcel's Paper 3 that the library did not cover; built 29 Dec.
+
+**Why a new engine.** `js/core/vcalc.js`, on the two it joins: `calculus.js` (polynomials in t,
+one line) and `plane.js` (i and j, the compass). The paper gives r, v or a as a vector of
+polynomials; each component is differentiated, or integrated with one constant vector fixed by a
+known value, the three rows a mark scheme wants. Every question is one component equation or one
+relation between the two, solved for t: parallel to i (v_y = 0), perpendicular to i (v_x = 0),
+parallel to a vector (cross-multiplied, either way along it), in the direction of a vector (that
+way only — the opposite root is rejected and said), due north of O, a speed (|v|² a polynomial),
+the least speed (v · a = 0), the acceleration parallel to i or j, and the vector AB between two
+times. A root where it is at rest has no direction and is rejected, in words. At a time asked:
+v, the speed, a, |a|, F = ma and |F|, r and the distance from O, each substituted.
+
+**What it looks like.** A warehouse floor from above — polished concrete in its cast bays, saw-cut
+joints, a walkway, pallets of cartons round the edges kept off the path — and a delivery robot
+following its program nose first. The motion is the plane's own stage (`js/render/vectors.js`,
+`drawPlane`), now drawing the acceleration as it is at the moment shown, since here it changes.
+
+### `ladder-against-a-wall` — A ladder against a wall (and a rod hinged to one)
+
+**Papers.** Edexcel M2 Jan 2009 Q2, Jan 2013 Q3, Jun 2015 Q4, Jun 2009 Q4, Jun 2012 Q3; 9MA0/32
+Oct 2020 Q4, Jun 2023 Q6; 9MA0/03 Jun 2018 Q9. Moments with forces that are not parallel: the
+plank on two supports (`beam.js`) could not do them; built 29 Dec.
+
+**Why a new engine.** `js/core/ladder.js`. A ladder: R and F at the foot, S (and a rough wall's
+friction) at the top, or one force N at right angles to the ladder where it rests on a rail;
+resolve twice and take moments about the foot. On the point of slipping F = μR (and F_w = μ_w S,
+both limiting, as the papers take it), so each question is one unknown: the least μ, the angle,
+or how far up the person can climb. With a rough wall and friction not limiting the forces are
+not fixed by statics; whether it stays is then whether the least μ with both limiting is enough,
+which is what it says. A hinged rod: moments about the hinge give the string's force (a strut
+below the hinge comes out as a thrust), resolving gives the hinge's two components, its size and
+its angle; a breaking tension gives how far out the load can go.
+
+**What it looks like.** A garden path and the brick wall of a house, a wooden ladder, a
+decorator climbing it (or the ladder's top on a steel barrier rail); a shop's café sign hung
+from a hinged bracket with its chain (or strut) to the wall. Every force in ink where it acts,
+to one scale, with its size; θ at the foot; the foot pulses on the point of slipping, and a
+ladder that cannot stand slides. As the person climbs, the graphs show the friction needed
+rising to meet μR.
 
 ### `slide-or-topple` — Slide or topple?
 

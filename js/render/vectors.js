@@ -12,7 +12,7 @@
 // its position vector from O is displacement (solid — it is a vector, not a
 // component); its velocity an arrow with — when asked for — its two
 // components, i dashed and j solid as everywhere on this site; its
-// acceleration, which never changes. Each moment the paper asks about pulses
+// acceleration (constant in js/core/plane.js; as it is now, when it changes). Each moment the paper asks about pulses
 // when the clock reaches it and is pegged on the grass with what happened
 // there: the line from O drawing in for "due east of O", the direction it is
 // moving in for "moving south-east". The compass belongs to the screen.
@@ -38,6 +38,11 @@ function told(a, ta, short) {
   if (a.kind === 'moving' && a.D?.src) return `moving ${a.D.plain}, ${T`t = ${s3(ta)} [s]`}`;
   if (a.kind === 'moving' && word) return T`"moving ${word}," t = ${s3(ta)} [s]`;
   if (a.kind === 'moving') return T`"moving that way," t = ${s3(ta)} [s]`;
+  // the questions of a changing motion (js/core/vcalc.js), each with what happened
+  if (a.kind === 'least') return T`"least speed," t = ${s3(ta)} [s]`;
+  if (a.kind === 'speed' && a.vc) return T`"speed" ${s3(a.S)} [m s^-1], t = ${s3(ta)} [s]`;
+  if (a.kind === 'accel' && a.axis) return T`vec a "parallel to" vec(${a.axis}), t = ${s3(ta)} [s]`;
+  if (a.kind === 'at') return T`"the moment asked," t = ${s3(ta)} [s]`;
   return at;
 }
 
@@ -49,7 +54,7 @@ export function render(canvas, cam, o) {
 /**
  * The plane's stage, for any motion in i and j that js/core/plane.js ran. A
  * scenario that puts it somewhere else gives `look`:
- *   ground(g, w, h, { avoid, keep }) — the backdrop, filling the canvas (default: a field);
+ *   ground(g, w, h, { avoid, keep, axes }) — the backdrop, filling the canvas (default: a field); axes: where O is, in both frames;
  *   body(g, x, y, s) — the particle at (x, y) px (default: a ball), where `s` is
  *     { P, Q, hold, off, F, t, f, phone, surface } for whatever it draws with it;
  *   bodyR — the particle's half-size, px, kept clear of words;
@@ -103,7 +108,7 @@ export function drawPlane(canvas, o, look = {}) {
   //    frames (so they never move)
   const wholePx = whole.map(px);
   const both = [near.F, far.F].flatMap((G) => [...whole.map((p) => ({ x: G.X(p.x), y: G.Y(p.y) })), { x: G.X(0), y: G.Y(0) }]);
-  if (look.ground) look.ground(g, w, h, { avoid: both, keep: hudBoxes });
+  if (look.ground) look.ground(g, w, h, { avoid: both, keep: [...hudBoxes, compassBox], axes: [near.F, far.F].map((G) => ({ x: G.X(0), y: G.Y(0) })) });
   else fieldFromAbove(g, 0, 0, w, h, { avoid: both, keep: hudBoxes });
   // the words: kept off the readouts, the compass, every line drawn and each other
   const Q = placer(g, w, h);
@@ -162,7 +167,9 @@ export function drawPlane(canvas, o, look = {}) {
     }
     if (a.kind === 'moving' && a.D) {
       // the compass direction it is moving in, through the peg
-      const dl = Math.hypot(a.D.x, a.D.y) || 1, ux = a.D.x / dl, uy = -a.D.y / dl, Lh = 46 * grow;
+      // "parallel to" either way: the arrow points the way it is actually going
+      const vq = f.vel(ta), way = vq.x * a.D.x + vq.y * a.D.y < 0 ? -1 : 1;
+      const dl = Math.hypot(a.D.x, a.D.y) || 1, ux = way * a.D.x / dl, uy = -way * a.D.y / dl, Lh = 46 * grow;
       const s0 = { x: q.x - ux * Lh * 0.6, y: q.y - uy * Lh * 0.6 }, s1 = { x: q.x + ux * Lh, y: q.y + uy * Lh };
       // a direction of motion is the velocity's direction: its hue (rule 2)
       if (grow > 0.15) arrow(g, s0.x, s0.y, s1.x, s1.y, { color: P.velVec, width: 2.4, head: 10 });
@@ -176,7 +183,7 @@ export function drawPlane(canvas, o, look = {}) {
   }
 
   // ── where it is now: position from O, velocity, acceleration
-  const r = f.r(t), v = f.vel(t), A = f.a;
+  const r = f.r(t), v = f.vel(t), A = f.accAt ? f.accAt(t) : f.a;   // a changing acceleration (js/core/vcalc.js) is drawn as it is now
   const pX = X(r.x), pY = Y(r.y);
   if (Math.hypot(pX - X(0), pY - Y(0)) > 24) {
     arrow(g, X(0), Y(0), pX, pY, { color: P.disp, width: 2.4, head: 11 });
@@ -184,14 +191,15 @@ export function drawPlane(canvas, o, look = {}) {
     off([{ x: X(0), y: Y(0) }, { x: pX, y: pY }], 8);
     // beside its arrow, never across it or the path
     const big = Math.max(Math.abs(r.x), Math.abs(r.y), 1e-9), rdp = clamp(2 - Math.floor(Math.log10(big)), 0, 3);
-    Q.add(T`vec r = ${vsrc(r, rdp)}`, mx, my, { color: P.disp, pri: 6, size: 14, weight: 700 });
+    // where the paper gave no start (js/core/vcalc.js took O), the arrow is the picture's, and is not labelled as an answer
+    if (!f.assumedO) Q.add(T`vec r = ${vsrc(r, rdp)}`, mx, my, { color: P.disp, pri: 6, size: 14, weight: 700 });
   }
   // one scale for the whole run (tau, above), so an arrow's length always says its speed
   const sp0 = f.speed(t), vl = tau * F.k;
   if (!look.body) softShadow(g, pX + 4, pY + 7, 15, 6);
   if (show.velocity !== false && sp0 > 1e-6) {
     // one scale throughout, but never so short it hides under the ball
-    const k0 = Math.max(vl, 24 / sp0), ex = pX + v.x * k0, ey = pY - v.y * k0;
+    const k0 = Math.max(vl, ((look.bodyR ?? 0) + 24) / sp0), ex = pX + v.x * k0, ey = pY - v.y * k0;
     if (show.components) {
       arrow(g, pX, pY, ex, pY, { color: P.velVec, width: 2, head: 9, dash: [5, 4] });
       arrow(g, ex, pY, ex, ey, { color: P.velVec, width: 2, head: 9 });
