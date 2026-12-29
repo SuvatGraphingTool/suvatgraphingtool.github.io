@@ -72,7 +72,7 @@ export function slideBlock(g, x, y, s, tilt = 0, tint = '#b98a55') {
 }
 
 /** The layout of the two lines in the room, in metres, the pulley's centre at (0, 0): fixed for a motion. */
-function layout(f) {
+export function layout(f) {
   const N = { A: f.A, B: f.B }, samples = 120;
   let upMax = 0, downMax = 0;
   for (let i = 0; i <= samples; i++) { const t = (f.tMax * i) / samples; for (const n of ['A', 'B']) { const v = f.towards[n](t); upMax = Math.max(upMax, v); downMax = Math.max(downMax, -v); } }

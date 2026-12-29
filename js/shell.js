@@ -11,6 +11,7 @@
    (rule 4). */
 
 import { lang, setLang, translateText, takePlace } from './i18n.js';
+import { initLanding } from './landing.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,7 +37,9 @@ function heroSayings(view) {
   let i = 0;
   setInterval(() => {
     if (document.hidden || view() !== 'home') return;
-    says[i].classList.remove('is-on');
+    // the one leaving goes up and out; the next comes up from below (Meridian's ticker)
+    const out = says[i]; out.classList.remove('is-on'); out.classList.add('is-out');
+    setTimeout(() => out.classList.remove('is-out'), 1100);   // once it is out of sight
     i = (i + 1) % says.length;
     says[i].classList.add('is-on');
   }, 3600);
@@ -46,6 +49,7 @@ export function initShell(SUVAT, { scenarios, library, experiments = [], byId })
   const app = $('app');
   const view = () => app.dataset.view || 'home';
   heroSayings(view);
+  initLanding({ view });
 
   /* ── views of the first screen ──────────────────────────────────────── */
   function setView(v, { focus = false } = {}) {
