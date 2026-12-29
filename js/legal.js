@@ -15,8 +15,7 @@
     var s = localStorage;
     d.dataset.theme = s.getItem('suvat-theme') === 'light' ? 'light' : 'dark';
     var l = s.getItem('suvat-look');
-    var dev = location.hostname === 'suvat-redesign.suvatgraphingtool.workers.dev';
-    var look = l === 'meridian' || l === 'scoreboard' ? l : l === 'floodlit' ? '' : dev ? 'meridian' : '';
+    var look = l === 'meridian' || l === 'scoreboard' ? l : l === 'floodlit' ? '' : 'meridian';
     if (look) d.dataset.look = look;
     var q = new URLSearchParams(location.search).get('lang');
     if (q === 'ar' || q === 'en') s.setItem('suvat-lang', q);

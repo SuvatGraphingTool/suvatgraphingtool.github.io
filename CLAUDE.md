@@ -6,19 +6,26 @@ then http://localhost:4173.
 
 ## Where work goes — every session, new ones included
 
-**All work happens on the dev site**: the `redesign` branch, live at
-https://suvat-redesign.suvatgraphingtool.workers.dev. Work in or from
-`.claude/worktrees/redesign`, and put a change live with
-`git pull --ff-only && scripts/deploy-redesign.sh`.
+**Everything ends up on the main site, https://suvatgraphingtool.github.io** —
+the site students use. The user, 29 Dec 2026: "this one … everything goes here".
 
-**Leave `main` alone.** It is the live site for students
-(https://suvatgraphingtool.github.io), and nothing goes onto it, or onto `ai`,
-until the user says so. If this session opened on another branch, the work still
-goes to `redesign`.
+Work on the `redesign` branch (in or from `.claude/worktrees/redesign`), with
+every `test/*.test.mjs` passing. Then put it live in both places:
 
-The two sites share a backend. `site/` (accounts) and `worker/` (the question
-reader) serve the live site too, so deploying either changes it even with `main`
-untouched: keep them compatible, and tell the user first.
+1. **The main site:** merge `redesign` into `main` through a pull request
+   (`gh pr create --base main --head redesign`, then merge it). Pushing to `main`
+   runs `.github/workflows/pages.yml`, which runs every test again and deploys
+   GitHub Pages only if they pass.
+2. **The dev site** (https://suvat-redesign.suvatgraphingtool.workers.dev, which
+   also hosts the accounts API the main site calls):
+   `git pull --ff-only && scripts/deploy-redesign.sh`.
+
+The Cloudflare Workers (`suvat-redesign`, `suvat-reader`, the D1 database) live
+in the **Suvat429** Cloudflare account; `wrangler` must be logged in as that
+account, not the user's personal one. `site/` (accounts) and `worker/` (the
+question reader) serve the main site too: keep them compatible, deploy the
+reader with `cd worker && wrangler deploy` when its catalogue or code changes,
+and say so. Nothing goes onto `ai`.
 
 ## The four rules
 

@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SUVAT</title>
-<meta name="description" content="Enter the SUVAT values, launch, and watch the motion they describe. The idealised A-level model: no air resistance, no wind, uniform g.">
+<meta name="description" content="A-level Mechanics you can see. Type, snap or say any mechanics question and watch it move, with every number worked by the equations you are taught. Built on real past papers.">
+<link rel="canonical" href="https://suvatgraphingtool.github.io/">
+<meta name="theme-color" content="#0b0b0d">
+<!-- how a shared link looks: the landing itself, Fig. 1 mid-flight -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SUVAT">
+<meta property="og:title" content="SUVAT — A-level Mechanics you can see">
+<meta property="og:description" content="A-level Mechanics you can see. Type, snap or say any mechanics question and watch it move, with every number worked by the equations you are taught. Built on real past papers.">
+<meta property="og:url" content="https://suvatgraphingtool.github.io/">
+<meta property="og:image" content="https://suvatgraphingtool.github.io/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SUVAT: a ball thrown across graph paper, its range and greatest height marked">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -364,7 +377,7 @@
 <!-- THE LOOK. Two skins over the usual one (css/tokens.css and the last
      sections of css/shell.css; the reasons are in design/redesign.md):
      Meridian, the mature look, and Scoreboard, the loud one. Meridian is on by
-     default on the dev site only; `?look=meridian`, `?look=scoreboard` or
+     default everywhere (the main site too, from 29 Dec 2026); `?look=meridian`, `?look=scoreboard` or
      `?look=floodlit` (the usual look) picks one at any address and is
      remembered there. Decided before the first paint, and a look's faces are
      fetched only when it is on, so the usual look pays nothing. -->
@@ -374,8 +387,7 @@
     var q = new URLSearchParams(location.search).get('look');
     if (q === 'meridian' || q === 'scoreboard' || q === 'floodlit') localStorage.setItem('suvat-look', q);
     var l = localStorage.getItem('suvat-look');
-    var dev = location.hostname === 'suvat-redesign.suvatgraphingtool.workers.dev';
-    var look = l === 'meridian' || l === 'scoreboard' ? l : l === 'floodlit' ? '' : dev ? 'meridian' : '';
+    var look = l === 'meridian' || l === 'scoreboard' ? l : l === 'floodlit' ? '' : 'meridian';
     if (!look) return;
     document.documentElement.dataset.look = look;
     var k = document.createElement('link'); k.rel = 'stylesheet';
