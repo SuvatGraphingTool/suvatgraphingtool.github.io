@@ -1,0 +1,375 @@
+[
+ {
+  "text": "a car is driving 20m/s and a ball is thrown straight up from the back seat, how far does it travel horizontally before landing?",
+  "tags": [
+   "moving reference frame",
+   "projectile"
+  ],
+  "stages": [
+   "throw",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming ball lands at same height as thrown",
+  "source": "llama4"
+ },
+ {
+  "text": "yo my mate is on a skateboard on a slope, he starts at rest 10m up and has a velocity of 5m/s at the bottom, what's the coeff of friction?",
+  "tags": [
+   "friction",
+   "slope"
+  ],
+  "stages": [
+   "rest",
+   "slide",
+   "bottom"
+  ],
+  "trap": "not giving mass or exact velocity",
+  "source": "llama4"
+ },
+ {
+  "text": "a drone is flying 15m/s and drops a watermelon, how far ahead does it land?",
+  "tags": [
+   "moving reference frame",
+   "projectile"
+  ],
+  "stages": [
+   "drop",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming no air resistance",
+  "source": "llama4"
+ },
+ {
+  "text": "a piano is pushed up a ramp with initial velocity 2m/s, it comes to rest 4m up, what's the coeff of friction?",
+  "tags": [
+   "friction",
+   "slope"
+  ],
+  "stages": [
+   "push",
+   "slide",
+   "rest"
+  ],
+  "trap": "not giving mass or exact velocity",
+  "source": "llama4"
+ },
+ {
+  "text": "a goat is standing on a moving truck, it jumps up and lands on a roof 3m above, what's its velocity relative to the truck?",
+  "tags": [
+   "moving reference frame",
+   "projectile"
+  ],
+  "stages": [
+   "jump",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming goat lands on truck",
+  "source": "llama4"
+ },
+ {
+  "text": "Edexcel style: A car travels up a slope of 10 degrees, initial velocity 15m/s, deceleration 2m/s^2, find distance travelled before stopping. Take g = 9.8 m s^-2",
+  "tags": [
+   "exam style",
+   "friction",
+   "slope"
+  ],
+  "stages": [
+   "travel",
+   "decelerate",
+   "stop"
+  ],
+  "trap": "not giving mass",
+  "source": "llama4"
+ },
+ {
+  "text": "two cars are driving 20m/s, one brakes and stops in 5s, what's the deceleration and how far behind is the other car when it stops?",
+  "tags": [
+   "deceleration",
+   "relative motion"
+  ],
+  "stages": [
+   "brake",
+   "stop"
+  ],
+  "trap": "assuming constant deceleration",
+  "source": "llama4"
+ },
+ {
+  "text": "a crane lifts a fridge 20m up with constant acceleration 2m/s^2, what's the final velocity?",
+  "tags": [
+   "constant acceleration"
+  ],
+  "stages": [
+   "lift",
+   "acceleration",
+   "stop"
+  ],
+  "trap": "not giving initial velocity",
+  "source": "llama4"
+ },
+ {
+  "text": "yo so i'm on a bus and I throw a phone up in the air, it lands in my hand 2s later, what was the bus's acceleration?",
+  "tags": [
+   "moving reference frame",
+   "relative motion"
+  ],
+  "stages": [
+   "throw",
+   "flight",
+   "catch"
+  ],
+  "trap": "assuming bus was initially at rest",
+  "source": "llama4"
+ },
+ {
+  "text": "a zip line has a slope of 30 degrees, a person starts at rest and accelerates to 10m/s, what's the coeff of friction?",
+  "tags": [
+   "friction",
+   "slope"
+  ],
+  "stages": [
+   "rest",
+   "acceleration",
+   "constant velocity"
+  ],
+  "trap": "not giving mass or exact distance",
+  "source": "llama4"
+ },
+ {
+  "text": "a skateboarder drives off a ramp with velocity 15m/s at 30 degrees, how far does he land from the base?",
+  "tags": [
+   "projectile"
+  ],
+  "stages": [
+   "drive",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming no air resistance",
+  "source": "llama4"
+ },
+ {
+  "text": "a lift is moving up at 5m/s and accelerates to 10m/s in 2s, what's the acceleration and distance travelled?",
+  "tags": [
+   "constant acceleration"
+  ],
+  "stages": [
+   "acceleration"
+  ],
+  "trap": "not giving initial position",
+  "source": "llama4"
+ },
+ {
+  "text": "a watermelon is thrown from the top of a multistorey car park with initial velocity 10m/s at 45 degrees, where does it land?",
+  "tags": [
+   "projectile"
+  ],
+  "stages": [
+   "throw",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming no air resistance",
+  "source": "llama4"
+ },
+ {
+  "text": "OCR style: A particle is projected from a point on a slope of 20 degrees, with initial velocity 20m/s at 60 degrees to the slope, find the range. Take g = 9.8 m s^-2",
+  "tags": [
+   "exam style",
+   "projectile",
+   "slope"
+  ],
+  "stages": [
+   "project",
+   "flight",
+   "land"
+  ],
+  "trap": "not giving mass",
+  "source": "llama4"
+ },
+ {
+  "text": "a person is walking on a moving bus with velocity 2m/s relative to the bus, the bus is moving at 10m/s, what's their velocity relative to the ground?",
+  "tags": [
+   "relative motion"
+  ],
+  "stages": [],
+  "trap": "assuming bus is moving in same direction as person",
+  "source": "llama4"
+ },
+ {
+  "text": "a drone is flying in a circle of radius 10m with constant velocity 5m/s, what's its acceleration?",
+  "tags": [
+   "circular motion"
+  ],
+  "stages": [],
+  "trap": "assuming constant speed",
+  "source": "llama4"
+ },
+ {
+  "text": "a car is driving on Mars with initial velocity 20m/s and deceleration 2m/s^2, find distance travelled before stopping. Take g = 3.7 m s^-2",
+  "tags": [
+   "exam style",
+   "deceleration"
+  ],
+  "stages": [
+   "travel",
+   "decelerate",
+   "stop"
+  ],
+  "trap": "not giving mass",
+  "source": "llama4"
+ },
+ {
+  "text": "a pulley has two masses, one 5kg and one 10kg, what's the acceleration?",
+  "tags": [
+   "pulley"
+  ],
+  "stages": [],
+  "trap": "assuming frictionless pulley",
+  "source": "llama4"
+ },
+ {
+  "text": "a ball is thrown up a slope with initial velocity 15m/s at 30 degrees to the slope, how far up does it travel?",
+  "tags": [
+   "projectile",
+   "slope"
+  ],
+  "stages": [
+   "throw",
+   "flight",
+   "stop"
+  ],
+  "trap": "assuming no friction",
+  "source": "llama4"
+ },
+ {
+  "text": "a skateboarder jumps off a skate ramp with velocity 10m/s at 45 degrees, how far does he land from the base?",
+  "tags": [
+   "projectile"
+  ],
+  "stages": [
+   "jump",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming no air resistance",
+  "source": "llama4"
+ },
+ {
+  "text": "a crane drops a piano from 20m up, what's its velocity when it hits the ground?",
+  "tags": [
+   "projectile"
+  ],
+  "stages": [
+   "drop",
+   "flight",
+   "impact"
+  ],
+  "trap": "assuming no air resistance",
+  "source": "llama4"
+ },
+ {
+  "text": "yo so my mate is on a conveyor belt and throws a ball straight up, it lands 2m away, what's the belt's speed?",
+  "tags": [
+   "moving reference frame",
+   "relative motion"
+  ],
+  "stages": [
+   "throw",
+   "flight",
+   "catch"
+  ],
+  "trap": "assuming ball lands at same height as thrown",
+  "source": "llama4"
+ },
+ {
+  "text": "AQA style: A car travels down a slope of 30 degrees, initial velocity 10m/s, acceleration 2m/s^2, find velocity after 5s. Take g = 9.8 m s^-2",
+  "tags": [
+   "exam style",
+   "constant acceleration",
+   "slope"
+  ],
+  "stages": [
+   "travel",
+   "acceleration"
+  ],
+  "trap": "not giving mass",
+  "source": "llama4"
+ },
+ {
+  "text": "two cars are driving 20m/s, one overtakes the other with relative velocity 5m/s, what's the overtaking car's velocity?",
+  "tags": [
+   "relative motion"
+  ],
+  "stages": [],
+  "trap": "assuming constant velocity",
+  "source": "llama4"
+ },
+ {
+  "text": "a person is on a volcano and throws a rock with initial velocity 20m/s at 60 degrees, how far does it land from the edge?",
+  "tags": [
+   "projectile"
+  ],
+  "stages": [
+   "throw",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming no air resistance",
+  "source": "llama4"
+ },
+ {
+  "text": "a zip line has a slope of 45 degrees, a person starts at rest and accelerates to 15m/s, what's the coeff of friction?",
+  "tags": [
+   "friction",
+   "slope"
+  ],
+  "stages": [
+   "rest",
+   "acceleration",
+   "constant velocity"
+  ],
+  "trap": "not giving mass or exact distance",
+  "source": "llama4"
+ },
+ {
+  "text": "a ball is dropped from a height of 20m onto a trampoline, it bounces back up to 10m, what's the restitution coeff?",
+  "tags": [
+   "collision",
+   "restitution"
+  ],
+  "stages": [
+   "drop",
+   "impact",
+   "bounce"
+  ],
+  "trap": "assuming perfect elasticity",
+  "source": "llama4"
+ },
+ {
+  "text": "a cruise ship is moving at 20m/s and a person walks on it with velocity 2m/s relative to the ship, what's their velocity relative to the ground?",
+  "tags": [
+   "relative motion"
+  ],
+  "stages": [],
+  "trap": "assuming ship is moving in same direction as person",
+  "source": "llama4"
+ },
+ {
+  "text": "a person is on the Moon and throws a rock with initial velocity 15m/s at 45 degrees, how far does it land from the launch point? Take g = 1.6 m s^-2",
+  "tags": [
+   "exam style",
+   "projectile"
+  ],
+  "stages": [
+   "throw",
+   "flight",
+   "land"
+  ],
+  "trap": "assuming no air resistance",
+  "source": "llama4"
+ }
+]

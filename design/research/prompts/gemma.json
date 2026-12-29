@@ -1,0 +1,388 @@
+[
+ {
+  "text": "yo my bro dropped his iphone from the top deck of a bus moving at 15m/s. it hits the pavement 5m away from the bus. how high up was he?",
+  "tags": [
+   "slang",
+   "moving reference frame",
+   "projectile"
+  ],
+  "stages": [
+   "bus moving horizontally",
+   "phone falls relative to bus"
+  ],
+  "trap": "The phone inherits the bus's horizontal velocity; '5m away' requires calculating horizontal displacement relative to the bus's position at drop.",
+  "source": "gemma"
+ },
+ {
+  "text": "A particle P of mass 2kg is projected from the ground with speed 20 m/s at an angle of 30° to the horizontal. Calculate the maximum height reached. Take g = 9.8 m/s^2.",
+  "tags": [
+   "exam style",
+   "projectile"
+  ],
+  "stages": [
+   "upward projectile motion"
+  ],
+  "trap": "None - this is a baseline control prompt.",
+  "source": "gemma"
+ },
+ {
+  "text": "A block slides 4m down a 30 degree slope (friction coeff 0.2) then hits a spring with k=500. How far does the spring compress?",
+  "tags": [
+   "chain of stages",
+   "friction",
+   "springs"
+  ],
+  "stages": [
+   "sliding down slope",
+   "hitting spring"
+  ],
+  "trap": "Energy lost to friction during the first stage must be accounted for before calculating spring compression.",
+  "source": "gemma"
+ },
+ {
+  "text": "A ball is thrown straight up at 10m/s from a train moving at 25m/s. Where is the ball relative to the train after 2 seconds?",
+  "tags": [
+   "trap",
+   "moving reference frame",
+   "relative velocity"
+  ],
+  "stages": [
+   "vertical motion",
+   "horizontal motion"
+  ],
+  "trap": "The 'straight up' instruction implies zero vertical velocity relative to the train, but the ball possesses the train's horizontal velocity relative to the ground.",
+  "source": "gemma"
+ },
+ {
+  "text": "A goat is on a zip line. It starts from rest at 20m height and slides down a wire at 15 degrees for 30m. Friction is 0.1. How fast is the goat at the end?",
+  "tags": [
+   "strange object",
+   "slope",
+   "friction"
+  ],
+  "stages": [
+   "sliding down incline"
+  ],
+  "trap": "Parsing 'goat' as a point mass and correctly applying friction on an incline.",
+  "source": "gemma"
+ },
+ {
+  "text": "A watermelon hits the floor from a height of 2m. It splats and the pieces fly out. If the center of mass was moving at 5m/s down, what was its height 0.5s before impact?",
+  "tags": [
+   "strange object",
+   "reverse question"
+  ],
+  "stages": [
+   "free fall"
+  ],
+  "trap": "Requires working backwards from impact time to find initial position.",
+  "source": "gemma"
+ },
+ {
+  "text": "A car (1000kg) traveling at 30m/s hits a stationary car (1200kg). Coefficient of restitution is 0.4. Find the velocity of the second car immediately after.",
+  "tags": [
+   "two or more bodies",
+   "collision"
+  ],
+  "stages": [
+   "collision"
+  ],
+  "trap": "Must use both conservation of momentum and the coefficient of restitution formula.",
+  "source": "gemma"
+ },
+ {
+  "text": "A marble is whirled in a horizontal circle of radius 0.5m on a cone of 45 degrees. Find the speed needed to keep it from sliding down.",
+  "tags": [
+   "circular motion",
+   "slope"
+  ],
+  "stages": [
+   "circular motion on incline"
+  ],
+  "trap": "Resolving forces (gravity, normal contact, friction/centripetal) on a slanted surface in a circular path.",
+  "source": "gemma"
+ },
+ {
+  "text": "A mass m is connected to a spring (k=200) on a rough horizontal surface (mu=0.3). It is pulled 0.1m and released. Find the distance it travels before stopping.",
+  "tags": [
+   "springs",
+   "friction"
+  ],
+  "stages": [
+   "oscillatory motion with damping"
+  ],
+  "trap": "Friction acts against the motion in both directions of the oscillation.",
+  "source": "gemma"
+ },
+ {
+  "text": "A person walks at 1.5m/s towards the front of a bus that is accelerating at 2m/s^2. How long until they reach the front if the bus is 10m long?",
+  "tags": [
+   "moving reference frame",
+   "acceleration"
+  ],
+  "stages": [
+   "relative acceleration"
+  ],
+  "trap": "The person's velocity is relative to the bus, but the bus's frame is non-inertial (accelerating).",
+  "source": "gemma"
+ },
+ {
+  "text": "A ball is thrown up at 15m/s just as a drone flies over at 5m/s at a height of 10m. Do they collide?",
+  "tags": [
+   "two or more bodies",
+   "interaction",
+   "projectile"
+  ],
+  "stages": [
+   "projectile motion",
+   "constant velocity motion"
+  ],
+  "trap": "Must solve for the intersection of two different kinematic equations in 2D space.",
+  "source": "gemma"
+ },
+ {
+  "text": "A crate is suspended from a crane. The cable snaps when the crane is moving at 4m/s. The crate falls 10m. Find the impact velocity.",
+  "tags": [
+   "strange object",
+   "moving reference frame"
+  ],
+  "stages": [
+   "horizontal motion",
+   "vertical free fall"
+  ],
+  "trap": "The crate has an initial horizontal velocity from the crane's movement.",
+  "source": "gemma"
+ },
+ {
+  "text": "A ball is dropped from a lift that is moving upwards at 3m/s. The lift is 20m high. When does it hit the floor?",
+  "tags": [
+   "trap",
+   "moving reference frame"
+  ],
+  "stages": [
+   "free fall with initial upward velocity"
+  ],
+  "trap": "'Dropped' usually implies u=0, but because the lift is moving, the ball's initial velocity is 3m/s upwards.",
+  "source": "gemma"
+ },
+ {
+  "text": "A skater goes down a U-shaped ramp, goes up a 20 deg slope, then hits a patch of ice (mu=0.05).",
+  "tags": [
+   "chain of stages",
+   "surface change",
+   "friction"
+  ],
+  "stages": [
+   "sliding down U-shape",
+   "sliding up slope",
+   "sliding on ice"
+  ],
+  "trap": "Managing multiple changes in kinetic energy and friction coefficients across different geometries.",
+  "source": "gemma"
+ },
+ {
+  "text": "A 5kg weight hangs from the end of a 2m rod. A 2kg weight is placed 0.5m from the pivot. Find the force needed to balance it.",
+  "tags": [
+   "moments"
+  ],
+  "stages": [
+   "static equilibrium"
+  ],
+  "trap": "Calculating moments about a specific pivot point with multiple weights.",
+  "source": "gemma"
+ },
+ {
+  "text": "My cat jumped off a shelf about 3 feet high. He landed on a cushion. If he was moving at 2 mph, how far did he go?",
+  "tags": [
+   "awkward wording",
+   "imperial units",
+   "slang"
+  ],
+  "stages": [
+   "projectile motion"
+  ],
+  "trap": "Conversion from feet/inches and mph to SI units (meters/seconds) is required.",
+  "source": "gemma"
+ },
+ {
+  "text": "A tennis ball hits a moving racket. Ball is 0.05kg at 20m/s, racket is 0.5kg moving at 5m/s. e=0.8. Find ball speed.",
+  "tags": [
+   "collision",
+   "moving reference frame"
+  ],
+  "stages": [
+   "collision"
+  ],
+  "trap": "The collision occurs between two moving objects, not a moving object and a stationary one.",
+  "source": "gemma"
+ },
+ {
+  "text": "An astronaut on the Moon throws a rock. g=1.6. Rock goes 50m horizontally and 10m high. Find initial speed.",
+  "tags": [
+   "strange object",
+   "reverse question"
+  ],
+  "stages": [
+   "projectile motion"
+  ],
+  "trap": "Working backward from a known trajectory to find initial velocity components.",
+  "source": "gemma"
+ },
+ {
+  "text": "A pendulum bob of 0.5kg is released from 30 deg. It swings through the bottom and hits a spring.",
+  "tags": [
+   "chain of stages",
+   "circular motion",
+   "springs"
+  ],
+  "stages": [
+   "circular arc motion",
+   "bottom of swing",
+   "spring compression"
+  ],
+  "trap": "Transitioning from angular/circular motion to linear spring compression.",
+  "source": "gemma"
+ },
+ {
+  "text": "(a) A block is on a 45 deg slope. Find accel if mu=0.1. (b) Find tension if attached to a string. (c) Find time to reach bottom.",
+  "tags": [
+   "exam style",
+   "multi-part"
+  ],
+  "stages": [
+   "sliding down slope"
+  ],
+  "trap": "The multi-part structure requires carrying over values from (a) to (b) and (c).",
+  "source": "gemma"
+ },
+ {
+  "text": "A piano falls off a truck moving at 20m/s. It falls 15m. How far from the truck's original position does it land?",
+  "tags": [
+   "strange object",
+   "moving reference frame",
+   "projectile"
+  ],
+  "stages": [
+   "horizontal movement",
+   "vertical fall"
+  ],
+  "trap": "Must account for the horizontal distance traveled by the truck while the piano is in the air.",
+  "source": "gemma"
+ },
+ {
+  "text": "A box is pushed up a 20 deg slope with 50N. mu=0.4, mass=10kg. Does it reach the top (5m)?",
+  "tags": [
+   "forces",
+   "slope",
+   "friction"
+  ],
+  "stages": [
+   "motion up an incline"
+  ],
+  "trap": "Determining if the applied force is greater than the sum of the gravitational component and friction.",
+  "source": "gemma"
+ },
+ {
+  "text": "A plane flies at 200m/s. A pilot drops a package. Where does it land relative to the plane?",
+  "tags": [
+   "moving reference frame",
+   "projectile"
+  ],
+  "stages": [
+   "free fall",
+   "horizontal travel"
+  ],
+  "trap": "In the absence of air resistance, the package stays directly underneath the plane.",
+  "source": "gemma"
+ },
+ {
+  "text": "A car goes around a banked curve of 15 deg. Radius 50m. Find the speed where no friction is needed.",
+  "tags": [
+   "circular motion",
+   "banked curve"
+  ],
+  "stages": [
+   "circular motion"
+  ],
+  "trap": "The normal force must provide both the upward support and the required centripetal force.",
+  "source": "gemma"
+ },
+ {
+  "text": "I bumped my bike into a trash can. Bike 80kg at 5m/s, can 10kg stationary. e=0.3. How much did the can move?",
+  "tags": [
+   "slang",
+   "collision"
+  ],
+  "stages": [
+   "collision"
+  ],
+  "trap": "Parsing slang 'bumped' as an inelastic collision with a specified coefficient of restitution.",
+  "source": "gemma"
+ },
+ {
+  "text": "A marble rolls down a funnel, hits a spring at the bottom, and the spring pushes it up a ramp.",
+  "tags": [
+   "chain of stages",
+   "complex geometry"
+  ],
+  "stages": [
+   "funnel descent",
+   "spring compression",
+   "ramp ascent"
+  ],
+  "trap": "The geometry of the 'funnel' implies changing direction/radius before hitting the spring.",
+  "source": "gemma"
+ },
+ {
+  "text": "Two masses 3kg and 5kg are connected by a string over a smooth pulley. Find acceleration and tension. Take g=9.8.",
+  "tags": [
+   "exam style",
+   "pulley"
+  ],
+  "stages": [
+   "pulley system motion"
+  ],
+  "trap": "Solving simultaneous equations for acceleration and tension in a multi-body system.",
+  "source": "gemma"
+ },
+ {
+  "text": "A drone is hovering at 5m. It's hit by a gust (not air, just a force) of 10N. It then falls. Find trajectory.",
+  "tags": [
+   "strange object",
+   "force"
+  ],
+  "stages": [
+   "horizontal acceleration",
+   "vertical free fall"
+  ],
+  "trap": "The drone is initially stationary in both axes, but the 'gust' adds horizontal acceleration before gravity takes over.",
+  "source": "gemma"
+ },
+ {
+  "text": "A car accelerates from 10m/s to 30m/s in 5s. A ball is thrown from the car at 5m/s relative to the car. Find ground speed.",
+  "tags": [
+   "trap",
+   "moving reference frame",
+   "acceleration"
+  ],
+  "stages": [
+   "accelerating reference frame"
+  ],
+  "trap": "The ball's ground velocity is the sum of the car's instantaneous velocity and the ball's relative velocity.",
+  "source": "gemma"
+ },
+ {
+  "text": "A ball is thrown into a well. The well is 10m deep. The ball reaches a max height of 2m above the well edge. Find initial speed.",
+  "tags": [
+   "geometry",
+   "reverse question",
+   "projectile"
+  ],
+  "stages": [
+   "upward projectile motion",
+   "downward fall"
+  ],
+  "trap": "The total height traveled upward is 12m (10m depth + 2m above edge), which must be used to find $u$.",
+  "source": "gemma"
+ }
+]

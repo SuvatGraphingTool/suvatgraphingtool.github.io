@@ -233,6 +233,127 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(land.on === 'water' && near(land.t - top.t, Math.sqrt(2 * yTop / g), 1e-6), `scene crane: let go there at rest, it falls ${yTop.toFixed(2)} m into the sea`);
 }
 
+// bounces: dropped from 2 m, e = 0.7 — the second bounce rises e⁴·2
+{
+  const r = solve({ course: [{ piece: 'ground', e: 0.7 }], things: [{ id: 'ball', is: 'tennis ball', start: { at: 'ground.start', height: 2 } }],
+    asks: [{ q: 'max height', thing: 'ball', afterBounce: 2 }, { q: 'time', thing: 'ball', at: 'lands', n: 2 }] });
+  const u = Math.sqrt(2 * g * 2), t2 = Math.sqrt(4 / g) + 2 * 0.7 * u / g;
+  ok(r.ok && near(r.answers[0].value, 2 * 0.7 ** 4, 1e-6), `scene bounce: after the second bounce it rises ${(2 * 0.7 ** 4).toFixed(4)} m (${r.answers?.[0]?.value})`);
+  ok(near(r.answers[1].value, t2, 1e-6), 'scene bounce: and lands the second time at √(2h/g) + 2eu/g');
+}
+
+// meeting: dropped from 20 m as another is thrown up at 20 m/s below it — they meet at t = 1 s
+{
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'a', is: 'ball', start: { at: 'ground.start', height: 20 } }, { id: 'b', is: 'ball', start: { at: 'ground.start' }, launch: { speed: 20, dir: 'up' } }],
+    asks: [{ q: 'time', thing: 'a', at: 'meet', with: 'b' }, { q: 'height', thing: 'a', at: 'meet', with: 'b' }] });
+  ok(r.ok && near(r.answers[0].value, 1, 1e-6) && near(r.answers[1].value, 20 - g / 2, 1e-6), 'scene meet: one dropped, one thrown up beneath it, they meet after 20/20 = 1 s');
+}
+
+// two trains 2 km apart, 20 and 30 m/s towards each other: they meet after 40 s, 800 m from the first one's start
+{
+  const r = solve({ course: [{ piece: 'ground', is: 'rails' }], things: [{ id: 'A', is: 'train', moves: { speed: 20 } }, { id: 'B', is: 'train', start: { at: 'ground.start', along: 2000 }, moves: { speed: 30, dir: 'back' } }],
+    asks: [{ q: 'time', thing: 'A', at: 'meet', with: 'B' }, { q: 'distance', thing: 'A', at: 'meet', with: 'B', along: 'ground' }] });
+  ok(r.ok && near(r.answers[0].value, 40, 1e-6) && near(r.answers[1].value, 800, 1e-4), `scene trains: they meet after 40 s, 800 m on (${r.answers?.map((a) => a.value)})`);
+}
+
+// overtaking: a cyclist at 6 m/s passes a car as it starts at 1.5 m/s² — caught after 2·6/1.5 = 8 s
+{
+  const r = solve({ course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'bike', is: 'cyclist', moves: { speed: 6 } }, { id: 'car', is: 'car', moves: { speed: 0, accel: 1.5 } }],
+    asks: [{ q: 'time', thing: 'car', at: 'meet', with: 'bike' }] });
+  ok(r.ok && near(r.answers[0].value, 8, 1e-6), `scene overtake: the car catches the cyclist after 8 s (${r.answers?.[0]?.value})`);
+}
+
+// a lift accelerating up at 2 m/s²: a bolt from the ceiling 2.5 m up reaches the floor in √(2·2.5/(g + 2))
+{
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'lift', is: 'lift', moves: { speed: 0, accel: 2, dir: 'up' } }, { id: 'bolt', is: 'bolt', start: { in: 'lift', spot: 'floor', height: 2.5 } }],
+    asks: [{ q: 'time', thing: 'bolt', at: 'lands' }] });
+  ok(r.ok && near(r.answers[0].value, Math.sqrt(5 / (g + 2)), 1e-6), `scene lift: the bolt falls to the rising floor in ${Math.sqrt(5 / (g + 2)).toFixed(4)} s (${r.answers?.[0]?.value})`);
+}
+
+// a balloon rising at 4 m/s lets go of a sandbag at 60 m: it goes up first, t = (4 + √(16 + 2g·60))/g
+{
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'balloon', is: 'balloon', start: { air: 60 }, moves: { speed: 4, dir: 'up' } }, { id: 'bag', is: 'sandbag', start: { in: 'balloon', spot: 'window', height: 0 } }],
+    asks: [{ q: 'time', thing: 'bag' }] });
+  const T = (4 + Math.sqrt(16 + 2 * g * 60)) / g;
+  ok(r.ok && near(r.answers[0].value, T, 1e-6), `scene balloon: the sandbag takes ${T.toFixed(3)} s (${r.answers?.[0]?.value})`);
+}
+
+// over a wall: 25 m/s at 45° from the ground, a wall 8 m high 40 m away — at x = 40, y = 40 − g·40²/625
+{
+  const r = solve({ course: [{ piece: 'ground', length: 40 }, { piece: 'box', is: 'wall', gap: 0, length: 1, height: 8 }, { piece: 'ground' }], things: [{ id: 'm', is: 'watermelon', start: { at: 'ground.start' }, launch: { speed: 25, angle: 45 } }],
+    asks: [{ q: 'clearance', thing: 'm', over: 'box' }, { q: 'height', thing: 'm', at: { distance: 40 } }] });
+  const y40 = 40 - (g * 1600) / 625;
+  ok(r.ok && near(r.answers[1].value, y40, 1e-6) && near(r.answers[0].value, Math.min(y40, 41 - (g * 41 * 41) / 625) - 8, 1e-6), `scene wall: at 40 m it is ${y40.toFixed(3)} m up, ${(y40 - 8).toFixed(3)} m over the wall (${r.answers?.map((a) => a.value)})`);
+}
+
+// a second ball thrown 1 s after the first, both up at 15 m/s: they pass at t = 15/g + 0.5
+{
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'a', is: 'ball', start: { at: 'ground.start' }, launch: { speed: 15, dir: 'up' } }, { id: 'b', is: 'ball', start: { at: 'ground.start', when: 1 }, launch: { speed: 15, dir: 'up' } }],
+    asks: [{ q: 'time', thing: 'a', at: 'meet', with: 'b' }] });
+  ok(r.ok && near(r.answers[0].value, 15 / g + 0.5, 1e-6), `scene later: two balls a second apart pass at u/g + ½ s (${r.answers?.[0]?.value})`);
+}
+
+// a spring in the course needs no link of its own
+{
+  const r = solve({ course: [{ piece: 'ground', length: 0.001 }, { piece: 'spring', k: 800, gap: 1 }], things: [{ id: 'b', is: 'block', mass: 2, start: { at: 'ground.start' }, launch: { speed: 3, angle: 0 }, story: [{ do: 'slide', on: 'spring.floor', until: { distance: 1 } }, { do: 'spring', on: 'spring' }] }],
+    asks: [{ q: 'compression', thing: 'b', at: 'compressed' }] });
+  ok(r.ok && near(r.answers[0].value, 3 * Math.sqrt(2 / 800), 1e-6), `scene course spring: v√(m/k) with no link written (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+}
+
+// along the course: down a smooth 10 m slope at 30°, across 5 m of floor, up a 20° ramp 2 m long and off its lip
+{
+  const r = solve({ course: [{ piece: 'slope', angle: 30, length: 10 }, { piece: 'ground', length: 5 }, { piece: 'ramp', angle: 20, length: 2 }, { piece: 'ground' }], things: [{ id: 'cart', is: 'cart', start: { at: 'slope.top' } }],
+    asks: [{ q: 'speed', thing: 'cart', at: 'leaves' }, { q: 'distance', thing: 'cart', from: 'start', along: 'ground' }] });
+  const v0 = Math.sqrt(2 * g * 10 * Math.sin(30 * rad)), v1 = Math.sqrt(v0 * v0 - 2 * g * 2 * Math.sin(20 * rad));
+  ok(r.ok && near(r.answers[0].value, v1, 1e-6), `scene follow: off the lip at ${v1.toFixed(3)} m/s, having come down, across and up (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+  ok(r.run.events.some((e) => e.kind === 'leaves') && r.run.events.at(-1).kind === 'lands', 'scene follow: it leaves the lip and lands beyond it');
+}
+
+// projected up a rough incline (tan α = 3/4, μ = 0.5) it stops after 2.5 m: u² = 2·2.5·g(sin α + μ cos α) — and slides back
+{
+  const a = Math.atan(3 / 4) / rad;
+  const r = solve({ course: [{ piece: 'hill', angle: a, mu: 0.5 }], things: [{ id: 'p', is: 'particle', start: { at: 'hill.bottom' }, launch: { speed: '?' } }],
+    given: [{ thing: 'p', at: 'stops', distance: 2.5 }], asks: [{ q: 'speed', thing: 'p', at: 'release' }] });
+  const u = Math.sqrt(2 * 2.5 * g * (0.6 + 0.5 * 0.8));
+  ok(r.ok && near(r.answers[0].value, u, 1e-6), `scene incline: projected up at ${u.toFixed(4)} m/s (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+  ok(r.run.events.filter((e) => e.kind === 'stops').length >= 1 && r.run.bodies.p.segs.length >= 2, 'scene incline: μ < tan α, so it slides back down');
+}
+
+// two unknowns: thrown horizontally, lands 30 m away after 2 s — 15 m/s from 2g m up
+{
+  const r = solve({ course: [{ piece: 'cliff', height: '?', is: 'building' }, { piece: 'ground' }], things: [{ id: 'b', is: 'ball', start: { at: 'cliff.edge' }, launch: { speed: '?', angle: 0 } }],
+    given: [{ thing: 'b', at: 'lands', time: 2 }, { thing: 'b', at: 'lands', distance: 30 }], asks: [{ q: 'speed', thing: 'b', at: 'release' }, { q: 'drop', thing: 'b' }] });
+  ok(r.ok && near(r.answers[0].value, 15, 1e-6) && near(r.answers[1].value, 2 * g, 1e-6), `scene two unknowns: 15 m/s from ${2 * g} m (${JSON.stringify(r.errors || r.answers?.map((a) => a.value))})`);
+}
+
+// a plane drop far beyond 2 km: the last stretch of ground goes on
+{
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'plane', is: 'plane', start: { air: 1000 }, moves: { speed: 200 } }, { id: 'pk', is: 'package', start: { in: 'plane', height: 0 } }], asks: { q: 'distance', thing: 'pk', along: 'ground' } });
+  ok(r.ok && near(r.answers[0].value, 200 * Math.sqrt(2000 / g), 1e-6), 'scene plane far: 2.9 km on, and a single ask written as an object');
+}
+
+// braking: 20 m/s to rest in 5 s — a = −4 found from the fact; a rocket that burns for 3 s at 15 m/s² then coasts
+{
+  const r = solve({ course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'car', is: 'car', moves: { speed: 20, accel: '?', until: 'stops' } }], given: [{ thing: 'car', at: 'stops', time: 5 }], asks: [{ q: 'distance', thing: 'car', at: 'stops', along: 'ground' }] });
+  ok(r.ok && near(r.solved['things.0.moves.accel'], -4, 1e-6) && near(r.answers[0].value, 50, 1e-6), `scene braking: −4 m/s², 50 m (${JSON.stringify(r.errors || r.solved)})`);
+  const q = solve({ course: [{ piece: 'ground' }], things: [{ id: 'rocket', is: 'rocket', start: { at: 'ground.start' }, moves: { speed: 0, accel: 15, dir: 'up', until: 3 } }], asks: [{ q: 'max height', thing: 'rocket', from: 'ground' }] });
+  ok(q.ok && near(q.answers[0].value, 67.5 + 45 * 45 / (2 * g), 1e-4), `scene rocket: 67.5 m powered, then 45²/2g more (${JSON.stringify(q.errors || q.answers?.[0]?.value)})`);
+}
+
+// e from a bounce: dropped from 20 m, rises to 10 m — e = 1/√2; a spring's k from how far it is squeezed
+{
+  const r = solve({ course: [{ piece: 'ground', e: '?' }], things: [{ id: 'b', is: 'ball', start: { air: 20 }, bounces: 1 }], given: [{ thing: 'b', afterBounce: 1, height: 10 }], asks: [{ q: 'time', thing: 'b' }] });
+  ok(r.ok && near(r.solved['course.0.e'], Math.SQRT1_2, 1e-6), `scene e: 1/√2 from 20 m up to 10 m (${JSON.stringify(r.errors || r.solved)})`);
+  const k = solve({ course: [{ piece: 'ground', length: 10 }, { piece: 'spring', k: '?', gap: 0 }], things: [{ id: 'b', is: 'block', mass: 10, start: { at: 'ground.start' }, launch: { speed: 5 }, story: [{ do: 'slide', on: 'ground', until: { distance: 10 } }, { do: 'spring', on: 'spring' }] }], given: [{ thing: 'b', compression: 2 }], asks: [{ q: 'compression', thing: 'b', at: 'compressed' }] });
+  ok(k.ok && near(k.solved['course.1.k'], 10 * 25 / 4, 1e-6), `scene spring k: mv²/x² = 62.5 N/m (${JSON.stringify(k.errors || k.solved)})`);
+}
+
+// a pendulum from the horizontal to 60° from the bottom: v = √(2gL cos 60°)
+{
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'bob', is: 'bob', mass: 5, start: { hangs: 'string' }, story: [{ do: 'swing', on: 'string', until: { angle: 60 } }] }], links: [{ id: 'string', is: 'string', length: 10, angle: -90, holds: 'bob', pivot: 'ground.start' }], asks: [{ q: 'speed', thing: 'bob', at: 'end' }] });
+  ok(r.ok && near(r.answers[0].value, Math.sqrt(2 * g * 10 * 0.5), 1e-6), `scene pendulum: ${Math.sqrt(g * 10).toFixed(4)} m/s at 60° (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

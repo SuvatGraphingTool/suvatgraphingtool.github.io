@@ -1,0 +1,621 @@
+[
+ {
+  "text": "yo so my friend flicks a tennis ball out the window of a train moving at 20 m/s, the window is 1.5 m above the rail. how far does it land from the train when it hits the ground?",
+  "tags": [
+   "projectile",
+   "moving frame",
+   "relative velocity",
+   "train"
+  ],
+  "stages": [
+   "ball launched from moving train",
+   "ball in projectile motion",
+   "impact with ground"
+  ],
+  "trap": "confusing the ball's initial speed relative to the train with its speed relative to the ground",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 120 kg piano slides down a 30° frictionless incline 5 m long, then leaves the edge and lands on a level floor 2 m away horizontally. Find the speed of impact with the floor.",
+  "tags": [
+   "incline",
+   "projectile",
+   "energy",
+   "transition"
+  ],
+  "stages": [
+   "slide down incline",
+   "flight off edge",
+   "impact on floor"
+  ],
+  "trap": "treating the motion after leaving the edge as continuation down the incline instead of projectile motion",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A crane lifts a 2 t load straight up at 0.5 m s⁻¹, then the cable snaps. How far does the load travel horizontally if a 10 m s⁻¹ wind blows it sideways the whole fall?",
+  "tags": [
+   "free fall",
+   "horizontal wind",
+   "projectile",
+   "vertical motion"
+  ],
+  "stages": [
+   "vertical free fall",
+   "constant horizontal wind drift",
+   "ground impact"
+  ],
+  "trap": "ignoring the horizontal wind acceleration and treating it as a constant velocity",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "During a zip‑line ride, a 70 kg rider releases a 0.2 kg camera that was initially moving with the same speed as the rider (8 m s⁻¹). The camera then slides down a 5 m long frictionless rail at 20° and lands in a net 3 m beyond the rail end. Find the height of the net above the ground.",
+  "tags": [
+   "release",
+   "incline",
+   "projectile",
+   "net"
+  ],
+  "stages": [
+   "camera released with rider's speed",
+   "slide down rail",
+   "flight to net",
+   "landing height"
+  ],
+  "trap": "assuming the camera retains the rider's speed on the incline without breaking into components",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A drone hovers at 50 m above a moving conveyor belt that travels at 2 m s⁻¹. It drops a 0.5 kg ball straight down. Where does the ball land relative to the belt?",
+  "tags": [
+   "drop",
+   "moving surface",
+   "projectile",
+   "relative motion"
+  ],
+  "stages": [
+   "ball released from rest relative to drone",
+   "ball falls under gravity",
+   "ball lands on moving belt"
+  ],
+  "trap": "treating the ball's initial horizontal velocity as zero instead of the belt's speed",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A skateboarder approaches a ramp travelling at 4 m s⁻¹, rides up a 15 m long ramp inclined at 12°, leaves the ramp and lands back on the ground 5 m away horizontally. What is the speed just before leaving the ramp?",
+  "tags": [
+   "ramp",
+   "projectile",
+   "incline",
+   "energy"
+  ],
+  "stages": [
+   "approach ramp",
+   "motion up ramp",
+   "launch from ramp",
+   "flight to ground"
+  ],
+  "trap": "ignoring the ramp's incline when converting kinetic energy to speed at launch",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 5 kg watermelon is rolled down a 8 m long frictionless pipe that slopes downwards at 10°, then it bursts through a 0.5 m high door into the air. How far from the door does it hit the ground?",
+  "tags": [
+   "incline",
+   "projectile",
+   "transition",
+   "burst"
+  ],
+  "stages": [
+   "roll down pipe",
+   "exit through door",
+   "projectile flight",
+   "ground impact"
+  ],
+  "trap": "treating the pipe exit as still constrained to the incline rather than a free launch",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A student on a lift (elevator) moving up at 1 m s⁻¹ throws a ball straight up with a speed of 5 m s⁻¹ relative to the lift. The lift accelerates upward at 0.5 m s⁻² for 2 s during the throw. Where does the ball hit the floor of the lift?",
+  "tags": [
+   "elevator",
+   "relative motion",
+   "projectile",
+   "accelerated frame"
+  ],
+  "stages": [
+   "ball thrown upward relative to lift",
+   "ball motion in accelerating frame",
+   "impact on lift floor"
+  ],
+  "trap": "using constant lift speed instead of accounting for its acceleration during the motion",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 150 kg car travelling at 25 m s⁻¹ brakes to a stop over 60 m. At the same time a bicycle traveling at 8 m s⁻¹ from behind begins to accelerate uniformly and catches up exactly as the car stops. Find the bicycle's acceleration.",
+  "tags": [
+   "braking",
+   "uniform acceleration",
+   "catch‑up",
+   "relative motion"
+  ],
+  "stages": [
+   "car decelerates to stop",
+   "bicycle accelerates",
+   "meeting point"
+  ],
+  "trap": "assuming both objects start decelerating/accelerating at the same instant without accounting for separate start times",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 0.3 kg ball is thrown horizontally from the roof of a 12‑storey building (height 36 m) at a speed of 15 m s⁻¹ relative to a bus that is moving east at 10 m s⁻¹. How far east of the building does the ball land?",
+  "tags": [
+   "building",
+   "horizontal throw",
+   "moving vehicle",
+   "projectile"
+  ],
+  "stages": [
+   "ball launched from moving bus",
+   "ball in projectile motion",
+   "ground impact"
+  ],
+  "trap": "adding the bus speed to the throw speed incorrectly (vector addition vs component addition)",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "Two identical blocks (2 kg each) are placed on a frictionless horizontal surface. Block A is given a speed of 6 m s⁻¹ towards Block B, which is initially at rest. They collide elastically. Find the speed of Block B after the collision.",
+  "tags": [
+   "elastic collision",
+   "identical masses",
+   "conservation of momentum"
+  ],
+  "stages": [
+   "approach of Block A",
+   "elastic collision",
+   "separation"
+  ],
+  "trap": "confusing elastic collision formulas with inelastic ones",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A fire‑extinguisher of mass 10 kg is expelled from a fire‑truck moving at 5 m s⁻¹. The extinguisher is launched backwards with a speed of 12 m s⁻¹ relative to the truck. What is the speed of the fire‑truck after launch (ignore friction)?",
+  "tags": [
+   "conservation of momentum",
+   "relative launch",
+   "recoil"
+  ],
+  "stages": [
+   "truck moving",
+   "extinguisher launched backward",
+   "reaction on truck"
+  ],
+  "trap": "using the absolute speed of the extinguisher instead of its speed relative to the truck",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 1 kg marble rolls down a 2 m high smooth hill then passes over a small bump and leaves the hill horizontally at the edge. How far does it travel before hitting the ground 0.8 m below the edge?",
+  "tags": [
+   "energy",
+   "horizontal launch",
+   "projectile",
+   "smooth hill"
+  ],
+  "stages": [
+   "roll down hill",
+   "horizontal launch from edge",
+   "projectile flight",
+   "ground impact"
+  ],
+  "trap": "treating the marble's speed at the edge as unchanged by the bump without calculating it from energy",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 60 kg skier starts from rest at the top of a 30 m high frictionless slope, then hits a spring‑loaded ramp that launches her at 10 m s⁻¹ at 30° above the horizontal. How far does she travel horizontally before landing on level ground?",
+  "tags": [
+   "incline",
+   "spring launch",
+   "projectile",
+   "energy"
+  ],
+  "stages": [
+   "ski down slope",
+   "compression of spring ramp",
+   "launch at angle",
+   "flight to ground"
+  ],
+  "trap": "ignoring the conversion of gravitational potential energy into spring potential before launch",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 200 g water balloon is dropped from a stationary helicopter at a height of 80 m. At the same moment, a person on a moving train (speed 15 m s⁻¹) throws a ball straight up with a speed of 7 m s⁻¹ relative to the train. Which reaches the ground first?",
+  "tags": [
+   "free fall",
+   "relative motion",
+   "simultaneous drop",
+   "comparison"
+  ],
+  "stages": [
+   "balloon free fall",
+   "ball thrown upward from moving train",
+   "both fall to ground"
+  ],
+  "trap": "assuming the thrown ball starts with zero vertical velocity instead of upward component",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 0.5 kg ball is fired from a cannon mounted on a rotating platform that turns at 2 rad s⁻¹. The cannon points radially outward when the ball leaves, with a speed of 20 m s⁻¹ relative to the platform. Find the ball's speed relative to the ground at launch.",
+  "tags": [
+   "rotating frame",
+   "relative velocity",
+   "cannon",
+   "centripetal"
+  ],
+  "stages": [
+   "rotation of platform",
+   "ball fired radially",
+   "initial ground‑frame velocity"
+  ],
+  "trap": "omitting the tangential component due to platform rotation",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 10 kg crate is pulled up a 5 m high frictionless ramp (incline 25°) by a constant horizontal force of 120 N. After reaching the top, it slides onto a horizontal surface and comes to rest after traveling 3 m due to a constant kinetic friction of 0.2. What is the speed at the ramp's top?",
+  "tags": [
+   "incline",
+   "horizontal force",
+   "energy",
+   "friction"
+  ],
+  "stages": [
+   "pull up ramp",
+   "reach top",
+   "horizontal slide with friction",
+   "stop"
+  ],
+  "trap": "mixing up work done by the horizontal force with the component along the ramp",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 2 kg ball is attached to a light string and whirled in a vertical circle of radius 0.8 m. At the lowest point its speed is 6 m s⁻¹. What is the tension in the string at the top of the circle?",
+  "tags": [
+   "circular motion",
+   "vertical circle",
+   "tension"
+  ],
+  "stages": [
+   "lowest point speed",
+   "energy to top",
+   "tension calculation at top"
+  ],
+  "trap": "forgetting that at the top the required centripetal force is supplied partly by weight",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 70 kg diver jumps off a 3 m high diving board with an initial horizontal speed of 2 m s⁻¹. She lands in a pool 0.5 m deep. How far from the board does she hit the water?",
+  "tags": [
+   "projectile",
+   "diving",
+   "horizontal speed"
+  ],
+  "stages": [
+   "jump with horizontal component",
+   "flight through air",
+   "water impact"
+  ],
+  "trap": "using the total speed instead of separating horizontal component for range calculation",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 12‑m long rope is used to pull a 50 kg sled up a 30° incline. The rope makes an angle of 20° above the incline. Find the tension needed to pull the sled up at constant speed.",
+  "tags": [
+   "incline",
+   "tension",
+   "constant speed",
+   "rope angle"
+  ],
+  "stages": [
+   "resolve tension components",
+   "balance forces along incline",
+   "steady motion"
+  ],
+  "trap": "ignoring the vertical component of tension that reduces normal force",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 3 kg ball is thrown at 30° upwards from a moving skateboard that is going 4 m s⁻¹ forward. The ball lands back on the skateboard after 2 s. What is the speed of the skateboard?",
+  "tags": [
+   "projectile",
+   "moving platform",
+   "relative motion"
+  ],
+  "stages": [
+   "ball launched from moving skateboard",
+   "ball flight",
+   "ball re‑contact with skateboard"
+  ],
+  "trap": "assuming the skateboard remains at the same speed without checking the consistency with the flight time",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 1.5 kg sack of potatoes slides down a 4 m long rough slope (μ = 0.15) and then flies off a table 1 m high. How far from the table does it land?",
+  "tags": [
+   "incline",
+   "friction",
+   "projectile",
+   "rough surface"
+  ],
+  "stages": [
+   "slide down rough slope",
+   "launch off table edge",
+   "projectile flight",
+   "ground impact"
+  ],
+  "trap": "using the frictionless speed at the table edge instead of the reduced speed from friction",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 0.8 kg pendulum bob is pulled back so the string makes a 45° angle with the vertical and released. At the lowest point it strikes a 0.4 kg block placed on a frictionless surface and sticks. Find the speed of the combined masses after collision.",
+  "tags": [
+   "pendulum",
+   "inelastic collision",
+   "energy",
+   "momentum"
+  ],
+  "stages": [
+   "bob released from angle",
+   "bob reaches lowest point",
+   "collision with block",
+   "combined motion"
+  ],
+  "trap": "treating the collision as elastic instead of perfectly inelastic",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 90 kg car travelling at 22 m s⁻¹ collides with a stationary 1500 kg truck. The car rebounds backwards at 5 m s⁻¹. What is the speed of the truck after the impact?",
+  "tags": [
+   "collision",
+   "rebound",
+   "momentum"
+  ],
+  "stages": [
+   "approach of car",
+   "collision",
+   "separation"
+  ],
+  "trap": "using the coefficient of restitution incorrectly or ignoring direction signs",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 40 kg cargo is lowered from a helicopter hovering at 120 m. The cable breaks when the cargo is halfway down. How long does it take for the cargo to hit the ground after the break?",
+  "tags": [
+   "free fall",
+   "partial drop",
+   "time of fall"
+  ],
+  "stages": [
+   "initial descent (cable) ignored after break",
+   "free fall from 60 m",
+   "ground impact"
+  ],
+  "trap": "assuming the cargo starts from rest at the break point rather than retaining its downward speed",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 2 m high, 0.5 m thick concrete slab slides down a 10° frictionless ramp and then lands on a spring with spring constant 500 N m⁻¹. How much will the spring compress on impact?",
+  "tags": [
+   "incline",
+   "projectile",
+   "spring",
+   "energy"
+  ],
+  "stages": [
+   "slide down ramp",
+   "flight to spring",
+   "impact and compression"
+  ],
+  "trap": "neglecting the vertical drop after the ramp before contact with the spring",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 250 g ball is thrown straight up from the back of a bus moving at 8 m s⁻¹. The ball reaches a maximum height of 5 m relative to the bus. How high above the ground does it go?",
+  "tags": [
+   "vertical throw",
+   "moving vehicle",
+   "reference frame"
+  ],
+  "stages": [
+   "ball thrown upward relative to bus",
+   "ball's motion in ground frame",
+   "maximum height"
+  ],
+  "trap": "adding the bus speed to the vertical motion instead of considering only vertical component",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 0.6 kg dart is shot from a pneumatic gun that is on a train accelerating at 1 m s⁻². The gun fires the dart forward at 30 m s⁻¹ relative to the train. Find the dart's acceleration relative to the ground during the first 0.2 s after firing.",
+  "tags": [
+   "accelerating frame",
+   "relative velocity",
+   "projectile"
+  ],
+  "stages": [
+   "train acceleration",
+   "dart launch with relative speed",
+   "dart acceleration in ground frame"
+  ],
+  "trap": "assuming the dart experiences the train's acceleration after leaving the barrel",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 5 kg block slides down a 6 m long wedge (incline 20°) onto a horizontal frictionless surface and collides elastically with a 2 kg block at rest. After the collision, how far does the 2 kg block travel before coming to rest due to a rough patch (μ = 0.1) 3 m away?",
+  "tags": [
+   "incline",
+   "elastic collision",
+   "friction patch",
+   "motion after impact"
+  ],
+  "stages": [
+   "block slides down wedge",
+   "collision with second block",
+   "motion across rough patch",
+   "stop"
+  ],
+  "trap": "forgetting to compute the speed of the first block at the base of the wedge using energy",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A marble is dropped from a balcony 4 m high onto a trampoline with an effective spring constant of 200 N m⁻¹. How far does the trampoline depress?",
+  "tags": [
+   "drop",
+   "spring",
+   "energy"
+  ],
+  "stages": [
+   "marble free fall",
+   "contact with trampoline",
+   "maximum compression"
+  ],
+  "trap": "using the marble's weight alone for compression instead of equating kinetic energy to spring potential",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 1 kg sack of sand is placed on a cart moving at 3 m s⁻¹. The cart then climbs a 5 m high frictionless incline. What is the cart's speed at the top?",
+  "tags": [
+   "incline",
+   "conservation of energy",
+   "cart and load"
+  ],
+  "stages": [
+   "cart with sand moves on flat",
+   "cart climbs incline",
+   "speed at top"
+  ],
+  "trap": "neglecting the additional potential energy of the sand relative to the ground",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 0.4 kg tennis ball is bounced off a wall moving towards the ball at 2 m s⁻¹. The ball approaches the wall at 5 m s⁻¹ (relative to ground). The coefficient of restitution is 0.8. Find the ball's speed after rebounding (relative to ground).",
+  "tags": [
+   "collision",
+   "moving wall",
+   "restitution"
+  ],
+  "stages": [
+   "approach to moving wall",
+   "elastic rebound with restitution",
+   "rebound speed"
+  ],
+  "trap": "using the wall's speed as zero or mixing frames incorrectly",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 30 kg sled is pulled up a 12 m high hill by a rope that makes an angle of 30° with the hill surface. The rope tension is 400 N. Assuming no friction, what is the acceleration of the sled up the hill?",
+  "tags": [
+   "incline",
+   "tension",
+   "acceleration"
+  ],
+  "stages": [
+   "resolve rope tension",
+   "net force along hill",
+   "acceleration"
+  ],
+  "trap": "using the full tension as the component along the hill instead of resolving it",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 4 kg block slides down a smooth 3 m high ramp, leaves the ramp horizontally, and lands in a cup placed 2 m away horizontally at the same height as the ramp edge. How fast was the block moving when it left the ramp?",
+  "tags": [
+   "ramp",
+   "horizontal launch",
+   "projectile",
+   "range"
+  ],
+  "stages": [
+   "slide down ramp",
+   "horizontal launch",
+   "flight to cup"
+  ],
+  "trap": "using the vertical drop of 3 m in the range equation instead of zero vertical displacement",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 2 kg cart moving at 6 m s⁻¹ collides with a stationary 3 kg cart that is attached to a spring (k = 800 N m⁻¹). The collision is perfectly elastic. What is the maximum compression of the spring after impact?",
+  "tags": [
+   "collision",
+   "spring",
+   "elastic",
+   "energy"
+  ],
+  "stages": [
+   "elastic collision",
+   "energy transferred to spring",
+   "maximum compression"
+  ],
+  "trap": "treating the collision as inelastic or forgetting to use reduced mass in spring compression",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 0.2 kg stone is thrown straight down from a helicopter flying horizontally at 10 m s⁻¹ at an altitude of 200 m. Simultaneously, a person on a moving train (speed 12 m s⁻¹) drops a ball from the same height. Which reaches the ground first?",
+  "tags": [
+   "simultaneous drop",
+   "horizontal motion",
+   "free fall",
+   "comparison"
+  ],
+  "stages": [
+   "stone thrown downward",
+   "ball dropped from train",
+   "both fall to ground"
+  ],
+  "trap": "mistaking horizontal speeds as affecting vertical fall time",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 5 kg projectile is fired from a gun on a flatbed truck moving at 15 m s⁻¹. The muzzle velocity relative to the gun is 40 m s⁻¹ at 30° above the horizontal (relative to the truck). Find the projectile's speed relative to the ground immediately after leaving the barrel.",
+  "tags": [
+   "moving vehicle",
+   "projectile",
+   "vector addition"
+  ],
+  "stages": [
+   "truck motion",
+   "projectile launch relative to truck",
+   "ground‑frame velocity"
+  ],
+  "trap": "adding the speeds as scalars instead of resolving components",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 70 kg person walks up a 3 m high moving walkway that ascends at 0.5 m s⁻¹ while the person walks forward at 1.2 m s⁻¹ relative to the walkway. How long does it take to reach the top?",
+  "tags": [
+   "moving walkway",
+   "relative speed",
+   "vertical rise",
+   "time"
+  ],
+  "stages": [
+   "relative walking speed",
+   "combined vertical component",
+   "time to ascend"
+  ],
+  "trap": "ignoring the vertical component of the walkway’s motion when calculating time",
+  "source": "gpt-oss"
+ },
+ {
+  "text": "A 0.1 kg ball is attached to a light string and whirled in a horizontal circle of radius 0.5 m at 4 rev s⁻¹. The string breaks. How far does the ball travel before hitting the ground if it was 1 m above the floor at the moment of break?",
+  "tags": [
+   "circular motion",
+   "release",
+   "projectile"
+  ],
+  "stages": [
+   "uniform circular motion",
+   "ball released with tangential speed",
+   "projectile flight",
+   "ground impact"
+  ],
+  "trap": "using angular speed directly as linear speed without conversion (v = ωr)",
+  "source": "gpt-oss"
+ }
+]

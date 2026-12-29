@@ -1,0 +1,222 @@
+// scene/reader.js — a student's words → the scene description (js/scene/ir.js), by a model,
+// checked by the engine, and sent back with the engine's own complaint until it runs.
+//
+// The draw-anything plan, U1–U5 (design/research/draw-anything-plan.md):
+//   restate first, in plain words, frame by frame (the research: restate-then-structure);
+//   then name things and relations only — never a coordinate, never a computed number;
+//   worked examples of the kind asked (retrieval);
+//   the engine checks; its error codes go back for up to `repairs` rounds;
+//   anything outside what the scene engine draws is routed out, not forced in.
+//
+// The model is passed in (ask(prompt) → text), so the same reader runs in the Worker,
+// in node for the bench (tools/drawbench), and in tests with a stub.
+
+import { PIECES, solve } from './ir.js';
+
+const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
+
+export const ANCHORS = `cliff/drop: .edge (top corner), .foot, .back (far end of the top)
+ramp/hill: .bottom, .lip (= .top)        slope: .top, .bottom
+box: .roof (near corner of its top), .far    well: .top, .bottom    gap: .near, .far
+spring: .contact      ground/water: .start, .end
+A piece's id is its own "id" if given, else its piece name (a second of the same piece: name2).`;
+
+export const SYSTEM = `You turn a mechanics question (A-level, UK) into a SCENE: a JSON description a physics engine lays out, runs and answers. You never calculate. You name things and how they are related; the engine works out every number.
+
+Reply with ONE JSON object, nothing else:
+{
+ "restate": "the situation in plain words, frame by frame: what moves, relative to what, each stage in order, which numbers are relative to a vehicle",
+ "scene": { ... } ,                 // or, when it is not a scene this engine draws:
+ "outside": { "kind": "pulley|circle|forces|calculus|vectors|collision-only|relative-velocity|statics|other", "why": "..." }
+}
+
+THE SCENE
+{
+ "g": 9.8,                          // only if the question gives g (Mars 3.7, Moon 1.6, "take g = 10")
+ "course": [ pieces, left to right in the direction of motion, starting where the motion starts ],
+ "things": [ ... ],
+ "links": [ ... ],                  // strings, rods, springs (only if any)
+ "asks": [ what the question wants ],
+ "given": [ facts that fix a "?" ]  // only if some number is "?"
+}
+
+COURSE PIECES (every piece optional except one; at least [{"piece":"ground"}]):
+${pieceLines}
+Each piece may have "id" and "is" (what it really is: "tower", "building", "table", "bridge", "bus", "wall", "river", "road", "snow", "ice"...), and "e" (coefficient of restitution, if things bounce on it).
+A ramp RISES to its lip; a slope FALLS away. Something sliding DOWN is on a slope; something going UP and off is on a ramp.
+Heights, lengths and depths in metres; angles in degrees from the horizontal; "mu" = coefficient of friction (omit = smooth).
+The ground before a cliff's edge is its top; after a drop the next piece is at the bottom. A thing that lands on water or ground stops there.
+
+ANCHORS (a point on a piece: "<id>.<point>"):
+${ANCHORS}
+
+THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
+ start, exactly one of:
+  {"at": "cliff.edge", "height"?: 1.6, "along"?: 100}   on a point of the course, optionally this far above it and this far on along it (a second train 2000 m down the line)
+  {"air": 500}                              up in the air this high above the start of the course (a plane, a drone, a balloon)
+  {"in": "car", "spot": "window|hand|floor|roof", "height"?: 1.2, "when"?: 2}   carried by another thing; leaves it at time "when" (default 0)
+  {"hangs": "cable"}                        on the end of a link
+  Any start may add "when": seconds — it sets off that long after the others.
+  spot: "window" or "roof" = it leaves the vehicle and falls outside to the ground; "hand" or "floor" = inside (a train, a bus, a lift), it comes back down onto the vehicle's floor. "height" with hand/floor is above the floor.
+ launch: {"speed", "angle"?, "dir"?: "forward|back|up|down|sideways", "by"?: "person"}
+  — AS SEEN FROM WHATEVER IT LEAVES. A ball thrown at 10 m/s out of a car going 20 m/s: launch speed 10, the car's speed under "moves". Never add them yourself.
+  — angle: above the horizontal (negative = below). "straight up" = dir "up". "horizontally" = angle 0. "dropped"/"falls"/"let go" = no launch.
+  — "back": thrown backwards relative to the vehicle: dir "back" and the speed as a positive number. Below the horizontal: a NEGATIVE angle.
+  — a launch with NO angle from a point on a floor, slope or incline (not an edge) sends it ALONG that surface: "projected up the incline at 6 m/s", "given a push along the floor at 3 m/s". It then follows the course on its own: round joins, off edges, back down a slope it cannot stay on.
+  — "by": "person" when someone throws it from the ground with no height given (the engine adds a hand height and says so).
+ moves: {"speed", "accel"?, "dir"?: "forward|back|up|down", "until"?: seconds | "stops"}  (a rocket's burn time: until 3, and after it, it flies free) — a vehicle, a runner, a lift, a balloon: anything that moves under its own power, at a steady speed or a steady acceleration (negative = braking). "from rest" = speed 0. A lift or a rising balloon: dir "up".
+ "e" and "bounces": a thing that bounces: e (if the question gives it on the thing) and how many bounces to follow (default 3 when e is given).
+ story: the stages, ONLY when the obvious ones are not enough. Each stage: {"do": ...}
+  "ride" {"on","until": seconds}     carried by "on"
+  "release" {"speed"?, "angle"?, "dir"?}   let go / thrown off what carried or held it (speed relative to it)
+  "fly" {"until"?: "lands" | "top" | {"height": h, "dir": "up|down"}}
+  "drive" {"accel", "dir"?, "until": {"time"|"distance"} | "stops"}   (braking: a negative accel, until "stops")
+  "slide" {"on": piece id, "mu"?, "until"?: "end"|"stops"|{"distance"}}
+  "swing" {"on": link id, "until": "bottom"|"top"|"turn"|{"angle"}}
+  "spring" {"on": link id}           into a spring until it is most compressed
+  "hit" {"thing", "e"}                collide with another thing (e = coefficient of restitution)
+  "wait" {"until": "hit", "by": thing} stay still until hit
+  Without a story: a thing in a vehicle rides, is released (with its launch) and flies; a thing hanging swings to the bottom; a thing at a slope's top slides; a launched thing flies; a thing up in the air falls.
+
+LINKS: {"id","is": "string|rod|spring", "length"?, "angle"?: degrees from straight down (positive = the way the course runs), "holds": thing id, "pivot"?: anchor it stands above, "above"?: metres, "k"?: N/m for a spring}
+
+ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
+ — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
+ — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}.
+ — "at the end" of a story (the angle a swing reaches, the distance a drive covers) = at "end": the last thing that happens to it.
+ — "the second time it lands" = at "lands", n 2. "how high after the second bounce" = q "max height", afterBounce 2.
+ — "how far from the car/the boat/the thrower" = distance with "from" that thing.
+ — "how far horizontally" = distance, along "ground".
+GIVEN (when a number the engine needs is what the question asks for, write that number as "?" and give the fact that fixes it):
+ {"thing","at": "lands", "time"|"distance"|"height"|"speed"|"heard"|"compression"|"angle": value, "c"?: speed of sound}
+ A fact may carry any field an ask has: {"thing":"ball","afterBounce":1,"height":10} = it rises 10 m after the first bounce; {"thing":"car","at":"stops","time":5} = it stops after 5 s.
+ At most TWO "?" per scene, each with its own fact ("lands 30 m away after 2 s: find the speed and the height" = launch speed "?" and cliff height "?", two facts).
+ ANY number can be "?": a vehicle's speed, an acceleration, a height, an angle, a launch speed. "Find the speed of the belt if the ball lands 2 m away" is a scene with the belt speed "?".
+
+RULES
+- Never compute, never add or subtract speeds. Copy numbers from the question; convert units only (km/h ÷ 3.6, mph × 0.44704, cm → m, ft × 0.3048, g → kg) and say so in restate. Numbers in words become numbers.
+- Never invent a number the question does not give — not a mass, not a height, not a speed: leave it out and the engine uses a real size and says it assumed it. A "smooth" surface: no "mu".
+- A spring in the course is all the spring needs: no link for it.
+- Ignore details that do not change the motion (colours, names, why it happened). Keep every number that does.
+- Speeds of things in or on a vehicle are relative to that vehicle.
+- If the question has parts (a)(b)(c), one scene for the situation and one ask per part.
+- Several things at once are fine: two balls, a car and a cyclist, a dropped stone and a boat. Give each its own start.
+- A pendulum, a swing, a bob on a string, a crane swinging a load: a scene (a string link; "angle" is from the vertical, 90 = released from horizontal). Only a full circle at steady speed is "outside".
+- Slopes and inclines may be given by "height" instead of "length".
+- If the situation is beyond this scene, reply with "outside", NOT a forced scene: pulleys and connected particles; motion in a circle (loops, bends, humpback bridges, conical pendulums); a force pulling or pushing (tension, thrust, a driving force, a resistance in newtons) that the question wants you to use; equilibrium and moments; v or a given as a function of t (calculus); vectors in i and j; rolling without slipping; air resistance; relative velocity of ships or rivers; impulse and momentum with no motion to draw.
+- Words, not physics, decide the pieces: "off a cliff into the sea" = cliff + water; "off a table" = cliff with is "table"; "lands on a slope" = slope after the edge; "down a well" = well.`;
+
+/** worked examples: the student's words, then the reply */
+export const EXAMPLES = [
+  {
+    text: 'A ball is dropped out of the window of a car moving at 20 m/s. How long until it hits the road, and how far does it travel?',
+    reply: { restate: 'A car drives along a road at 20 m/s. A ball is let go from its window with no speed relative to the car, so it starts with the car’s 20 m/s forward and falls to the road. Window height not given.',
+      scene: { course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'car', is: 'car', moves: { speed: 20 } }, { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' } }], asks: [{ q: 'time', thing: 'ball' }, { q: 'distance', thing: 'ball', along: 'ground' }] } },
+  },
+  {
+    text: 'A man on a train moving at 15 m/s throws a ball straight up at 8 m/s. Where does it land?',
+    reply: { restate: 'The train moves at 15 m/s. The ball leaves the man’s hand straight up at 8 m/s relative to the train, so as seen from the ground it also moves forward at 15 m/s. It comes back down to the train floor.',
+      scene: { course: [{ piece: 'ground', is: 'rails' }], things: [{ id: 'train', is: 'train', moves: { speed: 15 } }, { id: 'ball', is: 'ball', start: { in: 'train', spot: 'hand' }, launch: { speed: 8, dir: 'up' } }], asks: [{ q: 'distance', thing: 'ball', from: 'train', along: 'ground' }, { q: 'time', thing: 'ball' }] } },
+  },
+  {
+    text: 'A stone is dropped down a well. The splash is heard 3 s later. Take the speed of sound as 340 m/s and g = 9.81. How deep is the well?',
+    reply: { restate: 'A stone falls from rest from the top of a well to the water. The 3 s is the fall plus the time for the sound to come back up. The depth is unknown: it is what the 3 s fixes.',
+      scene: { g: 9.81, course: [{ piece: 'well', depth: '?' }], things: [{ id: 'stone', is: 'stone', start: { at: 'well.top' } }], given: [{ thing: 'stone', at: 'lands', heard: 3, c: 340 }], asks: [{ q: 'drop', thing: 'stone' }] } },
+  },
+  {
+    text: 'A skier leaves a ramp angled at 20° at 15 m/s and lands on a slope falling away at 30° below the lip. How far down the slope does she land?',
+    reply: { restate: 'The skier leaves the lip of a 20° ramp at 15 m/s along the ramp, flies, and lands on a 30° slope that starts below the lip.',
+      scene: { course: [{ piece: 'ramp', angle: 20 }, { piece: 'slope', angle: 30 }], things: [{ id: 'skier', is: 'skier', start: { at: 'ramp.lip' }, launch: { speed: 15, angle: 20 } }], asks: [{ q: 'distance', thing: 'skier' }] } },
+  },
+  {
+    text: 'A 2 kg block slides from rest down a 5 m rough ramp at 30° (μ = 0.2), then 2 m along a smooth floor into a spring of stiffness 500 N/m. Find the greatest compression.',
+    reply: { restate: 'Stage 1: the block slides from rest down 5 m of a 30° slope with μ = 0.2. Stage 2: 2 m along a smooth floor. Stage 3: into a spring, k = 500 N/m, until it is most compressed.',
+      scene: { course: [{ piece: 'slope', angle: 30, length: 5, mu: 0.2 }, { piece: 'spring', k: 500, gap: 2 }], things: [{ id: 'block', is: 'block', mass: 2, start: { at: 'slope.top' }, story: [{ do: 'slide', on: 'slope' }, { do: 'slide', on: 'spring.floor', until: { distance: 2 } }, { do: 'spring', on: 'spring' }] }], asks: [{ q: 'compression', thing: 'block', at: 'compressed' }] } },
+  },
+  {
+    text: 'A crane on a 40 m cliff holds a car on a 12 m cable, pulled back 40° from the vertical. It is let go, swings out over the sea and the cable is released at the far end of the swing. How long does the car take to hit the water?',
+    reply: { restate: 'A car hangs on a 12 m cable from a crane at the cliff edge, pulled back 40° (towards the land). Let go, it swings out over the sea to the end of its swing, where it is momentarily still, and is released there; it then falls into the sea.',
+      scene: { course: [{ piece: 'cliff', height: 40 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { hangs: 'cable' }, story: [{ do: 'swing', on: 'cable', until: 'turn' }, { do: 'release' }, { do: 'fly' }] }], links: [{ id: 'cable', is: 'string', length: 12, angle: -40, holds: 'car', pivot: 'cliff.edge' }], asks: [{ q: 'time', thing: 'car', at: 'lands' }] } },
+  },
+  {
+    text: 'yo my mate lobs his phone backwards out the bus window at 5 m/s, bus doing 30 mph. where does it land compared to the bus',
+    reply: { restate: 'The bus moves at 30 mph = 13.41 m/s (× 0.44704). The phone is thrown backwards out of the window at 5 m/s relative to the bus, horizontally. It falls to the road. Window height not given.',
+      scene: { course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'bus', is: 'bus', moves: { speed: 13.4112 } }, { id: 'phone', is: 'phone', start: { in: 'bus', spot: 'window' }, launch: { speed: 5, angle: 0, dir: 'back' } }], asks: [{ q: 'distance', thing: 'phone', from: 'bus', along: 'ground' }] } },
+  },
+  {
+    text: 'A lift accelerates upwards at 2 m s^-2. A bolt comes loose from the ceiling, 2.5 m above the floor. How long until it hits the floor?',
+    reply: { restate: 'The lift speeds up upwards at 2 m/s². The bolt starts 2.5 m above the lift floor, moving with the lift, then falls freely onto the rising floor.',
+      scene: { course: [{ piece: 'ground' }], things: [{ id: 'lift', is: 'lift', moves: { speed: 0, accel: 2, dir: 'up' } }, { id: 'bolt', is: 'bolt', start: { in: 'lift', spot: 'floor', height: 2.5 } }], asks: [{ q: 'time', thing: 'bolt', at: 'lands' }] } },
+  },
+  {
+    text: 'Two trains start 2 km apart on the same track, heading towards each other at 20 m/s and 30 m/s. When and where do they meet?',
+    reply: { restate: 'Train A from the start at 20 m/s forwards; train B 2000 m along the track at 30 m/s backwards (towards A). Steady speeds. Find when they are level and where, measured from A’s start.',
+      scene: { course: [{ piece: 'ground', is: 'rails' }], things: [{ id: 'A', is: 'train', moves: { speed: 20 } }, { id: 'B', is: 'train', start: { at: 'ground.start', along: 2000 }, moves: { speed: 30, dir: 'back' } }], asks: [{ q: 'time', thing: 'A', at: 'meet', with: 'B' }, { q: 'distance', thing: 'A', at: 'meet', with: 'B', along: 'ground' }] } },
+  },
+  {
+    text: 'A watermelon is fired from a trebuchet at 25 m/s at 45° towards a castle wall 8 m tall, 40 m away. Does it clear the wall?',
+    reply: { restate: 'Launched from ground level at 25 m/s, 45° above the horizontal; a wall 8 m high stands 40 m away. Does its path pass over the top of the wall?',
+      scene: { course: [{ piece: 'ground', length: 40 }, { piece: 'box', is: 'wall', gap: 0, length: 1, height: 8 }, { piece: 'ground' }], things: [{ id: 'melon', is: 'watermelon', start: { at: 'ground.start' }, launch: { speed: 25, angle: 45 } }], asks: [{ q: 'clearance', thing: 'melon', over: 'box' }, { q: 'height', thing: 'melon', at: { distance: 40 } }] } },
+  },
+  {
+    text: 'A tennis ball is dropped from 2 m onto a hard floor, e = 0.7. How high does it rise after the second bounce?',
+    reply: { restate: 'Dropped from rest 2 m above a floor; each bounce has e = 0.7. Find the greatest height after the second bounce.',
+      scene: { course: [{ piece: 'ground', e: 0.7 }], things: [{ id: 'ball', is: 'tennis ball', start: { at: 'ground.start', height: 2 } }], asks: [{ q: 'max height', thing: 'ball', afterBounce: 2 }] } },
+  },
+  {
+    text: 'Two particles of mass 3 kg and 5 kg hang over a smooth pulley. Find the acceleration.',
+    reply: { restate: 'Two masses connected over a pulley: a connected-particles question about the tension and the acceleration.', outside: { kind: 'pulley', why: 'connected particles over a pulley' } },
+  },
+];
+
+const fence = (o) => JSON.stringify(o);
+
+/** the whole prompt for one question */
+export function readerPrompt(text, { examples = EXAMPLES } = {}) {
+  const shots = examples.map((e) => `QUESTION: ${e.text}\nREPLY: ${fence(e.reply)}`).join('\n\n');
+  return `${SYSTEM}\n\nEXAMPLES\n\n${shots}\n\nQUESTION: ${String(text).trim()}\nREPLY:`;
+}
+
+/** the prompt that sends a reply back with what the engine found wrong */
+export function repairPrompt(text, reply, errors) {
+  const list = errors.map((e) => `- ${e.code} at ${e.path || '(scene)'}: ${e.hint}`).join('\n');
+  return `${SYSTEM}\n\nQUESTION: ${String(text).trim()}\n\nYOUR LAST REPLY:\n${fence(reply)}\n\nTHE ENGINE COULD NOT RUN IT:\n${list}\n\nMend the scene (or reply "outside" if it is truly not a scene). Reply with the whole corrected JSON object only.\nREPLY:`;
+}
+
+/** the first JSON object in a model's text */
+export function parseReply(text) {
+  const s = String(text ?? '').replace(/```(?:json)?/g, '');
+  const i = s.indexOf('{');
+  if (i < 0) return null;
+  for (let j = s.lastIndexOf('}'); j > i; j = s.lastIndexOf('}', j - 1)) {
+    try { return JSON.parse(s.slice(i, j + 1)); } catch { /* try a shorter span */ }
+  }
+  return null;
+}
+
+/**
+ * Read a question into a solved scene.
+ * @param {string} text
+ * @param {(prompt: string) => Promise<string>} ask   the model
+ * @returns {{ ok, outside?, reply, result?, errors?, rounds, log }}
+ */
+export async function read(text, ask, { repairs = 2, examples } = {}) {
+  const log = [];
+  let reply = parseReply(await ask(readerPrompt(text, { examples })));
+  log.push({ reply });
+  for (let round = 0; ; round++) {
+    if (!reply) return { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
+    if (reply.outside && !reply.scene) return { ok: true, outside: reply.outside, reply, rounds: round, log };
+    let result;
+    try { result = solve(reply.scene); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: '', hint: String(e.message) }] }; }
+    if (result.ok) {
+      const bad = result.answers.filter((a) => !a.ok);
+      if (!bad.length) return { ok: true, reply, result, rounds: round, log };
+      result = { ok: false, errors: bad.map((a) => ({ code: 'unanswered', path: `asks ${JSON.stringify(a.ask)}`, hint: a.why || 'the engine could not answer this ask' })) };
+    }
+    log.push({ errors: result.errors });
+    if (round >= repairs) return { ok: false, reply, errors: result.errors, rounds: round, log };
+    reply = parseReply(await ask(repairPrompt(text, reply, result.errors)));
+    log.push({ reply });
+  }
+}

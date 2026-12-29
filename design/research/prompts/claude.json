@@ -1,0 +1,582 @@
+[
+ {
+  "text": "A ball is thrown out of the window of a car moving at 20 m/s.",
+  "tags": [
+   "moving frame",
+   "vague"
+  ],
+  "trap": "no throw speed or direction: the car's speed is the ball's start",
+  "source": "claude"
+ },
+ {
+  "text": "A crane swings a car off a cliff and lets go at the top of the swing.",
+  "tags": [
+   "stages",
+   "swing",
+   "release"
+  ],
+  "trap": "top of the swing = speed zero",
+  "source": "claude"
+ },
+ {
+  "text": "A man on a train moving at 15 m/s throws a ball straight up at 8 m/s. Where does it land?",
+  "tags": [
+   "moving frame",
+   "trap"
+  ],
+  "trap": "straight up relative to the train",
+  "source": "claude"
+ },
+ {
+  "text": "A stone is dropped down a well and the splash is heard 3 s later. How deep is the well?",
+  "tags": [
+   "sound",
+   "unknown"
+  ],
+  "trap": "3 s includes the sound",
+  "source": "claude"
+ },
+ {
+  "text": "A goat jumps off a trampoline at 9 m/s at 60 degrees and lands on top of a bus 3 m tall that starts 4 m away.",
+  "tags": [
+   "landing surface",
+   "odd object"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "yo if i chuck my phone off the top deck of a bus doing 30mph how far does it go before it smashes",
+  "tags": [
+   "teen",
+   "imperial",
+   "moving frame"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A skier leaves a ramp angled at 20 degrees at 15 m/s and lands on a slope falling away at 30 degrees below the lip. How far down the slope does she land?",
+  "tags": [
+   "slope landing"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A 2 kg block slides from rest down a 5 m rough ramp at 30 degrees (mu = 0.2), then along 2 m of smooth floor into a spring of stiffness 500 N/m. Find the greatest compression.",
+  "tags": [
+   "stages",
+   "spring",
+   "friction"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A pendulum bob of mass 0.5 kg on a 1 m string is released from 60 degrees and hits an identical bob hanging at rest. e = 0.8. How high does the second bob rise?",
+  "tags": [
+   "swing",
+   "collision",
+   "stages"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A parcel is dropped from a plane flying horizontally at 80 m/s, 500 m up. How far ahead of the drop point does it land?",
+  "tags": [
+   "moving frame",
+   "air"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A piano is pushed off the roof of a 12 m building at 1.5 m/s. How far from the wall does it land and how fast is it going?",
+  "tags": [
+   "odd object",
+   "edge"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "Someone on an escalator going up at 0.5 m/s drops their keys from 1.2 m above the step. Where do they land relative to the person?",
+  "tags": [
+   "moving frame",
+   "slope",
+   "trap"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A lift accelerates upwards at 2 m/s^2. A bolt comes loose from the ceiling 2.5 m above the floor. How long until it hits the floor?",
+  "tags": [
+   "accelerating frame",
+   "trap"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A watermelon is fired from a trebuchet at 25 m/s at 45 degrees over a castle wall 8 m tall, 40 m away. Does it clear the wall?",
+  "tags": [
+   "target",
+   "odd object"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "Two trains start 2 km apart on the same track and head towards each other at 20 m/s and 30 m/s. When and where do they meet?",
+  "tags": [
+   "two bodies",
+   "meeting"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A cyclist going at 6 m/s passes a parked car just as the car starts from rest with acceleration 1.5 m/s^2. When does the car catch the cyclist?",
+  "tags": [
+   "overtake",
+   "two bodies"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A ball is dropped from 20 m at the same moment another is thrown straight up from the ground at 20 m/s directly below it. When and where do they meet?",
+  "tags": [
+   "two bodies",
+   "vertical"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A tennis ball is dropped from 2 m onto a hard floor, e = 0.7. How high does it bounce the second time?",
+  "tags": [
+   "bounce",
+   "stages"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A car on a level road brakes from 25 m/s and skids to a stop over 40 m. It then hits a wall? no it stops. What was the deceleration and the coefficient of friction?",
+  "tags": [
+   "friction",
+   "messy wording"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A boy throws a stone horizontally at 12 m/s from the edge of a pier 3 m above the sea. A boat moving at 4 m/s towards the pier is 10 m away when he throws. Does the stone hit the boat?",
+  "tags": [
+   "two bodies",
+   "moving target"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A firefighter's hose at ground level sprays water at 18 m/s. At what angle must it point to hit a window 10 m up on a building 15 m away?",
+  "tags": [
+   "unknown angle",
+   "target"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "An astronaut on the Moon (g = 1.6) hits a golf ball at 30 m/s at 40 degrees. How far does it go, and how much further than on Earth?",
+  "tags": [
+   "other planet",
+   "comparison"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A conveyor belt moves at 1.5 m/s and ends 1.8 m above the floor. A box rides off the end. Where does it land?",
+  "tags": [
+   "moving surface",
+   "edge"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A cat jumps from a shelf 1.6 m high onto a table 0.8 m high and 1.2 m away, leaving horizontally. What speed does it need?",
+  "tags": [
+   "backwards",
+   "landing surface"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A ball rolls off a table at 3 m/s. The table is 90 cm high. A cup on the floor is 1.2 m from the table. Does it go in the cup?",
+  "tags": [
+   "units",
+   "target"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A sledge slides down a 50 m icy slope at 15 degrees from rest, then onto flat snow where mu = 0.1. How far does it slide on the flat?",
+  "tags": [
+   "stages",
+   "friction"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A bungee jumper of mass 70 kg falls from a bridge on a 20 m rope of modulus 1400 N. How far below the bridge does she go?",
+  "tags": [
+   "elastic",
+   "stages"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A bucket of mass 4 kg is whirled in a vertical circle of radius 0.9 m. What is the least speed at the top for the water to stay in?",
+  "tags": [
+   "vertical circle"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A car goes over a humpback bridge of radius 30 m. How fast can it go before it leaves the road at the top? If it goes faster, where does it land?",
+  "tags": [
+   "circle then projectile",
+   "stages"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "Two particles of mass 3 kg and 5 kg hang over a smooth pulley. They are released from rest with the 5 kg one 2 m above the floor. How high does the 3 kg one go after the 5 kg hits the floor?",
+  "tags": [
+   "pulley",
+   "stages"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A drone hovering at 40 m drops a package while a dog runs underneath at 7 m/s. Where should the dog be when the package is released so it catches it?",
+  "tags": [
+   "backwards",
+   "two bodies"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A skateboarder rolling at 5 m/s jumps straight up off her board at 3 m/s relative to the board. Does she land back on it? The board keeps rolling.",
+  "tags": [
+   "moving frame",
+   "trap"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A person on a boat moving at 3 m/s throws a ball backwards at 3 m/s. Describe the ball's motion as seen from the shore.",
+  "tags": [
+   "moving frame",
+   "trap",
+   "zero horizontal"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A hot air balloon rising at 4 m/s releases a sandbag when it is 60 m above the ground. How long does the sandbag take to reach the ground?",
+  "tags": [
+   "moving frame",
+   "vertical",
+   "trap"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A rock climber kicks a stone off a ledge 25 m up at 2 m/s horizontally. A friend 3 m from the foot of the cliff looks up. Is she in danger?",
+  "tags": [
+   "edge",
+   "target"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "Twelve metres per second, thirty degrees above the horizontal, from a cliff forty metres high. How long until it hits the sea?",
+  "tags": [
+   "numbers in words"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A ball is kicked at 22 ft/s at 35° from the ground. Find its range in metres.",
+  "tags": [
+   "imperial"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "(a) A particle is projected at 20 m/s at 30 degrees from the top of a 15 m tower. Find (a) the greatest height above the ground, (b) the time of flight, (c) the speed on landing.",
+  "tags": [
+   "multi-part",
+   "exam"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A particle P is projected from a point O on horizontal ground with speed U m s^-1 at an angle of elevation alpha, where tan alpha = 3/4. P passes through the point 20 m horizontally from O and 5 m above the ground. Find U. Take g = 9.8 m s^-2.",
+  "tags": [
+   "exam",
+   "backwards",
+   "ratio angle"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A van moving at 12 m/s has a ball on its flat roof 2.5 m up. The van brakes suddenly at 4 m/s^2 and the ball slides forward off the smooth roof. Where does it land relative to the van when the van stops?",
+  "tags": [
+   "moving frame",
+   "stages",
+   "braking"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A waiter slides a glass along a bar at 3 m/s; mu = 0.3; the bar is 2 m long and 1.1 m high. Does the glass fall off the end? If so, where does it land?",
+  "tags": [
+   "stages",
+   "friction then fly"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A penguin slides down an icy slope of 25 degrees, 8 m long, then shoots off a 2 m high ice ledge into the sea. How far from the ledge does it splash?",
+  "tags": [
+   "stages",
+   "slide then fly"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A spring gun on a table 1 m high compresses a spring of k = 800 N/m by 5 cm and fires a 20 g ball horizontally. Where does the ball land?",
+  "tags": [
+   "spring then fly",
+   "units"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "An apple falls from a branch 4 m up just as an arrow is fired at it from 30 m away, aimed straight at the apple, at 40 m/s. Does the arrow hit the apple?",
+  "tags": [
+   "monkey and hunter",
+   "two bodies"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A lorry carrying a crate drives at 18 m/s round a bend? no, straight, and the crate is not tied down. The lorry brakes at 3 m/s^2; mu between crate and bed is 0.25. Does the crate slide, and how far?",
+  "tags": [
+   "moving frame",
+   "friction",
+   "messy"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A diver jumps upwards at 4 m/s from a 10 m board. How long until she hits the water and how fast?",
+  "tags": [
+   "vertical",
+   "edge"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A child on a swing lets go of a ball at the lowest point while moving at 5 m/s, 0.5 m above the ground. Where does it land?",
+  "tags": [
+   "swing then fly"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A car drives off a ramp angled at 15 degrees at 25 m/s to jump a river 30 m wide. The far bank is 2 m lower. Does it make it?",
+  "tags": [
+   "gap",
+   "stages",
+   "stunt"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "Find how long a stone dropped from a 45 m bridge takes to hit the river, and how far a boat moving at 5 m/s under the bridge travels in that time.",
+  "tags": [
+   "two bodies",
+   "bridge"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A firework rocket accelerates straight up at 15 m/s^2 for 3 s, then its fuel runs out. How high does it get?",
+  "tags": [
+   "stages",
+   "vertical"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A lift goes up at a steady 3 m/s. A coin is dropped in the lift from 1.5 m above the floor. How long does it take to hit the floor? Is it different if the lift were still?",
+  "tags": [
+   "moving frame",
+   "trap"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "Two snowballs are thrown from the same point at the same speed 15 m/s, one at 30 degrees and one at 60 degrees. Which lands first and where?",
+  "tags": [
+   "two bodies",
+   "comparison"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A smooth bead slides on a straight wire inclined at 40 degrees. It starts from rest 3 m up the wire. How fast is it going at the bottom?",
+  "tags": [
+   "smooth slope"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "rocket bike goes off a 3m tall ramp at 70km/h horizontally lands on flat ground how far",
+  "tags": [
+   "teen",
+   "units"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A 60 kg skier is towed up a 20 degree slope at constant speed by a rope parallel to the slope, mu = 0.1. Find the tension. Then the rope snaps; how far does she slide back up before stopping, if she was going 3 m/s?",
+  "tags": [
+   "forces",
+   "stages",
+   "trap"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "يُقذف حجر أفقيًا بسرعة 15 m/s من قمة جرف ارتفاعه 40 m. أوجد زمن وصوله إلى البحر والمسافة الأفقية.",
+  "tags": [
+   "arabic",
+   "edge"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "سيارة تتحرك بسرعة 20 m/s، يسقط منها كرة من النافذة على ارتفاع 1.2 m. أين تسقط الكرة؟",
+  "tags": [
+   "arabic",
+   "moving frame"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "تنزلق كتلة من السكون على مستوى خشن يميل بزاوية 30° وطوله 5 m ومعامل الاحتكاك 0.2. أوجد سرعتها في أسفل المستوى.",
+  "tags": [
+   "arabic",
+   "friction"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A ball is dropped from the leaning tower of Pisa (56 m) while a tourist 20 m from the base runs towards the tower at 5 m/s to catch it at head height (1.8 m). Does she make it?",
+  "tags": [
+   "two bodies",
+   "catch"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A space probe on Mars (g = 3.7) drops a sensor from 200 m while descending at 10 m/s. How long does the sensor fall?",
+  "tags": [
+   "other planet",
+   "moving frame",
+   "vertical"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A ball is thrown horizontally from a window and hits the ground 2 s later 30 m away. Find the speed it was thrown at and the height of the window.",
+  "tags": [
+   "backwards"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A cannonball is fired from a ship moving at 6 m/s at 50 m/s relative to the ship at 10 degrees above horizontal, in the direction the ship is moving. How far does it go relative to the sea?",
+  "tags": [
+   "moving frame",
+   "vehicle"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A cart rolls down a 30 degree slope from rest, 10 m, smooth, then up a 20 degree slope. How far up the second slope does it go?",
+  "tags": [
+   "stages",
+   "energy"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "What happens if you throw a ball forwards at 10 m/s from a car going backwards at 10 m/s?",
+  "tags": [
+   "moving frame",
+   "trap",
+   "conceptual"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "Draw me a ball that goes round a loop-the-loop of radius 2 m. What height does it need to start from?",
+  "tags": [
+   "vertical circle",
+   "conceptual",
+   "draw"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "The water from a fountain nozzle at ground level comes out at 9 m/s at 70 degrees. A pigeon sits on a lamp post 3.5 m tall 2 m away. Does the water hit it?",
+  "tags": [
+   "target"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A car accelerates from rest at 3 m/s^2 for 5 s, cruises for 20 s, then brakes to rest in 4 s. Total distance?",
+  "tags": [
+   "stages",
+   "journey"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A particle moves so that its velocity is v = 3t^2 - 12t + 9. Find the total distance in the first 4 s.",
+  "tags": [
+   "calculus",
+   "not a scene"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A cup of tea is on a train's table. The train brakes at 2 m/s^2. mu = 0.15. Does the cup slide?",
+  "tags": [
+   "accelerating frame",
+   "friction",
+   "trap"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "A 3 kg trolley moving at 4 m/s on a smooth track collides with a 1 kg trolley at rest and they stick together. They then go up a ramp. How high?",
+  "tags": [
+   "collision then ramp",
+   "stages"
+  ],
+  "source": "claude"
+ },
+ {
+  "text": "why does a ball thrown from a moving car not fall straight down",
+  "tags": [
+   "conceptual",
+   "moving frame"
+  ],
+  "source": "claude"
+ }
+]

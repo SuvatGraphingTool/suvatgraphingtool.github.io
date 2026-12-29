@@ -1,0 +1,560 @@
+[
+ {
+  "text": "a llama is walking on a treadmill which is on a cruise ship sailing north at 10 m/s, how far does the llama move relative to the sea in 5 seconds",
+  "tags": [
+   "moving reference frame",
+   "relative velocity"
+  ],
+  "stages": [
+   "walking",
+   "sailing"
+  ],
+  "trap": "confusing reference frames",
+  "source": "llama"
+ },
+ {
+  "text": "a piano is pushed off a 30 degree slope on Mars, where g = 3.71 m/s^2, and slides 10 m before hitting a spring, find the maximum compression of the spring",
+  "tags": [
+   "strange object",
+   "slope",
+   "spring"
+  ],
+  "stages": [
+   "sliding",
+   "hitting spring"
+  ],
+  "trap": "unfamiliar gravity value",
+  "source": "llama"
+ },
+ {
+  "text": "yo so my mate lobs a phone out the bus window at 20 mph, how far does it go before it hits the ground",
+  "tags": [
+   "moving reference frame",
+   "casual wording"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "imperial units and casual language",
+  "source": "llama"
+ },
+ {
+  "text": "a drone is flying at 50 km/h when it drops a watermelon, which falls 20 m before hitting a trampoline, find the speed of the watermelon after bouncing",
+  "tags": [
+   "strange object",
+   "dropping",
+   "trampoline"
+  ],
+  "stages": [
+   "falling",
+   "bouncing"
+  ],
+  "trap": "unit conversion and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "a trebuchet launches a 10 kg projectile at 25 m/s, which then hits a zip line and slides 50 m before landing on a roof, find the speed of the projectile when it hits the roof",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "launching",
+   "sliding",
+   "landing"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a person is walking on a moving bus at 5 m/s when they throw a ball straight up, how high does the ball go relative to the bus",
+  "tags": [
+   "moving reference frame",
+   "trap"
+  ],
+  "stages": [
+   "thrown"
+  ],
+  "trap": "confusing reference frames and 'straight up'",
+  "source": "llama"
+ },
+ {
+  "text": "Take g = 9.8 m/s^2. A 2 kg block is placed on a 20 degree slope and slides 5 m before hitting a spring, find the maximum compression of the spring. (a) if the block is released from rest, (b) if the block is given an initial speed of 2 m/s",
+  "tags": [
+   "exam style",
+   "slope",
+   "spring"
+  ],
+  "stages": [
+   "sliding",
+   "hitting spring"
+  ],
+  "trap": "multiple parts and units",
+  "source": "llama"
+ },
+ {
+  "text": "a crane lifts a 500 kg load 10 m into the air, then drops it, which falls and hits a conveyor belt moving at 2 m/s, find the speed of the load after hitting the conveyor belt",
+  "tags": [
+   "strange object",
+   "dropping",
+   "conveyor belt"
+  ],
+  "stages": [
+   "lifting",
+   "dropping",
+   "hitting conveyor belt"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a skate ramp is 10 m long and 2 m high, a skateboarder starts at the top and slides down, then across a flat surface, and finally up a 30 degree slope, find the speed of the skateboarder at the top of the slope",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding down",
+   "sliding across",
+   "sliding up"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "a person throws a ball at 20 m/s from the top of a 10 m high building, and at the same time, another person at the bottom throws a ball straight up at 15 m/s, which ball hits the ground first",
+  "tags": [
+   "two bodies interacting",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "multiple objects and 'straight up'",
+  "source": "llama"
+ },
+ {
+  "text": "a 10 kg block is placed on a frictionless surface and given an initial speed of 5 m/s, it then slides 10 m and hits a spring, which compresses 2 m before the block bounces back, find the speed of the block after bouncing",
+  "tags": [
+   "frictionless surface",
+   "spring",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting spring",
+   "bouncing"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a zip line is 50 m long and 10 m high, a person slides down the zip line, then lands on a trampoline, which launches them 5 m into the air, find the speed of the person when they land on the trampoline",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding",
+   "landing",
+   "launching"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "Take g = 9.8 m/s^2. A 5 kg block is placed on a 30 degree slope and slides 10 m before hitting a wall, which it bounces off with a restitution coefficient of 0.5, find the speed of the block after bouncing. (a) if the block is released from rest, (b) if the block is given an initial speed of 3 m/s",
+  "tags": [
+   "exam style",
+   "slope",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting wall",
+   "bouncing"
+  ],
+  "trap": "multiple parts and units",
+  "source": "llama"
+ },
+ {
+  "text": "a person is on a moving escalator at 1 m/s when they throw a ball at 10 m/s, how far does the ball go before it hits the ground",
+  "tags": [
+   "moving reference frame",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "confusing reference frames and 'thrown'",
+  "source": "llama"
+ },
+ {
+  "text": "a 10 kg block is placed on a frictionless surface and given an initial speed of 10 m/s, it then slides 20 m and hits a crane, which lifts it 5 m into the air, find the speed of the block when it is lifted",
+  "tags": [
+   "frictionless surface",
+   "crane"
+  ],
+  "stages": [
+   "sliding",
+   "hitting crane",
+   "lifting"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a water slide is 20 m long and 5 m high, a person slides down the water slide, then lands on a flat surface, and finally slides up a 20 degree slope, find the speed of the person at the top of the slope",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding down",
+   "sliding across",
+   "sliding up"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "a person throws a ball at 25 m/s from the edge of a 10 m high cliff, and at the same time, another person at the bottom throws a ball straight up at 20 m/s, which ball hits the ground first",
+  "tags": [
+   "two bodies interacting",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "multiple objects and 'straight up'",
+  "source": "llama"
+ },
+ {
+  "text": "a 5 kg block is placed on a 20 degree slope and slides 10 m before hitting a spring, which compresses 1 m before the block bounces back, find the speed of the block after bouncing",
+  "tags": [
+   "slope",
+   "spring",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting spring",
+   "bouncing"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a person is on a moving plane at 50 m/s when they throw a ball at 20 m/s, how far does the ball go before it hits the ground",
+  "tags": [
+   "moving reference frame",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "confusing reference frames and 'thrown'",
+  "source": "llama"
+ },
+ {
+  "text": "a skate ramp is 15 m long and 3 m high, a skateboarder starts at the top and slides down, then across a flat surface, and finally up a 25 degree slope, find the speed of the skateboarder at the top of the slope",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding down",
+   "sliding across",
+   "sliding up"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "Take g = 9.8 m/s^2. A 10 kg block is placed on a frictionless surface and given an initial speed of 15 m/s, it then slides 25 m and hits a wall, which it bounces off with a restitution coefficient of 0.7, find the speed of the block after bouncing. (a) if the block is released from rest, (b) if the block is given an initial speed of 5 m/s",
+  "tags": [
+   "exam style",
+   "frictionless surface",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting wall",
+   "bouncing"
+  ],
+  "trap": "multiple parts and units",
+  "source": "llama"
+ },
+ {
+  "text": "a person throws a ball at 30 m/s from the top of a 15 m high building, and at the same time, another person at the bottom throws a ball straight up at 25 m/s, which ball hits the ground first",
+  "tags": [
+   "two bodies interacting",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "multiple objects and 'straight up'",
+  "source": "llama"
+ },
+ {
+  "text": "a crane lifts a 1000 kg load 20 m into the air, then drops it, which falls and hits a conveyor belt moving at 3 m/s, find the speed of the load after hitting the conveyor belt",
+  "tags": [
+   "strange object",
+   "dropping",
+   "conveyor belt"
+  ],
+  "stages": [
+   "lifting",
+   "dropping",
+   "hitting conveyor belt"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a person is walking on a moving bus at 10 m/s when they throw a ball at 15 m/s, how far does the ball go before it hits the ground",
+  "tags": [
+   "moving reference frame",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "confusing reference frames and 'thrown'",
+  "source": "llama"
+ },
+ {
+  "text": "a 10 kg block is placed on a 25 degree slope and slides 15 m before hitting a spring, which compresses 2 m before the block bounces back, find the speed of the block after bouncing",
+  "tags": [
+   "slope",
+   "spring",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting spring",
+   "bouncing"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a zip line is 30 m long and 15 m high, a person slides down the zip line, then lands on a trampoline, which launches them 10 m into the air, find the speed of the person when they land on the trampoline",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding",
+   "landing",
+   "launching"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "Take g = 9.8 m/s^2. A 5 kg block is placed on a frictionless surface and given an initial speed of 10 m/s, it then slides 20 m and hits a crane, which lifts it 10 m into the air, find the speed of the block when it is lifted. (a) if the block is released from rest, (b) if the block is given an initial speed of 5 m/s",
+  "tags": [
+   "exam style",
+   "frictionless surface",
+   "crane"
+  ],
+  "stages": [
+   "sliding",
+   "hitting crane",
+   "lifting"
+  ],
+  "trap": "multiple parts and units",
+  "source": "llama"
+ },
+ {
+  "text": "a water slide is 25 m long and 10 m high, a person slides down the water slide, then lands on a flat surface, and finally slides up a 30 degree slope, find the speed of the person at the top of the slope",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding down",
+   "sliding across",
+   "sliding up"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "a person throws a ball at 20 m/s from the edge of a 15 m high cliff, and at the same time, another person at the bottom throws a ball straight up at 15 m/s, which ball hits the ground first",
+  "tags": [
+   "two bodies interacting",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "multiple objects and 'straight up'",
+  "source": "llama"
+ },
+ {
+  "text": "a 10 kg block is placed on a 20 degree slope and slides 10 m before hitting a wall, which it bounces off with a restitution coefficient of 0.5, find the speed of the block after bouncing",
+  "tags": [
+   "slope",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting wall",
+   "bouncing"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a skate ramp is 20 m long and 5 m high, a skateboarder starts at the top and slides down, then across a flat surface, and finally up a 35 degree slope, find the speed of the skateboarder at the top of the slope",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding down",
+   "sliding across",
+   "sliding up"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "Take g = 9.8 m/s^2. A 10 kg block is placed on a frictionless surface and given an initial speed of 20 m/s, it then slides 30 m and hits a spring, which compresses 3 m before the block bounces back, find the speed of the block after bouncing. (a) if the block is released from rest, (b) if the block is given an initial speed of 10 m/s",
+  "tags": [
+   "exam style",
+   "frictionless surface",
+   "spring",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting spring",
+   "bouncing"
+  ],
+  "trap": "multiple parts and units",
+  "source": "llama"
+ },
+ {
+  "text": "a crane lifts a 500 kg load 15 m into the air, then drops it, which falls and hits a conveyor belt moving at 2 m/s, find the speed of the load after hitting the conveyor belt",
+  "tags": [
+   "strange object",
+   "dropping",
+   "conveyor belt"
+  ],
+  "stages": [
+   "lifting",
+   "dropping",
+   "hitting conveyor belt"
+  ],
+  "trap": "unfamiliar object and multiple stages",
+  "source": "llama"
+ },
+ {
+  "text": "a person is on a moving plane at 100 m/s when they throw a ball at 25 m/s, how far does the ball go before it hits the ground",
+  "tags": [
+   "moving reference frame",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "confusing reference frames and 'thrown'",
+  "source": "llama"
+ },
+ {
+  "text": "a zip line is 40 m long and 20 m high, a person slides down the zip line, then lands on a trampoline, which launches them 15 m into the air, find the speed of the person when they land on the trampoline",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding",
+   "landing",
+   "launching"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "a person throws a ball at 30 m/s from the top of a 20 m high building, and at the same time, another person at the bottom throws a ball straight up at 20 m/s, which ball hits the ground first",
+  "tags": [
+   "two bodies interacting",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "multiple objects and 'straight up'",
+  "source": "llama"
+ },
+ {
+  "text": "Take g = 9.8 m/s^2. A 5 kg block is placed on a 30 degree slope and slides 15 m before hitting a wall, which it bounces off with a restitution coefficient of 0.7, find the speed of the block after bouncing. (a) if the block is released from rest, (b) if the block is given an initial speed of 5 m/s",
+  "tags": [
+   "exam style",
+   "slope",
+   "bouncing"
+  ],
+  "stages": [
+   "sliding",
+   "hitting wall",
+   "bouncing"
+  ],
+  "trap": "multiple parts and units",
+  "source": "llama"
+ },
+ {
+  "text": "a water slide is 30 m long and 15 m high, a person slides down the water slide, then lands on a flat surface, and finally slides up a 35 degree slope, find the speed of the person at the top of the slope",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding down",
+   "sliding across",
+   "sliding up"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ },
+ {
+  "text": "a person is walking on a moving bus at 15 m/s when they throw a ball at 20 m/s, how far does the ball go before it hits the ground",
+  "tags": [
+   "moving reference frame",
+   "trap"
+  ],
+  "stages": [
+   "thrown",
+   "falling"
+  ],
+  "trap": "confusing reference frames and 'thrown'",
+  "source": "llama"
+ },
+ {
+  "text": "a skate ramp is 25 m long and 10 m high, a skateboarder starts at the top and slides down, then across a flat surface, and finally up a 40 degree slope, find the speed of the skateboarder at the top of the slope",
+  "tags": [
+   "strange object",
+   "chain of stages"
+  ],
+  "stages": [
+   "sliding down",
+   "sliding across",
+   "sliding up"
+  ],
+  "trap": "multiple stages and unfamiliar object",
+  "source": "llama"
+ }
+]

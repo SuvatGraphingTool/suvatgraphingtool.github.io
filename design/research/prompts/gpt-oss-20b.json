@@ -1,0 +1,518 @@
+[
+ {
+  "text": "Yo so my mate lobs a phone out the bus window lol how far does it go",
+  "tags": [
+   "texting",
+   "missing_units",
+   "relative_velocity"
+  ],
+  "stages": [
+   "phone thrown from moving bus window",
+   "parabolic flight",
+   "impact on ground"
+  ],
+  "trap": "Assumes launch speed is relative to ground instead of bus; ignores bus velocity",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "An 80 kg ski rider lifts a 1.5 m pole behind him and drops it onto a downhill slope at 5 m s⁻¹ relative to the slope. What distance does it travel before stopping?",
+  "tags": [
+   "moving_reference_frame",
+   "missing_friction",
+   "object_drop"
+  ],
+  "stages": [
+   "pole dropped from rider's back",
+   "motion on incline",
+   "deceleration due to friction"
+  ],
+  "trap": "Treats 5 m s⁻¹ as absolute; fails to account for relative initial speed vs ground",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A ball is thrown at 20 m/s horizontally from a 30 m high tower on a moving train travelling at 25 m/s eastwards. Where on the ground does it land?",
+  "tags": [
+   "moving_train",
+   "horizontal_projectile",
+   "vector_addition"
+  ],
+  "stages": [
+   "throw from tower",
+   "parabolic flight",
+   "ground impact"
+  ],
+  "trap": "Adds train velocity to ball speed incorrectly; fails to handle independent horizontal components",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "On Mars a cyclist pedalling up a 10° incline lifts a 5 kg crate 3 metres upward and then drops it. What time does it take the crate to hit the ground?",
+  "tags": [
+   "planetary_gravity",
+   "incline",
+   "chain_of_stages"
+  ],
+  "stages": [
+   "crate pulled up incline",
+   "crate dropped",
+   "vertical fall"
+  ],
+  "trap": "Assumes Mars gravity same as Earth; ignores planet setting",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "At a steep zip‑line 50 m high, a 70‑kg person goes 8 m s⁻¹ uphill against a 5 m s⁻¹ horizontal wind. What is the speed of the rider relative to the ground when she reaches the top?",
+  "tags": [
+   "wind",
+   "relative_speed",
+   "nonlevel_slope"
+  ],
+  "stages": [
+   "rider moves uphill on zip‑line",
+   "horizontal wind effect",
+   "calculate resultant velocity"
+  ],
+  "trap": "Treats wind as a separate path; fails to vector-add horizontal wind to uphill motion",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 1.2 kg apple rolls down a 15‑°, 20‑m long rope that ascends 8 m in height. How far from the bottom of the rope is the apple when it reaches the top?",
+  "tags": [
+   "rope",
+   "acceleration_on_path",
+   "geometric_trick"
+  ],
+  "stages": [
+   "apple rolls down rope",
+   "accelerates along rope",
+   "reaches top"
+  ],
+  "trap": "Assumes vertical drop equals horizontal distance; fails to use rope length as path length",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "During a flight test, a drone releases a 2‑kg package 5 km above the ground while the drone is travelling at 60 m s⁻¹ northwards. What horizontal distance from the drone’s launch point will the package land?",
+  "tags": [
+   "airplane_reference",
+   "projectile",
+   "missing_flight_time"
+  ],
+  "stages": [
+   "release package",
+   "parabolic descent",
+   "landing on ground"
+  ],
+  "trap": "Neglects air resistance and drone’s forward speed; uses instantaneous release velocity as ground relative",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A statue of a goat is 3 m tall and we're looking at it from 10 m away on a horizontal plane. How far from the bottom does a 0.5‑kg stone need to be placed so it will roll off the goat’s back and land on the ground 6 m from the statue?",
+  "tags": [
+   "static_body",
+   "kinematic_impact",
+   "geometry"
+  ],
+  "stages": [
+   "stone rolls off goat back",
+   "flight path",
+   "landing on ground"
+  ],
+  "trap": "Treats goat as a smooth plane; ignores steepness of back which provides initial velocity",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "An elevator moves up at a constant speed of 1.5 m s⁻¹. A toy car is dropped from the 20 m height of the top floor. How long until the car hits the floor of the elevator?",
+  "tags": [
+   "moving_conveyor",
+   "relative_motion",
+   "constant_velocity"
+  ],
+  "stages": [
+   "fall inside elevator",
+   "relative fall",
+   "impact on floor"
+  ],
+  "trap": "Interprets elevator as ground; fails to consider that floor moves upwards",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A tennis player standing on a 2 m high moving platform (going 4 m s⁻¹ east) serves a ball at 30 m s⁻¹ upward. If gravity is 9.8 m s⁻², where will the ball retrace to land on the same platform the player will move to during the ball’s flight?",
+  "tags": [
+   "moving_platform",
+   "vertical_launch",
+   "time_of_flight"
+  ],
+  "stages": [
+   "serve",
+   "parabolic flight",
+   "landing on moving platform"
+  ],
+  "trap": "An engine may not change reference for platform speed during flight; links ground and platform frames incorrectly",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 200 kg crane hook is lowered 15 m to attach a 150 kg load. The hook climbs upward at 1 m s⁻¹ after being attached. How long will it take for the load to be lifted to the crane's top?",
+  "tags": [
+   "lifting_load",
+   "rope_length",
+   "chain_of_stages"
+  ],
+  "stages": [
+   "hook lowers",
+   "load attaches",
+   "hook rises",
+   "load rises"
+  ],
+  "trap": "Treats hook movement as directly moving load; ignores rope length change",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A goose (1.5 kg) slowly crouches on a moving freight train at 20 m s⁻¹ and then flaps up with an initial speed 5 m s⁻¹ relative to the train. Where will the goose land relative to the station?",
+  "tags": [
+   "relative_launch",
+   "moving_vehicle",
+   "flight_path"
+  ],
+  "stages": [
+   "takeoff from train",
+   "parabolic flight",
+   "landing"
+  ],
+  "trap": "Assumes goose's speed relative to ground is only initial 5 m s⁻¹; ignores train's velocity",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "There is a 12‑metre tall multistorey car park. A cyclist rides a bike with a 30 kg price tag down the uppermost floor, then rolls a 500‑g ball up the stairs. How long does the ball take to reach the ground level?",
+  "tags": [
+   "stairs_physics",
+   "vertical_motion",
+   "multi_story"
+  ],
+  "stages": [
+   "ball rolls up stairs",
+   "ball slows down",
+   "ball reaches top and falls",
+   "ball reaches ground"
+  ],
+  "trap": "Naive engine may treat stairs as flat surfaces; ignores vertical step changes affecting height",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A balloon is tied to a 50‑kg crate on a 45° incline. When the incline is pulled up with a 200 N horizontal force, the crate starts moving upward. How fast is the crate moving after 5 seconds?",
+  "tags": [
+   "static_balance",
+   "incline_force",
+   "accelerated_motion"
+  ],
+  "stages": [
+   "force applied",
+   "crate accelerates up slope",
+   "calculate speed"
+  ],
+  "trap": "Treats horizontal force as vertical component; ignores normal reaction and component along slope",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 5‑kg pendulum bob is tied to a 10‑m string. It is released from a horizontal position. What is its speed when halfway up the arc (5 m from bottom) in a world where g=9.8?",
+  "tags": [
+   "pendulum",
+   "energy",
+   "arc_travel"
+  ],
+  "stages": [
+   "release",
+   "pendulum swing",
+   "speed at specified height"
+  ],
+  "trap": "Assumes linear motion; may neglect conservation of energy constraints",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 3‑m tall man throws a 0.5‑kg rock on a ladder at 10 m s⁻¹ upward. The ladder satisfies the man’s height by 2 m. Where on the ground does the rock land if the man is on a ground that is level?",
+  "tags": [
+   "vertical_throw",
+   "ladder_distance",
+   "height_correction"
+  ],
+  "stages": [
+   "rock thrown up",
+   "parabolic flight",
+   "impact on ground"
+  ],
+  "trap": "Confuses ladder height for initial elevation; engine may use ground height instead of initial height above ground",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 5‑kg cart is on a 30° rail, it is hooked to a 100‑kg block on a merry‑horse. The block is dropped from 4 m high and falls to the cart. After collision, the cart is accelerated upwards. What is the final speed of the cart?",
+  "tags": [
+   "collision",
+   "inertia",
+   "non_level_track"
+  ],
+  "stages": [
+   "block falls",
+   "arrives cart",
+   "inelastic collision",
+   "cart moves upward"
+  ],
+  "trap": "Treats the block as acting horizontally; ignores vertical component of falling mass onto cart",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "Take g = 9.8 m s⁻². A 2‑kg stone is thrown from a boat moving at 15 m s⁻¹ north towards the shore. The stone is thrown straight up relative to the boat. How far from the shore will it land?",
+  "tags": [
+   "moving_boat",
+   "vertical_throw",
+   "ground_projection"
+  ],
+  "stages": [
+   "stone thrown",
+   "vertical parabola",
+   "landing relative to shore"
+  ],
+  "trap": "Assumes vertical launch relative to ground; fails to add boat velocity vectorially",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A rotating carousel of radius 4 m has a child of mass 20 kg on its edge. The carousel is turning at 3 rad s⁻¹. The child pushes 5 N on a rail to accelerate away. What speed does child reach after 2 s?",
+  "tags": [
+   "radial_motion",
+   "centrifugal_effect",
+   "linear_acceleration"
+  ],
+  "stages": [
+   "carousel rotation",
+   "push applied",
+   "child accelerates outward"
+  ],
+  "trap": "Ignores change of radial distance; treats acceleration as purely linear when it is tangential to rotation",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 1‑m long rod is struck on its end with a 0.2‑kg hammer at 10 m s⁻¹. The rod is hinged at one end and lies on a rough surface. The coefficient of kinetic friction is 0.3. What distance does the rod travel before stopping?",
+  "tags": [
+   "hinged_object",
+   "torque",
+   "friction"
+  ],
+  "stages": [
+   "hammer impact",
+   "rod accelerates while rotating about hinge",
+   "sliding while rotating",
+   "stop"
+  ],
+  "trap": "Computes linear acceleration only; disregards rotational motion due to torque",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "During a marble run, a 0.5‑kg marble is rolled up a 12° ladder with a 10 m run. After reaching the top it rolls onto a 4 m long horizontal track and then onto a 5 m slope. How long does the marble take from start to end?",
+  "tags": [
+   "ladder_up",
+   "horizontal_track",
+   "slope_down",
+   "time_of_flight"
+  ],
+  "stages": [
+   "roll up ladder",
+   "roll horizontal",
+   "roll down slope"
+  ],
+  "trap": "May treat entire path as horizontal or vertical; ignores changes in acceleration due to slope angle",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "What happens when a 3‑kg stone is thrown upward from a 2‑m high cliff by a person standing in a 10 m/s downward‐flooding flow of water? How far above the cliff does it rise?",
+  "tags": [
+   "vertical_throw",
+   "relative_velocity_y",
+   "fluid_flow_no_resistance"
+  ],
+  "stages": [
+   "throw into water flow",
+   "vertical motion under g",
+   "rise above cliff"
+  ],
+  "trap": "Ignores upward velocity lag due to fluid flow; assumes motion in still air",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "In a 5 m deep pit a 60‑kg person drops a 10‑kg weight at 2 s after stepping into the pit. How much time does it take for the weight to hit the bottom?",
+  "tags": [
+   "drop_after_delay",
+   "time_of_fall",
+   "delayed_actuation"
+  ],
+  "stages": [
+   "person steps",
+   "delay",
+   "weight dropped",
+   "free fall"
+  ],
+  "trap": "May neglect the delay in timing; assumes immediate drop from pit",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 2‑m long skateboard is rolling at 5 m s⁻¹ up a 25° slope that ends with a water slide 6 m long. The slide has a coefficient of restitution 0.5. After sliding, what is the skateboard's speed and displacement from the top of the slope?",
+  "tags": [
+   "skateboard",
+   "slope",
+   "slide_restitution"
+  ],
+  "stages": [
+   "roll uphill",
+   "enter slide",
+   "bounce/restitution",
+   "travel to end"
+  ],
+  "trap": "May neglect the change of velocity due to friction on slope; treat slide as perfectly elastic",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "\"Find the time it takes for a 0.2‑kg toy car to travel from a 10‑m high sealed gate to the ground after slanting down a 45° ramp of 15 m and then pushing off with an impulse of 3 N⋅s.\"",
+  "tags": [
+   "mission_statement_error",
+   "mixed_units",
+   "complex_sequence"
+  ],
+  "stages": [
+   "fall from gate",
+   "slant down ramp",
+   "apply impulse",
+   "final motion"
+  ],
+  "trap": "Engine may parse incorrectly due to misplaced quotation marks and mixed units",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "If a 8‑kg bucket is thrown horizontally from a moving v‑plane at 120 m s⁻¹, the airmotive is 30° downwards. Where will it land on a flat plain if the air density is 1.2 kg/m³?",
+  "tags": [
+   "airplane",
+   "nonhorizontal_launch",
+   "density_no_resistance"
+  ],
+  "stages": [
+   "flight with fixed downward component",
+   "trajectory to ground"
+  ],
+  "trap": "Ignores that 'air density' with no drag does not affect ballistic motion",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 24‑year-old falls from a 4‑storey building into a 10‑m well with a 400‑kg boat inside moving 3 m s⁻¹ sideways. The person and boat have stabilised. How long before the falling person hits the boat?",
+  "tags": [
+   "freefall",
+   "horizontal_movement",
+   "accelerated_drop"
+  ],
+  "stages": [
+   "person falls",
+   "boat moves sideways",
+   "impact"
+  ],
+  "trap": "A naive engine might treat boat as static or only along vertical; ignores relative horizontal motion",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "\"Given a 5‑kg mass is thrown off a 3‑m high cliff at 12 m s⁻¹ forming a <30° angle with the horizontal line, calculate the horizontal distance travelled as soon as it first contacts the ground\"",
+  "tags": [
+   "word_problem_stylish",
+   "angle_of_launch"
+  ],
+  "stages": [
+   "arc launch",
+   "parabolic trajectory",
+   "ground contact"
+  ],
+  "trap": "Misses that the launch angle is with horizontal, not vertical",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "Two train cars, the first 200 kg and the second 300 kg, are moving towards each other at 8 m s⁻¹ each. They collide and stick. After the collision, they accelerate forward with an external engine force of 5 N. What is their final velocity after 10 s?",
+  "tags": [
+   "collision",
+   "combined_mass",
+   "external_force"
+  ],
+  "stages": [
+   "approach",
+   "elastic collision, sticking",
+   "force applied",
+   "final velocity"
+  ],
+  "trap": "Engine may think the collision is inelastic by default; misapplies conservation of momentum",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 70‑kg tennis player on a 2‑m platform throws a 0.25‑kg ball upwards at 10 m s⁻¹. The platform starts accelerating downwards at 2 m s⁻² at the instant of release. Where will the ball land relative to the platform?",
+  "tags": [
+   "accelerating_platform",
+   "vertical_launch",
+   "relative_initial_velocity"
+  ],
+  "stages": [
+   "bird launch",
+   "platform downward acceleration",
+   "ground contact relative to platform"
+  ],
+  "trap": "Ignores platform acceleration after launch",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "\"At a rapid speed of 50 km h⁻¹ a coast guard boat releases a 10‑kg foam buoy 1.5 m above sea level. If the buoy sinks in 8 s, where's it relative to the incoming boat?\"",
+  "tags": [
+   "conversion_misplaced",
+   "buoyancy_misconception"
+  ],
+  "stages": [
+   "release",
+   "sink",
+   "relative location"
+  ],
+  "trap": "Engine may misinterpret km h⁻¹ as m s⁻¹, or ignore buoyancy in a simplified eﬀect",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 2‑m tall ladder leans against a building; a 50‑kg box is slid up the ladder at 2 m s⁻¹. The bottom of the ladder moves upward at 1 m s⁻¹. How far does the box travel horizontally before reaching the door?",
+  "tags": [
+   "moving_support",
+   "ladder_displacement",
+   "mixed_motion"
+  ],
+  "stages": [
+   "box slides up ladder",
+   "ladder lifts",
+   "box horizontal displacement"
+  ],
+  "trap": "Assumes static ladder; fails to account for ladder's upward motion altering horizontal component",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "\"Take g = 9.8 m s⁻². A 500 g marble rolls up a 30° ramp 8 m long, rolls over a 2‑metre high obstacle, then falls to the ground. What is the total time of motion?\"",
+  "tags": [
+   "chain_of_stages",
+   "multi_path",
+   "energy_budget"
+  ],
+  "stages": [
+   "roll up ramp",
+   "over obstacle",
+   "fall",
+   "landing"
+  ],
+  "trap": "Applies wrong time for obstacle traversal; ignores continuity of velocity at obstacle point",
+  "source": "gpt-oss-20b"
+ },
+ {
+  "text": "A 4‑kg bicycle coaster on a smooth track of length 400 m with a 10‑degree incline starts from rest. A resisting force of 50 N slows it. It needs 8 s to reach the top. What is the constant deceleration?",
+  "tags": [
+   "track_edge",
+   "constant_deceleration"
+  ],
+  "stages": [
+   "bicycle starts",
+   "constant deceleration",
+   "arrives at top"
+  ],
+  "trap": "Engine may neglect the incline and treat acceleration as purely horizontal",
+  "source": "gpt-oss-20b"
+ }
+]

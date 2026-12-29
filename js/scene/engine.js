@@ -31,10 +31,13 @@
 //   { kind: 'swing', link, until }                          on a string or a rod about its pivot
 //   { kind: 'spring', link, mu? }                           into a spring, to its greatest compression
 //   { kind: 'collide', with: bodyId, e }                    an impact along the line of motion
+//   { kind: 'follow', on: surfaceId, mu? }                  along the course: slides on, round each join, off each edge, back down a slope it cannot climb
+//   { kind: 'bounce', e }                                   off the surface it last landed on (smooth: e on the normal part only)
 //   { kind: 'wait', until? }                                at rest, or hanging still
 // untils: { t } at a time · { hit: [surfaceIds] | 'any' } · { top: true } · { y, dir } ·
 //         { end: true } (end of the surface) · { bottom } · { turn } (speed zero on a swing) ·
-//         { angle } (degrees from straight down) · { hitBy: bodyId } (a wait, until struck)
+//         { angle } (degrees from straight down) · { hitBy: bodyId } (a wait, until struck) ·
+//         { meets: bodyId, lift? } (a fly, until it comes down onto that body's floor, `lift` above its point)
 
 const EPS = 1e-9;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -78,7 +81,7 @@ function firstRoot(a, b, c, lo = EPS) {
 // ---------------------------------------------------------------- the steps
 
 /** free flight: p + vt − ½gt² (y up). The landing is the first surface its path crosses. */
-function fly(st, step, W) {
+function fly(st, step, W, tl) {
   const g = W.g, { p, v } = st;
   const at = (t) => ({ p: [p[0] + v[0] * t, p[1] + v[1] * t - 0.5 * g * t * t, p[2] + v[2] * t], v: [v[0], v[1] - g * t, v[2]] });
   const u = step.until || { hit: 'any' };
@@ -96,6 +99,23 @@ function fly(st, step, W) {
     const want = u.dir === 'up' ? roots.find((t) => at(t).v[1] > 0) : u.dir === 'down' ? roots.find((t) => at(t).v[1] < 0) : roots[0];
     if (want == null) return fail('never-reaches', step, `It never reaches a height of ${u.y} m.`);
     T = want; ev = 'height';
+  } else if (u.meets) {
+    // down onto a moving floor: a lift's, a train's, a truck's bed (the host's point, `lift` above it)
+    const host = tl?.[u.meets];
+    if (!host) return fail('unknown-body', step, `There is nothing called “${u.meets}” to land on.`);
+    const lift = fin(u.lift) ? u.lift : 0;
+    const f = (T) => { const h = sample(host, st.t + T); return h ? at(T).p[1] - h.p[1] - lift : null; };
+    let lo = 1e-6, flo = f(lo), hit = null;
+    for (let i = 1; i <= 40000 && hit == null; i++) {
+      const T = i * 0.005, fT = f(T);
+      if (fT == null) break;
+      if (flo != null && flo > 0 && fT <= 0) hit = [lo, T];
+      lo = T; flo = fT;
+    }
+    if (!hit) return fail('never-meets', step, `It never comes down onto “${u.meets}”.`);
+    let [a, b] = hit;
+    for (let k = 0; k < 100; k++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m; }
+    T = (a + b) / 2; ev = 'lands'; surf = u.meets;
   } else {
     const ids = u.hit === 'any' || !u.hit ? null : [].concat(u.hit);
     for (const s of W.surfaces) {
@@ -305,7 +325,7 @@ export function runWorld(world) {
   for (let guard = 0; guard < 10000; guard++) {
     let moved = false;
     for (const id of ids) {
-      const S = state[id], B = world.bodies[id], steps = B.steps || [];
+      const S = state[id], B = world.bodies[id], steps = (S.steps ??= (B.steps || []).slice());
       if (tl[id].done) continue;
       if (S.i >= steps.length) { // nothing more: at rest where it is, or carries on if no steps at all
         if (!tl[id].segs.length) record(id, wait(S.cur, {}), S.i);
@@ -318,6 +338,18 @@ export function runWorld(world) {
         const base = prev && prev.kind === 'ride' ? sample(tl[prev.on], S.cur.t)?.v ?? S.cur.v : S.cur.v;
         S.cur = { ...S.cur, v: add(base, v3(step.throw)) };
         events.push({ body: id, step: S.i, t: S.cur.t, kind: 'released', p: S.cur.p, v: S.cur.v });
+        S.i++; moved = true; continue;
+      }
+      if (step.kind === 'bounce') {
+        // off the surface it last landed on: the part of its velocity into the surface turned round and scaled by e
+        const last = events.filter((e) => e.body === id && e.kind === 'lands').at(-1), sf = last && W.surfaces.find((q) => q.id === last.on);
+        if (!sf) return fail('nothing-to-bounce-off', step, 'It bounces only after it lands on a surface.');
+        const e = fin(step.e) ? step.e : 1;
+        if (!(e >= 0 && e <= 1)) return fail('bad-e', step, 'The coefficient of restitution is from 0 to 1.');
+        let n = [-(sf.y2 - sf.y1), sf.x2 - sf.x1, 0]; const nl = len(n); n = mul(n, 1 / nl);
+        const vn = dot(S.cur.v, n);
+        S.cur = { ...S.cur, v: sub(S.cur.v, mul(n, (1 + e) * vn)) };
+        events.push({ body: id, step: S.i, t: S.cur.t, kind: 'bounces', on: sf.id, e, p: S.cur.p, v: S.cur.v });
         S.i++; moved = true; continue;
       }
       if (step.kind === 'collide') {
@@ -344,10 +376,41 @@ export function runWorld(world) {
         events.push({ body: id, step: S.i, t, kind: 'collides', with: o, p: S.cur.p, v: S.cur.v, vOther: os.cur.v, e });
         S.i++; moved = true; continue;
       }
+      if (step.kind === 'follow') {
+        // one stretch of the course at a time: slide to its end, then on to the piece that joins it, or off the edge
+        S.follows = (S.follows || 0) + 1;
+        if (S.follows > 60) { tl[id].done = true; moved = true; continue; }
+        const r = slide(S.cur, { kind: 'slide', on: step.on, mu: step.mu }, W);
+        if (!r.ok) return { ok: false, error: { ...r.error, body: id, step: S.i } };
+        record(id, r, S.i); moved = true;
+        if (!r.end) { tl[id].done = true; continue; }
+        S.cur = r.end;
+        let next = null;
+        if (r.event.kind === 'end') {
+          const P = r.end.p, dir = r.seg.d, near = (x, y) => Math.abs(x - P[0]) < 1e-6 && Math.abs(y - P[1]) < 1e-6;
+          const joins = W.surfaces.filter((q) => q.id !== step.on && Math.abs(q.x2 - q.x1) > 1e-9 && (near(q.x1, q.y1) || near(q.x2, q.y2)))
+            .filter((q) => { const away = near(q.x1, q.y1) ? [q.x2 - q.x1, q.y2 - q.y1] : [q.x1 - q.x2, q.y1 - q.y2]; return away[0] * dir[0] > 0; });
+          // the next stretch only if it does not fall away more steeply than the path would (else it leaves the edge and flies)
+          const j = joins.find((q) => { const away = near(q.x1, q.y1) ? [q.x2 - q.x1, q.y2 - q.y1] : [q.x1 - q.x2, q.y1 - q.y2]; return away[1] / Math.abs(away[0]) >= dir[1] / Math.abs(dir[0]) - 1e-9; });
+          const cur = W.surfaces.find((q) => q.id === step.on), far = cur && (cur.behind || Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) >= 1e5);
+          next = j ? { kind: 'follow', on: j.id, mu: step.mu } : far ? null : { kind: 'fly' };
+          if (!j && !far) events.push({ body: id, step: S.i, t: S.cur.t, kind: 'leaves', p: S.cur.p, v: S.cur.v });
+        } else if (r.event.kind === 'stops') {
+          // stopped on a slope it cannot stay on: back down it
+          const sf = W.surfaces.find((q) => q.id === step.on), dy = Math.abs(sf.y2 - sf.y1), dx = Math.abs(sf.x2 - sf.x1), mu = fin(step.mu) ? step.mu : sf.mu || 0;
+          if (dy > 1e-9 && W.g * dy / Math.hypot(dx, dy) > mu * W.g * dx / Math.hypot(dx, dy) + 1e-12) next = { kind: 'follow', on: step.on, mu: step.mu };
+        }
+        if (next) steps.splice(S.i + 1, 0, next);
+        S.i++; continue;
+      }
       const fn = STEPS[step.kind];
       if (!fn) return fail('unknown-step', step, `“${step.kind}” is not a stage the engine knows.`);
       if (step.kind === 'ride' && !world.bodies[step.on]) return fail('unknown-body', step, `There is nothing called “${step.on}” to ride on.`);
       if (step.kind === 'ride' && !tl[step.on]?.segs.length) continue;   // its host first
+      if (step.kind === 'fly' && step.until?.meets) {
+        if (!world.bodies[step.until.meets]) return fail('unknown-body', step, `There is nothing called “${step.until.meets}” to land on.`);
+        if (!tl[step.until.meets]?.segs.length) continue;
+      }
       if (S.waitingFor) continue;                                        // still waiting to be hit
       const r = fn(S.cur, step, W, tl, B);
       if (!r.ok) return { ok: false, error: { ...r.error, body: id, step: S.i } };
