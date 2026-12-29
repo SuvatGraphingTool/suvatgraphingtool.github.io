@@ -123,6 +123,7 @@ node test/scenarios.test.mjs    # the scenarios, as data
 node test/preload.test.mjs      # the modulepreload hints match the real graph
 node test/notation.test.mjs     # that no computer maths reaches a student
 node test/blueprint.test.mjs    # the whiteboard: the model lays out, the engine calculates
+node test/talk.test.mjs         # the whiteboard talks: small talk answered, only a motion drawn, the voice, the engine's numbers said
 node test/compose.test.mjs      # the composer: recipes held to the registry, played by the engine's kit
 node test/anything.test.mjs     # draw anything: the ladder, the word, the sender, the sanitiser, /draw, materials
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes

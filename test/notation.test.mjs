@@ -1565,6 +1565,40 @@ group('The whiteboard: every frame it builds, for every kind of board', () => {
 });
 
 {
+  const { intent, settle, builtReply, own } = await import('../js/board/talk.js');
+  group('The whiteboard, talking: every reply it can give, swept', () => {
+    // Suvat's own lines, the model's words tidied, and the reply to every kind
+    // of board, with the engine's number in it (js/board/talk.js).
+    const bag = [];
+    let n = 0;
+    const said = (label, r) => { n++; check(`talk ${label}`, r.html, bag); };
+    for (const w of ['hey', 'how are you', 'thanks', 'bye', 'what can you do?', 'clear the board', 'open it', 'fit']) {
+      const it = intent(w, { hasBoard: false });
+      if (it.reply) said(w, it.reply);
+    }
+    // (in Arabic the reader writes Arabic: worker/src/schema.js ARABIC_NOTE)
+    said('model', settle({ ok: true, extraction: { understood: false, note: ARABIC_RUN
+      ? 'قرب سطح الأرض تساوي جـ نحو 9.81 م/ث²، لذا ع^2 = ع₀^2 + 2*ت*ف و ت = -9.81.'
+      : 'Near the ground g is about 9.81 m/s^2, so v^2 = u^2 + 2*a*s with a = -9.81.' } }).reply);
+    said('nothing', settle({ ok: true, extraction: { understood: false } }).reply);
+    said('error', settle({ ok: false, error: 'network', message: 'No response from the reader. Type the numbers in instead.' }).reply);
+    for (const line of ['Board cleared.', 'Here’s the whole board.', 'Opening it as a full scenario.', 'Stopped.',
+                        'Nothing on the board runs yet. Fill in the missing numbers first.',
+                        'The microphone is blocked. Allow it for this site, or type instead.']) said(line, own(line));
+    for (const x of [{ scenario: 'arc', u: 20, angleDegrees: 35, h: 0 }, { scenario: 'dropped', h: 45 },
+                     { scenario: 'platform-down', h: 25, u: 10, angleDegrees: 30, belowHorizontal: true },
+                     { scenario: 'parachute', h: 1200, tOpen: 4, aChute: 20, vTerm: 5 },
+                     { scenario: 'road', u: 25, v: 0, s: 40 }, { scenario: 'monkey', u: 22, h: 1.5, targetX: 10, targetY: 9 },
+                     { scenario: 'arc', u: 20 }]) {
+      const bp = readBlueprint({ understood: true, confidence: 'high', summary: 'A test.', title: ARABIC_RUN ? 'تجربة' : 'Test', ...x });
+      said(`built ${x.scenario}`, builtReply(bp, solveBoard(bp)));
+    }
+    ok(n > 20, `the sweep reaches every reply (${n})`);
+    ok(bag.length === 0, 'nothing the whiteboard says is written as code', bag.join('\n         '));
+  });
+}
+
+{
   const { walk } = await import('../js/parts/parts.js');
   const { stripHTML, workingCardHTML } = await import('../js/parts/strip.js');
   group('A question in parts: every strip and every part card, swept', () => {
