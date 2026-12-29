@@ -39,7 +39,7 @@ function heroSayings(view) {
     if (document.hidden || view() !== 'home') return;
     // the one leaving goes up and out; the next comes up from below (Meridian's ticker)
     const out = says[i]; out.classList.remove('is-on'); out.classList.add('is-out');
-    setTimeout(() => out.classList.remove('is-out'), 950);
+    setTimeout(() => out.classList.remove('is-out'), 1100);   // once it is out of sight
     i = (i + 1) % says.length;
     says[i].classList.add('is-on');
   }, 3600);
