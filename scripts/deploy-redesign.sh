@@ -26,6 +26,8 @@ git archive redesign | tar -x -C "$out/public"
 cp -R "$out/public/site/." "$out/"
 # packed for the network, as the live site is (scripts/build-site.mjs)
 node "$root/scripts/build-site.mjs" "$out/public"
+# security.txt: the assets upload leaves out dot-folders; the site Worker serves it at /.well-known/ (site/src/index.js)
+mkdir -p "$out/public/well-known" && cp "$root/.well-known/security.txt" "$out/public/well-known/security.txt"
 rm -rf "$out/public/CLAUDE.md" "$out/public/.gitignore" "$out/public/worker" "$out/public/test" "$out/public/docs" "$out/public/design" "$out/public/.github" \
        "$out/public/scripts" "$out/public/tools" "$out/public/.claude" "$out/public/site"
 

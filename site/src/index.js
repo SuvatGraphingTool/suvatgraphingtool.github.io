@@ -48,6 +48,12 @@ const SENDS_PER_EMAIL = 3, SENDS_PER_IP = 10;   // an hour
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // RFC 9116: the assets upload leaves out the dot-folder, so the deploy puts security.txt at /well-known/ and
+    // it is served here at the address scanners look for
+    if (url.pathname === '/.well-known/security.txt') {
+      const r = await env.ASSETS.fetch(new Request(new URL('/well-known/security.txt', url), req));
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'max-age=86400' } });
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const page = isPage(env, req.headers.get('Origin'));
     if (req.method === 'OPTIONS') return page ? cors(new Response(null, { status: 204 }), req) : json({ error: 'origin' }, 403);
