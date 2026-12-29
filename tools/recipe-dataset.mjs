@@ -10,6 +10,9 @@
 //
 // A pair is one JSON line: { "input": the question, in words, "output": { "scenario": a library id, "boxes": {…} },
 // "paper"?: { "find": a path into the solution, "value": the mark scheme's number, "tol"? } }.
+// One of the twelve (js/scenarios.js) is read flat, as the reader returns it: { "scenario": "arc", "h": 0, "u": 25,
+// "angleDegrees": 40 }, checked through toApp and the screen's own solver. A refusal is { "understood": false, "note" }
+// (not a motion question) or { "scenario": "other", "note" } (motion, but nothing here sets it up).
 // The design is in design/model/README.md. Nothing here calls a model: the teacher that writes recipes for new
 // questions is a separate, paid step, and the reader's allowance is shared with the live site.
 
@@ -17,6 +20,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LIBRARY } from '../js/library.js';
 import { KITS } from '../js/kits/index.js';
+import { SCENARIOS } from '../js/scenarios.js';
+import { toApp, APP_SCENARIOS } from '../js/core/question.js';
+import { solveLaunch } from '../js/core/solve.js';
+import { solveRoad } from '../js/core/road.js';
+import { solveDescent } from '../js/core/descent.js';
+import { flight, timeAbove } from '../js/core/projectile.js';
 
 const mode = process.argv[2];
 const read = () => fs.readFileSync(0, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
@@ -31,14 +40,58 @@ const dig = (o, p) => String(p).split('.').reduce((x, k) => {
 /** Half the last place the paper gives: 0.11 is within 0.005. */
 const halfPlace = (v) => { const t = String(v), i = t.indexOf('.'); return i < 0 ? 0.5 : 0.5 * 10 ** -(t.length - i - 1); };
 
+/**
+ * One of the twelve (js/scenarios.js), read flat as the reader returns it ({ "scenario": "arc", "u": 25, … }):
+ * dropped into the app's screen by toApp, then solved by the engine that screen uses, exactly as a student's
+ * typing would be. A height line is held to the flight reaching it; a target, to the shot's aim reaching it.
+ */
+function solveTwelve(out) {
+  const { scenario, ...fields } = out;
+  const r = toApp({ understood: true, confidence: 'high', summary: '', scenario, ...fields });
+  if (!r.ok) return { ok: false, reason: r.error };
+  const sc = SCENARIOS.find((x) => x.id === r.id);
+  if (sc.road) return solveRoad({ s: r.given.s, u: r.given.u, v: r.given.v, a: r.given.g, t: r.given.t, mark: r.mark, at: r.at, nth: r.nth, fromRest: r.fromRest });
+  if (sc.descent) {
+    const d = r.descent;
+    if (r.h == null || ['tOpen', 'aChute', 'vTerm'].some((k) => d[k] == null)) return { ok: false, reason: 'a parachute drop needs its height, when it opens, its deceleration and its steady speed' };
+    return solveDescent({ h: r.h, g: r.given.g, ...d });
+  }
+  const k = { ...r.given, theta: r.theta, h: r.h };
+  if (sc.noAngle) { k.u = 0; delete k.theta; }
+  if (sc.lockAngle) k.theta = sc.params.theta;
+  if (sc.id === 'monkey') {
+    const T = r.markers.target;
+    if (!T || k.u == null) return { ok: false, reason: 'the hunter needs the monkey and the speed of the shot' };
+    k.theta = Math.atan2(T.y - (k.h ?? sc.params.h), T.x) * 180 / Math.PI;
+    if (k.h == null) k.h = sc.params.h;
+  }
+  const solved = solveLaunch(k, { noAngle: sc.noAngle, lockAngle: sc.lockAngle || sc.id === 'monkey' });
+  if (solved.ok && r.markers.heightLine != null) {
+    solved.above = timeAbove(flight(solved.params), r.markers.heightLine);
+    if (!(solved.above.above > 0)) return { ok: false, reason: 'it never reaches the height line' };
+  }
+  return solved;
+}
+
+/** Not a question the app can set up: the reader says so (understood false), or it is motion none of them fit. */
+const isRefusal = (o) => ((o?.understood === false && o.scenario === undefined) || (o?.scenario === 'other' && o.understood === undefined)) && typeof o.note === 'string' && o.note.trim().length > 0
+  && Object.keys(o).every((k) => ['understood', 'scenario', 'note'].includes(k));
+
 /** Does the engine solve this recipe, and give the paper's answer when one is named? */
 export function verify(pair) {
-  const s = LIBRARY.find((x) => x.id === pair?.output?.scenario);
-  if (!s) return 'no such scenario';
-  const K = KITS[s.kit];
-  if (!K) return 'no kit';
+  const out = pair?.output;
+  if (isRefusal(out)) return pair.paper ? 'a refusal has no answer' : null;
   let solved;
-  try { solved = K.solve(K.read({ ...pair.output.boxes })); } catch (e) { return `engine threw: ${e.message}`; }
+  if (APP_SCENARIOS.includes(out?.scenario)) {
+    if (out.boxes) return 'one of the twelve is read flat, not in boxes';
+    try { solved = solveTwelve(out); } catch (e) { return `engine threw: ${e.message}`; }
+  } else {
+    const s = LIBRARY.find((x) => x.id === out?.scenario);
+    if (!s) return 'no such scenario';
+    const K = KITS[s.kit];
+    if (!K) return 'no kit';
+    try { solved = K.solve(K.read({ ...out.boxes })); } catch (e) { return `engine threw: ${e.message}`; }
+  }
   if (!solved?.ok) return `engine refused: ${String(solved?.reason || '').replace(/<[^>]+>/g, '').slice(0, 80)}`;
   if (pair.paper) {
     const v = dig(solved, pair.paper.find), want = pair.paper.value, tol = pair.paper.tol ?? Math.max(halfPlace(want), Math.abs(want) * 1e-9);
@@ -67,13 +120,17 @@ if (mode === 'seed') {
   for (const p of read()) { all++; const bad = verify(p); if (bad) { const k = bad.split(':')[0]; why.set(k, (why.get(k) || 0) + 1); } else { kept++; process.stdout.write(`${JSON.stringify(p)}\n`); } }
   process.stderr.write(`kept ${kept} of ${all}${why.size ? `; thrown away: ${[...why].map(([k, n]) => `${n} ${k}`).join(', ')}` : ''}\n`);
 } else if (mode === 'split') {
-  const rows = read(), out = process.argv[3] || '.';
-  // hold out whole scenarios' pairs in turn, so the test set has papers the model never saw (one in ten)
+  const all = read(), out = process.argv[3] || '.';
+  // hold out whole scenarios' pairs in turn, so the test set has papers the model never saw (one in ten);
+  // a refusal belongs to no scenario, so one refusal in ten is held out instead
+  const ref = all.filter((r) => isRefusal(r.output)), rows = all.filter((r) => !isRefusal(r.output));
   const ids = [...new Set(rows.map((r) => r.output.scenario))].sort();
   const held = new Set(ids.filter((_, i) => i % 10 === 9));
-  fs.writeFileSync(path.join(out, 'train.jsonl'), rows.filter((r) => !held.has(r.output.scenario)).map((r) => JSON.stringify(r)).join('\n') + '\n');
-  fs.writeFileSync(path.join(out, 'test.jsonl'), rows.filter((r) => held.has(r.output.scenario)).map((r) => JSON.stringify(r)).join('\n') + '\n');
-  process.stderr.write(`train ${rows.filter((r) => !held.has(r.output.scenario)).length}, test ${rows.filter((r) => held.has(r.output.scenario)).length} (held out: ${[...held].join(', ')})\n`);
+  const test = [...rows.filter((r) => held.has(r.output.scenario)), ...ref.filter((_, i) => i % 10 === 9)];
+  const train = [...rows.filter((r) => !held.has(r.output.scenario)), ...ref.filter((_, i) => i % 10 !== 9)];
+  fs.writeFileSync(path.join(out, 'train.jsonl'), train.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  fs.writeFileSync(path.join(out, 'test.jsonl'), test.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  process.stderr.write(`train ${train.length}, test ${test.length} (held out: ${[...held].join(', ')}, and ${test.length - rows.filter((r) => held.has(r.output.scenario)).length} refusals)\n`);
 } else {
   process.stderr.write('usage: recipe-dataset.mjs seed | check < pairs.jsonl | split [dir] < kept.jsonl\n');
   process.exit(2);
