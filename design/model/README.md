@@ -64,7 +64,30 @@ The seed's 138 pairs carry no voice: they are the library's own wording.
 
 ## Counts
 
-<!-- counts -->
+29 Dec 2026: **1025 pairs** in `kept.jsonl`, 889 of them with a paper answer the engine agrees with
+(887 written, 138 from the seed; every written pair passed `check`). Split: **902 train, 123 test** — held out
+whole: catch-it, dropped, into-soft-ground, over-a-pulley, platform, take-off, two-on-a-road and
+wall-in-a-letter, and 6 of the 65 refusals.
+
+| Kind | Pairs | With a paper answer | exam | plain | child | teacher | messy | esl | distractor | seed |
+|---|---|---|---|---|---|---|---|---|---|---|
+| library | 728 | 691 | 233 | 61 | 58 | 58 | 62 | 59 | 59 | 138 |
+| the twelve | 202 | 198 | 60 | 28 | 21 | 17 | 30 | 28 | 18 | 0 |
+| show me one | 30 | 0 | 0 | 11 | 4 | 3 | 8 | 4 | 0 | 0 |
+| not a motion question | 37 | 0 | 0 | 22 | 2 | 1 | 10 | 2 | 0 | 0 |
+| motion, no scenario | 28 | 0 | 12 | 11 | 3 | 0 | 1 | 1 | 0 | 0 |
+| **all** | **1025** | **889** | **305** | **133** | **88** | **79** | **111** | **94** | **77** | **138** |
+
+Every library scenario has about ten written pairs on top of its seed (from-a-height 30), **except thirteen
+that have only the seed's one or two**: stage-by-stage, do-they-collide, two-moments, xt-graph,
+robots-closest, two-up-letters, two-trains, past-the-posts, vt-graph, past-two-marks, thrown-towards,
+under-the-ceiling, boundary-catch (the session writing them was stopped). Write `written/lib-b-05.mjs`
+for them next. Of the twelve, road has 50, arc 27, up 25, dropped 20, platform 17, time-above 14,
+platform-angle 12, down 10, platform-down 9, parachute 9, bullet 5, monkey 4. Eight of the `esl` pairs
+are written in Arabic.
+
+The split holds out whole scenarios, so dropped and platform are in the test set only: for the run
+that ships, train on all of `kept.jsonl` once the test has been scored.
 
 ## The steps still to run (they need the user)
 
