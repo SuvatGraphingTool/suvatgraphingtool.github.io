@@ -568,7 +568,7 @@ function build(o, envFor, sets) {
   // ── a setting built from the kit of parts (js/render/kits3d.js): it adds its things and says what moves
   if (f.scene.build) {
     const P = parts();
-    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K }); } catch (e) { console.error('kits3d build', f.id, e); }
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
   }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.
@@ -586,7 +586,9 @@ function build(o, envFor, sets) {
       if (side) q.layers.set(side);
     });
   }
-  const views = split ? [{ cam: new THREE.PerspectiveCamera(), side: 1, of: movers.filter((m) => m.b.pos(0).x < 0) }, { cam: new THREE.PerspectiveCamera(), side: 2, of: movers.filter((m) => m.b.pos(0).x >= 0) }] : [{ cam: new THREE.PerspectiveCamera(), side: 0, of: movers }];
+  // (a scene may say which of its movers the camera goes with: the parcel, not the plane it fell from)
+  const followed = f.scene.follow ? movers.filter((m) => f.scene.follow.includes(m.b.key)) : movers;
+  const views = split ? [{ cam: new THREE.PerspectiveCamera(), side: 1, of: movers.filter((m) => m.b.pos(0).x < 0) }, { cam: new THREE.PerspectiveCamera(), side: 2, of: movers.filter((m) => m.b.pos(0).x >= 0) }] : [{ cam: new THREE.PerspectiveCamera(), side: 0, of: followed.length ? followed : movers }];
   for (const v of views) if (v.side) v.cam.layers.enable(v.side);
   // two things far apart at once (a round fired, a round dropped): a camera on each, side by side
   const each = f.scene.views === 'each' ? movers.map((m) => ({ cam: new THREE.PerspectiveCamera(), side: 0, each: true, of: [m] })) : null;
@@ -656,6 +658,7 @@ export async function make() {
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
+    if (f.scene.under) py = Math.max(py, f.scene.under(px, pz) + 1.6);              // (nor inside a hillside a scene description built)
     if (W.kind === 'lab') { px = clamp(px, W.camX - 14.5, W.camX + 14.5); pz = Math.min(pz, 9); py = Math.min(py, 9.5); }
     if (W.kind === 'room') { const R = f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }; px = clamp(px, R.x0 - 1.6, R.x1 + 1.6); pz = Math.min(pz, 4.6); py = clamp(py, 0.35, 2.85); }
     cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(Fx, Fy, 0);
@@ -703,7 +706,8 @@ export async function make() {
       const dpr = Math.min(globalThis.devicePixelRatio || 1, Q.dpr), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
-      for (const m of W.movers) { m.place(m.b.pos(t), t, o.now); const z = m.b.zAt ? m.b.zAt(t) : m.b.z; if (z) m.o.position.z = z; }
+      // (a mover is where the engine says, across as well: a position's own z first, else the mover's zAt or z)
+      for (const m of W.movers) { const p = m.b.pos(t); m.place(p, t, o.now); const z = Number.isFinite(p?.z) ? p.z : m.b.zAt ? m.b.zAt(t) : m.b.z; if (z) m.o.position.z = z; }
       for (const fn of W.live) fn(t, !!o.done, o.now);
       if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);

@@ -391,7 +391,7 @@ function overlay3(g, f, t, D, P, L, o) {
   const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen && (!part.length || part[part.length - 1].v === q.v)) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = q.seen ? [q] : []; } } if (part.length > 1) stroke(g, part, opt); };
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (box.xHi - box.xLo) / s <= 10) || 200;
   const ry = f.scene.ruler ?? 0;   // (a setting on a bench has its scale along the bench, not on the floor)
-  if (box.xHi - box.xLo > 3 * stepM && !f.scene.forces) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
+  if (box.xHi - box.xLo > 3 * stepM && !f.scene.forces && f.scene.ruler !== false) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
     const q = at(xm, ry); if (!q.seen || q.s < 3) continue;
     g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(q.x - 1, q.y - 5, 2, 10);
     L.add(T`${num(xm, 1, { trim: true })} [m]`, q.x, q.y + 20, { color: ink, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
@@ -458,7 +458,7 @@ function overlay3(g, f, t, D, P, L, o) {
     }
   }
   if (done) {
-    const e = f.bodies[0].pos(f.tMax), q = at(e.x, e.y), age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.5;
+    const e = f.bodies[0].pos(f.tMax), q = at(e.x, e.y, zOf(f.bodies[0], f.tMax) || 0), age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.5;
     if (q.seen) pulse(g, q.x, q.y - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
   }
 }
