@@ -33,6 +33,7 @@ import * as range from './range.js';
 import { rig as labRig } from './lab.js';
 import { palette, cssVar, clamp, noteMover } from './util.js';
 import { T, num } from '../notation.js';
+import * as veil from './veil3d.js';
 
 const RIGM = 300;            // rig px to a metre here: the 2D stage's rig (drawn at 200) made bench-sized beside a rifle
 const ROD_Y = 78, REAR = -240;   // the rig's own dimensions, in its px (js/render/stringrig.js)
@@ -260,6 +261,25 @@ function build(f, second) {
   return { scene, H, L, reach, bt, trig, gun, rod, wire, cord, toggle, A, B, gA, gB, shA, shB, flash, smokes, dusts, path, dropLine, strobe, strobe2, cams, key, f, second, live, ry };
 }
 
+let warmed = false, making = null;
+function making3(f, second, s, host) {
+  veil.want(host);
+  if (making) return;
+  making = (async () => {
+    await veil.yieldFrame();
+    if (!can()) return;                                   // (no WebGL: the flat stage is the bullet's)
+    veil.progress(host, 0.3); await veil.yieldFrame();
+    const S = build(f, second); veil.progress(host, 0.6);
+    await veil.yieldFrame();
+    const cam = S.cams[0]; cam.position.set(1.2, S.H, 1.6); cam.lookAt(-0.4, S.H - 0.1, 0); cam.aspect = 1.6; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    try { if (R.compileAsync) await R.compileAsync(S.scene, cam); else R.compile(S.scene, cam); } catch (e) { console.error('range3d compile', e); }
+    veil.progress(host, 0.85);
+    for (let i = 0; i < 2; i++) { R.render(S.scene, cam); await veil.yieldFrame(); }
+    if (W) drop(W); W = S; sig = s; splitAt = null; landAt = null; warmed = true;
+  })().catch((e) => console.error('range3d', e)).finally(() => { making = null; window.dispatchEvent(new Event('resize')); });
+  veil.hold(making, host);
+}
+
 /** Let the last place go: its geometry and materials (the painted textures are kept, by name). */
 function drop(S) {
   S.scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; if (m) for (const x of [].concat(m)) x.dispose(); });
@@ -316,14 +336,17 @@ export function hide2D() { if (btn) btn.hidden = true; }
  */
 export function paint(canvas, o) {
   const { traj: f, second, t: tRaw = 0, fired = true } = o || {};
-  if (!f || !can()) return false;
+  if (!f || R === false) return false;
+  // the first time, the renderer and the range are made behind the veil (js/render/veil3d.js): built, its shaders
+  // compiled, drawn twice where nobody sees it. After that its shaders are warm, and a new flight's range is simply built.
+  const s = `${f.tMax}|${f.params.h}|${f.range}|${!!second}`;
+  if (!warmed && (!W || sig !== s)) { making3(f, second, s, canvas.parentElement); return false; }
   const P = palette();
   const dpr = Math.min(globalThis.devicePixelRatio || 1, 1.75), r = canvas.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const s = `${f.tMax}|${f.params.h}|${f.range}|${!!second}`;
   if (!W || sig !== s) { if (W) drop(W); W = build(f, second); sig = s; splitAt = null; landAt = null; }
   const S = W, H = S.H;
   const t = fired ? clamp(tRaw, 0, f.tMax) : 0, t2 = second ? clamp(tRaw, 0, second.tMax) : 0;

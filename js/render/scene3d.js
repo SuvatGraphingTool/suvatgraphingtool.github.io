@@ -28,6 +28,9 @@ import { buildLike } from './stage3.js';
 import { filmOf, shotAt } from './shots.js';
 import { overlay3 } from './lab.js';
 import { palette, labels } from './util.js';
+import * as veil from './veil3d.js';
+
+let spare = null;   // a world let go by the last box, kept for the next: its renderer, models, environments and compiled shaders
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -68,8 +71,12 @@ export async function openScene(input, container, opts = {}) {
   }
   const like = buildLike(K, solved.f, scenario, r.second || null);
   if (!like) return { ok: false, reason: 'This one is drawn side on only, for now.' };
-  let world;
-  try { world = await (await import('./world3d.js')).make(); } catch { return { ok: false, reason: 'This browser cannot draw in 3D (no WebGL).' }; }
+  // the veil over the box while the place is made (js/render/veil3d.js); the world is kept between boxes, so the next is quicker
+  veil.label(scenario.name || '');
+  let world, made;
+  const work = (async () => { world = spare || await (await import('./world3d.js')).make(); spare = null; })();
+  veil.hold(work, container);
+  try { await work; } catch { return { ok: false, reason: 'This browser cannot draw in 3D (no WebGL).' }; }
 
   if (scenario.direction?.time && !like.scene.mood) like.scene.mood = scenario.direction.time;
   like.film = filmOf({ tMax: like.tMax, moments: like.moments || [], still: like.still || scenario.direction?.slow === 'none' });
@@ -77,7 +84,7 @@ export async function openScene(input, container, opts = {}) {
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:inherit';
   canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', scenario.name || 'A 3D scene of the question');
-  container.appendChild(canvas);
+  container.insertBefore(canvas, container.firstChild);
   const g = canvas.getContext('2d');
   const cam = { yaw: 0, pitch: 0, zoom: 1 };
   const show = opts.seconds > 0 ? opts.seconds : clamp(like.tMax, 3, 8), rate = like.tMax / show, HOLD = 0.7, REST = 2.6;
@@ -114,7 +121,15 @@ export async function openScene(input, container, opts = {}) {
   const up = () => { if (grab && !grab.moved) { if (t >= like.tMax) { t = -HOLD; doneAt = null; playing = true; } else playing = !playing; } grab = null; canvas.style.cursor = 'grab'; };
   const wheel = (e) => { e.preventDefault(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * 0.001), 0.4, 3); };
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('wheel', wheel, { passive: false });
-  raf = requestAnimationFrame(frame);
+  // made and drawn twice where nobody sees it, and only then the first frame
+  if (world.prepare && !dead) {
+    const w0 = Math.max(40, container.clientWidth), h0 = Math.max(40, container.clientHeight);
+    made = world.prepare({ f: like, t: 0, done: false, k: w0 / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w: Math.round(w0), h: Math.round(h0), now: now(), cam, wide: null }, (p) => veil.progress(container, p), veil.yieldFrame).catch((e) => console.error('openScene prepare', e));
+    veil.hold(made, container);
+    await made;
+  }
+  last = now();
+  if (!dead) raf = requestAnimationFrame(frame);
 
   return {
     ok: true, scenario, kit: K, solved, like,
@@ -124,6 +139,6 @@ export async function openScene(input, container, opts = {}) {
     /** Put the camera back where the film has it. */
     resetView() { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; },
     get t() { return Math.max(t, 0); },
-    destroy() { dead = true; cancelAnimationFrame(raf); world.dispose(); canvas.remove(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); if (!spare) spare = world; else world.dispose(); canvas.remove(); },
   };
 }

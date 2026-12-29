@@ -21,6 +21,7 @@ import { pulse } from './effects.js';
 import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, hudBoxes, cssVar, noteMover } from './util.js';
 import { T, num } from '../notation.js';
 import { LAB_BACK } from './labcovers.js';
+import * as veil from './veil3d.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -50,13 +51,40 @@ function roadView() {
 }
 /* The same for every other experiment: its own stage stood up in three dimensions (js/render/world3d.js).
    Two cars side by side on a road are not for it (they are in two planes, and it shows one). */
-let w3d = null, asked3 = false;
+let w3d = null, asked3 = false, loading3 = null;
 function world3() {
   if (!asked3 && typeof document !== 'undefined' && typeof window !== 'undefined') {
     asked3 = true;
-    import('./world3d.js').then((m) => m.make()).then((v) => { w3d = v; window.dispatchEvent(new Event('resize')); }).catch(() => { w3d = null; });
+    // (a frame first, so that the veil is up before the heavy work starts)
+    loading3 = veil.yieldFrame().then(() => import('./world3d.js')).then((m) => m.make()).then((v) => { w3d = v; window.dispatchEvent(new Event('resize')); }).catch(() => { w3d = null; }).finally(() => { loading3 = null; });
   }
   return w3d;
+}
+/* THE VEIL (js/render/veil3d.js). A place is not drawn in front of the student until it has been made and drawn once
+   where nobody sees it: until then the stage draws itself flat, under a frosted veil, and the work goes a frame at a time. */
+const held = new WeakSet();
+let preparing = null;
+const hostOf = (canvas) => canvas?.parentElement || (typeof document !== 'undefined' ? document.getElementById('scene')?.parentElement : null);
+/** The 3D stage has been asked for and is not here yet: the veil, over `canvas`'s stage. */
+export function waiting3(canvas, making = false) {
+  if (!making && !loading3) return;          // (nothing on its way: no WebGL here, and the flat stage is the stage)
+  const host = hostOf(canvas);
+  if (!host || !veil.want(host)) return;
+  if (loading3 && !held.has(loading3)) { held.add(loading3); veil.hold(loading3, host); }
+}
+/** One frame of the place, or null (and the veil) while it is being made. */
+function draw3(o, canvas) {
+  const W = world3();
+  if (!W) { waiting3(canvas); return null; }
+  if (!W.ready || W.ready(o)) return W.draw(o);
+  const host = hostOf(canvas);
+  waiting3(canvas, true);
+  if (!preparing) {
+    preparing = W.prepare(o, (p) => veil.progress(host, p), veil.yieldFrame).catch((e) => console.error('world3d prepare', e))
+      .finally(() => { preparing = null; window.dispatchEvent(new Event('resize')); });
+    if (host) veil.hold(preparing, host);
+  }
+  return null;
 }
 const can3 = (f) => !!f.any3 || (!f.scene.road3d && f.scene.backdrop !== 'ice' && f.bodies.every((b) => !CARS[b.sprite] || b.sprite === 'truck'));
 /** Has the place arrived? (Asking sends for it.) */
@@ -442,7 +470,7 @@ function overlay3(g, f, t, D, P, L, o) {
 export function scene3(w, h, like, t, { done = false, ground, mark } = {}) {
   if (rig.view !== 'road' || !world3()) return null;
   if (like.id !== rig.camFor) { rig.camFor = like.id; rig.cam = { yaw: 0, pitch: 0, zoom: 1 }; rig.wide = null; }
-  try { const d = w3d.draw({ f: like, t, done, k: 40, w: Math.round(w), h: Math.round(h), now: now(), ground, mark, cam: rig.cam, wide: rig.wide }); rig.wideNow = d.wide; return d; } catch (e) { console.error('scene3', e); return null; }
+  try { const d = draw3({ f: like, t, done, k: 40, w: Math.round(w), h: Math.round(h), now: now(), ground, mark, cam: rig.cam, wide: rig.wide }, null); if (!d) return null; rig.wideNow = d.wide; return d; } catch (e) { console.error('scene3', e); return null; }
 }
 /** The 2D / 3D chip and the Wide view / Follow chip, bottom left; their hit boxes are kept for view3Pointer. */
 export function view3Chips(g, w, h, phone, deep) {
@@ -519,7 +547,7 @@ export function render(canvas, cam, o) {
     for (const m of shot.marks) if (m.seen) L.add(m.name, m.x, m.y, { color: m.second ? P.second : '#ffffff', size: 13, weight: 700, align: 'center', pri: 4, maxPush: 20 });
   } else {
   // ── the stage as a place to stand in (js/render/world3d.js), where it has arrived: what is said about the motion is laid over its picture
-  if (can3(f) && rig.view === 'road') { try { deep = world3()?.draw({ f, t, done, k, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark, cam: rig.cam, wide: rig.wide }) || null; } catch (e) { console.error(e); deep = null; w3d = null; } }
+  if (can3(f) && rig.view === 'road') { try { deep = draw3({ f, t, done, k, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark, cam: rig.cam, wide: rig.wide }, canvas) || null; } catch (e) { console.error(e); deep = null; w3d = null; } }
   if (deep) {
     g.drawImage(deep.canvas, 0, 0, w, h);
     const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.5, w / 2, h * 0.56, Math.max(w, h) * 0.82); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.3)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);

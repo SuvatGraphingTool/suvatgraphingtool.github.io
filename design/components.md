@@ -1578,6 +1578,19 @@ its wooden toggle.
   drawn solid down and dashed across, every number goes through `num`/`T`, and nothing
   is under 13 px. Where WebGL is missing, the flat stage draws.
 
+### The veil — `js/render/veil3d.js`
+
+No 3D place is shown before it has been made and drawn once where nobody sees it.
+The first time one is asked for, a frosted white veil goes over the stage at once
+(the scene's name, a thin line that fills), and behind it, a frame at a time:
+three.js and the place's modules arrive, the place is built, its shaders are
+compiled (`compileAsync` where the GPU can), and it is drawn twice and thrown away.
+Then the veil fades (250 ms) and the first frame the student sees is an ordinary one.
+`world3d.prepare(o)` does the work and `world3d.ready(o)` says a place is warm (any size);
+`lab.js` gates every 3D draw on them, `range3d.js` does the same for the bullet, and
+`openScene` for the whiteboard's boxes, which also keeps the last box's world for the next.
+The line animates on the compositor, so it stays smooth while a build holds the page.
+
 ### Taste, and what it costs
 
 - **Light.** One sun with soft shadows (PCF), a fill from the camera's side, a sky-and-ground

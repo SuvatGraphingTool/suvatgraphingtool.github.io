@@ -663,7 +663,29 @@ export async function make() {
     return d;
   }
 
-  return {
+  // the places that have been made and drawn once already (their shaders are compiled, their textures are up): asked
+  // for again — at another size, or back from another scene — they are made at once, with no veil (js/render/veil3d.js)
+  const warm = new Set();
+  const placeOf = (o) => { const a = JSON.parse(sigOf(o)); a.splice(4, 3); return JSON.stringify(a); };   // (the place, not its size)
+  const api = {
+    /** Has this place been made and drawn before, so that drawing it now will not stall? */
+    ready: (o) => warm.has(placeOf(o)),
+    /** Make the place for `o` where nobody sees it — build it, compile its shaders, draw it twice — a frame at a time,
+        so that a veil over the stage stays smooth. step(p) is told how far it has got. */
+    async prepare(o, step = () => {}, yieldFrame = () => new Promise((r) => requestAnimationFrame(() => r()))) {
+      const key = placeOf(o);
+      if (warm.has(key)) return;
+      await yieldFrame(); step(0.35);
+      const s = sigOf(o);
+      if (s !== sig) { if (W) tidy(W); W = build(o, envFor, sets); sig = s; }
+      step(0.6); await yieldFrame();
+      // the shaders: in parallel where the GPU can (KHR_parallel_shader_compile), so the page is not held while they compile
+      try { const cam = (W.each || W.views)[0].cam; cam.position.set(0, 2, 10); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true); if (renderer.compileAsync) await renderer.compileAsync(W.scene, cam); else renderer.compile(W.scene, cam); } catch (e) { console.error('world3d compile', e); }
+      step(0.85); await yieldFrame();
+      // two frames drawn and thrown away: the textures go up, the shadow map is made, the first real frame is an ordinary one
+      for (let i = 0; i < 2; i++) { api.draw({ ...o, now: (globalThis.performance?.now?.() ?? 0) }); slow.last = 0; await yieldFrame(); }
+      warm.add(key); step(1);
+    },
     /** Let go of the GPU: the scene's geometry and textures, and the renderer itself (a scene of its own, closed). */
     dispose() { if (W) tidy(W); W = null; sig = ''; renderer.dispose(); renderer.forceContextLoss?.(); },
     /** The quality it is drawing at now: 'high', 'mid' or 'low'. */
@@ -729,4 +751,5 @@ export async function make() {
       };
     },
   };
+  return api;
 }
