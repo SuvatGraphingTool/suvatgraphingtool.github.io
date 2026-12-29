@@ -30,7 +30,8 @@ export const SHAPES = {
 
 /**
  * @param k { p1shape, p1r, p1h, p1side, p1op, p1W, … p3…, Wuni, find, X, g }
- *   for each piece pN: shape (see SHAPES), r, h, side 'up' or 'down', op 'add' or 'remove', W its own weight (N) if it is
+ *   for each piece pN: shape (see SHAPES), r, h, side 'up' or 'down', op 'add' or 'remove', rho its density relative to the rest
+ *   (blank: 1), W its own weight (N) if it is
  *   not of the one material — a piece of the one material has its weight in proportion to its size;
  *   Wuni the weight of the one-material part as it stands (after anything is cut away);
  *   find 'X' (the centre) or 'W' (the weight of the piece whose W box says -1, given X, the centre of the whole)
@@ -45,8 +46,9 @@ export function solveCom(k = {}) {
     if (shape !== 'particle' && !(have(r) && r > 0)) return fail(`Piece ${n}: give its radius (or half-width).`);
     if (S.needH && !(have(h) && (h > 0 || shape === 'particle'))) return fail(`Piece ${n}: give its height${shape === 'particle' ? ' above O' : ''}.`);
     const side = k[`p${n}side`] === 'down' ? -1 : 1, op = k[`p${n}op`] === 'remove' ? -1 : 1;
-    const W = k[`p${n}W`];
-    pieces.push({ n, shape, S, r: r ?? 0, h: h ?? 0, side, op, own: have(W) && W >= 0 ? W : null, unknown: have(W) && W < 0, size: S.size(r ?? 0, h ?? 0), x: snap(side * S.at(r ?? 0, h ?? 0)) });
+    const W = k[`p${n}W`], rho = have(k[`p${n}rho`]) ? k[`p${n}rho`] : 1;   // rho: its density relative to the rest (twice as dense: 2)
+    if (!(rho > 0)) return fail(`Piece ${n}: a relative density is more than 0.`);
+    pieces.push({ n, shape, S, r: r ?? 0, h: h ?? 0, side, op, rho, own: have(W) && W >= 0 ? W : null, unknown: have(W) && W < 0, size: rho * S.size(r ?? 0, h ?? 0), x: snap(side * S.at(r ?? 0, h ?? 0)) });
   }
   if (!pieces.length) return fail('Still needed: the pieces it is made of.');
   if (pieces.some((p) => p.shape === 'particle' && p.own == null && !p.unknown)) return fail('A particle needs its own weight.');

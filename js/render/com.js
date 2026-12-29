@@ -15,7 +15,7 @@ import { T, num } from '../notation.js';
 const sf = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true });
 
 /** One piece's cross-section as a path, in metres (axis x = 0, O at y = 0, up positive). */
-function outline(p) {
+export function outline(p) {
   const s = p.side, r = p.r, h = p.h, pts = [];
   if (p.shape === 'hemisphere' || p.shape === 'semicircle') for (let i = 0; i <= 48; i++) { const a = Math.PI - (i * Math.PI) / 48; pts.push([r * Math.cos(a), s * r * Math.sin(a)]); }
   else if (p.shape === 'cone') pts.push([-r, 0], [0, s * h], [r, 0]);

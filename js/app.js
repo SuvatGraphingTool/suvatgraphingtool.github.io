@@ -45,7 +45,7 @@ import { fmt, palette, clamp } from './render/util.js';
 import { M, T, num } from './notation.js';
 import { toApp } from './core/question.js';
 import { createAsk } from './ai/ask.js';
-import { createBoard } from './board/board.js';
+import { createBoard, setSceneOpener } from './board/board.js';
 import { boardStore, boardChanged, initBoards } from './board/boards.js';
 import { readoutHTML, solutionHTML, resultsHTML, esc, proseHTML, tidyProse } from './ai/readout.js';
 import { readText, READER } from './ai/capture.js';
@@ -3229,7 +3229,7 @@ function draw() {
   if (tracksHere()) {
     const c = $('scene');
     recordTracks(c, traj, state.t);
-    if (!OWN_PATH.has(state.id) && !scenario?.composed) drawTracks(c);
+    if (!OWN_PATH.has(state.id) && !scenario?.composed && !stage3.drew3()) drawTracks(c);
     if (!state.resolve && cam._pointer) markMover(c, moverAt(cam._pointer.x, cam._pointer.y) || trackAt(c, cam._pointer.x, cam._pointer.y));
   }
 
@@ -4141,6 +4141,14 @@ board = createBoard({
   changed: boardChanged,
 });
 initBoards(board);
+// a box enlarged on the board opens as its 3D scene (js/render/scene3d.js), loaded only then; where it cannot be
+// built, the board falls back to the app's own stage
+setSceneOpener(async (reading, { object, container }) => {
+  const { openScene } = await import('./render/scene3d.js');
+  const s = await openScene({ scenario: object.scenario, traj: object.traj, second: object.second }, container);
+  if (!s.ok) throw new Error(s.reason);
+  return s.destroy;
+});
 $('board-top').addEventListener('click', () => go(state.step === 'board' ? 'scenario' : 'board'));
 $('ask-top').addEventListener('click', () => ask.open());
 

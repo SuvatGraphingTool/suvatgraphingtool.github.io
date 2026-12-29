@@ -57,13 +57,13 @@ function nearness(film, t) {
  * @param film      from filmOf
  * @param t         engine time
  * @param sinceDone real seconds since the motion ended, or null while it is going
- * @returns {{ shot: string, wide: number, flat: number, zoom: number, slow: number }}
+ * @returns {{ shot: string, wide: number, flat: number, zoom: number, slow: number, drift: number, crane: number }}
  *          wide 0 (close on the movers) to 1 (the whole place); flat 0 (the place's
  *          own angle) to 1 (square-on, the paper's view); zoom ≥ 1 closer; slow the
  *          clock's rate (1 = as played)
  */
 export function shotAt(film, t, sinceDone = null) {
-  if (!film) return { shot: 'follow', wide: 0, flat: 0, zoom: 1, slow: 1 };
+  if (!film) return { shot: 'follow', wide: 0, flat: 0, zoom: 1, slow: 1, drift: 0, crane: 0 };
   const est = 1 - smooth(t / film.est);
   const near = nearness(film, t);
   const flat = sinceDone == null ? 0 : smooth(sinceDone / FLATTEN_S);
@@ -71,7 +71,10 @@ export function shotAt(film, t, sinceDone = null) {
   const zoom = 1 + 0.3 * near * (1 - flat);
   const slow = sinceDone == null && !film.still ? 1 - (1 - SLOWEST) * near : 1;
   const shot = flat > 0.5 ? 'flatten' : near > 0.5 ? 'moment' : est > 0.5 ? 'establish' : 'follow';
-  return { shot, wide, flat, zoom, slow };
+  // the camera's own slow move, so no shot is ever quite still: an arc round the motion from one side to the other over
+  // its whole length (−1 to 1, eased at both ends), and a crane down from a little higher while the place is established
+  const u = clamp(t / film.tMax, 0, 1), drift = (smooth(u) * 2 - 1) * (1 - flat), crane = est;
+  return { shot, wide, flat, zoom, slow, drift, crane };
 }
 
 /** The clock's rate at t while the motion is going (1 where nothing is slowed). */

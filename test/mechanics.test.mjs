@@ -12,6 +12,9 @@ import { solveElastic } from '../js/core/elastic.js';
 import { solveCircular } from '../js/core/circular.js';
 import { solveCom } from '../js/core/com.js';
 import { solveVarforce } from '../js/core/varforce.js';
+import { solveResisted, phase } from '../js/core/resisted.js';
+import { solveVcircle } from '../js/core/vcircle.js';
+import { solveTopple } from '../js/core/topple.js';
 
 let pass = 0, fail = 0;
 const near = (a, b, tol = 1e-3) => typeof a === 'number' && Math.abs(a - b) <= tol;
@@ -156,6 +159,151 @@ group('A force that changes with distance, and the third critic’s cases', () =
   ok(big.ok && big.highest < 0 && big.period == null, 'a big throw towards O: it goes slack and beyond O, not SHM');
   ok(!solveCom({ p1shape: 'hemisphere', p1r: 1, p2shape: 'rectangle', p2r: 1, p2h: 1 }).ok, 'a solid and a lamina of one material: refused');
 });
+
+group('Against a resistance kv or kv²: four CAIE papers', () => {
+  ok(near(solveResisted({ m: 0.2, setting: 'fall', k1: 0.8, u0: 0, tAsk: 0.6, g: 10 }).vAtT, 2.27, 0.005), '9709/51 N12 Q3: v = 2.27 after 0.6 s');
+  ok(near(solveResisted({ m: 0.2, setting: 'fall', k1: 0.09, u0: 4, tAsk: 1.5, g: 10 }).vAtT, 12.9, 0.05), '9709/51 J13 Q4: v = 12.9 after 1.5 s');
+  const j14 = solveResisted({ m: 0.6, setting: 'fall', k1: 3, u0: 0, vAsk: 1.95, g: 10 });
+  ok(near(j14.tAtV, Math.log(40) / 5, 1e-6) && near(j14.V, 2), '9709/51 J14 Q6(i): terminal 2, 1.95 after ⅕ ln 40 = 0.738 s');
+  ok(near(solveResisted({ m: 0.6, setting: 'level', k1: 3, u0: 1.95, g: 10 }).xStop, 0.39, 1e-9), '9709/51 J14 Q6(ii): coasting, never stops, at most 0.39 m');
+  const n22 = solveResisted({ m: 0.5, setting: 'level', D: 50, k2: 2, u0: 3, tAsk: 0.05 });
+  const e = Math.exp(-40 * 0.05);
+  ok(near(n22.V, 5) && near(n22.vAtT, 5 * (4 - e) / (4 + e), 1e-6), '9231/31 N22 Q4: kv² with a driving force, v = 5(4 − e^(−40t)) ⁄ (4 + e^(−40t))');
+});
+
+group('Against a resistance: what the separation says, and what it refuses', () => {
+  const up = solveResisted({ m: 0.5, setting: 'up', k1: 0.5, u0: 20, g: 10 });
+  ok(near(up.tTop, Math.log(3), 1e-6) && near(up.H, 20 - 10 * Math.log(3), 1e-6), 'thrown up against kv: top at ln 3, height 20 − 10 ln 3');
+  ok(up.tDown > up.tTop && up.vBack < 20, 'and it takes longer to come down, and comes back slower');
+  const q = solveResisted({ m: 0.5, setting: 'up', k2: 0.05, u0: 20, g: 10 });
+  ok(near(q.tTop, Math.atan(2), 1e-6) && near(q.H, 5 * Math.log(5), 1e-6), 'thrown up against kv²: top at arctan 2, height 5 ln 5');
+  const coast = solveResisted({ m: 0.5, setting: 'level', k2: 0.5, u0: 3, xAsk: 2 });
+  ok(coast.ok && near(coast.vAtX, 3 * Math.exp(-2), 1e-6) && coast.xStop == null, 'coasting against kv² never stops: v = 3e^(−x) and no limit to the distance');
+  const mixed = solveResisted({ m: 1, setting: 'fall', k1: 0.5, k2: 0.1, u0: 0, tAsk: 1, xAsk: 3, vAsk: 4 });
+  ok(near(mixed.V, (-0.5 + Math.sqrt(0.25 + 4 * 0.1 * 9.8)) / 0.2, 1e-6) && mixed.vAtT > 0 && mixed.tAtV > 0, 'kv and kv² together: the terminal speed is the root of the quadratic, the rest numerically');
+  const above = solveResisted({ m: 1, setting: 'fall', k1: 2, u0: 10, vAsk: 6, g: 10 });
+  ok(near(above.V, 5) && near(above.tAtV, Math.log(5) / 2, 1e-6), 'thrown down faster than terminal: it slows towards 5, reaching 6 at ½ ln 5');
+  ok(!solveResisted({ m: 1, setting: 'fall', k1: 2, u0: 10, vAsk: 4, g: 10 }).ok, 'and 4, below the terminal speed, is refused: it never gets there');
+  ok(!solveResisted({ m: 1, setting: 'fall', k1: 2, u0: 0, vAsk: 5, g: 10 }).ok, 'the terminal speed itself is never reached: refused');
+  ok(!solveResisted({ m: 1, setting: 'level', k1: 2, u0: 3, vAsk: 0 }).ok, 'coasting against kv, a speed of 0 is never reached: refused');
+  const g = solveResisted({ m: 1, setting: 'fall', k1: 2, u0: 0, h: 3, g: 10 });
+  ok(g.tGround > 0 && g.vGround < 5 && near(g.f.pos(g.tGround), 3, 1e-4), 'with ground 3 m below: it lands below the terminal speed, at the ground');
+  ok(!solveResisted({ m: 1, setting: 'fall', u0: 0, g: 10 }).ok && !solveResisted({ m: 1, setting: 'up', k1: 1, u0: 0, g: 10 }).ok, 'no resistance, or thrown up at 0: refused');
+  const p = phase(-10, 2, 0, 5);
+  ok(near(p.tStop, Math.log(2) / 2, 1e-9), 'the phase solution: slowing under −10 − 2v from 5 stops at ½ ln 2');
+});
+
+group('Round a vertical circle: five papers', () => {
+  const j15 = solveVcircle({ a: 0.5, hold: 'outside', th0: 0, from: 'up', uk: 0.25, g: 9.8 });
+  ok(near(j15.cosLeave, 0.75, 1e-9) && near(j15.land, 0.78, 0.005), 'Edexcel M3 Jun 2015 Q7: leaves at cos θ = ¾, lands 0.78 m from A');
+  const j12 = solveVcircle({ a: 1, hold: 'outside', th0: Math.acos(0.6) * 180 / Math.PI, u0: 0, g: 1, dir: 'down' });
+  ok(near(j12.cosLeave, 0.4, 1e-6) && near(j12.vLeave, Math.sqrt(0.4), 1e-6), 'Edexcel M3 Jun 2012 Q5: from rest at cos θ = 3⁄5, leaves at cos θ = 2⁄5');
+  const j14 = solveVcircle({ a: 1, hold: 'string', th0: 0, uk: 9, g: 1, m: 1 });
+  ok(j14.complete && near(j14.ratio, 2.5, 1e-6), 'Edexcel M3 Jun 2014 Q6: right round, greatest tension 2.5 times the least');
+  const j22 = solveVcircle({ a: 1, hold: 'string', th0: Math.acos(0.8) * 180 / Math.PI, uk: 3, dir: 'up', g: 1 });
+  ok(near(j22.cosLeaveUp, 7 / 15, 1e-6), 'CAIE 9231/31 Jun 2022 Q2: the string goes slack at cos θ = 7⁄15 above the centre');
+  const n22 = solveVcircle({ a: 1, hold: 'string', th0: 90, uk: 1 / 3, dir: 'down', g: 1, Tqmg: 11 / 6, release: true });
+  ok(near(n22.cosAsk, 0.5, 1e-6) && near(n22.kAsk, 4 / 3, 1e-6) && near(n22.apex, 1, 1e-4), 'CAIE 9231/31 Nov 2022 Q5: T = 11mg⁄6 at cos θ = ½, v² = 4ag⁄3, and cut, it rises to a above the lowest point');
+});
+
+group('Round a vertical circle: string, rod, bead, inside and outside', () => {
+  const s = solveVcircle({ a: 1, hold: 'string', th0: 0, u0: 3, g: 9.8, m: 0.5 });
+  const r = solveVcircle({ a: 1, hold: 'rod', th0: 0, u0: 3, g: 9.8, m: 0.5 });
+  ok(s.fate === 'swing' && r.fate === 'swing' && near(s.cosStop, 1 - 9 / 19.6, 1e-6), 'slow at the bottom: string and rod both swing back, where v² = 0');
+  ok(near(solveVcircle({ a: 1, hold: 'rod', th0: 0, u0: 0, g: 9.8 }).uComplete ?? solveVcircle({ a: 1, hold: 'rod', th0: 0, u0: 3, g: 9.8 }).uComplete, Math.sqrt(4 * 9.8), 1e-6), 'a rod goes round with √(4ag): it can push at the top');
+  ok(near(s.uComplete, 7, 1e-6), 'a string needs √(5ag) = 7');
+  const slack = solveVcircle({ a: 1, hold: 'string', th0: 0, u0: 6, g: 9.8 });
+  ok(slack.fate === 'leave' && slack.cosLeaveUp > 0 && near(slack.cosLeaveUp, (36 / 9.8 - 2) / 3, 1e-6), 'between √(2ag) and √(5ag) a string goes slack above the centre, at cos θ = (u²⁄ag − 2)⁄3');
+  ok(solveVcircle({ a: 1, hold: 'bead', th0: 0, uk: 4, g: 9.8 }).fate === 'balance', 'a bead with exactly √(4ag) just reaches the top and balances');
+  ok(!solveVcircle({ a: 1, hold: 'string', th0: 180, u0: 1, g: 9.8 }).ok, 'a string at the top, too slow to stay taut: refused, it is slack at once');
+  ok(!solveVcircle({ a: 1, hold: 'outside', th0: 0, u0: 5, g: 9.8 }).ok, 'over a sphere faster than √(ag): refused, it leaves at once');
+  const hemi = solveVcircle({ a: 1, hold: 'outside', th0: 10, u0: 0, g: 9.8, ground: 'hemisphere', dir: 'down' });
+  ok(hemi.fate === 'leave' && near(hemi.cosLeave, (2 * Math.cos(10 * Math.PI / 180)) / 3, 1e-6) && hemi.land > 0, 'from rest at 10° on a hemisphere: leaves at cos θ = ⅔ cos 10°, and lands');
+  const ins = solveVcircle({ a: 1, hold: 'inside', th0: 0, u0: 4, g: 9.8, m: 2 });
+  ok(ins.fate === 'swing' && near(ins.Tmax, 2 * 9.8 + 2 * 16, 1e-6), 'inside a sphere, slow: it swings back, reaction 2g + 2·16 at the bottom');
+  ok(!solveVcircle({ a: 1, hold: 'string', th0: 0, u0: 3, g: 9.8, thAsk: 170 }).ok, 'an angle it never reaches: refused');
+});
+
+group('Slide or topple: four papers', () => {
+  const r2 = Math.SQRT2, pts = [[0, 0], [0.6 * r2, 0], [0.6 * r2, 0.6 * r2], [0.2 * r2, r2], [-0.1 * r2, 0.7 * r2], [0.3 * r2, 0.3 * r2]];
+  const j15 = solveTopple({ body: 'prism', pts, W: 21, alpha: 45, beta: 0, Px: 0.6 * r2, Py: 0.6 * r2, find: 'P' });
+  ok(near(j15.Pmin, 2.5, 1e-9) && j15.loBy === 'lower' && near(j15.muAtLo, 0.787, 5e-4) && near(j15.Pmax, 26, 1e-9) && j15.hiBy === 'upper', 'CAIE 9709/51 Jun 2015 Q7: P ≥ 2.5 or it topples, μ = 0.787, and at 26 N it topples about the upper edge');
+  const n18 = solveTopple({ body: 'solid', p1shape: 'cylinder', p1r: 0.3, p1h: 0.4, p1side: 'down', p2shape: 'cone', p2r: 0.3, p2h: 0.4, p2side: 'up', baseAt: -0.4, alpha: 0, beta: 60, Px: 0.3, Py: 0.8, find: 'P' });
+  ok(near(n18.kMax, 0.455, 5e-4) && n18.hiBy === 'upper', 'CAIE 9709/52 Nov 2018 Q2: a pull at 60° tips it at k = 0.455');
+  ok(near(solveTopple({ body: 'solid', p1shape: 'cylinder', p1r: 2, p1h: 6, p2shape: 'cone', p2r: 1, p2h: 4, p2op: 'remove', baseAt: 6, find: 'tilt' }).aTop, 34.8, 0.05), 'Edexcel M3 Jun 2010 Q4: cone cut from a cylinder, topples at 34.8°');
+  ok(near(solveTopple({ body: 'solid', p1shape: 'cylinder', p1r: 3, p1h: 5, p1side: 'down', p2shape: 'hemisphere', p2r: 3, p2rho: 2, baseAt: -5, find: 'tilt' }).aTop, 36.1, 0.05), 'Edexcel M3 Jun 2011 Q3: a denser hemisphere on a cylinder, topples at 36.1°');
+});
+
+group('Slide or topple: which comes first, and what cannot hold', () => {
+  const t1 = solveTopple({ body: 'block', w: 0.4, h: 1, mu: 0.5, find: 'tilt', alpha: 20 });
+  ok(t1.first === 'topple' && near(t1.aTop, Math.atan(0.4) * 180 / Math.PI, 1e-6) && t1.verdict === 'stays', 'a tall block, μ = 0.5: topples first at arctan 0.4, and at 20° it stays');
+  const t2 = solveTopple({ body: 'block', w: 0.4, h: 1, mu: 0.3, find: 'tilt', alpha: 25 });
+  ok(t2.first === 'slide' && t2.verdict === 'slides', 'μ = 0.3: it slides first, and at 25° it slides');
+  const hi = solveTopple({ body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.9, find: 'P' });
+  const lo = solveTopple({ body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.2, find: 'P' });
+  ok(near(hi.Pmax, 100 * 0.2 / 0.9, 1e-6) && hi.hiBy === 'upper' && near(lo.Pmax, 50, 1e-9) && lo.hiBy === 'up', 'pushed on a floor: high up it topples (20⁄0.9 × 100 ÷ 100), low down it slides at μW');
+  ok(/right edge/.test(hi.notes.join(' ')) && !/plane/.test(hi.notes.join(' ')), 'and on a floor the edges are left and right, not lower and upper');
+  const chk = solveTopple({ body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.9, P: 30 });
+  ok(chk.verdict?.[0] === 'upper', 'a push of 30 N there: it topples');
+  const never = solveTopple({ body: 'block', w: 0.4, h: 1, mu: 0.1, W: 10, alpha: 30, beta: 90, Px: 0.2, Py: 1, find: 'P' });
+  ok(never.ok && never.feasible === false, 'on a steep slope with little friction, a straight-up pull cannot stop it sliding');
+  ok(!solveTopple({ body: 'prism', pts: [[0, 0], [0.2, 0], [1, 1], [0.8, 1]], find: 'tilt' }).ok, 'a leaning prism with its centre of mass beyond its base: refused for tilting, it cannot stand');
+  ok(!solveTopple({ body: 'prism', pts: [[0, 0], [1, 0], [0, 1], [0.5, -0.2]] }).ok, 'a corner below the base: refused');
+});
+
+console.log('\nThe critic’s cases, 29 Dec');
+{
+  const strip = (x) => String(x).replace(/<[^>]+>/g, '');
+  const o = solveVcircle({ a: 1, hold: 'outside', th0: 30, from: 'up', dir: 'up', u0: 2.5, g: 9.8 });
+  ok(o.ok && o.f.flight.x0 < 0 && o.f.flight.vy < 0, 'over the top of a sphere, it leaves on the far side, moving down and away');
+  ok(solveVcircle({ a: 1, hold: 'outside', th0: 30, from: 'up', dir: 'up', u0: 2.5, g: 9.8, thAsk: 10 }).ok, 'an angle it passes over the top is not refused');
+  const both = solveResisted({ m: 1, setting: 'fall', k1: 0.2, k2: 0.1, g: 10 });
+  ok(/−0\.1v2|- 0\.1v\^2/.test(strip(both.rows[0].s).replace(/\s/g, '')) && !/\+0\.1v/.test(strip(both.rows[0].s).replace(/\s/g, '')), 'Newton’s law takes both resistances away');
+  const upI = solveResisted({ m: 1, setting: 'up', k1: 0.5, u0: 20, g: 10 });
+  ok(/10\+0\.5v/.test(strip(upI.rows.find((r) => /int/.test(r.s) || /∫/.test(strip(r.s)))?.s ?? '').replace(/\s/g, '')), 'the height going up integrates v ⁄ (10 + 0.5v)');
+  ok(!solveResisted({ m: 1, setting: 'up', k1: 0.5, u0: 20, D: 5, g: 10 }).ok, 'a driving force on a throw upwards is refused, not half-modelled');
+  ok(!solveResisted({ m: 1, setting: 'fall', k1: 0.5, k2: 0.1, h: 5, tAsk: 5, g: 10 }).ok, 'two resistances: a time after it lands is refused');
+  const far = solveResisted({ m: 1, setting: 'fall', k1: 0.5, k2: 0.01, tAsk: 200, g: 10 });
+  ok(far.ok && Math.abs(far.vAtT - 15.311) < 0.01 && far.xAtT > 2900, 'two resistances: a time far past the stage’s run is still worked out');
+  const land = solveResisted({ m: 0.6, setting: 'fall', k1: 3, u0: 0, vAsk: 1.95, landAtV: true, g: 10 }), KR = (await import('../js/kits/index.js')).KITS.resisted;
+  ok(KR.read({ m: 0.6, setting: 'fall', k1: 3, vAsk: 1.95, landAt: 'v' }).landAtV === true, 'the form’s choice "it lands at that speed" reaches the engine');
+  ok(land.ok && Math.abs(land.f.ground - 1.0856) < 1e-3 && Math.abs(land.tGround - 0.7378) < 1e-3, 'the ground where the paper’s speed comes: 1.086 m, at 0.738 s');
+  const stuck = solveTopple({ body: 'block', w: 1, h: 2, mu: 0.4, alpha: 30, beta: 180, Px: 1, Py: 1, W: 10, find: 'P' });
+  ok(stuck.ok && /Even with no force at all/.test(strip(stuck.notes.join(' '))), 'no force that way can hold it: said plainly');
+  const smooth = solveTopple({ body: 'block', w: 0.4, h: 1, mu: 0, W: 10, alpha: 20, beta: 0, Px: 0, Py: 0.2, find: 'P' });
+  ok(smooth.ok && /Only P/.test(strip(smooth.notes.join(' ')).replace(/\s/g, ' ')), 'smooth: only one force holds it');
+}
+console.log('\nThe three stages draw every case, at every moment, without throwing');
+{
+  const { installDom, makeCanvas } = await import('../tools/stageshot/canvas2svg.mjs');
+  installDom('light');
+  const { KITS } = await import('../js/kits/index.js');
+  const r2 = Math.SQRT2, prism = [[0, 0], [0.6 * r2, 0], [0.6 * r2, 0.6 * r2], [0.2 * r2, r2], [-0.1 * r2, 0.7 * r2], [0.3 * r2, 0.3 * r2]];
+  const CASES = {
+    resisted: [{ m: 0.6, setting: 'fall', k1: 3, u0: 0, vAsk: 1.95, g: 10 }, { m: 0.6, setting: 'level', k1: 3, u0: 1.95, g: 10 }, { m: 0.5, setting: 'level', D: 50, k2: 2, u0: 3, tAsk: 0.05 },
+      { m: 0.5, setting: 'up', k1: 0.5, u0: 20, g: 10 }, { m: 0.5, setting: 'level', k2: 0.5, u0: 3, xAsk: 2 }, { m: 1, setting: 'fall', k1: 2, u0: 0, h: 3, g: 10 }, { m: 1, setting: 'fall', k1: 0.1, u0: 0, h: 80, g: 10 }, { m: 1, setting: 'up', alpha: 30, k1: 1, u0: 5, g: 9.8 }],
+    vcircle: [{ a: 0.5, hold: 'outside', th0: 0, from: 'up', uk: 0.25, g: 9.8 }, { a: 1, hold: 'string', th0: 0, uk: 9, g: 1, m: 1 }, { a: 1, hold: 'inside', th0: 90, dir: 'down', uk: 7, g: 1 },
+      { a: 1, hold: 'string', th0: 36.87, uk: 3, dir: 'up', g: 1 }, { a: 1, hold: 'string', th0: 90, uk: 1 / 3, dir: 'down', g: 1, Tqmg: 11 / 6, release: true }, { a: 1, hold: 'rod', th0: 0, u0: 3, g: 9.8, m: 0.5 },
+      { a: 1, hold: 'bead', th0: 0, uk: 4, g: 9.8 }, { a: 1, hold: 'string', th0: 0, u0: 6, g: 9.8 }, { a: 1, hold: 'inside', th0: 0, u0: 6, g: 9.8 }, { a: 1, hold: 'outside', th0: 10, u0: 0, g: 9.8, ground: 'hemisphere', dir: 'down' }],
+    topple: [{ body: 'prism', pts: prism, W: 21, alpha: 45, beta: 0, Px: 0.6 * r2, Py: 0.6 * r2, find: 'P' }, { body: 'prism', pts: prism, W: 21, alpha: 45, beta: 0, Px: 0.6 * r2, Py: 0.6 * r2, find: 'P', mu: 0.787 },
+      { body: 'solid', p1shape: 'cylinder', p1r: 0.3, p1h: 0.4, p1side: 'down', p2shape: 'cone', p2r: 0.3, p2h: 0.4, p2side: 'up', baseAt: -0.4, alpha: 0, beta: 60, Px: 0.3, Py: 0.8, find: 'P' },
+      { body: 'solid', p1shape: 'cylinder', p1r: 2, p1h: 6, p2shape: 'cone', p2r: 1, p2h: 4, p2op: 'remove', baseAt: 6, find: 'tilt' }, { body: 'block', w: 0.4, h: 1, mu: 0.3, find: 'tilt', alpha: 25 },
+      { body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.2, find: 'P' }, { body: 'block', w: 0.4, h: 1, mu: 0.1, W: 10, alpha: 30, beta: 90, Px: 0.2, Py: 1, find: 'P' }, { body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.9, P: 30 }],
+  };
+  for (const [id, list] of Object.entries(CASES)) {
+    const K = KITS[id];
+    let drawn = 0, threw = [];
+    for (const k of list) {
+      const s = K.solve(k);
+      if (!s.ok) { threw.push(`${JSON.stringify(k)}: ${s.reason}`); continue; }
+      for (const [w, h] of [[1100, 640], [420, 700]]) for (const fr of [0, 0.25, 0.5, 0.75, 1]) {
+        const canvas = makeCanvas(w, h);
+        try { K.render(canvas, null, { traj: s.f, t: s.f.tMax * fr, fired: true, solved: s }); K.hud(s.f, s.f.tMax * fr); drawn++; } catch (e) { threw.push(`${JSON.stringify(k)} at ${fr}: ${e.message}`); }
+      }
+    }
+    ok(threw.length === 0 && drawn > 0, `${id}: ${drawn} frames drawn${threw.length ? `\n         ${threw.join('\n         ')}` : ''}`);
+  }
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
