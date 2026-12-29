@@ -455,6 +455,8 @@
       <!-- The language: Arabic turns every word on the page Arabic and the
            chrome right to left; the maths and the stage stay as they are. -->
       <button class="nav-i" id="lang-btn" translate="no"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="nav-t" id="lang-label" lang="ar">العربية</span></button>
+      <!-- The legal and trust pages, as the landing's foot links them (design/legal/README.md). -->
+      <p class="side-legal"><a href="./privacy">Privacy</a><a href="./terms">Terms</a><a href="./legal">Legal</a></p>
     </div>
   </aside>
   <div class="side-scrim" id="side-scrim" aria-hidden="true"></div>
@@ -668,7 +670,11 @@
     <footer class="lp lp-foot v-home">
       <div class="lp-foot-brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><use href="#logo"/></svg><span>SUVAT</span><p>Mechanics you can see. For A-level Mathematics and Physics students, and the people who teach them.</p></div>
       <nav class="lp-foot-col" aria-label="Explore"><b>Explore</b><button data-goto="scenarios">Scenarios</button><button data-goto="experiments">Experiments</button><button data-goto="library">Past papers</button><button data-press="board-top">Whiteboard</button></nav>
-      <nav class="lp-foot-col" aria-label="About"><b>About</b><a href="#lp-topics">What it covers</a><a href="./privacy.html">Privacy</a></nav>
+      <nav class="lp-foot-col" aria-label="About"><b>About</b><a href="#lp-topics">What it covers</a><a href="./ai">How the AI is used</a><a href="./schools">For schools</a><a href="./accessibility">Accessibility</a><a href="./contact">Contact</a></nav>
+      <!-- The legal and trust pages: design/legal/README.md. -->
+      <nav class="lp-foot-col" aria-label="Legal"><b>Legal</b><a href="./terms">Terms of Service</a><a href="./privacy">Privacy Policy</a><a href="./children">Children's privacy</a><a href="./cookies">Cookies and storage</a><a href="./acceptable-use">Acceptable use</a><a href="./exam-boards">Exam boards and copyright</a><a href="./security">Security</a></nav>
+      <!-- The boards' logos are on this page (.lp-boards), so their notice is too. -->
+      <p class="lp-foot-note">SUVAT is not affiliated with, endorsed by or sponsored by AQA, Pearson Edexcel, OCR, Cambridge International or WJEC. Their names and logos are trade marks of their owners, used only to say which papers our questions come from. Past-paper questions are in our own words.</p>
     </footer>
 
     <div class="centre">
@@ -1240,7 +1246,7 @@
         <input type="email" id="acct-email-in" autocomplete="email" placeholder="Your email" required maxlength="254">
         <button type="submit" class="fire">Email me a link</button>
       </form>
-      <p class="acct-fine">We keep your name, your email and your chats, nothing else. Delete all of it at any time. <a href="./privacy" target="_blank" rel="noopener">Privacy</a></p>
+      <p class="acct-fine">We keep your name, your email, your chats and your whiteboards, nothing else. Delete all of it at any time. <a href="./privacy" target="_blank" rel="noopener">Privacy</a> · <a href="./terms" target="_blank" rel="noopener">Terms</a></p>
     </div>
     <div class="acct-pane" id="acct-in" hidden>
       <div class="acct-who"><span class="acct-av lg" aria-hidden="true"></span><div><p class="acct-name" id="acct-name"></p><p class="acct-mail" id="acct-mail"></p></div></div>

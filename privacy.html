@@ -1,95 +1,365 @@
 <!doctype html>
-<html lang="en">
+<!-- Privacy Policy: one of SUVAT's legal and trust pages. Written by tools/legal-pages.mjs
+     from design/legal/pages/{en,ar}/privacy.html: edit those, not this. A draft, to
+     be reviewed by a solicitor before publishing; every [PLACEHOLDER] is listed
+     in design/legal/README.md, with what the code must keep true. -->
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy | SUVAT</title>
-<meta name="description" content="What SUVAT keeps, why, and how to delete it.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'>
+<title>Privacy Policy | SUVAT</title>
+<meta name="description" content="What SUVAT keeps, why, who handles it, for how long, and how to delete it.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23F9A86A'/><stop offset='.55' stop-color='%23E8722C'/><stop offset='1' stop-color='%23B8461A'/></linearGradient></defs><rect x='2' y='2' width='44' height='44' rx='12' fill='url(%23g)'/><path d='M14.5 37C17 26 22 17.5 33 14.5' fill='none' stroke='white' stroke-width='4.6' stroke-linecap='round'/><circle cx='33.5' cy='14.5' r='5.4' fill='white'/></svg>">
+<meta name="suvat-title-ar" content="سياسة الخصوصية | سوفات">
+<script src="./js/legal.js"></script>
 <link rel="stylesheet" href="./css/tokens.css">
-<!-- SUVAT's privacy policy, linked from Google's sign-in screen and from the
-     sign-in dialog. Say only what the code does: site/src/index.js (accounts),
-     js/ai/chats.js and js/account.js (chats), worker/ (reading a question). -->
-<style>
-  body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.65; }
-  main { width: min(720px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 80px; }
-  .home { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-muted); text-decoration: none; font-size: 14px; }
-  .home:hover { color: var(--ink); }
-  .word { font-weight: 700; letter-spacing: -.025em; color: var(--ink-strong); }
-  h1 { margin: 32px 0 4px; font-size: 32px; line-height: 1.2; color: var(--ink-strong); letter-spacing: -0.01em; }
-  .date { margin: 0 0 32px; color: var(--ink-muted); font-size: 14px; }
-  h2 { margin: 40px 0 8px; font-size: 19px; color: var(--ink-strong); }
-  p, li { color: var(--ink); }
-  ul { padding-left: 20px; }
-  li { margin: 6px 0; }
-  .lead { font-size: 18px; color: var(--ink-strong); }
-  strong { color: var(--ink-strong); }
-  a { color: var(--ink-strong); text-underline-offset: 2px; }
-  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
-</style>
-<!-- Arabic mode (js/i18n.js): the same choice as the app's, fetched only when it is on. -->
-<script>
-(function () {
-  try {
-    var q = new URLSearchParams(location.search).get('lang');
-    var l = q === 'ar' || q === 'en' ? q : localStorage.getItem('suvat-lang');
-    if (l !== 'ar') return;
-    var d = document.documentElement, h = document.head;
-    d.lang = 'ar'; d.dir = 'rtl'; d.classList.add('i18n-wait');
-    var add = function (rel, href) { var k = document.createElement('link'); k.rel = rel; k.href = href; h.appendChild(k); };
-    add('stylesheet', 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
-    add('stylesheet', './css/rtl.css');
-    var s = document.createElement('script'); s.type = 'module'; s.src = './js/i18n.js'; h.appendChild(s);
-    setTimeout(function () { d.classList.remove('i18n-wait'); }, 2500);
-  } catch (e) { /* English it is */ }
-})();
-</script>
+<link rel="stylesheet" href="./css/legal.css">
 </head>
 <body>
-<main>
-  <a class="home" href="./"><span aria-hidden="true">←</span> <span class="word">SUVAT</span></a>
+<a class="lg-skip" href="#main"><span class="en-only" data-sweep-skip>Skip to the text</span><span class="ar-only">انتقل إلى النص</span></a>
+<header class="lg-bar">
+  <a class="lg-brand" href="./"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9A86A"/><stop offset=".55" stop-color="#E8722C"/><stop offset="1" stop-color="#B8461A"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="12.5" fill="url(#lg-g)"/><path d="M14.5 37C17 26 22 17.5 33 14.5" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><circle cx="33.5" cy="14.5" r="5.2" fill="#fff"/></svg><b><span class="en-only" data-sweep-skip>SUVAT</span><span class="ar-only">سوفات</span></b></a>
+  <nav aria-label="Site" data-label-ar="الموقع"><a href="./"><span class="en-only" data-sweep-skip>Open SUVAT</span><span class="ar-only">افتح سوفات</span></a><a href="./legal"><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية</span></a><a href="./contact"><span class="en-only" data-sweep-skip>Contact</span><span class="ar-only">تواصل معنا</span></a><a class="lg-lang" href="?lang=ar" hreflang="ar" lang="ar" data-sweep-skip><span class="en-only" data-sweep-skip>العربية</span><span class="ar-only">English</span></a></nav>
+</header>
+<div class="lg-page">
+  <nav class="lg-side" aria-label="Legal and trust pages" data-label-ar="الصفحات القانونية وصفحات الثقة">
+    <p><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية والثقة</span></p>
+    <ul>
+      <li><a href="./legal"><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية والثقة</span></a></li>
+      <li><a href="./terms"><span class="en-only" data-sweep-skip>Terms of Service</span><span class="ar-only">شروط الخدمة</span></a></li>
+      <li><a href="./privacy" aria-current="page"><span class="en-only" data-sweep-skip>Privacy Policy</span><span class="ar-only">سياسة الخصوصية</span></a></li>
+      <li><a href="./children"><span class="en-only" data-sweep-skip>Children</span><span class="ar-only">الأطفال</span></a></li>
+      <li><a href="./cookies"><span class="en-only" data-sweep-skip>Cookies and storage</span><span class="ar-only">ملفات الارتباط والتخزين</span></a></li>
+      <li><a href="./acceptable-use"><span class="en-only" data-sweep-skip>Acceptable use</span><span class="ar-only">الاستخدام المقبول</span></a></li>
+      <li><a href="./ai"><span class="en-only" data-sweep-skip>How the AI is used</span><span class="ar-only">كيف نستخدم الذكاء الاصطناعي</span></a></li>
+      <li><a href="./accessibility"><span class="en-only" data-sweep-skip>Accessibility</span><span class="ar-only">إمكانية الوصول</span></a></li>
+      <li><a href="./exam-boards"><span class="en-only" data-sweep-skip>Exam boards and copyright</span><span class="ar-only">مجالس الامتحانات وحقوق النشر</span></a></li>
+      <li><a href="./security"><span class="en-only" data-sweep-skip>Security</span><span class="ar-only">الأمان</span></a></li>
+      <li><a href="./schools"><span class="en-only" data-sweep-skip>For schools</span><span class="ar-only">للمدارس</span></a></li>
+      <li><a href="./contact"><span class="en-only" data-sweep-skip>Contact</span><span class="ar-only">تواصل معنا</span></a></li>
+    </ul>
+  </nav>
+  <main class="lg-main" id="main">
+    <div class="en-only" lang="en" data-sweep-skip>
+      <p class="lg-kicker">Legal and trust</p>
+      <h1 class="lg-title">Privacy Policy</h1>
+      <p class="lg-date">Last updated <span class="ph" data-sweep-skip>[EFFECTIVE DATE]</span></p>
+      <section class="lg-short" aria-labelledby="short-h">
+        <h2 id="short-h">The short version</h2>
+        <ul>
+          <li>You can use all of SUVAT <strong>without an account</strong>. Then we keep nothing that says who you are.</li>
+          <li>If you make an account, we keep your <strong>name, email address, chats and whiteboards</strong>, and you can delete all of it yourself, at any time.</li>
+          <li>When you ask Ask Suvat a question, it is sent to an <strong>AI model</strong> (Cloudflare's, then Google's Gemini) to be read. <strong>Do not put personal information in your questions.</strong></li>
+          <li>We show <strong>no adverts</strong>, we do not <strong>track</strong> you, we do not <strong>sell</strong> your information and we do not build a profile of you.</li>
+        </ul>
+      </section>
 
-  <h1>Privacy</h1>
-  <p class="date">Last updated 2 November 2026</p>
+      <nav class="lg-toc" aria-labelledby="toc-h">
+        <p id="toc-h">On this page</p>
+        <ol>
+          <li><a href="#who">Who we are</a></li>
+          <li><a href="#collect">What we collect and why</a></li>
+          <li><a href="#never">What we never do</a></li>
+          <li><a href="#processors">Who handles it for us</a></li>
+          <li><a href="#transfers">Outside the UK</a></li>
+          <li><a href="#retention">How long we keep it</a></li>
+          <li><a href="#rights">Your rights</a></li>
+          <li><a href="#children">Children</a></li>
+          <li><a href="#security">Keeping it safe</a></li>
+          <li><a href="#storage">Cookies and browser storage</a></li>
+          <li><a href="#changes">Changes to this policy</a></li>
+          <li><a href="#contact">Contact and complaints</a></li>
+        </ol>
+      </nav>
 
-  <p class="lead">SUVAT is a free mechanics playground for A-level students. It keeps as little about you as it can, never sells it, shows no adverts and does not track you.</p>
+      <h2 id="who">1. Who we are</h2>
+      <p>SUVAT is an interactive mechanics tool for A-level Mathematics and Physics. It is run by <span class="ph" data-sweep-skip>[COMPANY NAME]</span>, a company registered in England and Wales (company number <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>), whose registered office is at <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>. In this policy “we”, “us” and “our” mean <span class="ph" data-sweep-skip>[COMPANY NAME]</span>.</p>
+      <p>We are the <strong>controller</strong> of the personal information described here: we decide why and how it is used. We are registered with the Information Commissioner's Office (ICO) under number <span class="ph" data-sweep-skip>[ICO REGISTRATION NUMBER]</span>.</p>
+      <p>This policy follows the UK General Data Protection Regulation (UK GDPR), the Data Protection Act 2018, the Privacy and Electronic Communications Regulations (PECR) and the ICO's Age Appropriate Design Code. For any question about it, write to <a href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a>.</p>
 
-  <h2>Without an account</h2>
-  <p>You can use all of SUVAT without signing in. Then nothing about you is kept by us. Your chats with Ask Suvat and your settings (theme, layout, your choice of <em>g</em>) are kept <strong>in your own browser only</strong>, and you can delete them from the Chats list, or by clearing this site's data in your browser.</p>
+      <h2 id="collect">2. What we collect and why</h2>
+      <p>What we handle depends on what you do. Each part below says what the information is, why we use it, the lawful basis the law asks us to name, and how long it is kept.</p>
 
-  <h2>If you sign in</h2>
-  <p>You can sign in with Google or with a link sent to your email. We then keep:</p>
-  <ul>
-    <li><strong>Your email address and name</strong>, and, if you use Google, the account number Google gives us, so the same person gets the same account.</li>
-    <li><strong>Your chats with Ask Suvat</strong>, so they are there on every device you sign in on. A photo you send is kept only as a small preview. We keep up to 300 chats an account; the oldest go first.</li>
-    <li><strong>A sign-in cookie</strong> on your device (on suvatgraphingtool.github.io, a sign-in key in your browser's storage), which keeps you signed in for up to 60 days. We store only a scrambled (hashed) copy of it.</li>
-  </ul>
-  <p>We never see or keep a password. From Google we ask only for your name and email address.</p>
-  <p>When you ask for an emailed sign-in link, we keep a scrambled copy of the link for 15 minutes, and a record of the email address and internet address it was asked from for 24 hours, so the site cannot be used to flood someone's inbox.</p>
+      <h3>2.1 Visiting SUVAT</h3>
+      <p>Like every website, SUVAT's pages are sent to your browser over the internet. To do that, our hosting providers (Cloudflare, and GitHub for the copy of the site on GitHub Pages) receive your <strong>internet (IP) address</strong>, your browser's name and version, and the address of the page asked for. They use it to deliver the page and to protect the site from attacks. We have not switched on any stored request logs of our own. The providers keep limited records under their own policies (see <a href="#processors">section 4</a>).</p>
+      <p>The page's lettering (fonts) comes from <strong>Google Fonts</strong>, so your browser also asks Google's servers for it, which tells Google your IP address. Google says it does not set cookies for this.</p>
+      <p><strong>Lawful basis:</strong> our legitimate interests in running a working, secure website.</p>
 
-  <h2>Reading your questions</h2>
-  <p>When you ask Ask Suvat a question, or send a photo or PDF of one, it is sent to an AI model to be read: first Cloudflare's own (Workers AI), and if that cannot read it, Google's Gemini. Google's free service may keep what is sent to it and use it to improve its products. So <strong>do not put personal information in your questions</strong>. The working out, the graphs and every number are done by SUVAT itself, in your browser.</p>
+      <h3>2.2 Using the app without an account</h3>
+      <p>Your settings (light or dark theme, language, layout, your choice of <em>g</em>), your chats with Ask Suvat and your whiteboards are kept <strong>in your own browser</strong>, on your device. They are not sent to us. Every item is listed by name on the <a href="./cookies">Cookies and storage</a> page. You can delete them by clearing this site's data in your browser, and a chat from the Chats list.</p>
+      <p>The scenarios, graphs, working and every number SUVAT calculates are worked out <strong>in your browser</strong>. Typing numbers into a scenario sends nothing to anyone.</p>
 
-  <h2>Who handles it</h2>
-  <ul>
-    <li><strong>Cloudflare</strong> runs the site and stores accounts and chats (in Europe).</li>
-    <li><strong>Google</strong> handles signing in with Google, and reads questions when Cloudflare's model cannot.</li>
-    <li><strong>An email service</strong> sends sign-in links, if you choose an emailed link.</li>
-  </ul>
-  <p>We share your information with no one else, and use it for nothing but running SUVAT for you.</p>
-  <p>When a question names something the app has no picture of, its name goes to Google’s Gemini to be drawn, and the drawing is kept and shared with everyone who asks for the same thing. Only the name is sent. To hold these to a small daily limit, the app keeps a scrambled form of your internet address for two days; the scrambling changes daily, so it cannot be followed from one day to the next.</p>
+      <h3>2.3 Asking Suvat a question</h3>
+      <p>Ask Suvat reads a question you type, say or photograph and sets the matching scenario up for you. When you send one:</p>
+      <ul>
+        <li><strong>What is sent:</strong> your words (up to 2,000 characters), any photo or PDF you attach (a photo is first made smaller on your device), the last few messages of the same chat (text only, never the photo again), the language you are using, and which kind of answer you asked for.</li>
+        <li><strong>Where it goes:</strong> to our reading service, which runs on Cloudflare, and from there to an AI model: first one run by Cloudflare (Workers AI), and, if that one cannot read it or is slow to answer, to Google's Gemini. A PDF always goes to Gemini. With <strong>Search</strong> switched on, the question goes to Gemini with Google Search, and the answer comes back with links to the web pages it used.</li>
+        <li><strong>What is not sent:</strong> your name, email, account or anything else that says who you are. The reading service does not know whether you are signed in.</li>
+        <li><strong>What the AI providers do with it:</strong> Cloudflare says it does not use what it processes for Workers AI to train models, and does not keep it once the answer is sent. We currently use Google's <strong>free</strong> Gemini service. Under Google's terms for that service, Google may use what is sent, and the answers, to improve its products, and people at Google may read them. With Search on, Google keeps the question and answer for 30 days. <strong>So never put personal information in a question:</strong> not your name, your school, or anything about anyone else.</li>
+        <li><strong>Limits:</strong> to stop any one person using up the day's allowance, the reading service may count requests against your IP address. Those counts are deleted within 48 hours.</li>
+        <li><strong>On your device:</strong> a typed question and its answer are kept in your browser for up to 14 days, so the same question asked again does not need the AI. The chat itself is kept in your browser too (see 2.2).</li>
+      </ul>
+      <p><strong>Lawful basis:</strong> providing the service you asked for (performance of a contract) where you have accepted our <a href="./terms">Terms</a>; otherwise our legitimate interests in answering the question you chose to send. Counting requests is in our legitimate interests in keeping the service fair and available. More about the AI: <a href="./ai">How the AI is used</a>.</p>
 
-  <h2>Deleting it</h2>
-  <p>Delete one chat from the Chats list at any time. To delete everything, sign in, open your account from the sidebar and choose <strong>Delete my account</strong>: your account and every chat in it are deleted at once, on every device. Signing out removes your chats from that device.</p>
+      <h3>2.4 Pictures of objects</h3>
+      <p>When a question names an object the app has no picture of (a kettle, a crate), its <strong>name alone</strong> may be sent to Google's Gemini to be drawn. The drawing is kept and shared with everyone who asks for the same thing. To hold this to a small daily limit we keep a scrambled (hashed) form of your IP address, which changes every day, for two days. It is personal information in a protected form, not anonymous, and it is used for nothing else.</p>
+      <p><strong>Lawful basis:</strong> our legitimate interests in drawing the scene and keeping the service within its limits.</p>
 
-  <h2>Your rights</h2>
-  <p>Under UK and EU data protection law you can ask to see, correct or delete what we hold about you, and you can complain to the Information Commissioner's Office (<a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>). Most of this you can do yourself, as above.</p>
+      <h3>2.5 Speaking to SUVAT</h3>
+      <p>The microphone button uses your <strong>browser's own speech recognition</strong>. Your browser asks your permission first. We never receive the sound: only the words it hears, which go into the box as if you had typed them. Some browsers (Google Chrome, for example) send the sound to their own company's servers to turn it into words, under that company's privacy policy. If you would rather they did not, type instead. Replies read aloud use the voices already on your device.</p>
 
-  <h2>Age</h2>
-  <p>SUVAT is made for students aged 13 and over. If you are under 13, use it without an account.</p>
+      <h3>2.6 Making an account</h3>
+      <p>An account keeps your chats and whiteboards on every device you sign in on. You sign in with <strong>Google</strong>. (Signing in with a link sent to your email is built but not switched on. If it is switched on, this policy will say so.) We keep:</p>
+      <ul>
+        <li><strong>Your name and email address</strong>, and the account number Google gives us, so the same person always gets the same account. From Google we ask only for your name and email address (the “openid”, “email” and “profile” permissions). We never see or keep a password.</li>
+        <li><strong>When the account was made.</strong></li>
+        <li><strong>Your chats</strong>: what you asked, what Suvat replied and what it read, up to 300 chats an account (the oldest go first). A photo you sent is kept only as a small preview, at most 360 pixels across; a PDF only by its file name.</li>
+        <li><strong>Your two whiteboards</strong>: what is on them and anything you drew.</li>
+        <li><strong>Sign-in sessions</strong>: a sign-in cookie on your device (on the GitHub Pages copy of the site, a sign-in key in your browser's storage) keeps you signed in for up to 60 days. We keep only a scrambled (hashed) copy of it, with the date it runs out.</li>
+      </ul>
+      <p><strong>Lawful basis:</strong> performance of our contract with you (the <a href="./terms">Terms</a>) to provide the account; our legitimate interests in keeping accounts secure.</p>
 
-  <h2>Changes</h2>
-  <p>If this changes, the date at the top changes with it.</p>
-</main>
+      <h3>2.7 Writing to us</h3>
+      <p>If you email us, we keep your message, your email address and our reply so we can help you, for up to <span class="ph" data-sweep-skip>[EMAIL RETENTION PERIOD]</span> after the conversation ends, unless the law requires us to keep it longer. <strong>Lawful basis:</strong> our legitimate interests in answering you, or a legal obligation where the message is a request about your rights.</p>
+
+      <h2 id="never">3. What we never do</h2>
+      <ul>
+        <li>We show no adverts and use no advertising or analytics cookies, tracking pixels or third-party trackers.</li>
+        <li>We do not sell, rent or trade personal information.</li>
+        <li>We do not profile you, and no decision with legal or similarly significant effects is made about you by automated means.</li>
+        <li>We do not use your location.</li>
+        <li>We do not ask for sensitive information (such as health, religion or ethnicity), and ask you not to send any.</li>
+        <li>We do not use your chats or questions to train AI models. (Google's free Gemini service may use the questions it reads to improve its products: see 2.3.)</li>
+      </ul>
+
+      <h2 id="processors">4. Who handles it for us</h2>
+      <p>These companies process information on our behalf, under contracts that require them to protect it. We share it with no one else, unless the law requires us to (for example, a court order).</p>
+      <div class="lg-table"><table>
+        <thead><tr><th scope="col">Company</th><th scope="col">What it does for SUVAT</th><th scope="col">Where</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare, Inc.</td><td>Hosts the site; runs our account and reading services; stores accounts, chats and whiteboards (Cloudflare D1); runs the first AI model (Workers AI); counts requests for limits.</td><td>Global network; the database is held in <span class="ph" data-sweep-skip>[DATABASE REGION]</span></td></tr>
+          <tr><td>Google LLC</td><td>Sign in with Google; reads questions that Cloudflare's model cannot, and answers with Search on (Gemini API); draws objects; serves fonts (Google Fonts).</td><td>USA and worldwide</td></tr>
+          <tr><td>GitHub, Inc.</td><td>Hosts the copy of the site at suvatgraphingtool.github.io (GitHub Pages).</td><td>USA</td></tr>
+          <tr><td>Resend</td><td>Would send sign-in links by email. <strong>Not in use</strong>: email sign-in is switched off.</td><td>USA</td></tr>
+        </tbody>
+      </table></div>
+      <p>When you sign in with Google, Google also acts on its own account, under <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>. The same goes for your browser's speech recognition (section 2.5) and for web pages you open from a Search answer's links.</p>
+
+      <h2 id="transfers">5. Outside the UK</h2>
+      <p>Cloudflare, Google and GitHub are based in the United States, and Cloudflare and Google work through data centres around the world, so your information may be processed outside the UK. Where it is, it is protected by the safeguards UK law requires: the UK–US “data bridge” for companies certified to it, or the UK's International Data Transfer Agreement or Addendum to the EU's standard contractual clauses. <span class="ph" data-sweep-skip>[TRANSFER SAFEGUARDS — confirm per provider]</span>. Ask us for details at <a href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a>.</p>
+
+      <h2 id="retention">6. How long we keep it</h2>
+      <div class="lg-table"><table>
+        <thead><tr><th scope="col">Information</th><th scope="col">Kept for</th></tr></thead>
+        <tbody>
+          <tr><td>Your account: name, email, Google account number</td><td>Until you delete your account.</td></tr>
+          <tr><td>Chats in your account</td><td>Until you delete them or your account; at most 300, the oldest removed first. When you delete a chat, its contents go at once; a marker with no contents (its code and the time) stays until you delete your account, so your other devices know it was deleted.</td></tr>
+          <tr><td>Whiteboards in your account</td><td>Until you clear them or delete your account.</td></tr>
+          <tr><td>Sign-in sessions</td><td>Up to 60 days; deleted when you sign out, or after they run out.</td></tr>
+          <tr><td>Questions sent to the AI</td><td>Not kept by us. Cloudflare: not kept after the answer. Google (free service): under Google's terms; with Search, 30 days.</td></tr>
+          <tr><td>Request counts against your IP address</td><td>Up to 48 hours.</td></tr>
+          <tr><td>Hashed IP address for drawings</td><td>Two days.</td></tr>
+          <tr><td>Backups of our database</td><td>Our database provider keeps a rolling history for restoring it after a fault, for up to 30 days. Something you delete leaves that history within 30 days.</td></tr>
+          <tr><td>Emails to us</td><td>Up to <span class="ph" data-sweep-skip>[EMAIL RETENTION PERIOD]</span> after the conversation ends.</td></tr>
+          <tr><td>Anything in your browser</td><td>Until you delete it; see <a href="./cookies">Cookies and storage</a>.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="rights">7. Your rights</h2>
+      <p>Under UK data protection law you have the right to:</p>
+      <ul>
+        <li><strong>see</strong> the personal information we hold about you and get a copy of it (access);</li>
+        <li><strong>correct</strong> it if it is wrong (rectification);</li>
+        <li><strong>delete</strong> it (erasure);</li>
+        <li><strong>limit</strong> how we use it (restriction);</li>
+        <li><strong>object</strong> to our using it where we rely on legitimate interests;</li>
+        <li><strong>take it with you</strong>, in a format a computer can read (portability).</li>
+      </ul>
+      <p><strong>Doing it yourself.</strong> Delete a chat from the Chats list. To delete everything, sign in, open your account at the bottom of the sidebar and choose <strong>Delete my account</strong>: your account, every chat and both whiteboards are deleted at once. Signing out removes your account's chats from that device.</p>
+      <p><strong>Asking us.</strong> For anything else, including a copy of your information, email <a href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a> from the email address on your account. It is free. We answer within one month, and tell you if we need longer (up to two months more, for complicated requests). We may ask you to confirm who you are. A parent or carer can make a request for a child where that is in the child's best interests; a child who understands their rights can make their own.</p>
+
+      <h2 id="children">8. Children</h2>
+      <p>Most people who use SUVAT are 16 to 18, and some are younger. We have written our <a href="./children">Children and young people</a> page for them in plain words. Accounts are for people aged <span class="ph" data-sweep-skip>[MINIMUM AGE]</span> and over. Anyone younger can use SUVAT fully without an account, which keeps nothing that says who they are. If you think a child under <span class="ph" data-sweep-skip>[MINIMUM AGE]</span> has made an account, tell us at <a href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a> and we will delete it.</p>
+
+      <h2 id="security">9. Keeping it safe</h2>
+      <p>Everything travels over encrypted connections (HTTPS). We never handle passwords. Sign-in sessions are kept only as scrambled (hashed) copies, so a copy of our database would not let anyone sign in as you. A change to an account needs that account's own sign-in, and is refused when it comes from another website. Our <a href="./security">Security</a> page says how to report a weakness. If something goes wrong with your information that puts you at risk, we will tell you, and the ICO where the law requires, without undue delay.</p>
+
+      <h2 id="storage">10. Cookies and browser storage</h2>
+      <p>SUVAT uses two cookies, both only to sign you in, and keeps your settings, chats and whiteboards in your browser's storage. None of it is for adverts or tracking, so we do not need to ask you to accept it. Every one is listed on the <a href="./cookies">Cookies and storage</a> page.</p>
+
+      <h2 id="changes">11. Changes to this policy</h2>
+      <p>If we change this policy, the date at the top changes. If a change matters to how your information is used, we will say so on the site, and email account holders, before it takes effect.</p>
+
+      <h2 id="contact">12. Contact and complaints</h2>
+      <p>Write to <a href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a>, or by post to <span class="ph" data-sweep-skip>[COMPANY NAME]</span>, <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>. <span class="ph" data-sweep-skip>[DATA PROTECTION LEAD — name, if any]</span> looks after data protection for us.</p>
+      <p>If you are unhappy with how we have used your information, please tell us first so we can put it right. You also have the right to complain to the <strong>Information Commissioner's Office</strong>, the UK's data protection regulator: <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk/make-a-complaint</a>, or 0303 123 1113.</p>
+    </div>
+    <div class="ar-only" lang="ar">
+      <p class="lg-kicker">الشؤون القانونية والثقة</p>
+      <h1 class="lg-title">سياسة الخصوصية</h1>
+      <p class="lg-date">آخر تحديث <span class="ph" data-sweep-skip>[EFFECTIVE DATE]</span></p>
+      <p class="lg-note">هذه ترجمة للتيسير. إن اختلفت عن النص الإنجليزي، فالنص الإنجليزي هو المعتمد.</p>
+      <section class="lg-short" aria-labelledby="short-h-ar">
+        <h2 id="short-h-ar">باختصار</h2>
+        <ul>
+          <li>يمكنك استخدام سوفات كلها <strong>دون حساب</strong>. وعندها لا نحفظ أي شيء يدل على هويتك.</li>
+          <li>إذا أنشأت حسابًا، نحفظ <strong>اسمك وبريدك الإلكتروني ومحادثاتك وسبوراتك</strong>، ويمكنك حذفها كلها بنفسك في أي وقت.</li>
+          <li>عندما تطرح سؤالًا على «اسأل سوفات»، يُرسل إلى <strong>نموذج ذكاء اصطناعي</strong> (نموذج كلاودفلير، ثم جيميناي من جوجل) ليقرأه. <strong>لا تضع معلومات شخصية في أسئلتك.</strong></li>
+          <li>لا نعرض <strong>إعلانات</strong>، ولا <strong>نتتبعك</strong>، ولا <strong>نبيع</strong> معلوماتك، ولا نبني ملفًا تعريفيًا عنك.</li>
+        </ul>
+      </section>
+
+      <nav class="lg-toc" aria-labelledby="toc-h-ar">
+        <p id="toc-h-ar">في هذه الصفحة</p>
+        <ol>
+          <li><a href="#who-ar">من نحن</a></li>
+          <li><a href="#collect-ar">ما نجمعه ولماذا</a></li>
+          <li><a href="#never-ar">ما لا نفعله أبدًا</a></li>
+          <li><a href="#processors-ar">من يتولاها نيابةً عنا</a></li>
+          <li><a href="#transfers-ar">خارج المملكة المتحدة</a></li>
+          <li><a href="#retention-ar">مدة الاحتفاظ</a></li>
+          <li><a href="#rights-ar">حقوقك</a></li>
+          <li><a href="#children-ar">الأطفال</a></li>
+          <li><a href="#security-ar">حماية المعلومات</a></li>
+          <li><a href="#storage-ar">ملفات الارتباط وتخزين المتصفح</a></li>
+          <li><a href="#changes-ar">تغييرات هذه السياسة</a></li>
+          <li><a href="#contact-ar">التواصل والشكاوى</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="who-ar">١. من نحن</h2>
+      <p>سوفات أداة تفاعلية في الميكانيكا لطلاب الرياضيات والفيزياء في المستوى المتقدم. تديرها شركة <span class="ph" data-sweep-skip>[COMPANY NAME]</span>، المسجّلة في إنجلترا وويلز (رقم الشركة <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>)، ومكتبها المسجّل في <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>. وفي هذه السياسة تعني «نحن» و«لنا» شركة <span class="ph" data-sweep-skip>[COMPANY NAME]</span>.</p>
+      <p>نحن <strong>المتحكّم</strong> في المعلومات الشخصية الموصوفة هنا، أي أننا نقرر لماذا تُستخدم وكيف. ونحن مسجّلون لدى مكتب مفوّض المعلومات في المملكة المتحدة برقم <span class="ph" data-sweep-skip>[ICO REGISTRATION NUMBER]</span>.</p>
+      <p>تتبع هذه السياسة اللائحة العامة لحماية البيانات في المملكة المتحدة، وقانون حماية البيانات لعام ٢٠١٨، ولوائح الخصوصية والاتصالات الإلكترونية، ومدوّنة التصميم الملائم للعمر الصادرة عن مكتب مفوّض المعلومات. لأي سؤال عنها، اكتب إلى <a data-sweep-skip href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a>.</p>
+
+      <h2 id="collect-ar">٢. ما نجمعه ولماذا</h2>
+      <p>ما نتعامل معه يتوقف على ما تفعله. يذكر كل جزء أدناه ما هي المعلومات، ولماذا نستخدمها، والأساس القانوني الذي يطلب القانون منا تسميته، ومدة الاحتفاظ بها.</p>
+
+      <h3>٢.١ زيارة سوفات</h3>
+      <p>مثل أي موقع، تُرسل صفحات سوفات إلى متصفحك عبر الإنترنت. ولكي يحدث ذلك، يتلقى مزوّدا الاستضافة لدينا (كلاودفلير، وجيت هب لنسخة الموقع على صفحات جيت هب) <strong>عنوان الإنترنت (عنوان آي بي)</strong> الخاص بك، واسم متصفحك وإصداره، وعنوان الصفحة المطلوبة. ويستخدمان ذلك لتوصيل الصفحة ولحماية الموقع من الهجمات. لم نشغّل أي سجلات طلبات محفوظة خاصة بنا، ويحتفظ المزوّدون بسجلات محدودة وفق سياساتهم (انظر <a href="#processors-ar">القسم ٤</a>).</p>
+      <p>تأتي خطوط الصفحة من <strong>خطوط جوجل</strong>، فيطلبها متصفحك أيضًا من خوادم جوجل، وهذا يُطلع جوجل على عنوان آي بي الخاص بك. وتقول جوجل إنها لا تضع ملفات تعريف ارتباط لهذا الغرض.</p>
+      <p><strong>الأساس القانوني:</strong> مصالحنا المشروعة في تشغيل موقع يعمل بأمان.</p>
+
+      <h3>٢.٢ استخدام التطبيق دون حساب</h3>
+      <p>تُحفظ إعداداتك (المظهر الفاتح أو الداكن، واللغة، وتخطيط الشاشة، وقيمة <em>جـ</em> التي اخترتها) ومحادثاتك مع «اسأل سوفات» وسبوراتك <strong>في متصفحك أنت</strong>، على جهازك، ولا تُرسل إلينا. وكل عنصر منها مذكور باسمه في صفحة <a href="./cookies">ملفات الارتباط والتخزين</a>. يمكنك حذفها بمسح بيانات هذا الموقع من متصفحك، وحذف أي محادثة من قائمة المحادثات.</p>
+      <p>المواقف والرسوم البيانية وخطوات الحل وكل رقم تحسبه سوفات تُحسب <strong>في متصفحك</strong>. وإدخال الأرقام في أي موقف لا يرسل شيئًا إلى أحد.</p>
+
+      <h3>٢.٣ طرح سؤال على «اسأل سوفات»</h3>
+      <p>يقرأ «اسأل سوفات» السؤال الذي تكتبه أو تقوله أو تصوّره، ويُعدّ لك الموقف المطابق له. عندما ترسل سؤالًا:</p>
+      <ul>
+        <li><strong>ما يُرسل:</strong> كلماتك (حتى ٢٠٠٠ حرف)، وأي صورة أو ملف ‏<bdi data-sweep-skip>PDF</bdi> ترفقه (وتُصغَّر الصورة أولًا على جهازك)، وآخر بضع رسائل من المحادثة نفسها (نصًّا فقط، ولا تُرسل الصورة مرة أخرى)، واللغة التي تستخدمها، ونوع الإجابة التي طلبتها.</li>
+        <li><strong>إلى أين يذهب:</strong> إلى خدمة القراءة لدينا، التي تعمل على كلاودفلير، ومنها إلى نموذج ذكاء اصطناعي: أولًا نموذج تشغّله كلاودفلير، وإن لم يستطع قراءته أو تأخر في الرد، فإلى جيميناي من جوجل. ويذهب ملف ‏<bdi data-sweep-skip>PDF</bdi> دائمًا إلى جيميناي. وإذا شغّلت <strong>البحث</strong>، يذهب السؤال إلى جيميناي مع بحث جوجل، وتعود الإجابة مع روابط صفحات الويب التي استُخدمت.</li>
+        <li><strong>ما لا يُرسل:</strong> اسمك، أو بريدك الإلكتروني، أو حسابك، أو أي شيء آخر يدل على هويتك. ولا تعرف خدمة القراءة إن كنت قد سجّلت الدخول.</li>
+        <li><strong>ما يفعله مزوّدو الذكاء الاصطناعي به:</strong> تقول كلاودفلير إنها لا تستخدم ما تعالجه لتدريب النماذج، ولا تحتفظ به بعد إرسال الإجابة. ونحن نستخدم حاليًا خدمة جيميناي <strong>المجانية</strong> من جوجل، وبموجب شروط جوجل لهذه الخدمة، قد تستخدم جوجل ما يُرسل والإجابات لتحسين منتجاتها، وقد يقرؤها أشخاص يعملون لديها. ومع تشغيل البحث، تحتفظ جوجل بالسؤال والإجابة ٣٠ يومًا. <strong>لذلك لا تضع أبدًا معلومات شخصية في سؤال:</strong> لا اسمك، ولا مدرستك، ولا أي شيء عن أي شخص آخر.</li>
+        <li><strong>الحدود:</strong> حتى لا يستهلك شخص واحد حصة اليوم كلها، قد تحصي خدمة القراءة الطلبات مقابل عنوان آي بي الخاص بك. وتُحذف هذه الأعداد خلال ٤٨ ساعة.</li>
+        <li><strong>على جهازك:</strong> يُحفظ السؤال المكتوب وإجابته في متصفحك مدة تصل إلى ١٤ يومًا، حتى لا يحتاج السؤال نفسه إلى الذكاء الاصطناعي إذا طُرح مرة أخرى. وتُحفظ المحادثة نفسها في متصفحك أيضًا (انظر ٢.٢).</li>
+      </ul>
+      <p><strong>الأساس القانوني:</strong> تقديم الخدمة التي طلبتها (تنفيذ عقد) حين تكون قد قبلت <a href="./terms">الشروط</a>؛ وإلا فمصالحنا المشروعة في الإجابة عن السؤال الذي اخترت إرساله. أما إحصاء الطلبات فهو من مصالحنا المشروعة في إبقاء الخدمة عادلة ومتاحة. وللمزيد عن الذكاء الاصطناعي: <a href="./ai">كيف نستخدم الذكاء الاصطناعي</a>.</p>
+
+      <h3>٢.٤ صور الأشياء</h3>
+      <p>عندما يذكر سؤال شيئًا لا يملك التطبيق صورة له (غلاية، أو صندوق)، قد يُرسل <strong>اسمه وحده</strong> إلى جيميناي من جوجل ليرسمه. ويُحفظ الرسم ويُعرض على كل من يطلب الشيء نفسه. ولإبقاء ذلك ضمن حد يومي صغير، نحفظ صيغة مشفّرة (مُجزّأة) من عنوان آي بي الخاص بك، تتغير كل يوم، مدة يومين. وهي معلومات شخصية في صورة محمية، وليست مجهولة الهوية، ولا تُستخدم لأي غرض آخر.</p>
+      <p><strong>الأساس القانوني:</strong> مصالحنا المشروعة في رسم المشهد وإبقاء الخدمة ضمن حدودها.</p>
+
+      <h3>٢.٥ التحدث إلى سوفات</h3>
+      <p>يستخدم زر الميكروفون <strong>خاصية التعرف على الكلام في متصفحك نفسه</strong>، ويطلب متصفحك إذنك أولًا. نحن لا نتلقى الصوت أبدًا، بل الكلمات التي يسمعها فقط، فتدخل في المربع كأنك كتبتها. وبعض المتصفحات (مثل جوجل كروم) ترسل الصوت إلى خوادم شركتها لتحويله إلى كلمات، وفق سياسة الخصوصية لتلك الشركة. وإن كنت لا تريد ذلك، فاكتب بدلًا من التحدث. أما قراءة الردود بصوت عالٍ فتستخدم الأصوات الموجودة على جهازك.</p>
+
+      <h3>٢.٦ إنشاء حساب</h3>
+      <p>يحفظ الحساب محادثاتك وسبوراتك على كل جهاز تسجّل الدخول منه. وتسجّل الدخول باستخدام <strong>جوجل</strong>. (تسجيل الدخول برابط يُرسل إلى بريدك مبنيّ لكنه غير مفعّل. وإن فُعّل، فستذكر هذه السياسة ذلك.) ونحفظ:</p>
+      <ul>
+        <li><strong>اسمك وبريدك الإلكتروني</strong>، ورقم الحساب الذي تعطينا إياه جوجل، حتى يحصل الشخص نفسه دائمًا على الحساب نفسه. ولا نطلب من جوجل إلا اسمك وبريدك الإلكتروني. ولا نرى كلمة مرور ولا نحفظها أبدًا.</li>
+        <li><strong>وقت إنشاء الحساب.</strong></li>
+        <li><strong>محادثاتك</strong>: ما سألته، وما ردّ به سوفات، وما قرأه، حتى ٣٠٠ محادثة لكل حساب (وتُحذف الأقدم أولًا). والصورة التي أرسلتها تُحفظ معاينةً صغيرة فقط، لا يزيد عرضها على ٣٦٠ بكسل، وملف ‏<bdi data-sweep-skip>PDF</bdi> باسمه فقط.</li>
+        <li><strong>سبورتاك</strong>: ما عليهما، وأي شيء رسمته.</li>
+        <li><strong>جلسات تسجيل الدخول</strong>: ملف ارتباط لتسجيل الدخول على جهازك (وفي نسخة الموقع على صفحات جيت هب، مفتاح لتسجيل الدخول في تخزين متصفحك) يبقيك مسجّلًا مدة تصل إلى ٦٠ يومًا. ولا نحفظ منه إلا نسخة مشفّرة (مُجزّأة) مع تاريخ انتهائها.</li>
+      </ul>
+      <p><strong>الأساس القانوني:</strong> تنفيذ عقدنا معك (<a href="./terms">الشروط</a>) لتقديم الحساب؛ ومصالحنا المشروعة في إبقاء الحسابات آمنة.</p>
+
+      <h3>٢.٧ مراسلتنا</h3>
+      <p>إذا راسلتنا بالبريد الإلكتروني، نحفظ رسالتك وعنوان بريدك وردّنا لكي نساعدك، مدة تصل إلى <span class="ph" data-sweep-skip>[EMAIL RETENTION PERIOD]</span> بعد انتهاء المراسلة، ما لم يُلزمنا القانون بحفظها مدة أطول. <strong>الأساس القانوني:</strong> مصالحنا المشروعة في الرد عليك، أو التزام قانوني حين تكون الرسالة طلبًا يتعلق بحقوقك.</p>
+
+      <h2 id="never-ar">٣. ما لا نفعله أبدًا</h2>
+      <ul>
+        <li>لا نعرض إعلانات، ولا نستخدم ملفات ارتباط للإعلانات أو التحليلات، ولا وحدات تتبع، ولا أدوات تتبع من جهات أخرى.</li>
+        <li>لا نبيع المعلومات الشخصية ولا نؤجرها ولا نتاجر بها.</li>
+        <li>لا نُنشئ ملفًا تعريفيًا عنك، ولا يُتخذ بشأنك آليًّا أي قرار له آثار قانونية أو آثار مهمة مماثلة.</li>
+        <li>لا نستخدم موقعك الجغرافي.</li>
+        <li>لا نطلب معلومات حساسة (مثل الصحة أو الدين أو الأصل العرقي)، ونطلب منك ألا ترسل أيًّا منها.</li>
+        <li>لا نستخدم محادثاتك أو أسئلتك لتدريب نماذج الذكاء الاصطناعي. (قد تستخدم خدمة جيميناي المجانية من جوجل الأسئلة التي تقرؤها لتحسين منتجاتها: انظر ٢.٣.)</li>
+      </ul>
+
+      <h2 id="processors-ar">٤. من يتولاها نيابةً عنا</h2>
+      <p>تعالج هذه الشركات المعلومات نيابةً عنا، بموجب عقود تُلزمها بحمايتها. ولا نشاركها مع أي جهة أخرى، إلا إذا ألزمنا القانون بذلك (مثل أمر محكمة).</p>
+      <div class="lg-table"><table>
+        <thead><tr><th scope="col">الشركة</th><th scope="col">ما تفعله لسوفات</th><th scope="col">المكان</th></tr></thead>
+        <tbody>
+          <tr><td>كلاودفلير</td><td>تستضيف الموقع، وتشغّل خدمتي الحسابات والقراءة لدينا، وتخزّن الحسابات والمحادثات والسبورات في قاعدة بياناتها، وتشغّل نموذج الذكاء الاصطناعي الأول، وتحصي الطلبات لأجل الحدود.</td><td>شبكة عالمية؛ وقاعدة البيانات محفوظة في <span class="ph" data-sweep-skip>[DATABASE REGION]</span></td></tr>
+          <tr><td>جوجل</td><td>تسجيل الدخول باستخدام جوجل؛ وقراءة الأسئلة التي لا يستطيع نموذج كلاودفلير قراءتها، والإجابة مع تشغيل البحث (جيميناي)؛ ورسم الأشياء؛ وتقديم الخطوط (خطوط جوجل).</td><td>الولايات المتحدة وحول العالم</td></tr>
+          <tr><td>جيت هب</td><td>تستضيف نسخة الموقع على صفحات جيت هب.</td><td>الولايات المتحدة</td></tr>
+          <tr><td>ريسند</td><td>سترسل روابط تسجيل الدخول بالبريد الإلكتروني. <strong>غير مستخدمة</strong>: تسجيل الدخول بالبريد غير مفعّل.</td><td>الولايات المتحدة</td></tr>
+        </tbody>
+      </table></div>
+      <p>وعندما تسجّل الدخول باستخدام جوجل، تعمل جوجل أيضًا لحسابها الخاص، وفق <a href="https://policies.google.com/privacy?hl=ar" rel="noopener">سياسة الخصوصية لدى جوجل</a>. والأمر نفسه ينطبق على خاصية التعرف على الكلام في متصفحك (القسم ٢.٥)، وعلى صفحات الويب التي تفتحها من روابط إجابة البحث.</p>
+
+      <h2 id="transfers-ar">٥. خارج المملكة المتحدة</h2>
+      <p>مقرّ كلاودفلير وجوجل وجيت هب في الولايات المتحدة، وتعمل كلاودفلير وجوجل عبر مراكز بيانات حول العالم، لذا قد تُعالج معلوماتك خارج المملكة المتحدة. وحين يحدث ذلك، تحميها الضمانات التي يشترطها القانون البريطاني: «جسر البيانات» بين المملكة المتحدة والولايات المتحدة للشركات المعتمدة فيه، أو اتفاقية النقل الدولي للبيانات في المملكة المتحدة أو ملحقها للبنود التعاقدية القياسية الأوروبية. <span class="ph" data-sweep-skip>[TRANSFER SAFEGUARDS — confirm per provider]</span>. اطلب منا التفاصيل على <a data-sweep-skip href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a>.</p>
+
+      <h2 id="retention-ar">٦. مدة الاحتفاظ</h2>
+      <div class="lg-table"><table>
+        <thead><tr><th scope="col">المعلومات</th><th scope="col">مدة الاحتفاظ</th></tr></thead>
+        <tbody>
+          <tr><td>حسابك: الاسم والبريد الإلكتروني ورقم حساب جوجل</td><td>حتى تحذف حسابك.</td></tr>
+          <tr><td>المحادثات في حسابك</td><td>حتى تحذفها أو تحذف حسابك؛ بحد أقصى ٣٠٠، وتُحذف الأقدم أولًا. وعندما تحذف محادثة، يذهب محتواها فورًا، وتبقى علامة بلا محتوى (رمزها ووقتها) حتى تحذف حسابك، لكي تعلم أجهزتك الأخرى أنها حُذفت.</td></tr>
+          <tr><td>السبورات في حسابك</td><td>حتى تمسحها أو تحذف حسابك.</td></tr>
+          <tr><td>جلسات تسجيل الدخول</td><td>حتى ٦٠ يومًا؛ وتُحذف عند تسجيل الخروج، أو بعد انتهائها.</td></tr>
+          <tr><td>الأسئلة المرسلة إلى الذكاء الاصطناعي</td><td>لا نحفظها نحن. كلاودفلير: لا تحفظها بعد الإجابة. جوجل (الخدمة المجانية): وفق شروط جوجل؛ ومع البحث، ٣٠ يومًا.</td></tr>
+          <tr><td>أعداد الطلبات مقابل عنوان آي بي</td><td>حتى ٤٨ ساعة.</td></tr>
+          <tr><td>عنوان آي بي المشفّر لأجل الرسوم</td><td>يومان.</td></tr>
+          <tr><td>النسخ الاحتياطية لقاعدة بياناتنا</td><td>يحتفظ مزوّد قاعدة البيانات بسجلّ متجدد لاستعادتها بعد أي عطل، مدة تصل إلى ٣٠ يومًا. وما تحذفه يخرج من هذا السجل خلال ٣٠ يومًا.</td></tr>
+          <tr><td>رسائل البريد الإلكتروني إلينا</td><td>حتى <span class="ph" data-sweep-skip>[EMAIL RETENTION PERIOD]</span> بعد انتهاء المراسلة.</td></tr>
+          <tr><td>كل ما في متصفحك</td><td>حتى تحذفه؛ انظر <a href="./cookies">ملفات الارتباط والتخزين</a>.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="rights-ar">٧. حقوقك</h2>
+      <p>بموجب قانون حماية البيانات في المملكة المتحدة، يحق لك:</p>
+      <ul>
+        <li><strong>الاطلاع</strong> على المعلومات الشخصية التي نحتفظ بها عنك، والحصول على نسخة منها؛</li>
+        <li><strong>تصحيحها</strong> إن كانت خاطئة؛</li>
+        <li><strong>حذفها</strong>؛</li>
+        <li><strong>تقييد</strong> طريقة استخدامنا لها؛</li>
+        <li><strong>الاعتراض</strong> على استخدامنا لها حين نعتمد على المصالح المشروعة؛</li>
+        <li><strong>نقلها معك</strong>، بصيغة يقرؤها الحاسوب.</li>
+      </ul>
+      <p><strong>أن تفعل ذلك بنفسك.</strong> احذف أي محادثة من قائمة المحادثات. ولحذف كل شيء، سجّل الدخول، وافتح حسابك أسفل الشريط الجانبي، واختر <strong>احذف حسابي</strong>: فيُحذف حسابك وكل محادثة فيه والسبورتان معًا فورًا. وتسجيل الخروج يزيل محادثات حسابك من ذلك الجهاز.</p>
+      <p><strong>أن تطلب منا.</strong> لأي شيء آخر، ومنه نسخة من معلوماتك، راسل <a data-sweep-skip href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a> من البريد المسجّل في حسابك. والخدمة مجانية. نجيب خلال شهر واحد، ونخبرك إن احتجنا وقتًا أطول (حتى شهرين إضافيين للطلبات المعقدة). وقد نطلب منك تأكيد هويتك. ويجوز للوالد أو الوصي تقديم طلب نيابةً عن الطفل حين يكون ذلك في مصلحته الفضلى، ويجوز للطفل الذي يفهم حقوقه أن يقدّم طلبه بنفسه.</p>
+
+      <h2 id="children-ar">٨. الأطفال</h2>
+      <p>معظم مستخدمي سوفات بين ١٦ و١٨ عامًا، وبعضهم أصغر. وقد كتبنا لهم صفحة <a href="./children">الأطفال واليافعون</a> بكلمات بسيطة. الحسابات لمن بلغوا <span class="ph" data-sweep-skip>[MINIMUM AGE]</span> عامًا فأكثر. ويمكن لمن هم أصغر استخدام سوفات كاملةً دون حساب، وهذا لا يحفظ أي شيء يدل على هويتهم. وإذا ظننت أن طفلًا دون <span class="ph" data-sweep-skip>[MINIMUM AGE]</span> عامًا أنشأ حسابًا، فأخبرنا على <a data-sweep-skip href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a> وسنحذفه.</p>
+
+      <h2 id="security-ar">٩. حماية المعلومات</h2>
+      <p>ينتقل كل شيء عبر اتصالات مشفّرة. ولا نتعامل مع كلمات المرور أبدًا. وتُحفظ جلسات تسجيل الدخول نسخًا مشفّرة (مُجزّأة) فقط، فلا تسمح نسخة من قاعدة بياناتنا لأحد بتسجيل الدخول باسمك. وأي تغيير على حساب يحتاج إلى تسجيل دخول ذلك الحساب نفسه، ويُرفض إن جاء من موقع آخر. وتشرح صفحة <a href="./security">الأمان</a> كيف تبلّغ عن ثغرة. وإن حدث لمعلوماتك ما يعرّضك للخطر، فسنخبرك، ونخبر مكتب مفوّض المعلومات حين يشترط القانون ذلك، دون تأخير غير مبرر.</p>
+
+      <h2 id="storage-ar">١٠. ملفات الارتباط وتخزين المتصفح</h2>
+      <p>تستخدم سوفات ملفّي ارتباط اثنين، كلاهما لتسجيل الدخول فقط، وتحفظ إعداداتك ومحادثاتك وسبوراتك في تخزين متصفحك. لا شيء منها للإعلانات أو التتبع، ولذلك لا نحتاج إلى طلب موافقتك عليها. وكلها مذكورة في صفحة <a href="./cookies">ملفات الارتباط والتخزين</a>.</p>
+
+      <h2 id="changes-ar">١١. تغييرات هذه السياسة</h2>
+      <p>إذا غيّرنا هذه السياسة، يتغير التاريخ في أعلاها. وإن كان التغيير يمس طريقة استخدام معلوماتك، فسنعلن ذلك على الموقع، ونراسل أصحاب الحسابات، قبل أن يسري.</p>
+
+      <h2 id="contact-ar">١٢. التواصل والشكاوى</h2>
+      <p>اكتب إلى <a data-sweep-skip href="mailto:[privacy@DOMAIN]"><span class="ph" data-sweep-skip>[privacy@DOMAIN]</span></a>، أو بالبريد إلى <span class="ph" data-sweep-skip>[COMPANY NAME]</span>، <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>. ويتولى حماية البيانات لدينا <span class="ph" data-sweep-skip>[DATA PROTECTION LEAD — name, if any]</span>.</p>
+      <p>إن لم تكن راضيًا عن طريقة استخدامنا لمعلوماتك، فأخبرنا أولًا لنصلح الأمر. ويحق لك أيضًا تقديم شكوى إلى <strong>مكتب مفوّض المعلومات</strong>، الجهة الرقابية لحماية البيانات في المملكة المتحدة: <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">صفحة الشكاوى على موقع المكتب</a>، أو على الرقم ‎0303 123 1113.</p>
+    </div>
+  </main>
+</div>
+<footer class="lg-foot">
+  <div class="en-only" lang="en" data-sweep-skip>
+    <p>© <span class="ph" data-sweep-skip>[YEAR]</span> <span class="ph" data-sweep-skip>[COMPANY NAME]</span>. Registered in England and Wales, company number <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>. Registered office: <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>.</p>
+    <p>SUVAT is not affiliated with, endorsed by or sponsored by AQA, Pearson Edexcel, OCR, Cambridge International or WJEC. Their names and logos are trade marks of their owners. <a href="./exam-boards">Exam boards and copyright</a></p>
+  </div>
+  <div class="ar-only" lang="ar">
+    <p>© <span class="ph" data-sweep-skip>[YEAR]</span> <span class="ph" data-sweep-skip>[COMPANY NAME]</span>. شركة مسجّلة في إنجلترا وويلز، رقمها <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>، ومكتبها المسجّل: <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>.</p>
+    <p>سوفات لا ترتبط بأيٍّ من إيه كيو إيه أو بيرسون إدكسل أو أو سي آر أو كامبريدج الدولية أو دبليو جيه إي سي، ولا تحظى بتأييدها أو رعايتها. أسماؤها وشعاراتها علامات تجارية لأصحابها. <a href="./exam-boards">مجالس الامتحانات وحقوق النشر</a></p>
+  </div>
+</footer>
 </body>
 </html>

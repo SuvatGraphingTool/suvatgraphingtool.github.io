@@ -75,6 +75,7 @@ display what it computed, and claim nothing it did not.
 
 ```
 index.html              one screen; the scenario picker is a dropdown
+privacy.html, terms.html, …  the legal and trust pages, made by tools/legal-pages.mjs from design/legal/pages/ (design/legal/README.md: drafts, placeholders, and the code facts they state)
 css/tokens.css          design system — colours, type, spacing
 css/app.css             laptop-first three-column layout
 css/math.css            how a typeset equation looks

@@ -1,0 +1,51 @@
+<section class="lg-short" aria-labelledby="short-h">
+  <h2 id="short-h">The short version</h2>
+  <ul>
+    <li>The AI <strong>reads</strong> your question and picks the scenario it describes. It does <strong>not</strong> do the maths.</li>
+    <li>SUVAT's own physics engines <strong>calculate</strong> every number, graph and line of working, in your browser, from the values the question gives.</li>
+    <li>The AI comes from <strong>Cloudflare</strong> and <strong>Google (Gemini)</strong>. Your question is sent to them, but not your name or account.</li>
+    <li>The AI can <strong>misread</strong>. Check what was set up against your question, and the answer against your mark scheme.</li>
+  </ul>
+</section>
+
+<h2 id="does">What the AI does</h2>
+<p>When you type, say or photograph a question in Ask Suvat, an AI model reads it and returns a short, structured description: which kind of motion it is, which values the question gives (a speed, an angle, a height), and what it asks for. SUVAT checks that description before using it: each value must be the right kind of quantity and, for a typed question, every number must be one the question gives. If something does not fit, SUVAT asks the model once more, and if it still does not fit, SUVAT asks <em>you</em> rather than guessing.</p>
+<p>Some features do use the AI to write or draw:</p>
+<ul>
+  <li><strong>Search</strong>, when switched on: a written answer from Google's Gemini using Google Search, with links to the pages it used.</li>
+  <li><strong>Explanations under experiments</strong>: a few sentences about what you just saw.</li>
+  <li><strong>The whiteboard</strong>: how a board describing a motion is laid out.</li>
+  <li><strong>Pictures of objects</strong>: a simple drawing of a named object, such as a kettle. A drawing is cleaned of everything but plain shapes before it is shown, and the AI is told to refuse people, weapons and anything unsuitable.</li>
+</ul>
+
+<h2 id="doesnt">What the AI does not do</h2>
+<ul>
+  <li>It does <strong>not calculate</strong>. The five SUVAT equations and every other engine in SUVAT are ordinary, tested code that runs in your browser. The working panel shows the engine's own steps and numbers.</li>
+  <li>It does not mark your work, grade you, or make any decision about you.</li>
+  <li>It does not learn from you. We do not use your questions to train any model.</li>
+  <li>It does not know who you are.</li>
+</ul>
+
+<h2 id="who">Which AI, and what is sent</h2>
+<div class="lg-table"><table>
+  <thead><tr><th scope="col">Model</th><th scope="col">Run by</th><th scope="col">Used for</th></tr></thead>
+  <tbody>
+    <tr><td>Gemma (an open model by Google)</td><td>Cloudflare, on Workers AI</td><td>Reading typed and spoken questions and photos, first choice</td></tr>
+    <tr><td>Gemini (Flash and Flash-Lite)</td><td>Google, through the Gemini API</td><td>Reading when the first cannot, or is slow; every PDF; Search; drawings</td></tr>
+  </tbody>
+</table></div>
+<p>What is sent: the words of your question, any photo (made smaller first) or PDF you attach, the last few messages of the same chat as text, your language and the kind of answer you asked for. Not sent: your name, email or account. Cloudflare says it does not use this to train models or keep it after answering. We currently use Google's free Gemini service, under which Google may use what is sent to improve its products and people at Google may read it; with Search, Google keeps it for 30 days. That is why we ask you never to include personal information. Full details: <a href="./privacy#collect">Privacy Policy, section 2.3</a>.</p>
+
+<h2 id="oversight">People, and checking</h2>
+<ul>
+  <li>The engines are tested by an automatic test suite of worked examples before any change goes live. Each scenario in the past-paper library is tested against the answers in the board's published mark scheme.</li>
+  <li>What was read is shown with the result: the scenario and the values are on screen, and you can change any of them.</li>
+  <li>No person reviews your question as you ask it. We look at reports of wrong readings and answers, and fix the cause.</li>
+  <li>Daily limits keep the AI available to everyone. When they are reached, every scenario still works by typing the numbers in.</li>
+</ul>
+
+<h2 id="report">Reporting a wrong answer</h2>
+<p>If SUVAT misread a question or gave a wrong answer, email <a href="mailto:[[support@DOMAIN]]">[[support@DOMAIN]]</a> with the question (typed out, if you can), a screenshot of what SUVAT showed, and what you expected. Don't include personal information. We read every report.</p>
+
+<h2 id="limits">Use it wisely</h2>
+<p>SUVAT is a study aid. Use it to see and understand the motion, then do the question yourself and check it against your mark scheme. Follow your school's and your exam board's rules on AI in marked work (see the <a href="./terms#exams">Terms</a>).</p>

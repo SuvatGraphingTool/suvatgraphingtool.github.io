@@ -42,6 +42,8 @@ http.createServer((req, res) => {
   let file = path.join(ROOT, url === '/' ? 'index.html' : url);
   if (!file.startsWith(ROOT)) { res.statusCode = 403; return res.end('forbidden'); }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+  // /privacy → privacy.html, as Cloudflare and GitHub Pages serve it
+  if (!fs.existsSync(file) && !path.extname(file) && fs.existsSync(file + '.html')) file += '.html';
   if (!fs.existsSync(file)) { res.statusCode = 404; return res.end('not found'); }
 
   res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream');

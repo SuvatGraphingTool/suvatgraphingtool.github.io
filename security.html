@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- Security: one of SUVAT's legal and trust pages. Written by tools/legal-pages.mjs
+     from design/legal/pages/{en,ar}/security.html: edit those, not this. A draft, to
+     be reviewed by a solicitor before publishing; every [PLACEHOLDER] is listed
+     in design/legal/README.md, with what the code must keep true. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security | SUVAT</title>
+<meta name="description" content="How to report a security weakness, our rules for good-faith testing, and how we protect SUVAT.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23F9A86A'/><stop offset='.55' stop-color='%23E8722C'/><stop offset='1' stop-color='%23B8461A'/></linearGradient></defs><rect x='2' y='2' width='44' height='44' rx='12' fill='url(%23g)'/><path d='M14.5 37C17 26 22 17.5 33 14.5' fill='none' stroke='white' stroke-width='4.6' stroke-linecap='round'/><circle cx='33.5' cy='14.5' r='5.4' fill='white'/></svg>">
+<meta name="suvat-title-ar" content="الأمان | سوفات">
+<script src="./js/legal.js"></script>
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/legal.css">
+</head>
+<body>
+<a class="lg-skip" href="#main"><span class="en-only" data-sweep-skip>Skip to the text</span><span class="ar-only">انتقل إلى النص</span></a>
+<header class="lg-bar">
+  <a class="lg-brand" href="./"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9A86A"/><stop offset=".55" stop-color="#E8722C"/><stop offset="1" stop-color="#B8461A"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="12.5" fill="url(#lg-g)"/><path d="M14.5 37C17 26 22 17.5 33 14.5" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><circle cx="33.5" cy="14.5" r="5.2" fill="#fff"/></svg><b><span class="en-only" data-sweep-skip>SUVAT</span><span class="ar-only">سوفات</span></b></a>
+  <nav aria-label="Site" data-label-ar="الموقع"><a href="./"><span class="en-only" data-sweep-skip>Open SUVAT</span><span class="ar-only">افتح سوفات</span></a><a href="./legal"><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية</span></a><a href="./contact"><span class="en-only" data-sweep-skip>Contact</span><span class="ar-only">تواصل معنا</span></a><a class="lg-lang" href="?lang=ar" hreflang="ar" lang="ar" data-sweep-skip><span class="en-only" data-sweep-skip>العربية</span><span class="ar-only">English</span></a></nav>
+</header>
+<div class="lg-page">
+  <nav class="lg-side" aria-label="Legal and trust pages" data-label-ar="الصفحات القانونية وصفحات الثقة">
+    <p><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية والثقة</span></p>
+    <ul>
+      <li><a href="./legal"><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية والثقة</span></a></li>
+      <li><a href="./terms"><span class="en-only" data-sweep-skip>Terms of Service</span><span class="ar-only">شروط الخدمة</span></a></li>
+      <li><a href="./privacy"><span class="en-only" data-sweep-skip>Privacy Policy</span><span class="ar-only">سياسة الخصوصية</span></a></li>
+      <li><a href="./children"><span class="en-only" data-sweep-skip>Children</span><span class="ar-only">الأطفال</span></a></li>
+      <li><a href="./cookies"><span class="en-only" data-sweep-skip>Cookies and storage</span><span class="ar-only">ملفات الارتباط والتخزين</span></a></li>
+      <li><a href="./acceptable-use"><span class="en-only" data-sweep-skip>Acceptable use</span><span class="ar-only">الاستخدام المقبول</span></a></li>
+      <li><a href="./ai"><span class="en-only" data-sweep-skip>How the AI is used</span><span class="ar-only">كيف نستخدم الذكاء الاصطناعي</span></a></li>
+      <li><a href="./accessibility"><span class="en-only" data-sweep-skip>Accessibility</span><span class="ar-only">إمكانية الوصول</span></a></li>
+      <li><a href="./exam-boards"><span class="en-only" data-sweep-skip>Exam boards and copyright</span><span class="ar-only">مجالس الامتحانات وحقوق النشر</span></a></li>
+      <li><a href="./security" aria-current="page"><span class="en-only" data-sweep-skip>Security</span><span class="ar-only">الأمان</span></a></li>
+      <li><a href="./schools"><span class="en-only" data-sweep-skip>For schools</span><span class="ar-only">للمدارس</span></a></li>
+      <li><a href="./contact"><span class="en-only" data-sweep-skip>Contact</span><span class="ar-only">تواصل معنا</span></a></li>
+    </ul>
+  </nav>
+  <main class="lg-main" id="main">
+    <div class="en-only" lang="en" data-sweep-skip>
+      <p class="lg-kicker">Legal and trust</p>
+      <h1 class="lg-title">Security</h1>
+      <p class="lg-date">Last updated <span class="ph" data-sweep-skip>[EFFECTIVE DATE]</span></p>
+      <p class="lg-short" style="font-size:17px">SUVAT is used by students, many of them under 18, so we take its security seriously. If you think you have found a weakness, please tell us privately so that we can fix it before anyone is harmed.</p>
+
+      <h2 id="report">Reporting a weakness</h2>
+      <p>Email <a href="mailto:[security@DOMAIN]"><span class="ph" data-sweep-skip>[security@DOMAIN]</span></a>. Our machine-readable contact details are in <a href="/.well-known/security.txt"><code>/.well-known/security.txt</code></a>. Please include:</p>
+      <ul>
+        <li>what you found and where (the address and the steps to reproduce it);</li>
+        <li>what someone could do with it;</li>
+        <li>how to reach you, if you would like us to.</li>
+      </ul>
+      <p>We will acknowledge your report within <span class="ph" data-sweep-skip>[SECURITY ACKNOWLEDGEMENT TIME]</span>, keep you told of progress, and let you know when it is fixed. We are glad to credit you, if you would like that.</p>
+
+      <h2 id="scope">What is covered</h2>
+      <p>SUVAT's pages, the accounts and saved chats behind them, and the service that reads questions for Ask Suvat. Problems in the services SUVAT runs on (Cloudflare, GitHub, Google) belong with those services.</p>
+
+      <h2 id="rules">Testing in good faith</h2>
+      <p>If you follow these rules, we will treat your research as authorised, will not take legal action against you over it, and will work with you to understand and fix the problem:</p>
+      <ul>
+        <li>Use only accounts you own, or test accounts. Never access, change or delete anyone else's information; if you come across some, stop, and tell us.</li>
+        <li>Do not run denial-of-service tests, flood the service, or use automated scanners that send large numbers of requests. SUVAT's AI features have small daily allowances shared by every student.</li>
+        <li>Do not test against the services of the companies SUVAT relies on (such as Google or Cloudflare); report problems in them to those companies.</li>
+        <li>No social engineering, phishing or physical testing.</li>
+        <li>Give us a reasonable time to fix a problem before telling anyone else about it.</li>
+      </ul>
+
+      <h2 id="how">How we protect SUVAT</h2>
+      <ul>
+        <li>Everything travels over HTTPS.</li>
+        <li>We never handle passwords: sign-in is through Google.</li>
+        <li>Sign-in sessions are stored only as one-way hashes, so a copy of our database would not let anyone sign in.</li>
+        <li>The AI provider's key is held only on our server, never in the page.</li>
+        <li>Our services refuse requests made from other websites, and the AI features have daily limits.</li>
+      </ul>
+      <p>How we handle personal information is in the <a href="./privacy">Privacy Policy</a>.</p>
+    </div>
+    <div class="ar-only" lang="ar">
+      <p class="lg-kicker">الشؤون القانونية والثقة</p>
+      <h1 class="lg-title">الأمان</h1>
+      <p class="lg-date">آخر تحديث <span class="ph" data-sweep-skip>[EFFECTIVE DATE]</span></p>
+      <p class="lg-note">هذه ترجمة للتيسير. إن اختلفت عن النص الإنجليزي، فالنص الإنجليزي هو المعتمد.</p>
+      <p class="lg-short" style="font-size:17px">يستخدم سوفات طلاب كثير منهم دون الثامنة عشرة، لذلك نأخذ أمانها بجدية. وإن ظننت أنك وجدت ثغرة، فأخبرنا بها سرًّا لنصلحها قبل أن يتضرر أحد.</p>
+
+      <h2 id="report-ar">الإبلاغ عن ثغرة</h2>
+      <p>راسل <a data-sweep-skip href="mailto:[security@DOMAIN]"><span class="ph" data-sweep-skip>[security@DOMAIN]</span></a>. وبيانات التواصل الأمني بصيغة يقرؤها الحاسوب في <a href="/.well-known/security.txt">ملف الأمان القياسي</a> للموقع. والرجاء أن تذكر:</p>
+      <ul>
+        <li>ما وجدته وأين (العنوان وخطوات تكرار المشكلة)؛</li>
+        <li>ما يمكن لأحد أن يفعله بها؛</li>
+        <li>كيف نتواصل معك، إن أردت ذلك.</li>
+      </ul>
+      <p>سنؤكد استلام بلاغك خلال <span class="ph" data-sweep-skip>[SECURITY ACKNOWLEDGEMENT TIME]</span>، ونطلعك على التقدم، ونخبرك حين يُصلح. ويسعدنا أن نذكر اسمك، إن رغبت.</p>
+
+      <h2 id="scope-ar">ما يشمله ذلك</h2>
+      <p>صفحات سوفات، والحسابات والمحادثات المحفوظة خلفها، والخدمة التي تقرأ الأسئلة لـ«اسأل سوفات». أما مشكلات الخدمات التي تعمل عليها سوفات (كلاودفلير، وجيت هب، وجوجل) فمكانها تلك الخدمات.</p>
+
+      <h2 id="rules-ar">الاختبار بحسن نية</h2>
+      <p>إن اتبعت هذه القواعد، فسنعدّ بحثك مأذونًا به، ولن نتخذ ضدك إجراءً قانونيًا بسببه، وسنعمل معك لفهم المشكلة وإصلاحها:</p>
+      <ul>
+        <li>استخدم فقط الحسابات التي تملكها، أو حسابات الاختبار. ولا تصل أبدًا إلى معلومات غيرك أو تغيّرها أو تحذفها؛ وإن صادفت شيئًا منها، فتوقف وأخبرنا.</li>
+        <li>لا تُجرِ اختبارات حجب الخدمة، ولا تُغرق الخدمة بالطلبات، ولا تستخدم أدوات فحص آلية ترسل أعدادًا كبيرة من الطلبات. فلخصائص الذكاء الاصطناعي في سوفات حصص يومية صغيرة يتشاركها كل الطلاب.</li>
+        <li>لا تختبر خدمات الشركات التي تعتمد عليها سوفات (مثل جوجل أو كلاودفلير)، وأبلغ تلك الشركات بمشكلاتها.</li>
+        <li>لا هندسة اجتماعية، ولا تصيّد احتيالي، ولا اختبار مادي.</li>
+        <li>امنحنا وقتًا معقولًا لإصلاح المشكلة قبل أن تخبر بها أحدًا.</li>
+      </ul>
+
+      <h2 id="how-ar">كيف نحمي سوفات</h2>
+      <ul>
+        <li>ينتقل كل شيء عبر اتصالات مشفّرة.</li>
+        <li>لا نتعامل أبدًا مع كلمات المرور: تسجيل الدخول عبر جوجل.</li>
+        <li>تُحفظ جلسات تسجيل الدخول بتجزئة أحادية الاتجاه فقط، فلا تسمح نسخة من قاعدة بياناتنا لأحد بتسجيل الدخول.</li>
+        <li>مفتاح مزوّد الذكاء الاصطناعي محفوظ على خادمنا فقط، ولا يظهر في الصفحة أبدًا.</li>
+        <li>ترفض خدماتنا الطلبات القادمة من مواقع أخرى، ولخصائص الذكاء الاصطناعي حدود يومية.</li>
+      </ul>
+      <p>وطريقة تعاملنا مع المعلومات الشخصية في <a href="./privacy">سياسة الخصوصية</a>.</p>
+    </div>
+  </main>
+</div>
+<footer class="lg-foot">
+  <div class="en-only" lang="en" data-sweep-skip>
+    <p>© <span class="ph" data-sweep-skip>[YEAR]</span> <span class="ph" data-sweep-skip>[COMPANY NAME]</span>. Registered in England and Wales, company number <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>. Registered office: <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>.</p>
+    <p>SUVAT is not affiliated with, endorsed by or sponsored by AQA, Pearson Edexcel, OCR, Cambridge International or WJEC. Their names and logos are trade marks of their owners. <a href="./exam-boards">Exam boards and copyright</a></p>
+  </div>
+  <div class="ar-only" lang="ar">
+    <p>© <span class="ph" data-sweep-skip>[YEAR]</span> <span class="ph" data-sweep-skip>[COMPANY NAME]</span>. شركة مسجّلة في إنجلترا وويلز، رقمها <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>، ومكتبها المسجّل: <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>.</p>
+    <p>سوفات لا ترتبط بأيٍّ من إيه كيو إيه أو بيرسون إدكسل أو أو سي آر أو كامبريدج الدولية أو دبليو جيه إي سي، ولا تحظى بتأييدها أو رعايتها. أسماؤها وشعاراتها علامات تجارية لأصحابها. <a href="./exam-boards">مجالس الامتحانات وحقوق النشر</a></p>
+  </div>
+</footer>
+</body>
+</html>
