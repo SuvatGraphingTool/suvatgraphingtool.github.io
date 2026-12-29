@@ -161,6 +161,7 @@
 <link rel="modulepreload" href="./js/board/frames.js">
 <link rel="modulepreload" href="./js/board/ink.js">
 <link rel="modulepreload" href="./js/ai/memo.js">
+<link rel="modulepreload" href="./js/landing.js">
 <link rel="modulepreload" href="./js/render/landings.js">
 <link rel="modulepreload" href="./js/render/effects.js">
 <link rel="modulepreload" href="./js/render/heights.js">
@@ -358,9 +359,10 @@
     var look = l === 'meridian' || l === 'scoreboard' ? l : l === 'floodlit' ? '' : dev ? 'meridian' : '';
     if (!look) return;
     document.documentElement.dataset.look = look;
-    if (look !== 'scoreboard') return;   // Meridian is set in Inter, already loaded
     var k = document.createElement('link'); k.rel = 'stylesheet';
-    k.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
+    k.href = look === 'meridian'
+      ? 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap'   // the landing's own words; the app stays in Inter
+      : 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
     document.head.appendChild(k);
   } catch (e) { /* the usual look it is */ }
 })();
@@ -499,8 +501,10 @@
     </nav>
     <div class="v-home hero">
       <p class="hero-chip"><span class="ai-orb xs" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#spark"/></svg></span>The A-level mechanics playground</p>
+      <p class="lp lp-kick">A-level Mechanics <span aria-hidden="true">·</span> Maths and Physics</p>
       <h1 class="hero-h" id="hero-h"><span class="hero-say is-on">Visualize anything.</span></h1>
       <p class="hero-sub">Paste a question, photograph it, or say it. Suvat reads it, sets up the motion, and the engine works out every number — with the working.</p>
+      <p class="lp lp-lede">Type it, snap it or say it. Any mechanics question, moving, with every number worked.</p>
     </div>
     <section class="ask ask-hero v-home" id="ask" aria-labelledby="ask-h">
       <h2 class="sr-only" id="ask-h">Ask Suvat</h2>
@@ -549,17 +553,34 @@
       </div>
     </section>
 
+    <!-- Fig. 1: a ball thrown across the hero's graph paper, by the engine (js/landing.js) -->
+    <figure class="lp lp-fig v-home">
+      <canvas id="lp-fig-c" role="img" aria-label="A ball thrown across graph paper: its path, a dot every quarter of a second and the two parts of its velocity, then its range and greatest height"></canvas>
+      <figcaption><b>Fig. 1</b> <span id="lp-fig-say"></span></figcaption>
+    </figure>
+
     <section class="lp lp-proof v-home" aria-label="Exam boards">
-      <p>Built from real past papers set by</p>
+      <p>Built on real past papers from</p>
       <ul class="lp-boards"><li data-board="aqa"><img src="./assets/landing/boards/aqa.svg" alt="AQA" decoding="async"></li><li data-board="edexcel"><img src="./assets/landing/boards/edexcel.svg" alt="Pearson Edexcel" decoding="async"></li><li data-board="ocr"><img src="./assets/landing/boards/ocr.svg" alt="OCR" decoding="async"></li><li data-board="cambridge"><img src="./assets/landing/boards/cambridge.png" alt="Cambridge International" decoding="async"></li><li data-board="wjec"><img src="./assets/landing/boards/wjec.svg" alt="WJEC" decoding="async"></li></ul>
     </section>
-    <section class="lp lp-shot v-home" aria-label="The app at work">
-      <figure class="lp-frame">
-        <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>suvat · a projectile, slowed at the moment it lands</span></div>
-        <img src="./assets/landing/stage-3d.jpg" width="1200" height="720" alt="The app's 3D stage: a ball's path over a floodlit field, slowed as it lands, with its height, distance and speed read out" loading="lazy" decoding="async">
-        <figcaption class="lp-float lp-float-a"><b>Slowed at the moment</b><span>The camera closes in and the clock slows as it lands.</span></figcaption>
-        <figcaption class="lp-float lp-float-b"><b>Every number, worked</b><span>Substituted and set out the way the mark scheme sets it out.</span></figcaption>
-      </figure>
+    <section class="lp lp-from v-home" aria-labelledby="lp-from-h">
+      <div class="lp-wrap">
+        <h2 class="lp-h2" id="lp-from-h">Your question, <em>played out.</em></h2>
+        <p class="lp-sub">Every scene is built from a real exam question, and checked against its mark scheme.</p>
+        <div class="lp-from-grid">
+          <article class="lp-paper" aria-label="An exam question, in our words" translate="no">
+            <p class="lp-paper-src">Cambridge International · 9709/42 · June 2019 · Q5 <span>(in our words)</span></p>
+            <p class="lp-paper-q"><b>5</b> Particles <i>A</i> and <i>B</i>, of masses 0.4 kg and 0.2 kg, hang on the ends of a light inextensible string that passes over a smooth fixed pulley. Both are 0.5 m above the ground when they are released from rest. Take <span data-m="g = 10 [m s^-2]"></span>.</p>
+            <p class="lp-paper-part"><b>(i)</b> Show that each particle accelerates at <span data-m="10/3 [m s^-2]"></span> before <i>A</i> reaches the ground, and find the tension in the string.</p>
+            <p class="lp-paper-part"><b>(ii)</b> Find the greatest height of <i>B</i> above the ground.</p>
+          </article>
+          <svg class="lp-scribble" viewBox="0 0 120 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58c18-30 52-46 92-34"/><path d="M86 12l13 12-15 9"/></svg>
+          <figure class="lp-screen">
+            <img src="./assets/landing/pulley.jpg" width="1100" height="640" alt="The same two masses over a pulley in Suvat: the falling one 0.5 m up, the acceleration, the speeds, and the forces on each, with the tension 2.67 N" loading="lazy" decoding="async">
+            <figcaption>The same question in Suvat. Tension <span data-m="2.67 [N]"></span>, as the mark scheme has it.</figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
 
     <!-- Home's second half: a few ways in, picked from the cards below.
@@ -576,65 +597,56 @@
     </section>
 
     <section class="lp lp-topics v-home" id="lp-topics" aria-labelledby="lp-topics-h">
-      <div class="lp-head">
-        <p class="lp-kicker">Coverage</p>
-        <h2 class="lp-h2" id="lp-topics-h">The whole of A-level mechanics, in one place.</h2>
-        <p class="lp-sub">From a ball thrown off a cliff to a car climbing a hill at constant power: each topic has its own engine, its own stage and real exam questions to try.</p>
-      </div>
-      <div class="lp-topic-grid">
-        <button class="lp-topic" data-lib-q="projectile"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19c3-9 7-13 12-13"/><circle cx="17" cy="6" r="2"/><path d="M3 21h18"/></svg></span><b>Projectiles</b><span>Thrown, kicked, fired and dropped: over walls, off cliffs, through targets.</span></button>
-        <button class="lp-topic" data-lib-q="journey"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18"/><path d="M5 17l3-6h6l3 6"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg></span><b>Constant acceleration</b><span>The five equations, in stages, overtaking, meeting.</span></button>
-        <button class="lp-topic" data-lib-q="graph"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 16l4-6 3 3 5-7"/></svg></span><b>Graphs of motion</b><span>Speed–time and distance–time: the area and the gradient.</span></button>
-        <button class="lp-topic" data-lib-q="vector"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5"/><path d="M12 5h7v7"/><path d="M5 12v7h7"/></svg></span><b>Vectors and relative velocity</b><span>In i and j: a boat on a river, a plane in a wind.</span></button>
-        <button class="lp-topic" data-lib-q="variable acceleration"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c4 0 4-12 8-12s4 12 8 12"/></svg></span><b>Variable acceleration</b><span>Differentiate and integrate: when it is at rest, how far it goes.</span></button>
-        <button class="lp-topic" data-lib-q="friction"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 19 7"/><rect x="9" y="9" width="5" height="4" transform="rotate(-37 11.5 11)"/><path d="M14 8l4-3"/></svg></span><b>Forces and friction</b><span>Slopes, ropes, lifts, held at the point of slipping.</span></button>
-        <button class="lp-topic" data-lib-q="pulley"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M9.5 5v9M14.5 5v6"/><rect x="7.5" y="14" width="4" height="5"/><rect x="12.5" y="11" width="4" height="4"/></svg></span><b>Connected particles</b><span>Two masses over a pulley, on tables and wedges.</span></button>
-        <button class="lp-topic" data-lib-q="moments"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18"/><path d="M7 11v8M17 11v8"/><circle cx="12" cy="7" r="2"/></svg></span><b>Moments</b><span>A plank on two supports, and the instant it tips.</span></button>
-        <button class="lp-topic" data-lib-q="momentum"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/></svg></span><b>Momentum and collisions</b><span>Impulse, restitution, trucks that meet and part.</span></button>
-        <button class="lp-topic" data-lib-q="power"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg></span><b>Work, energy and power</b><span>A car at constant power up a hill; energy accounted for.</span></button>
-        <button class="lp-topic" data-lib-q="elastic"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M12 6l-4 2 8 2-8 2 8 2-4 2v2"/><circle cx="12" cy="20" r="1.8"/></svg></span><b>Elastic strings and SHM</b><span>Hooke’s law, the greatest speed, motion to and fro.</span></button>
-        <button class="lp-topic" data-lib-q="circle"><span class="lp-topic-ic"><svg class="lp-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="16" rx="8" ry="3"/><path d="M12 3v13M12 3l7 13"/></svg></span><b>Circles and centres of mass</b><span>Conical pendulums, composite solids, where G is.</span></button>
+      <div class="lp-wrap">
+        <div class="lp-topics-head">
+          <h2 class="lp-h2" id="lp-topics-h">The whole spec. <em>One place.</em></h2>
+          <p class="lp-sub">Pick a chapter: it opens the past papers on it.</p>
+        </div>
+        <ol class="lp-index">
+          <li><button data-lib-q="projectile"><span class="lp-n">01</span><b>Projectiles</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="journey"><span class="lp-n">02</span><b>Constant acceleration</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="graph"><span class="lp-n">03</span><b>Graphs of motion</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="vector"><span class="lp-n">04</span><b>Vectors and relative velocity</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="variable acceleration"><span class="lp-n">05</span><b>Variable acceleration</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="friction"><span class="lp-n">06</span><b>Forces and friction</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="pulley"><span class="lp-n">07</span><b>Connected particles</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="moments"><span class="lp-n">08</span><b>Moments</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="momentum"><span class="lp-n">09</span><b>Momentum and collisions</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="power"><span class="lp-n">10</span><b>Work, energy and power</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="elastic"><span class="lp-n">11</span><b>Elastic strings and SHM</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="circle"><span class="lp-n">12</span><b>Circles and centres of mass</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+        </ol>
       </div>
     </section>
 
-    <section class="lp lp-how v-home" id="lp-how" aria-labelledby="lp-how-h">
-      <div class="lp-head">
-        <p class="lp-kicker">How it works</p>
-        <h2 class="lp-h2" id="lp-how-h">From a question to a moving picture.</h2>
+    <section class="lp lp-loud v-home" aria-labelledby="lp-loud-h">
+      <div class="lp-wrap">
+        <h2 class="lp-loud-h" id="lp-loud-h">The AI reads the question. <span>The equations you are taught do the maths.</span></h2>
+        <dl class="lp-facts">
+          <div><dt data-lp-count="library">70</dt><dd>scenarios from real past papers</dd></div>
+          <div><dt>5</dt><dd>exam boards</dd></div>
+          <div><dt>0</dt><dd>answers guessed by an AI</dd></div>
+        </dl>
       </div>
-      <ol class="lp-steps">
-        <li><span class="lp-step-n">01</span><b>Ask it your way</b><p>Type it, paste it, photograph the page or say it aloud. Suvat reads the numbers and recognises the situation.</p></li>
-        <li><span class="lp-step-n">02</span><b>The engine does the maths</b><p>Every value comes from the equations you are taught, substituted and set out step by step. The AI only reads; it never calculates.</p></li>
-        <li><span class="lp-step-n">03</span><b>Watch, pause, scrub</b><p>Play the motion, slow it down, stop at any instant and read the speed, the forces and the graphs at that moment.</p></li>
-      </ol>
     </section>
 
     <section class="lp lp-show v-home" aria-labelledby="lp-show-h">
       <div class="lp-head">
-        <p class="lp-kicker">Inside the app</p>
-        <h2 class="lp-h2" id="lp-show-h">Real scenes, drawn to scale.</h2>
+        <h2 class="lp-h2" id="lp-show-h">Drawn to scale. <em>Every time.</em></h2>
       </div>
       <div class="lp-tabs" role="tablist" aria-label="Scenes">
-        <button role="tab" aria-selected="true" data-shot="pulley" data-say="Two masses over a smooth pulley: one tension, one acceleration, and the string slack once the heavier one lands.">Pulleys</button>
-        <button role="tab" aria-selected="false" data-shot="moments" data-say="A plank on two piers: the reactions change at every step the man takes, until one reaches zero and it tips.">Moments</button>
+        <button role="tab" aria-selected="true" data-shot="moments" data-say="A plank on two piers: the reactions change at every step the man takes, until one reaches zero and it tips.">Moments</button>
         <button role="tab" aria-selected="false" data-shot="collision" data-say="Two goods trucks meet: momentum before is momentum after, and the braked one sparks to a stop.">Collisions</button>
         <button role="tab" aria-selected="false" data-shot="power" data-say="A car at constant power up a hill: the driving force, the resistance and the weight’s part along the road.">Power</button>
         <button role="tab" aria-selected="false" data-shot="circle" data-say="A conical pendulum on an elastic string: the tension holds it up and turns it round.">Circles</button>
       </div>
       <figure class="lp-frame lp-show-frame">
-        <img id="lp-show-img" class="is-in" src="./assets/landing/pulley.jpg" width="1100" height="640" alt="" loading="lazy" decoding="async">
+        <img id="lp-show-img" class="is-in" src="./assets/landing/moments.jpg" width="1100" height="640" alt="" loading="lazy" decoding="async">
       </figure>
-      <p class="lp-show-say" id="lp-show-say">Two masses over a smooth pulley: one tension, one acceleration, and the string slack once the heavier one lands.</p>
+      <p class="lp-show-say" id="lp-show-say">A plank on two piers: the reactions change at every step the man takes, until one reaches zero and it tips.</p>
     </section>
 
-    <section class="lp lp-numbers v-home" aria-label="In numbers">
-      <div><b data-lp-count="library">70</b><span>scenarios from real past papers</span></div>
-      <div><b>5</b><span>exam boards</span></div>
-      <div><b>Every</b><span>library answer checked against its mark scheme</span></div>
-      <div><b lang="ar">العربية</b><span>and English, the maths set properly in both</span></div>
-    </section>
-
-    <section class="v-home home-more" aria-labelledby="home-more-h">
+        <section class="v-home home-more" aria-labelledby="home-more-h">
       <div class="sec-head">
         <h2 class="sec-h" id="home-more-h">Or start from a scenario</h2>
         <button class="linkbtn" data-goto="scenarios">All scenarios<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -643,17 +655,18 @@
     </section>
 
     <section class="lp lp-close v-home" aria-labelledby="lp-close-h">
-      <h2 class="lp-h2" id="lp-close-h">Ask your first question.</h2>
-      <p class="lp-sub">It takes a sentence, or a photo of the page.</p>
-      <div class="lp-close-go">
-        <button class="lp-btn" data-ask-focus>Ask Suvat</button>
-        <button class="lp-btn lp-btn-ghost" data-goto="library">Browse past papers<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <div class="lp-wrap">
+        <h2 class="lp-close-h" id="lp-close-h">Stuck on a question? <span>Ask it.</span></h2>
+        <div class="lp-close-go">
+          <button class="lp-btn" data-ask-focus>Ask Suvat</button>
+          <button class="lp-btn lp-btn-ghost" data-goto="library">Browse past papers<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
       </div>
     </section>
     <footer class="lp lp-foot v-home">
       <div class="lp-foot-brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><use href="#logo"/></svg><span>SUVAT</span><p>Mechanics you can see. For A-level Mathematics and Physics students, and the people who teach them.</p></div>
       <nav class="lp-foot-col" aria-label="Explore"><b>Explore</b><button data-goto="scenarios">Scenarios</button><button data-goto="experiments">Experiments</button><button data-goto="library">Past papers</button><button data-press="board-top">Whiteboard</button></nav>
-      <nav class="lp-foot-col" aria-label="About"><b>About</b><a href="#lp-how">How it works</a><a href="#lp-topics">What it covers</a><a href="./privacy.html">Privacy</a></nav>
+      <nav class="lp-foot-col" aria-label="About"><b>About</b><a href="#lp-topics">What it covers</a><a href="./privacy.html">Privacy</a></nav>
     </footer>
 
     <div class="centre">
