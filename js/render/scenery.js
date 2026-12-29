@@ -862,7 +862,7 @@ export function planGrid(g, L, F, w, h, P, o) {
   put('O', [[ax - 9, ay + 15, 'right'], [ax - 9, ay - 15, 'right'], [ax + 9, ay + 15, 'left'], [ax + 9, ay - 15, 'left'],
     [ax - 22, ay + 26, 'right'], [ax + 22, ay + 26, 'left'], [ax - 22, ay - 26, 'right'], [ax + 22, ay - 26, 'left']], { color: P.ink, pri: 6, size: 15, weight: 700 }, true);
   if (o.nameJ) { const jy = Math.max(F.area.top, o.jTop ?? 16) + 2; put(o.nameJ, [0, 24, 48, 72].flatMap((d) => [[ax + 10, jy + d, 'left'], [ax - 10, jy + d, 'right']]), { color: P.strong, pri: 5, size: 14 }); }
-  if (o.nameI) { const ix = Math.min(w - 10, F.area.right + 10); put(o.nameI, [0, 40, 80].flatMap((d) => [[ix - d, ay - 15, 'right'], [ix - d, ay + 15, 'right']]), { color: P.strong, pri: 5, size: 14 }); }
+  if (o.nameI) { const ix = Math.min(w - 10, F.area.right + 10); put(o.nameI, [0, 40, 80, 130, 180, 240, 300].flatMap((d) => [[ix - d, ay - 15, 'right'], [ix - d, ay + 15, 'right']]), { color: P.strong, pri: 5, size: 14 }); }
   for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step) {
     const px = F.X(x);
     if (Math.abs(x) < step * 1e-6 || px < 18 || px > w - 18) continue;

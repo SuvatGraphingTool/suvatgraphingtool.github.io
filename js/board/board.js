@@ -35,7 +35,7 @@ import { intent, settle, builtReply, own } from './talk.js';
 import { listen, speak, hush, isSpeaking, canListen, canSpeak } from './voice.js';
 import { readText, READER } from '../ai/capture.js';
 import { t } from '../i18n.js';
-import { esc } from '../ai/readout.js';
+import { esc, inertHTML } from '../ai/readout.js';
 import * as scene from '../render/scene.js';
 import * as exhibit from '../render/exhibit.js';
 import * as roadStage from '../render/road.js';
@@ -447,7 +447,7 @@ export function createBoard({ open, back = null, store = null, changed = null } 
       if (f.kind === 'scene') {
         const need = f.el.querySelector('.bd-stage-need');
         need.hidden = o.ok;
-        if (!o.ok) need.innerHTML = o.reason || '';
+        if (!o.ok) need.innerHTML = esc(o.reason || '');
         f.el.querySelector('.bd-expand').hidden = !o.ok;
         f.el.dataset.runs = String(!!o.ok);
       }
@@ -676,7 +676,7 @@ export function createBoard({ open, back = null, store = null, changed = null } 
   }
   function paintLog() {
     logList.innerHTML = talk.length
-      ? talk.map((l) => `<li data-who="${l.who === 'you' ? 'you' : 'suvat'}"><b>${esc(l.who === 'you' ? t('You') : 'Suvat')}</b><span>${l.html}</span></li>`).join('')
+      ? talk.map((l) => `<li data-who="${l.who === 'you' ? 'you' : 'suvat'}"><b>${esc(l.who === 'you' ? t('You') : 'Suvat')}</b><span>${inertHTML(l.html)}</span></li>`).join('')
       : `<li class="bd-log-none">${esc(t('Nothing said yet. Say hello, or describe a motion.'))}</li>`;
     logList.scrollTop = logList.scrollHeight;
   }

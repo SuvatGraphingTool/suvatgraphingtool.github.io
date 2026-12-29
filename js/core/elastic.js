@@ -37,7 +37,7 @@ export function solveElastic(k = {}) {
   if (!(have(k.lam) && k.lam > 0)) return fail('Still needed: the modulus of elasticity λ, a positive number of newtons.');
   if (!(have(k.l) && k.l > 0)) return fail('Still needed: the natural length of the string.');
   const alpha = have(k.alpha) ? k.alpha : 90;
-  if (!(alpha > 0 && alpha <= 90)) return fail('The line’s angle to the horizontal is more than 0 and at most 90° (hanging).');
+  if (!(alpha >= 0 && alpha <= 90)) return fail('The line’s angle to the horizontal is from 0 (a smooth horizontal table) to 90° (hanging).');
   const { m, lam, l } = k, sa = alpha === 90 ? 1 : Math.sin(alpha * D2R), Wd = snap(m * g * sa);
   const rows = [];
   let d0;
@@ -53,13 +53,16 @@ export function solveElastic(k = {}) {
 
   // ── where it balances: the tension equals the weight's part along the line
   const xe = snap((Wd * l) / lam), de = snap(l + xe);
-  rows.push({ f: M`(lambda x)/l = m g${alpha === 90 ? '' : ' sin alpha'} "where it balances"`, s: M`(${d(lam)}x)/${d(l)} = ${d(Wd)}`, r: M`x = ${d(xe)} [m]` });
+  const flat = Wd === 0;                            // on a smooth horizontal table nothing pulls along the line but the string
+  if (!flat) rows.push({ f: M`(lambda x)/l = m g${alpha === 90 ? '' : ' sin alpha'} "where it balances"`, s: M`(${d(lam)}x)/${d(l)} = ${d(Wd)}`, r: M`x = ${d(xe)} [m]` });
   // ── energy from the start: KE + EPE − (height gained) is the same everywhere (heights along the line × sin α)
-  const EPE = (dd) => (dd > l ? (lam * (dd - l) ** 2) / (2 * l) : 0);
+  // stretched either side of O: past O by more than l the string is taut again, pulling back towards O
+  const EPE = (dd) => (Math.abs(dd) > l ? (lam * (Math.abs(dd) - l) ** 2) / (2 * l) : 0);
   const E = 0.5 * m * v0 * v0 + EPE(d0) - Wd * d0;   // potential energy of height: −Wd × d (lower is further down)
   const vAt = (dd) => { const K = E - EPE(dd) + Wd * dd; return K > 0 ? Math.sqrt((2 * K) / m) : 0; };
   const vmax = snap(vAt(de));
   rows.push({ f: M`1/2 m v^2 = 1/2 m u^2 + (lambda x_0^2)/(2l) - (lambda x^2)/(2l) ${d0 > de ? '- m g ' + (alpha === 90 ? '' : 'sin alpha ') + '(d_0 - d)' : '+ m g ' + (alpha === 90 ? '' : 'sin alpha ') + '(d - d_0)'}`, s: M`1/2 * ${d(m)}v^2 = ${d(snap(0.5 * m * v0 * v0))} + ${d(snap(EPE(d0)))} - ${d(snap(EPE(de)))} ${d0 > de ? '-' : '+'} ${d(Wd)} * ${d(snap(Math.abs(d0 - de)))}`, r: M`v_max = ${d(vmax)} [m s^-1]` });
+  if (flat) rows[rows.length - 1] = { f: M`1/2 m v^2 = 1/2 m u^2 + (lambda x_0^2)/(2l) "at the natural length"`, s: M`1/2 * ${d(m)}v^2 = ${d(snap(0.5 * m * v0 * v0))} + ${d(snap(EPE(d0)))}`, r: M`v_max = ${d(vmax)} [m s^-1]` };
 
   // ── the turning points, exactly: taut, ½mv² = E + W d − λ(d − l)² ⁄ 2l is a quadratic in the extension;
   //    slack (nearer O than l), it is E + W d, zero at d = −E ⁄ W
@@ -69,14 +72,21 @@ export function solveElastic(k = {}) {
   const xLow = (Wd + Math.sqrt(disc)) / (2 * qa), xHigh = (Wd - Math.sqrt(disc)) / (2 * qa);
   const lowest = tidy(l + xLow);
   const KatL = E + Wd * l;                                  // the kinetic energy (½mv²) as it passes the natural length
-  const highest = tidy(KatL > 1e-12 ? -E / Wd : l + xHigh);
+  // past the natural length towards O: slack, it rises freely (or, on a table, coasts) — and if that carries it more
+  //    than l beyond O the string is taut again on the far side: E − W(l + y) − λy² ⁄ 2l = 0 for the stretch y there
+  let beyond = false, highest;
+  if (KatL > 1e-12) {
+    const free = Wd > 0 ? -E / Wd : -Infinity;
+    if (free >= -l) highest = tidy(free);
+    else { beyond = true; const y = (-Wd + Math.sqrt(Wd * Wd + 4 * qa * (E - Wd * l))) / (2 * qa); highest = tidy(-(l + y)); }
+  } else highest = tidy(l + xHigh);
   const slackTop = highest < l;
   // ── SHM while taut: ω² = λ ⁄ (m l), about the balance point
   const w = Math.sqrt(lam / (m * l)), period = snap((2 * Math.PI) / w), amp = snap(lowest - de), still = Math.abs(lowest - de) < 1e-6;
   rows.push({ f: M`omega^2 = lambda/(m l)`, s: M`omega^2 = ${d(lam)}/(${d(m)} * ${d(l)})`, r: slackTop ? M`omega = ${d(snap(w))} "while taut"` : M`T = (2 pi)/omega = ${d(period)} [s], "amplitude" ${d(amp)} [m]` });
 
   // ── the motion, integrated (RK4): taut, Hooke; slack, only the weight's part
-  const acc = (dd) => (Wd - (dd > l ? (lam * (dd - l)) / l : 0)) / m;
+  const acc = (dd) => (Wd - (dd > l ? (lam * (dd - l)) / l : dd < -l ? (lam * (dd + l)) / l : 0)) / m;
   const tEnd = have(k.tEnd) && k.tEnd > 0 ? k.tEnd : snap(Math.min(12, Math.max(2.4, 2 * period * (slackTop ? 1.6 : 1))));
   const N = 4000, dt = tEnd / N, ds = [d0], vs = [v0];
   for (let i = 0; i < N; i++) {
@@ -91,13 +101,15 @@ export function solveElastic(k = {}) {
   for (let i = 1; i <= N; i++) { if (tMaxSpeed == null && (ds[i - 1] - de) * (ds[i] - de) <= 0 && i > 1) tMaxSpeed = snap(i * dt); if (tTurn == null && vs[i - 1] * vs[i] < 0) tTurn = snap(i * dt); }
 
   const notes = [
-    `The string balances the weight${alpha === 90 ? '' : '’s part along the plane'} at an extension of ${M`${d(xe)} [m]`}, ${M`${d(de)} [m]`} from O: it is fastest there, ${M`${d(vmax)} [m s^-1]`}.`,
-    still ? 'Started at the balance point and at rest, it stays there: the tension and the weight cancel.' : `It turns ${M`${d(lowest)} [m]`} from O and again ${highest < 0 ? `${M`${d(-highest)} [m]`} beyond O` : `${M`${d(highest)} [m]`} from O`}${slackTop ? ': nearer O than the natural length the string is slack, and there it moves freely under gravity alone' : ''}.`,
+    flat ? `On the smooth table nothing pulls along the line but the string: it is fastest at the natural length, ${M`${d(l)} [m]`} from O, at ${M`${d(vmax)} [m s^-1]`}.`
+      : `The string balances the weight${alpha === 90 ? '' : '’s part along the plane'} at an extension of ${M`${d(xe)} [m]`}, ${M`${d(de)} [m]`} from O: it is fastest there, ${M`${d(vmax)} [m s^-1]`}.`,
+    still ? (flat ? 'Started at rest with the string unstretched, it stays where it is.' : 'Started at the balance point and at rest, it stays there: the tension and the weight cancel.') : `It turns ${M`${d(lowest)} [m]`} from O and again ${highest < 0 ? `${M`${d(-highest)} [m]`} beyond O` : `${M`${d(highest)} [m]`} from O`}${slackTop ? (flat ? ': nearer O than the natural length the string is slack, and there it moves at a steady speed' : ': nearer O than the natural length the string is slack, and there it moves freely under gravity alone') : ''}${beyond ? `, where it has gone more than the natural length past O and the string is taut again on that side` : ''}.`,
+    ...(beyond && alpha === 90 ? ['Hanging from O, it can only go past O if nothing is there: if O is a point on a ceiling, it hits the ceiling first.'] : []),
     slackTop ? `While the string is taut the motion is simple harmonic, ${M`omega = ${d(snap(w))} [rad s^-1]`}, but not all the way: the slack part breaks it.` : `The string stays taut, so the motion is simple harmonic about the balance point: period ${M`${d(period)} [s]`}, amplitude ${M`${d(amp)} [m]`}.`,
   ];
   const derived = [`${M`x_e = ${d(xe)} [m]`}`, `${M`v_max = ${d(vmax)} [m s^-1]`}`, ...(slackTop ? [] : [`${M`T = ${d(period)} [s]`}`])];
   const f = { kind: 'elastic', m, lam, l, alpha, sa, d0, v0, de, xe, lowest, highest, slackTop, w, period, amp, vmax, tMax: tEnd, tFlight: tEnd,
-    pos: dist, vel, acc: accT, dist, tension: (t) => { const dd = dist(t); return dd > l ? (lam * (dd - l)) / l : 0; }, tMid: tMaxSpeed ?? snap(tEnd / 2), tMaxSpeed, tTurn, params: { u: 0, theta: 0, h: 0, g } };
+    pos: dist, vel, acc: accT, dist, tension: (t) => { const dd = Math.abs(dist(t)); return dd > l ? (lam * (dd - l)) / l : 0; }, tMid: tMaxSpeed ?? snap(tEnd / 2), tMaxSpeed, tTurn, params: { u: 0, theta: 0, h: 0, g } };
   return { ok: true, mode: 'elastic', OA: d0, d0, xe, de, vmax, lowest, highest, period: slackTop ? null : period, amp: slackTop ? null : amp, omega: snap(w), rows, notes, derived, f };
 }
 

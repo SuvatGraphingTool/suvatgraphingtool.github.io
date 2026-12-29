@@ -165,7 +165,12 @@ export function solveCalculus(k = {}) {
   dist = snap(dist);
   const ask = have(k.tAsk) ? { t: k.tAsk, s: snap(sOf(k.tAsk)), v: snap(vOf(k.tAsk)), a: snap(aOf(k.tAsk)) } : null;
   if (ask) rows.push({ f: M`"at" t = ${d(ask.t)}`, s: M`s = ${d(ask.s)}, v = ${d(ask.v)}, a = ${d(ask.a)}`, r: '' });
-  rows.push({ f: M`"distance travelled, from" t = 0 "to" ${d(tMax)}`, s: cuts.length > 2 ? M`${cuts.slice(1).map((t, i) => `abs(s(${tc(t)}) - s(${tc(cuts[i])}))`).join(' + ')}` : M`abs(s(${d(tMax)}) - s(0))`, r: M`${d(dist)} [m]` });
+  // the distance only when the paper names the span (tEnd): the span chosen to show the motion is not a question
+  if (have(k.tEnd)) {
+    const sv = cuts.map((t) => snap(sOf(t))), br = (x) => (x < 0 ? `(${d(x)})` : d(x));
+    rows.push({ f: M`"the displacement at each turn"`, s: M`${cuts.map((t, i) => `s(${tc(t)}) = ${d(sv[i])}`).join(', ')}`, r: '' });
+    rows.push({ f: M`"distance travelled, from" t = 0 "to" ${d(tMax)}`, s: M`${cuts.slice(1).map((t, i) => `abs(${br(sv[i + 1])} - ${br(sv[i])})`).join(' + ')}`, r: M`${d(dist)} [m]` });
+  }
 
   // the least and greatest velocity over the motion shown: at a turning point of v, or at an end
   const cand = [...turning.map((x) => x.v), snap(vOf(0)), snap(vOf(tMax))];
@@ -175,7 +180,7 @@ export function solveCalculus(k = {}) {
     rest.length ? `It is at instantaneous rest when ${rest.map((x) => M`t = ${d(x)} [s]`).join(' and ')}${rest.some((x) => x > 0 && x < tMax && vOf(x - 1e-4) * vOf(x + 1e-4) < 0) ? ', turning round where its velocity changes sign' : ''}.` : 'It is never at rest in this time.',
   ];
   if (turning.length) notes.push(`Its velocity is least or greatest where ${M`a = 0`}: ${turning.map((x) => M`v = ${d(x.v)} [m s^-1]`).join(', ')}.`);
-  notes.push(`From ${M`t = 0`} to ${M`t = ${d(tMax)} [s]`} it travels ${M`${d(dist)} [m]`}, and ends ${M`${d(snap(Math.abs(sOf(tMax) - sOf(0))))} [m]`} from where it started.`);
+  if (have(k.tEnd)) notes.push(`From ${M`t = 0`} to ${M`t = ${d(tMax)} [s]`} it travels ${M`${d(dist)} [m]`}, and ends ${M`${d(snap(Math.abs(sOf(tMax) - sOf(0))))} [m]`} from where it started.`);
   const derived = [`${M`v = ${polySrc(V)}`}`, `${M`a = ${polySrc(A2)}`}`, ...(rest.length ? [`at rest at ${rest.map((x) => M`t = ${d(x)}`).join(', ')}`] : [])];
 
   const f = {
@@ -184,7 +189,7 @@ export function solveCalculus(k = {}) {
     params: { u: 0, theta: 0, h: 0, g: 9.8 },
   };
   return {
-    ok: true, mode: 'calculus', V, A: A2, S, vStart: snap(vOf(0)), rest, restLast: rest.at(-1) ?? null, restFirst: rest[0] ?? null, vMin, vMax, dist, s0: snap(sOf(0)), dist0: snap(Math.abs(sOf(0))),
+    ok: true, mode: 'calculus', distAsked: have(k.tEnd), V, A: A2, S, vStart: snap(vOf(0)), rest, restLast: rest.at(-1) ?? null, restFirst: rest[0] ?? null, vMin, vMax, dist, s0: snap(sOf(0)), dist0: snap(Math.abs(sOf(0))),
     sAsk: ask?.s ?? null, vAsk: ask?.v ?? null, aAsk: ask?.a ?? null, coefs: unk.map((i) => c[i]), rows, notes, derived, f,
   };
 }

@@ -1,0 +1,34 @@
+<p class="lg-short" style="font-size:17px">SUVAT is used by students, many of them under 18, so we take its security seriously. If you think you have found a weakness, please tell us privately so that we can fix it before anyone is harmed.</p>
+
+<h2 id="report">Reporting a weakness</h2>
+<p>Email <a href="mailto:[[security@DOMAIN]]">[[security@DOMAIN]]</a>. Our machine-readable contact details are in <a href="/.well-known/security.txt"><code>/.well-known/security.txt</code></a>. Please include:</p>
+<ul>
+  <li>what you found and where (the address and the steps to reproduce it);</li>
+  <li>what someone could do with it;</li>
+  <li>how to reach you, if you would like us to.</li>
+</ul>
+<p>Please don't put the details in a public issue or post until it is fixed.</p>
+<p>We will acknowledge your report within [[SECURITY ACKNOWLEDGEMENT TIME]], keep you told of progress, and let you know when it is fixed. We are glad to credit you, if you would like that.</p>
+
+<h2 id="scope">What is covered</h2>
+<p>SUVAT's pages, the accounts and saved chats behind them, and the service that reads questions for Ask Suvat. Problems in the services SUVAT runs on (Cloudflare, GitHub, Google) belong with those services.</p>
+
+<h2 id="rules">Testing in good faith</h2>
+<p>If you follow these rules, we will treat your research as authorised, will not take legal action against you over it, and will work with you to understand and fix the problem:</p>
+<ul>
+  <li>Use only accounts you own, or test accounts. Never access, change or delete anyone else's information; if you come across some, stop, and tell us.</li>
+  <li>Do not run denial-of-service tests, flood the service, or use automated scanners that send large numbers of requests. SUVAT's AI features have small daily allowances shared by every student.</li>
+  <li>Do not test against the services of the companies SUVAT relies on (such as Google or Cloudflare); report problems in them to those companies.</li>
+  <li>No social engineering, phishing or physical testing.</li>
+  <li>Give us a reasonable time to fix a problem before telling anyone else about it.</li>
+</ul>
+
+<h2 id="how">How we protect SUVAT</h2>
+<ul>
+  <li>Everything travels over HTTPS.</li>
+  <li>We never handle passwords: sign-in is through Google.</li>
+  <li>Sign-in sessions are stored only as one-way hashes, so a copy of our database would not let anyone sign in.</li>
+  <li>The AI provider's key is held only on our server, never in the page.</li>
+  <li>Our services refuse requests made from other websites, and the AI features have daily limits.</li>
+</ul>
+<p>How we handle personal information is in the <a href="./privacy">Privacy Policy</a>.</p>

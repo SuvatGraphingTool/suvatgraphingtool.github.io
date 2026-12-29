@@ -75,6 +75,7 @@ display what it computed, and claim nothing it did not.
 
 ```
 index.html              one screen; the scenario picker is a dropdown
+privacy.html, terms.html, …  the legal and trust pages, made by tools/legal-pages.mjs from design/legal/pages/ (design/legal/README.md: drafts, placeholders, and the code facts they state)
 css/tokens.css          design system — colours, type, spacing
 css/app.css             laptop-first three-column layout
 css/math.css            how a typeset equation looks
@@ -139,5 +140,6 @@ node test/still.test.mjs       # the unchanging part of a stage is kept, not rep
 node test/tracks.test.mjs      # every moving thing leaves a trajectory, and all of it resolves
 node test/focus.test.mjs       # the reader sends each question only the catalogue it needs (worker/src/focus.js)
 node test/i18n.test.mjs        # Arabic mode: the dictionary, symbols and units, templates, the toggle, the reader told the language and reading Arabic
+node test/security.test.mjs    # the security review (design/security/report.md): hostile text in every sink, the Workers' limits and headers, the CSP's inline-script hashes (_headers)
 # (node test/notation.test.mjs sweeps everything twice, the second time in Arabic. In a browser: tools/verify/arabic-sweep.cjs)
 ```

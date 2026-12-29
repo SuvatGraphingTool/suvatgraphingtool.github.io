@@ -1,0 +1,169 @@
+<!doctype html>
+<!-- How the AI is used: one of SUVAT's legal and trust pages. Written by tools/legal-pages.mjs
+     from design/legal/pages/{en,ar}/ai.html: edit those, not this. A draft, to
+     be reviewed by a solicitor before publishing; every [PLACEHOLDER] is listed
+     in design/legal/README.md, with what the code must keep true. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the AI is used | SUVAT</title>
+<meta name="description" content="What the AI does and does not do, which companies run it, what is sent, and how to report a wrong answer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23F9A86A'/><stop offset='.55' stop-color='%23E8722C'/><stop offset='1' stop-color='%23B8461A'/></linearGradient></defs><rect x='2' y='2' width='44' height='44' rx='12' fill='url(%23g)'/><path d='M14.5 37C17 26 22 17.5 33 14.5' fill='none' stroke='white' stroke-width='4.6' stroke-linecap='round'/><circle cx='33.5' cy='14.5' r='5.4' fill='white'/></svg>">
+<meta name="suvat-title-ar" content="كيف نستخدم الذكاء الاصطناعي | سوفات">
+<script src="./js/legal.js"></script>
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/legal.css">
+</head>
+<body>
+<a class="lg-skip" href="#main"><span class="en-only" data-sweep-skip>Skip to the text</span><span class="ar-only">انتقل إلى النص</span></a>
+<header class="lg-bar">
+  <a class="lg-brand" href="./"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9A86A"/><stop offset=".55" stop-color="#E8722C"/><stop offset="1" stop-color="#B8461A"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="12.5" fill="url(#lg-g)"/><path d="M14.5 37C17 26 22 17.5 33 14.5" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><circle cx="33.5" cy="14.5" r="5.2" fill="#fff"/></svg><b><span class="en-only" data-sweep-skip>SUVAT</span><span class="ar-only">سوفات</span></b></a>
+  <nav aria-label="Site" data-label-ar="الموقع"><a href="./"><span class="en-only" data-sweep-skip>Open SUVAT</span><span class="ar-only">افتح سوفات</span></a><a href="./legal"><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية</span></a><a href="./contact"><span class="en-only" data-sweep-skip>Contact</span><span class="ar-only">تواصل معنا</span></a><a class="lg-lang" href="?lang=ar" hreflang="ar" lang="ar" data-sweep-skip><span class="en-only" data-sweep-skip>العربية</span><span class="ar-only">English</span></a></nav>
+</header>
+<div class="lg-page">
+  <nav class="lg-side" aria-label="Legal and trust pages" data-label-ar="الصفحات القانونية وصفحات الثقة">
+    <p><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية والثقة</span></p>
+    <ul>
+      <li><a href="./legal"><span class="en-only" data-sweep-skip>Legal and trust</span><span class="ar-only">الشؤون القانونية والثقة</span></a></li>
+      <li><a href="./terms"><span class="en-only" data-sweep-skip>Terms of Service</span><span class="ar-only">شروط الخدمة</span></a></li>
+      <li><a href="./privacy"><span class="en-only" data-sweep-skip>Privacy Policy</span><span class="ar-only">سياسة الخصوصية</span></a></li>
+      <li><a href="./children"><span class="en-only" data-sweep-skip>Children</span><span class="ar-only">الأطفال</span></a></li>
+      <li><a href="./cookies"><span class="en-only" data-sweep-skip>Cookies and storage</span><span class="ar-only">ملفات الارتباط والتخزين</span></a></li>
+      <li><a href="./acceptable-use"><span class="en-only" data-sweep-skip>Acceptable use</span><span class="ar-only">الاستخدام المقبول</span></a></li>
+      <li><a href="./ai" aria-current="page"><span class="en-only" data-sweep-skip>How the AI is used</span><span class="ar-only">كيف نستخدم الذكاء الاصطناعي</span></a></li>
+      <li><a href="./accessibility"><span class="en-only" data-sweep-skip>Accessibility</span><span class="ar-only">إمكانية الوصول</span></a></li>
+      <li><a href="./exam-boards"><span class="en-only" data-sweep-skip>Exam boards and copyright</span><span class="ar-only">مجالس الامتحانات وحقوق النشر</span></a></li>
+      <li><a href="./security"><span class="en-only" data-sweep-skip>Security</span><span class="ar-only">الأمان</span></a></li>
+      <li><a href="./schools"><span class="en-only" data-sweep-skip>For schools</span><span class="ar-only">للمدارس</span></a></li>
+      <li><a href="./contact"><span class="en-only" data-sweep-skip>Contact</span><span class="ar-only">تواصل معنا</span></a></li>
+    </ul>
+  </nav>
+  <main class="lg-main" id="main">
+    <div class="en-only" lang="en" data-sweep-skip>
+      <p class="lg-kicker">Legal and trust</p>
+      <h1 class="lg-title">How the AI is used</h1>
+      <p class="lg-date">Last updated <span class="ph" data-sweep-skip>[EFFECTIVE DATE]</span></p>
+      <section class="lg-short" aria-labelledby="short-h">
+        <h2 id="short-h">The short version</h2>
+        <ul>
+          <li>The AI <strong>reads</strong> your question and picks the scenario it describes. It does <strong>not</strong> do the maths.</li>
+          <li>SUVAT's own physics engines <strong>calculate</strong> every number, graph and line of working, in your browser, from the values the question gives.</li>
+          <li>The AI comes from <strong>Cloudflare</strong> and <strong>Google (Gemini)</strong>. Your question is sent to them, but not your name or account.</li>
+          <li>The AI can <strong>misread</strong>. Check what was set up against your question, and the answer against your mark scheme.</li>
+        </ul>
+      </section>
+
+      <h2 id="does">What the AI does</h2>
+      <p>When you type, say or photograph a question in Ask Suvat, an AI model reads it and returns a short, structured description: which kind of motion it is, which values the question gives (a speed, an angle, a height), and what it asks for. SUVAT checks that description before using it: each value must be the right kind of quantity and, for a typed question, every number must be one the question gives. If something does not fit, SUVAT asks the model once more, and if it still does not fit, SUVAT asks <em>you</em> rather than guessing.</p>
+      <p>Some features do use the AI to write or draw:</p>
+      <ul>
+        <li><strong>Search</strong>, when switched on: a written answer from Google's Gemini using Google Search, with links to the pages it used.</li>
+        <li><strong>Explanations under experiments</strong>: a few sentences about what you just saw.</li>
+        <li><strong>The whiteboard</strong>: how a board describing a motion is laid out.</li>
+        <li><strong>Pictures of objects</strong>: a simple drawing of a named object, such as a kettle. A drawing is cleaned of everything but plain shapes before it is shown, and the AI is told to refuse people, weapons and anything unsuitable.</li>
+      </ul>
+
+      <h2 id="doesnt">What the AI does not do</h2>
+      <ul>
+        <li>It does <strong>not calculate</strong>. The five SUVAT equations and every other engine in SUVAT are ordinary, tested code that runs in your browser. The working panel shows the engine's own steps and numbers.</li>
+        <li>It does not mark your work, grade you, or make any decision about you.</li>
+        <li>It does not learn from you. We do not use your questions to train any model.</li>
+        <li>It does not know who you are.</li>
+      </ul>
+
+      <h2 id="who">Which AI, and what is sent</h2>
+      <div class="lg-table"><table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Run by</th><th scope="col">Used for</th></tr></thead>
+        <tbody>
+          <tr><td>Gemma (an open model by Google)</td><td>Cloudflare, on Workers AI</td><td>Reading typed and spoken questions and photos, first choice</td></tr>
+          <tr><td>Gemini (Flash and Flash-Lite)</td><td>Google, through the Gemini API</td><td>Reading when the first cannot, or is slow; every PDF; Search; drawings</td></tr>
+        </tbody>
+      </table></div>
+      <p>What is sent: the words of your question, any photo (made smaller first) or PDF you attach, the last few messages of the same chat as text, your language and the kind of answer you asked for. Not sent: your name, email or account. Cloudflare says it does not use this to train models or keep it after answering. We currently use Google's free Gemini service, under which Google may use what is sent to improve its products and people at Google may read it; with Search, Google keeps it for 30 days. That is why we ask you never to include personal information. Full details: <a href="./privacy#collect">Privacy Policy, section 2.3</a>.</p>
+
+      <h2 id="oversight">People, and checking</h2>
+      <ul>
+        <li>The engines are tested by an automatic test suite of worked examples before any change goes live. Each scenario in the past-paper library is tested against the answers in the board's published mark scheme.</li>
+        <li>What was read is shown with the result: the scenario and the values are on screen, and you can change any of them.</li>
+        <li>No person reviews your question as you ask it. We look at reports of wrong readings and answers, and fix the cause.</li>
+        <li>Daily limits keep the AI available to everyone. When they are reached, every scenario still works by typing the numbers in.</li>
+      </ul>
+
+      <h2 id="report">Reporting a wrong answer</h2>
+      <p>If SUVAT misread a question or gave a wrong answer, email <a href="mailto:[support@DOMAIN]"><span class="ph" data-sweep-skip>[support@DOMAIN]</span></a> with the question (typed out, if you can), a screenshot of what SUVAT showed, and what you expected. Don't include personal information. We read every report.</p>
+
+      <h2 id="limits">Use it wisely</h2>
+      <p>SUVAT is a study aid. Use it to see and understand the motion, then do the question yourself and check it against your mark scheme. Follow your school's and your exam board's rules on AI in marked work (see the <a href="./terms#exams">Terms</a>).</p>
+    </div>
+    <div class="ar-only" lang="ar">
+      <p class="lg-kicker">الشؤون القانونية والثقة</p>
+      <h1 class="lg-title">كيف نستخدم الذكاء الاصطناعي</h1>
+      <p class="lg-date">آخر تحديث <span class="ph" data-sweep-skip>[EFFECTIVE DATE]</span></p>
+      <p class="lg-note">هذه ترجمة للتيسير. إن اختلفت عن النص الإنجليزي، فالنص الإنجليزي هو المعتمد.</p>
+      <section class="lg-short" aria-labelledby="short-h-ar">
+        <h2 id="short-h-ar">باختصار</h2>
+        <ul>
+          <li>الذكاء الاصطناعي <strong>يقرأ</strong> سؤالك ويختار الموقف الذي يصفه. وهو <strong>لا</strong> يحسب.</li>
+          <li>محركات الفيزياء الخاصة بسوفات <strong>تحسب</strong> كل رقم ورسم بياني وسطر من خطوات الحل، في متصفحك، من القيم التي يعطيها السؤال.</li>
+          <li>يأتي الذكاء الاصطناعي من <strong>كلاودفلير</strong> و<strong>جوجل (جيميناي)</strong>. ويُرسل إليهما سؤالك، لا اسمك ولا حسابك.</li>
+          <li>قد <strong>يخطئ</strong> الذكاء الاصطناعي في القراءة. فقارن ما أُعدّ بسؤالك، والإجابة بنموذج التصحيح.</li>
+        </ul>
+      </section>
+
+      <h2 id="does-ar">ما يفعله الذكاء الاصطناعي</h2>
+      <p>حين تكتب سؤالًا في «اسأل سوفات» أو تقوله أو تصوّره، يقرؤه نموذج ذكاء اصطناعي ويعيد وصفًا قصيرًا منظّمًا: نوع الحركة، والقيم التي يعطيها السؤال (سرعة، أو زاوية، أو ارتفاع)، وما الذي يطلبه. وتتحقق سوفات من هذا الوصف قبل استخدامه: يجب أن تكون كل قيمة من النوع الصحيح، وفي السؤال المكتوب يجب أن يكون كل رقم مما يعطيه السؤال. وإن لم يتطابق شيء، تسأل سوفات النموذج مرة أخرى، وإن ظل غير متطابق، تسألك <em>أنت</em> بدلًا من التخمين.</p>
+      <p>وبعض الخصائص تستخدم الذكاء الاصطناعي فعلًا للكتابة أو الرسم:</p>
+      <ul>
+        <li><strong>البحث</strong> حين يكون مفعّلًا: إجابة مكتوبة من جيميناي باستخدام بحث جوجل، مع روابط الصفحات التي استخدمها.</li>
+        <li><strong>الشروح تحت التجارب</strong>: بضع جمل عما رأيته للتو.</li>
+        <li><strong>السبورة</strong>: طريقة ترتيب سبورة تصف حركة ما.</li>
+        <li><strong>صور الأشياء</strong>: رسم بسيط لشيء مسمّى، كالغلاية. ويُنظَّف الرسم من كل شيء عدا الأشكال البسيطة قبل عرضه، ويُطلب من الذكاء الاصطناعي أن يرفض رسم الأشخاص والأسلحة وكل ما هو غير لائق.</li>
+      </ul>
+
+      <h2 id="doesnt-ar">ما لا يفعله الذكاء الاصطناعي</h2>
+      <ul>
+        <li><strong>لا يحسب</strong>. فمعادلات الحركة الخمس وكل محرك آخر في سوفات برمجيات عادية مختبَرة تعمل في متصفحك. وتعرض لوحة الحل خطوات المحرك وأرقامه نفسها.</li>
+        <li>لا يصحح عملك، ولا يمنحك درجة، ولا يتخذ أي قرار بشأنك.</li>
+        <li>لا يتعلم منك. ونحن لا نستخدم أسئلتك لتدريب أي نموذج.</li>
+        <li>لا يعرف من أنت.</li>
+      </ul>
+
+      <h2 id="who-ar">أي ذكاء اصطناعي، وما الذي يُرسل</h2>
+      <div class="lg-table"><table>
+        <thead><tr><th scope="col">النموذج</th><th scope="col">من يشغّله</th><th scope="col">الاستخدام</th></tr></thead>
+        <tbody>
+          <tr><td>جيما (نموذج مفتوح من جوجل)</td><td>كلاودفلير، على خدمتها للذكاء الاصطناعي</td><td>قراءة الأسئلة المكتوبة والمنطوقة والصور، كخيار أول</td></tr>
+          <tr><td>جيميناي (فلاش وفلاش لايت)</td><td>جوجل</td><td>القراءة حين لا يستطيعها الأول أو يتأخر؛ وكل ملف ‏<bdi data-sweep-skip>PDF</bdi>؛ والبحث؛ والرسوم</td></tr>
+        </tbody>
+      </table></div>
+      <p>ما يُرسل: كلمات سؤالك، وأي صورة (بعد تصغيرها) أو ملف ‏<bdi data-sweep-skip>PDF</bdi> ترفقه، وآخر بضع رسائل من المحادثة نفسها نصًّا، ولغتك، ونوع الإجابة التي طلبتها. وما لا يُرسل: اسمك أو بريدك أو حسابك. وتقول كلاودفلير إنها لا تستخدم ذلك لتدريب النماذج ولا تحتفظ به بعد الإجابة. ونحن نستخدم حاليًا خدمة جيميناي المجانية من جوجل، وبموجبها قد تستخدم جوجل ما يُرسل لتحسين منتجاتها، وقد يقرؤه أشخاص يعملون لديها؛ ومع البحث، تحتفظ جوجل به ٣٠ يومًا. ولهذا نطلب منك ألا تضع أبدًا معلومات شخصية. التفاصيل الكاملة: <a href="./privacy">سياسة الخصوصية، القسم ٢.٣</a>.</p>
+
+      <h2 id="oversight-ar">البشر والتحقق</h2>
+      <ul>
+        <li>تُختبر المحركات بمجموعة اختبارات آلية من الأمثلة المحلولة قبل أن يُنشر أي تغيير. ويُختبر كل موقف في مكتبة الامتحانات السابقة بمقارنته بالإجابات في نموذج التصحيح المنشور من المجلس.</li>
+        <li>يُعرض ما قُرئ مع النتيجة: الموقف والقيم على الشاشة، ويمكنك تغيير أي منها.</li>
+        <li>لا يراجع أي شخص سؤالك وقت طرحه. لكننا نطّلع على البلاغات عن القراءات والإجابات الخاطئة، ونصلح سببها.</li>
+        <li>تُبقي الحدود اليومية الذكاء الاصطناعي متاحًا للجميع. وحين تُبلغ، يظل كل موقف يعمل بإدخال الأرقام يدويًا.</li>
+      </ul>
+
+      <h2 id="report-ar">الإبلاغ عن إجابة خاطئة</h2>
+      <p>إن أخطأت سوفات في قراءة سؤال أو أعطت إجابة خاطئة، فراسل <a data-sweep-skip href="mailto:[support@DOMAIN]"><span class="ph" data-sweep-skip>[support@DOMAIN]</span></a> بالسؤال (مكتوبًا إن أمكنك)، وصورة لما عرضته سوفات، وما كنت تتوقعه. ولا تُدرج معلومات شخصية. ونحن نقرأ كل بلاغ.</p>
+
+      <h2 id="limits-ar">استخدمها بحكمة</h2>
+      <p>سوفات أداة مساعدة على الدراسة. استخدمها لترى الحركة وتفهمها، ثم حل السؤال بنفسك وقارنه بنموذج التصحيح. واتبع قواعد مدرستك ومجلس امتحاناتك بشأن الذكاء الاصطناعي في الأعمال المقيّمة (انظر <a href="./terms">الشروط</a>).</p>
+    </div>
+  </main>
+</div>
+<footer class="lg-foot">
+  <div class="en-only" lang="en" data-sweep-skip>
+    <p>© <span class="ph" data-sweep-skip>[YEAR]</span> <span class="ph" data-sweep-skip>[COMPANY NAME]</span>. Registered in England and Wales, company number <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>. Registered office: <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>.</p>
+    <p>SUVAT is not affiliated with, endorsed by or sponsored by AQA, Pearson Edexcel, OCR, Cambridge International or WJEC. Their names and logos are trade marks of their owners. <a href="./exam-boards">Exam boards and copyright</a></p>
+  </div>
+  <div class="ar-only" lang="ar">
+    <p>© <span class="ph" data-sweep-skip>[YEAR]</span> <span class="ph" data-sweep-skip>[COMPANY NAME]</span>. شركة مسجّلة في إنجلترا وويلز، رقمها <span class="ph" data-sweep-skip>[COMPANY NUMBER]</span>، ومكتبها المسجّل: <span class="ph" data-sweep-skip>[REGISTERED OFFICE ADDRESS]</span>.</p>
+    <p>سوفات لا ترتبط بأيٍّ من إيه كيو إيه أو بيرسون إدكسل أو أو سي آر أو كامبريدج الدولية أو دبليو جيه إي سي، ولا تحظى بتأييدها أو رعايتها. أسماؤها وشعاراتها علامات تجارية لأصحابها. <a href="./exam-boards">مجالس الامتحانات وحقوق النشر</a></p>
+  </div>
+</footer>
+</body>
+</html>

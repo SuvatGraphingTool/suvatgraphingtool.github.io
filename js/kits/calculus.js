@@ -77,7 +77,7 @@ export const calculus = {
   ending(s) {
     return {
       eyebrow: 'Variable acceleration',
-      title: s.rest.length ? `At rest when t = ${s.rest.map((x) => sf(x)).join(' and ')} s; ${sf(s.dist)} m travelled.` : `Never at rest; ${sf(s.dist)} m travelled.`,
+      title: `${s.rest.length ? `At rest when t = ${s.rest.map((x) => sf(x)).join(' and ')} s` : 'Never at rest'}${s.distAsked ? `; ${sf(s.dist)} m travelled` : ''}.`,
       body: s.notes.map((x) => `<p>${x}</p>`).join(''),
       real: true,
     };

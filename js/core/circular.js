@@ -61,8 +61,15 @@ export function solveCircular(k = {}) {
   const theta = snap(Math.acos(cos) / D2R), sin = Math.sqrt(1 - cos * cos);
   if (T == null) T = snap((m * g) / cos);
   const omega = snap(Math.sqrt(T / (m * L))), r = snap(L * sin), v = snap(omega * r), h = snap(L * cos), period = snap((2 * Math.PI) / omega);
-  rows.push({ f: M`T cos theta = m g`, s: M`${d(T)} cos theta = ${d(m)} * ${d(g)}`, r: M`theta = ${d(theta)}°` });
-  rows.push({ f: M`T sin theta = m omega^2 (L sin theta), "so" T = m omega^2 L`, s: M`${d(T)} = ${d(m)} omega^2 * ${d(L)}`, r: M`omega = ${d(omega)} [rad s^-1]` });
+  const byOmega = !elasticStr && have(k.omega) && !have(k.T);
+  if (byOmega) {
+    // ω given: across first gives the tension, then up and down gives the angle — nothing used before it is found
+    rows.push({ f: M`T sin theta = m omega^2 (L sin theta), "so" T = m omega^2 L`, s: M`T = ${d(m)} * ${d(k.omega)}^2 * ${d(L)}`, r: M`T = ${d(T)} [N]` });
+    rows.push({ f: M`T cos theta = m g`, s: M`${d(T)} cos theta = ${d(m)} * ${d(g)}`, r: M`theta = ${d(theta)}°` });
+  } else {
+    rows.push({ f: M`T cos theta = m g`, s: M`${d(T)} cos theta = ${d(m)} * ${d(g)}`, r: M`theta = ${d(theta)}°` });
+    rows.push({ f: M`T sin theta = m omega^2 (L sin theta), "so" T = m omega^2 L`, s: M`${d(T)} = ${d(m)} omega^2 * ${d(L)}`, r: M`omega = ${d(omega)} [rad s^-1]` });
+  }
   rows.push({ f: M`v = r omega`, s: M`v = ${d(r)} * ${d(omega)}`, r: M`v = ${d(v)} [m s^-1]` });
   const KE = snap(0.5 * m * v * v), EPE = elasticStr ? snap((k.lam * (L - k.l0) ** 2) / (2 * k.l0)) : null;
   if (elasticStr) rows.push({ f: M`"the difference:" 1/2 m v^2 "and" (lambda x^2)/(2l)`, s: M`${d(KE)} - ${d(EPE)}`, r: M`${d(snap(Math.abs(KE - EPE)))} [J]` });

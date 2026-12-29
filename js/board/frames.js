@@ -87,7 +87,7 @@ export function answersHTML(o) {
   const asks = o.reading?.asks?.length
     ? `<p class="bd-asks"><b>It asks for</b> ${o.reading.asks.map(esc).join(', ')}</p>` : '';
   if (!o.ok) {
-    return `${name}<div class="bd-need"><b>Not enough to run it yet.</b> ${o.reason || ''}</div>${asks}`;
+    return `${name}<div class="bd-need"><b>Not enough to run it yet.</b> ${esc(o.reason || '')}</div>${asks}`;
   }
   const f = o.traj, rows = [];
   const row = (label, maths) => rows.push(`<li><span>${label}</span><span>${maths}</span></li>`);
