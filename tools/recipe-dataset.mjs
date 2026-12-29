@@ -12,7 +12,8 @@
 // "paper"?: { "find": a path into the solution, "value": the mark scheme's number, "tol"? } }.
 // One of the twelve (js/scenarios.js) is read flat, as the reader returns it: { "scenario": "arc", "h": 0, "u": 25,
 // "angleDegrees": 40 }, checked through toApp and the screen's own solver. A refusal is { "understood": false, "note" }
-// (not a motion question) or { "scenario": "other", "note" } (motion, but nothing here sets it up).
+// (not a motion question) or { "scenario": "other", "note" } (motion, but nothing here sets it up). "Show me one"
+// is { "scenario": a library id, "example": true }, with no boxes: the app plays that scenario's own exam numbers.
 // The design is in design/model/README.md. Nothing here calls a model: the teacher that writes recipes for new
 // questions is a separate, paid step, and the reader's allowance is shared with the live site.
 
@@ -90,7 +91,9 @@ export function verify(pair) {
     if (!s) return 'no such scenario';
     const K = KITS[s.kit];
     if (!K) return 'no kit';
-    try { solved = K.solve(K.read({ ...out.boxes })); } catch (e) { return `engine threw: ${e.message}`; }
+    // "show me one", "can you do vectors?": { scenario, example: true } and no boxes — the app plays the scenario's own numbers
+    if (out.example === true && (out.boxes || !s.example)) return 'an example request carries no boxes';
+    try { solved = K.solve(K.read({ ...(out.example === true ? s.example : out.boxes) })); } catch (e) { return `engine threw: ${e.message}`; }
   }
   if (!solved?.ok) return `engine refused: ${String(solved?.reason || '').replace(/<[^>]+>/g, '').slice(0, 80)}`;
   if (pair.paper) {
