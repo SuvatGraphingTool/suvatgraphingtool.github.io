@@ -720,6 +720,9 @@ group('Ask Suvat — M1 June 2015 Q2: straight up, and how long above 14.7 m', (
   const heardX = toPlace({ understood: true, scenario: 'library', library: 'from-a-height', summary: 'A stone is dropped into a well; the splash is heard 3 s later.', boxes: { place: 'well', u: 0, theta: -90, t: 3 } }, 'A stone is dropped into a well and the splash is heard 3 s later. Taking the speed of sound as 340 m/s, find the depth of the well.');
   ok(heardX.boxes.heard === 3 && heardX.boxes.cSound === 340 && heardX.boxes.t == null, 'a splash heard 3 s later, sound at 340 m/s: the time heard, never the time of the fall');
   const hv3 = HK.solve(HK.read({ ...heardX.boxes, g: 9.81 }));
+  // the user's 30 Dec research: with no speed of sound in the question it was the fall alone, 44.1 m — now 340 m/s, said
+  const heardNoC = toPlace({ understood: true, scenario: 'library', library: 'from-a-height', summary: 'A stone is dropped down a well.', boxes: { place: 'well', u: 0, theta: -90, t: 3 } }, 'A stone is dropped down a well and the splash is heard 3 s later. How deep is the well?');
+  ok(heardNoC.boxes.heard === 3 && heardNoC.boxes.cSound === 340 && heardNoC.boxes.t == null && /340 m\/s/.test(heardNoC.summary), 'a splash heard with no speed of sound given: 340 m/s, and the reply says it was assumed');
   ok(hv3.ok && Math.abs(hv3.h - 40.693) < 1e-3 && Math.abs(hv3.T - 2.88) < 1e-3, 'it falls for 2.88 s, and the well is 40.69 m deep (not 44.1)');
   ok(toPlace({ understood: true, scenario: 'library', library: 'from-a-height', summary: 'x', boxes: { place: 'well', u: 0, theta: -90, t: 2.5 } }, 'a stone is dropped down a well and hits the water 2.5 s later').boxes.t === 2.5, 'with no sound in it, the time stays the fall');
   ok(one('from-a-height', 'depth of the well')?.find === 'h', '"the depth of the well" is the height it starts from');

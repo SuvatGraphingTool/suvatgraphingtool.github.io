@@ -139,9 +139,11 @@ function settle(x, words) {
   // "the splash is HEARD 3 s later; the speed of sound is 340 m/s": that time is the fall and the
   // sound back up together, never the fall alone (the engine splits them)
   const c = /speed of sound[^.?!]*?(\d+(?:\.\d+)?)\s*m|(\d+(?:\.\d+)?)\s*m\s*\/?\s*s(?:\^?-1|⁻¹)?[^.?!]*\bsound\b/i.exec(text);
-  if (out.boxes.t > 0 && out.boxes.h == null && /\b(heard|hears|hear)\b/i.test(text) && c) {
-    out.boxes.heard = out.boxes.t; out.boxes.cSound = Number(c[1] ?? c[2]);
+  if (out.boxes.t > 0 && out.boxes.h == null && /\b(heard|hears|hear)\b/i.test(text)) {
+    out.boxes.heard = out.boxes.t; out.boxes.cSound = c ? Number(c[1] ?? c[2]) : 340;
     delete out.boxes.t;
+    // no speed of sound given: 340 m/s, said as assumed — never the fall alone, which is wrong
+    if (!c) out.summary = `${(out.summary || '').trim()} The time heard is the fall and the sound coming back up; the speed of sound was not given, so it is taken as 340 m/s: change it to try another.`.trim();
   }
   // an angle the question gave is kept: the engine then says, in words, that
   // from a well or a balloon it moves only straight up or down
