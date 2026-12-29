@@ -1545,6 +1545,34 @@ launched from a height stands on: cliff, rock face, tower, building, table, deck
 person, a car, a lorry). Anything not listed falls back to the field and the parcel, never to
 blocks. A new backdrop in the registry costs one line in `PLACE3`.
 
+### The bullet's range — `js/render/range3d.js`
+
+Dropping vs Firing a Bullet has a 3D stage of its own, because it is an experiment
+the student starts by hand. An indoor range: polished concrete, charcoal acoustic
+panels, baffles and strip lights with their pools of light, a steel backstop with a
+paper target. On an oak bench stands **one rig**: a scoped rifle on a pedestal rest
+and a rear bag, and beside it the release rod of the flat stage, with its shelf just
+past the muzzle holding the second round, the trigger wire and the elastic cord with
+its wooden toggle.
+
+- **The string is the flat stage's string.** The rig's state lives in
+  `js/render/range.js` (`rigFor(f)`, one per flight) and moves by
+  `js/render/stringrig.js`. The 3D stage only draws it, and tells range.js how a
+  pointer maps into rig space (`rigView({ toRig, reach })`: a ray from its camera onto
+  the rig's plane). So the pull, the trip and the clock are the 2D ones, and
+  `js/app.js` starts the flight the same way. `stage3.slow` is 1 here: the bullet
+  runs on the flat stage's clock exactly.
+- **Then the screen splits.** One camera rides beside the fired round, the other
+  watches the dropped one fall past the bench end. Both stand at the same distance
+  from their round's line, at the same height and turned the same way, so a height is
+  at the same place in both pictures: the gold "same height" line runs straight
+  across, and both rounds reach the floor on the same frame. Each half shows its
+  height and the time on the one clock, and at the landing both halves light up
+  together. Below 620 px wide the halves stack, under the readouts.
+- **The rules hold:** positions are `f.pos` / `second.pos`, the velocity's parts are
+  drawn solid down and dashed across, every number goes through `num`/`T`, and nothing
+  is under 13 px. Where WebGL is missing, the flat stage draws.
+
 ### Taste, and what it costs
 
 - **Light.** One sun with soft shadows (PCF), a fill from the camera's side, a sky-and-ground

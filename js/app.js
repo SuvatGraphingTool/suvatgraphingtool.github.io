@@ -3215,7 +3215,8 @@ function draw() {
     };
     // the trajectory, kept whole across a new layout or a scrub ahead (js/render/tracks.js):
     // these are painted over by the frame that follows, and never seen
-    if (tracksHere()) {
+    // (not under the 3D stage, which draws its own paths: there, these frames would only be paid for)
+    if (tracksHere() && !stage3.drew3()) {
       for (const t of tracksToFill($('scene'), traj, state.t, traj.tMax) || []) {
         clearMovers(); paint({ ...opts, t }); recordTracks($('scene'), traj, t, true);
       }

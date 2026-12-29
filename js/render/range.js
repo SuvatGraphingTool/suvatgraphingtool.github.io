@@ -168,8 +168,16 @@ function text(g, str, x, y, { color = C.ink, align = 'left', size = 13, weight =
    frames, because the renderer is the only thing that knows where on the
    screen the muzzle is. js/app.js feeds it the pointer and the clock, and
    starts the flight on the frame it trips. */
-let RIG = null, RIG_F = null, VIEW = null, SPLIT = null, SPLIT_F = null;
+let RIG = null, RIG_F = null, VIEW = null, SPLIT = null, SPLIT_F = null, V3 = null;
+/** The rig for this flight: one per flight, whichever stage draws it (this one, or js/render/range3d.js). */
+export function rigFor(f) {
+  if (f !== RIG_F || !RIG) { RIG = SR.create(f.params.h * 200); RIG_F = f; }
+  return RIG;
+}
+/** The 3D stage says how its picture maps into rig space (null: the flat stage is drawing). */
+export function rigView(v) { V3 = v; if (v) VIEW = null; }
 export function rigPointer(kind, X, Y) {
+  if (V3) return rigPointer3(kind, X, Y);
   if (!RIG || !VIEW) return false;
   const p = { x: (X - VIEW.mX) / VIEW.k, y: (Y - VIEW.mY) / VIEW.k };
   const reach = 26 / Math.min(1, VIEW.k);
@@ -181,6 +189,22 @@ export function rigPointer(kind, X, Y) {
   if (kind === 'move') {
     if (SR.isHeld(RIG)) { SR.drag(RIG, p); RIG.hover = true; return true; }
     RIG.hover = !RIG.latched && X <= VIEW.x1 && SR.nearest(RIG, p, reach) > 0;
+    return false;
+  }
+  return SR.release(RIG);
+}
+/* The same three moves on the 3D stage: the pointer is a ray from its camera onto the rig's own plane. */
+function rigPointer3(kind, X, Y) {
+  if (!RIG) return false;
+  const p = V3.toRig(X, Y), reach = Math.max(26, V3.reach());
+  if (kind === 'down') {
+    if (RIG.latched || !p) return false;
+    if (SR.nearest(RIG, p, reach) > 0) { SR.grab(RIG, p); return true; }
+    return false;
+  }
+  if (kind === 'move') {
+    if (SR.isHeld(RIG)) { if (p) SR.drag(RIG, p); RIG.hover = true; return true; }
+    RIG.hover = !RIG.latched && !!p && SR.nearest(RIG, p, reach) > 0;
     return false;
   }
   return SR.release(RIG);
@@ -221,7 +245,7 @@ export function render(canvas, cam, o) {
   const floorY = sy(0), mY = sy(H);
   const pF = f.pos(t), pS = second ? second.pos(t2) : null;
 
-  if (f !== RIG_F || !RIG) { RIG = SR.create(H * 200); RIG_F = f; }
+  rigFor(f); V3 = null;
   if (t > 0 && !RIG.latched) SR.trip(RIG);       // scrubbed past the start: it has fired
   RIG.floorY = (floorY - mY) / k;
 

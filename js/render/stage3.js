@@ -110,10 +110,11 @@ function showButton(canvas, on) {
 }
 
 /** Draw it. False where this is not for it, or the place has not arrived yet: the scenario's own stage draws then. */
+let r3 = null, r3p = null, ranged = false;
 export function paint(canvas, cam, o, K, scenario) {
-  drew = false;
+  drew = false; ranged = false;
   const like = likeOf(K, o?.traj, scenario, o?.second || null);
-  if (!like) { showButton(canvas, false); return false; }
+  if (!like) { showButton(canvas, false); r3?.hide2D(); return false; }
   // the film's moments: the end, and the instant the engine marks (a meeting, a landing, the top)
   const mk = o?.markers?.mark?.t, key = `${like.tMax}|${Number.isFinite(mk) ? mk : ''}`, own = like.moments || [];
   const dir = scenario?.direction;
@@ -121,7 +122,15 @@ export function paint(canvas, cam, o, K, scenario) {
   if (dir?.time && like.scene.mood !== dir.time && like.scene.mood !== 'moon' && like.scene.mood !== 'mars') like.scene.mood = dir.time;   // a composed scene's hour (js/compose/registry.js DIRECTION); the Moon has none
   const three = lab.rig.view === 'road' && lab.ready3();
   showButton(canvas, lab.rig.view !== 'road');
-  if (!three) return false;
+  if (!three) { r3?.hide2D(); return false; }
+  // the bullet: its own range, one rig on a bench, the string pulled as on the flat stage, then two cameras (js/render/range3d.js)
+  if (scenario?.stage === 'range') {
+    if (!r3) { (r3p ||= import('./range3d.js').then((m) => { r3 = m; })); return false; }
+    lab.rig.hits = { chips: [], view: null, ride: null };
+    if (r3.paint(canvas, o)) { drew = true; ranged = true; return true; }
+    r3.hide2D(); return false;
+  }
+  r3?.hide2D(); ranged = false;
   lab.rig.phase = 'shown';                       // nothing here is set going by hand: the app's own Launch does it
   canvas._shown = null;
   // (whatever goes wrong in the place, the scenario's own stage is still there: this one is not asked again for this motion)
@@ -145,6 +154,7 @@ export const hand = {
 /** How fast the clock should run at t: slowed near a moment while the 3D stage is on show (js/render/shots.js), else 1. */
 export function slow(t) {
   const f = cache.like?.film;
+  if (ranged) return 1;                          // the bullet runs on the flat stage's clock exactly
   return f && lab.rig.view === 'road' && lab.ready3() && lab.rig.cam?.yaw === 0 && lab.rig.cam?.pitch === 0 && (lab.rig.cam?.zoom ?? 1) === 1 && lab.rig.wide == null ? rateAt(f, t) : 1;
 }
 
