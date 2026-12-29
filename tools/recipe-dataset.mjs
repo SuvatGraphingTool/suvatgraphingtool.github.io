@@ -50,7 +50,7 @@ function solveTwelve(out) {
   const r = toApp({ understood: true, confidence: 'high', summary: '', scenario, ...fields });
   if (!r.ok) return { ok: false, reason: r.error };
   const sc = SCENARIOS.find((x) => x.id === r.id);
-  if (sc.road) return solveRoad({ s: r.given.s, u: r.given.u, v: r.given.v, a: r.given.g, t: r.given.t, mark: r.mark, at: r.at, nth: r.nth, fromRest: r.fromRest });
+  if (sc.road) return solveRoad({ s: r.given.s, u: r.given.u, v: r.given.v, a: r.given.g, t: r.given.t, mark: r.mark, at: r.at, nth: r.nth?.n, sNth: r.nth?.s, fromRest: r.fromRest });
   if (sc.descent) {
     const d = r.descent;
     if (r.h == null || ['tOpen', 'aChute', 'vTerm'].some((k) => d[k] == null)) return { ok: false, reason: 'a parachute drop needs its height, when it opens, its deceleration and its steady speed' };
