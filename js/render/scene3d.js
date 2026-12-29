@@ -1,0 +1,123 @@
+// scene3d.js — ONE CALL: a question's recipe in, a 3D scene out, in any box on
+// the page.
+//
+//   import { openScene } from './render/scene3d.js';
+//   const s = await openScene({ backdrop: 'cliff', engine: 'projectile',
+//                               objects: [{ figure: 'car' }], numbers: { h: 40, u: 15, theta: 0 } }, box);
+//   s.ok        false, with s.reason a student can read, where it cannot be built
+//   s.play()    s.pause()    s.seek(t)    s.destroy()      s.scenario, s.kit, s.solved
+//
+// What it takes, as the first argument:
+//   - a composer recipe (js/compose/recipe.js: what Ask Suvat writes for a question no library scenario fits);
+//   - { library: 'over-a-pulley', values: {…} } — a library scenario (js/library.js), with its example
+//     numbers unless `values` says otherwise; any scenario with a kit, the ten mechanics kits included;
+//   - { scenario, kit, values } — a scenario already made.
+//
+// The AI's only job stays writing the recipe. Nothing is generated here: the engine solves it (rule 4), the
+// 3D stage builds the place from the kit of parts (js/render/parts3d.js, js/render/kits3d.js,
+// js/render/recipe3d.js), and the film (js/render/shots.js) picks the camera. It plays by itself, loops if
+// asked, and can be turned round with a drag; the paths, the velocity arrows (dashed across, solid up and
+// down: rule 2) and the forces are laid over it as on the main stage.
+
+import { compose, composeKindly } from '../compose/recipe.js';
+import { KITS } from '../kits/index.js';
+import { byId } from '../scenarios.js';
+import { buildLike } from './stage3.js';
+import { filmOf, shotAt } from './shots.js';
+import { overlay3 } from './lab.js';
+import { palette, labels } from './util.js';
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/** The scenario, its kit and its numbers, from whatever was handed in. */
+function resolve(input) {
+  if (!input || typeof input !== 'object') return { ok: false, reason: 'Nothing to build.' };
+  if (input.scenario && input.kit) return { ok: true, scenario: input.scenario, kit: input.kit, values: input.values || input.scenario.example || {} };
+  if (input.library) {
+    const s = byId(input.library), K = s && KITS[s.kit];
+    if (!s) return { ok: false, reason: `There is no scenario called “${String(input.library).slice(0, 40)}”.` };
+    if (!K) return { ok: false, reason: 'That scenario has no scene of its own to stand in yet.' };
+    return { ok: true, scenario: s, kit: K, values: { ...(s.example || s.params || {}), ...(input.values || {}) } };
+  }
+  const c = input.kindly === false ? compose(input) : composeKindly(input);
+  if (!c.ok) return { ok: false, reason: c.reason };
+  return { ok: true, scenario: c.scenario, kit: c.kit, values: c.boxes };
+}
+
+/**
+ * Build the 3D scene of a question in `container` (any element with a size) and play it.
+ * @param input      a recipe, { library, values }, or { scenario, kit, values }
+ * @param container  the element it fills
+ * @param opts       { autoplay = true, loop = true, seconds: how long the motion should take on screen (default
+ *                   its own length, between 3 and 8 s), onTime(t) }
+ * @returns {Promise<{ ok: true, scenario, kit, solved, play, pause, seek, destroy } | { ok: false, reason }>}
+ */
+export async function openScene(input, container, opts = {}) {
+  const r = resolve(input);
+  if (!r.ok) return r;
+  const { scenario, kit: K } = r;
+  let solved;
+  try { solved = K.solve(K.read(r.values)); } catch (e) { return { ok: false, reason: 'The numbers do not make a motion the engine can run.' }; }
+  if (!solved?.ok) return { ok: false, reason: solved?.reason || 'The numbers do not make a motion the engine can run.' };
+  const like = buildLike(K, solved.f, scenario, null);
+  if (!like) return { ok: false, reason: 'This one is drawn side on only, for now.' };
+  let world;
+  try { world = await (await import('./world3d.js')).make(); } catch { return { ok: false, reason: 'This browser cannot draw in 3D (no WebGL).' }; }
+
+  if (scenario.direction?.time && !like.scene.mood) like.scene.mood = scenario.direction.time;
+  like.film = filmOf({ tMax: like.tMax, moments: like.moments || [], still: like.still || scenario.direction?.slow === 'none' });
+
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:inherit';
+  canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', scenario.name || 'A 3D scene of the question');
+  container.appendChild(canvas);
+  const g = canvas.getContext('2d');
+  const cam = { yaw: 0, pitch: 0, zoom: 1 };
+  const show = opts.seconds > 0 ? opts.seconds : clamp(like.tMax, 3, 8), rate = like.tMax / show, HOLD = 0.7, REST = 2.6;
+  let t = -HOLD, playing = opts.autoplay !== false, last = now(), doneAt = null, raf = 0, dead = false, grab = null;
+
+  function frame() {
+    if (dead) return;
+    const ms = now(), dt = Math.min(0.1, (ms - last) / 1000); last = ms;
+    if (playing) {
+      if (t < like.tMax) { const slow = t > 0 && !(cam.yaw || cam.pitch || cam.zoom !== 1) ? shotAt(like.film, t, null).slow : 1; t = Math.min(like.tMax, t + dt * (t < 0 ? 1 : rate * slow)); }
+      else if (doneAt == null) doneAt = ms;
+      else if (opts.loop !== false && ms - doneAt > REST * 1000) { t = -HOLD; doneAt = null; }
+    }
+    opts.onTime?.(Math.max(t, 0));
+    const dpr = Math.min(globalThis.devicePixelRatio || 1, 2), w = Math.max(40, container.clientWidth), h = Math.max(40, container.clientHeight);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const tt = clamp(t, 0, like.tMax), done = tt >= like.tMax - 1e-9 && t >= like.tMax;
+    try {
+      const k = w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1);
+      const D = world.draw({ f: like, t: tt, done, k, w: Math.round(w), h: Math.round(h), now: ms, cam, wide: null });
+      g.drawImage(D.canvas, 0, 0, w, h);
+      const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.5, w / 2, h * 0.56, Math.max(w, h) * 0.82); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.28)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+      const P = palette(), L = labels();
+      overlay3(g, like, tt, D, P, L, { flown: t > 0, done });
+      L.draw(g, w, h);
+    } catch (e) { console.error('openScene', e); }
+    raf = requestAnimationFrame(frame);
+  }
+
+  // a drag turns the camera round; the wheel goes closer; a tap plays or pauses
+  const down = (e) => { grab = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false }; canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing'; };
+  const move = (e) => { if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (Math.abs(dx) + Math.abs(dy) > 5) grab.moved = true; if (grab.moved) { cam.yaw = clamp(grab.yaw + dx * 0.3, -110, 110); cam.pitch = clamp(grab.pitch + dy * 0.2, -30, 60); } };
+  const up = () => { if (grab && !grab.moved) { if (t >= like.tMax) { t = -HOLD; doneAt = null; playing = true; } else playing = !playing; } grab = null; canvas.style.cursor = 'grab'; };
+  const wheel = (e) => { e.preventDefault(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * 0.001), 0.4, 3); };
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('wheel', wheel, { passive: false });
+  raf = requestAnimationFrame(frame);
+
+  return {
+    ok: true, scenario, kit: K, solved, like,
+    play() { if (t >= like.tMax) { t = -HOLD; doneAt = null; } playing = true; },
+    pause() { playing = false; },
+    seek(s) { t = clamp(+s || 0, 0, like.tMax); doneAt = null; },
+    /** Put the camera back where the film has it. */
+    resetView() { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; },
+    get t() { return Math.max(t, 0); },
+    destroy() { dead = true; cancelAnimationFrame(raf); world.dispose(); canvas.remove(); },
+  };
+}

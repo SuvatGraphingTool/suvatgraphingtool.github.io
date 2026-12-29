@@ -362,8 +362,9 @@ function overlay3(g, f, t, D, P, L, o) {
   const hue = (b) => (b.second ? P.second : P.disp);
   const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen && (!part.length || part[part.length - 1].v === q.v)) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = q.seen ? [q] : []; } } if (part.length > 1) stroke(g, part, opt); };
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (box.xHi - box.xLo) / s <= 10) || 200;
-  if (box.xHi - box.xLo > 3 * stepM) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
-    const q = at(xm, 0); if (!q.seen || q.s < 3) continue;
+  const ry = f.scene.ruler ?? 0;   // (a setting on a bench has its scale along the bench, not on the floor)
+  if (box.xHi - box.xLo > 3 * stepM && !f.scene.forces) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
+    const q = at(xm, ry); if (!q.seen || q.s < 3) continue;
     g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(q.x - 1, q.y - 5, 2, 10);
     L.add(T`${num(xm, 1, { trim: true })} [m]`, q.x, q.y + 20, { color: ink, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
   }
@@ -373,15 +374,30 @@ function overlay3(g, f, t, D, P, L, o) {
     if (!a.seen && !b.seen) continue;
     g.save(); g.strokeStyle = withAlpha(P.disp, 0.95); g.setLineDash([5, 5]); g.lineWidth = 1.8; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore();
   }
+  const zOf = (b, tq) => (b.zAt ? b.zAt(tq) : b.z);
   if (flown) for (const b of f.bodies) {
-    if (b.sprite === 'ship' || b.sprite === 'mass') continue;
+    if (b.sprite === 'ship' || b.sprite === 'mass' || b.noPath) continue;
     const t1 = Math.min(t, b.tEnd), up = BALLS.has(b.sprite) ? D.sizeOf(b).lift : 0, pts = [];
     if (t1 <= b.t0) continue;
-    for (let i = 0; i <= 60; i++) { const q = b.pos(b.t0 + ((t1 - b.t0) * i) / 60); pts.push(at(q.x, q.y + up, b.z)); }
-    run(pts, { color: hue(b), width: 2.6, dash: CARS[b.sprite] && !b.ay ? [6, 4] : null });
-    if (CARS[b.sprite]) continue;
+    for (let i = 0; i <= 60; i++) { const tq = b.t0 + ((t1 - b.t0) * i) / 60, q = b.pos(tq); pts.push(at(q.x, q.y + up, zOf(b, tq))); }
+    // along a line it is dashed (it is all across); a path that rises and falls is solid (rule 2)
+    run(pts, { color: hue(b), width: 2.6, dash: (CARS[b.sprite] && !b.ay) || b.line ? [6, 4] : null });
+    if (CARS[b.sprite] || b.line) continue;
     const dtS = f.tMax / 10;
-    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS), a = at(q.x, q.y + up, b.z); if (!a.seen) continue; g.fillStyle = withAlpha(hue(b), 0.75); g.beginPath(); g.arc(a.x, a.y, 3.4, 0, TAU); g.fill(); }
+    for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS), a = at(q.x, q.y + up, zOf(b, i * dtS)); if (!a.seen) continue; g.fillStyle = withAlpha(hue(b), 0.75); g.beginPath(); g.arc(a.x, a.y, 3.4, 0, TAU); g.fill(); }
+  }
+  // ── the forces, each drawn where it acts, and what the setting marks (O, the natural length, G)
+  for (const F of f.scene.forces?.(t) || []) {
+    const a = at(F.x, F.y, F.z || 0), b = at(F.x + F.dx, F.y + F.dy, (F.z || 0) + (F.dz || 0));
+    if (!a.seen || !b.seen || Math.hypot(b.x - a.x, b.y - a.y) < 10) continue;
+    arrow(g, a.x, a.y, b.x, b.y, { color: ink, width: 2.4, head: 9 });
+    const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy) || 1;
+    L.add(F.label, b.x + (ux / ul) * 10, b.y + (uy / ul) * 12 + (Math.abs(uy) > Math.abs(ux) ? (uy > 0 ? 6 : -2) : 4), { color: ink, size: 13, weight: 700, align: Math.abs(ux) < Math.abs(uy) * 0.4 ? 'center' : ux < 0 ? 'right' : 'left', pri: 7, maxPush: 30 });
+  }
+  for (const m of f.scene.marks?.(t) || []) {
+    const a = at(m.x, m.y, m.z || 0); if (!a.seen) continue;
+    g.fillStyle = m.dot ? P.mark : '#ffffff'; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.4; g.beginPath(); g.arc(a.x, a.y, m.dot ? 6 : 4, 0, TAU); g.fill(); g.stroke();
+    L.add(m.label, a.x + (m.dot ? 12 : 9), a.y - (m.small ? 12 : 10), { color: ink, size: 13, weight: m.small ? 600 : 800, align: 'left', pri: m.small ? 3 : 6, maxPush: 24 });
   }
   if (f.scene.grow && flown) {
     const c = f.scene.grow(t), pts = []; for (let i = 0; i <= 72; i++) { const a = (i / 72) * TAU; pts.push(at(c.cx + Math.cos(a) * c.r, c.cy + Math.sin(a) * c.r)); }
@@ -400,13 +416,14 @@ function overlay3(g, f, t, D, P, L, o) {
   }
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = (0.24 * D.reach) / vmax;
   for (const b of f.bodies) {
-    const p = b.pos(t), z = D.sizeOf(b), cx = p.x + (z.dx || 0), c = at(cx, p.y + z.lift, b.z), top = at(cx, p.y + z.top, b.z);
+    const p = b.pos(t), z = D.sizeOf(b), cx = p.x + (z.dx || 0), bz = zOf(b, t), c = at(cx, p.y + z.lift, bz), top = at(cx, p.y + z.top, bz);
     if (!c.seen) continue;
     if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
     if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     const v = b.vel(t);
     if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
-      const e1 = at(cx + v.x * vs, p.y + z.lift, b.z), e2 = at(cx, p.y + z.lift + v.y * vs, b.z);
+      // across dashed (in the plane, or round a circle out of it), up or down solid (rule 2)
+      const e1 = at(cx + v.x * vs, p.y + z.lift, bz + (v.z || 0) * vs), e2 = at(cx, p.y + z.lift + v.y * vs, bz);
       if (Math.hypot(e1.x - c.x, e1.y - c.y) > 8) arrow(g, c.x, c.y, e1.x, e1.y, { color: P.vel, width: 2.6, head: 9, dash: [6, 4] });
       if (Math.hypot(e2.x - c.x, e2.y - c.y) > 8) arrow(g, c.x, c.y, e2.x, e2.y, { color: P.vel, width: 2.6, head: 9 });
       noteMover(g, c.x, c.y, Math.max(14, z.r * c.s + 6), { strong: true });
