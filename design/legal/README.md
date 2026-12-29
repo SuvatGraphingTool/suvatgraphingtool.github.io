@@ -77,7 +77,7 @@ finds nothing.
 | `[EMAIL RETENTION PERIOD]` | How long support emails are kept (for example 24 months). | privacy |
 | `[SUPPORT REPLY TIME]` | For example “5 working days”. | contact |
 | `[ACCESSIBILITY REPLY TIME]` | For example “5 working days”. | accessibility |
-| `[SECURITY ACKNOWLEDGEMENT TIME]` | For example “3 working days”. | security |
+| `[SECURITY ACKNOWLEDGEMENT TIME]` | The security review's own page promised a reply “within five working days”: confirm it. | security |
 | `[TAKEDOWN ACKNOWLEDGEMENT TIME]` | For example “2 working days”. | exam boards |
 | `[NOTICE PERIOD FOR CLOSURE]` | Notice before closing SUVAT or a feature that keeps data (for example 30 days). | terms |
 | `[NOTICE PERIOD FOR CHANGES]` | Notice before significant changes to the terms (for example 30 days). | terms |

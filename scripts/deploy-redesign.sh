@@ -26,7 +26,7 @@ git archive redesign | tar -x -C "$out/public"
 cp -R "$out/public/site/." "$out/"
 # packed for the network, as the live site is (scripts/build-site.mjs)
 node "$root/scripts/build-site.mjs" "$out/public"
-rm -rf "$out/public/worker" "$out/public/test" "$out/public/docs" "$out/public/design" "$out/public/.github" \
+rm -rf "$out/public/CLAUDE.md" "$out/public/.gitignore" "$out/public/worker" "$out/public/test" "$out/public/docs" "$out/public/design" "$out/public/.github" \
        "$out/public/scripts" "$out/public/tools" "$out/public/.claude" "$out/public/site"
 
 cd "$out"

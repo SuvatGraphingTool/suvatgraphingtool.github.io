@@ -1315,6 +1315,60 @@ group('The Past-paper library: a ball that bounces, everything it says', () => {
   ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
 });
 
+group('The Past-paper library: resisted, round a vertical circle, slide or topple, everything they say', () => {
+  const r2 = Math.SQRT2, prism = [[0, 0], [0.6 * r2, 0], [0.6 * r2, 0.6 * r2], [0.2 * r2, r2], [-0.1 * r2, 0.7 * r2], [0.3 * r2, 0.3 * r2]];
+  const CASES = {
+    resisted: [
+      { m: 0.2, setting: 'fall', k1: 0.8, u0: 0, tAsk: 0.6, g: 10 }, { m: 0.6, setting: 'fall', k1: 3, u0: 0, vAsk: 1.95, g: 10 },
+      { m: 0.6, setting: 'level', k1: 3, u0: 1.95, g: 10 }, { m: 0.5, setting: 'level', D: 50, k2: 2, u0: 3, tAsk: 0.05 },
+      { m: 0.5, setting: 'up', k1: 0.5, u0: 20, g: 10 }, { m: 0.5, setting: 'up', k2: 0.05, u0: 20, g: 10, tAsk: 2 },
+      { m: 0.5, setting: 'level', k2: 0.5, u0: 3, xAsk: 2 }, { m: 1, setting: 'fall', k1: 0.5, k2: 0.1, u0: 0, tAsk: 1, xAsk: 3, vAsk: 4 },
+      { m: 1, setting: 'fall', k1: 2, u0: 10, vAsk: 6, g: 10 }, { m: 1, setting: 'fall', k1: 2, u0: 10, vAsk: 4, g: 10 },
+      { m: 1, setting: 'fall', k1: 2, u0: 0, h: 3, g: 10 }, { m: 1, setting: 'fall', k1: 2, u0: 0, vAsk: 5, g: 10 },
+      { m: 1, setting: 'level', k1: 2, u0: 3, vAsk: 0 }, { m: 1, setting: 'up', alpha: 30, k1: 1, u0: 5, g: 9.8 }, {},
+    ],
+    vcircle: [
+      { a: 0.5, hold: 'outside', th0: 0, from: 'up', uk: 0.25, g: 9.8 }, { a: 1, hold: 'string', th0: 0, uk: 9, g: 1, m: 1 },
+      { a: 1, hold: 'inside', th0: 90, dir: 'down', uk: 7, g: 1 }, { a: 1, hold: 'string', th0: 36.87, uk: 3, dir: 'up', g: 1 },
+      { a: 1, hold: 'string', th0: 90, uk: 1 / 3, dir: 'down', g: 1, Tqmg: 11 / 6, release: true },
+      { a: 1, hold: 'rod', th0: 0, u0: 3, g: 9.8, m: 0.5 }, { a: 1, hold: 'rod', th0: 0, u0: 7, g: 9.8, m: 0.5, thAsk: 180 },
+      { a: 1, hold: 'string', th0: 0, u0: 3, g: 9.8, m: 0.5 }, { a: 1, hold: 'bead', th0: 0, uk: 4, g: 9.8 },
+      { a: 1, hold: 'string', th0: 180, u0: 1, g: 9.8 }, { a: 1, hold: 'outside', th0: 0, u0: 5, g: 9.8 },
+      { a: 1, hold: 'outside', th0: 10, u0: 0, g: 9.8, ground: 'hemisphere', dir: 'down' }, { a: 1, hold: 'inside', th0: 0, u0: 4, g: 9.8, m: 2 }, {},
+    ],
+    topple: [
+      { body: 'prism', pts: prism, W: 21, alpha: 45, beta: 0, Px: 0.6 * r2, Py: 0.6 * r2, find: 'P' },
+      { body: 'prism', pts: prism, W: 21, alpha: 45, beta: 0, Px: 0.6 * r2, Py: 0.6 * r2, find: 'P', mu: 0.787 },
+      { body: 'solid', p1shape: 'cylinder', p1r: 0.3, p1h: 0.4, p1side: 'down', p2shape: 'cone', p2r: 0.3, p2h: 0.4, p2side: 'up', baseAt: -0.4, alpha: 0, beta: 60, Px: 0.3, Py: 0.8, find: 'P' },
+      { body: 'solid', p1shape: 'cylinder', p1r: 2, p1h: 6, p2shape: 'cone', p2r: 1, p2h: 4, p2op: 'remove', baseAt: 6, find: 'tilt' },
+      { body: 'solid', p1shape: 'cylinder', p1r: 3, p1h: 5, p1side: 'down', p2shape: 'hemisphere', p2r: 3, p2rho: 2, baseAt: -5, find: 'tilt' },
+      { body: 'block', w: 0.4, h: 1, mu: 0.5, find: 'tilt', alpha: 20 }, { body: 'block', w: 0.4, h: 1, mu: 0.3, find: 'tilt', alpha: 25 },
+      { body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.9, find: 'P' },
+      { body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.2, find: 'P' },
+      { body: 'block', w: 0.4, h: 1, mu: 0.5, W: 100, alpha: 0, beta: 0, Px: 0, Py: 0.9, P: 30 },
+      { body: 'block', w: 0.4, h: 1, mu: 0.2, W: 100, alpha: 30, beta: 30, Px: 0.4, Py: 0.5, find: 'P' }, {},
+    ],
+  };
+  const bag = [];
+  let said = 0;
+  for (const [id, inputs] of Object.entries(CASES)) {
+    const K = KITS[id];
+    for (const k of inputs) {
+      const r = K.solve(k);
+      for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : [])]) { said++; check(`${id} said`, x, bag); }
+      if (!r.ok) continue;
+      for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) check(`${id} row`, x, bag); }
+      const e = K.ending(r); for (const x of [e.eyebrow, e.title, e.body]) check(`${id} ending`, x, bag);
+      for (const t of [0, r.f.tMax / 2, r.f.tMax]) { const h = K.hud(r.f, t); for (const c of [...h.left, ...h.right]) { check(`${id} hud`, c.k, bag); check(`${id} hud`, `${c.v} ${c.unit || ''}`, bag); } }
+    }
+    // (the boxes' labels name their symbols in Latin, like every kit of 28 Dec: they are held to the notation in English)
+    if (!ARABIC_RUN) for (const f of [...K.fields, ...(K.rows || []).flatMap((r) => r.fields)]) check(`${id} box`, `${f.label}<br>${f.hint || ''}<br>${(f.options || []).map((o) => o.label).join('<br>')}`, bag);
+    if (!ARABIC_RUN) check(`${id} voice`, `${K.voice.h} ${K.voice.sub}`, bag);
+  }
+  ok(said > 60, `the sweep reaches what the three engines say (${said} lines)`);
+  ok(bag.length === 0, 'nothing in it is written as code', bag.join('\n         '));
+});
+
 group('What Ask Suvat\'s Solve switch shows: the engine\'s working, laid out', () => {
   const bag = [];
   let rows = 0;

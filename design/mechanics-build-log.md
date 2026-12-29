@@ -59,8 +59,34 @@ Newton's laws in general were already covered (force, rope, cable, slide, rough,
 | Centres of mass | `centre-of-mass` | `js/core/com.js` | CAIE 9709/51 J17 Q3 |
 | Variable force, resisted motion | `force-that-changes` | `js/core/varforce.js` | CAIE 9709/51 J16 Q3, N18 Q4 (a resistance that varies with x; one that varies with v is not built) |
 
-Not built in Phase 3: vertical circles, the "particle on a table through a hole" setting,
-toppling and suspension angles for centres of mass, a resistance kv, orbits (Physics only).
+## Phase 4 · the three gaps — done 29 Dec
+
+| Topic | Library id | Engine | Papers |
+|---|---|---|---|
+| A resistance kv, kv², or both | `against-a-resistance-kv` | `js/core/resisted.js` | CAIE 9709/51 J14 Q6, N12 Q3, J13 Q4; CAIE 9231/31 N22 Q4 |
+| Vertical circles | `round-a-vertical-circle` | `js/core/vcircle.js` | Edexcel M3 J15 Q7, J12 Q5, J14 Q6; CAIE 9231/31 J22 Q2, N22 Q5 |
+| Slide or topple | `slide-or-topple` | `js/core/topple.js` | CAIE 9709/51 J15 Q7, 9709/52 N18 Q2; Edexcel M3 J10 Q4, J11 Q3 |
+
+- **Resisted** separates the variables exactly for kv or kv² (logs, partial fractions,
+  arctan going up), numerically (RK4) for both together; a fall, a throw up and back
+  (slower down than up), coasting on the level (kv stops short of u m⁄k; kv² never
+  stops), a driving force, a smooth slope, ground. Refuses speeds it never reaches:
+  the terminal speed itself, the far side of it, 0 while coasting.
+- **Vertical circles**: string, rod, bead on a wire, inside a sphere, over a sphere (or a
+  hemisphere). Energy and N2L towards the centre; it goes round, swings back, balances
+  at the top, or leaves (where the string goes slack or the surface lets go), then flies
+  as a projectile to the floor, the surface again, or until the string is taut again.
+  A cut string (release) and a tension or reaction asked for, in newtons or as a multiple of mg.
+- **Slide or topple**: a block, a solid of pieces (`com.js`, now with relative density
+  per piece), or a prism by its corners. Tilting: the angle it slides at against the
+  angle it topples at. A force P in any direction at any point: five linear conditions
+  (R ≥ 0, R within the base, friction both ways) give the range of P that holds it and
+  what gives way at each end. On a floor the edges are left and right.
+- Each has its Arabic, a sweep in `test/notation.test.mjs`, paper checks and edge cases
+  in `test/mechanics.test.mjs`, and a render smoke test (every case, every moment, no throw).
+
+Still not built: the "particle on a table through a hole" setting, suspension angles for
+centres of mass, orbits (Physics only).
 
 ## The recipe model — dataset ready, training waits on the user
 

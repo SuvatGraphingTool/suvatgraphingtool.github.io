@@ -59,7 +59,7 @@ jobs:
       - run: |
           mkdir ../live && git archive HEAD | tar -x -C ../live
           node scripts/build-site.mjs ../live
-          rm -rf ../live/test ../live/tools ../live/docs ../live/design ../live/worker ../live/site ../live/scripts ../live/.github ../live/.claude
+          rm -rf ../live/CLAUDE.md ../live/.gitignore ../live/test ../live/tools ../live/docs ../live/design ../live/worker ../live/site ../live/scripts ../live/.github ../live/.claude
           mv ../live ./_live
       - uses: actions/upload-pages-artifact@v3
         with:

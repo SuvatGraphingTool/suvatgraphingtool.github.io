@@ -22,6 +22,7 @@
 
 import { normaliseName, thingName, isBlocked, isMaterial } from '../../js/compose/things.js';
 import { sanitizeSvg, qualityIssue } from '../../js/compose/svgsafe.js';
+import { readJson } from './guard.js';
 
 export const NEW_PER_DAY = 25;
 export const NEW_PER_HOUR_PER_IP = 5;
@@ -118,8 +119,10 @@ async function make(env, name, race, models, now) {
  * @param deps.now    a clock, for the tests
  */
 export async function draw(request, env, cors, { race, ctx = null, now = Date.now() } = {}) {
-  let body;
-  try { body = await request.json(); } catch { return json({ error: 'Body must be JSON.' }, 400, cors); }
+  const got = await readJson(request, 4_096);
+  if (got.tooBig) return json({ error: 'Too big.' }, 413, cors);
+  if (got.bad) return json({ error: 'Body must be JSON.' }, 400, cors);
+  const body = got.body;
   if (typeof body?.name !== 'string') return json({ error: 'Send a name.' }, 400, cors);
   // only this ever reaches the model, the database or a picture's label
   const name = thingName(normaliseName(body.name));

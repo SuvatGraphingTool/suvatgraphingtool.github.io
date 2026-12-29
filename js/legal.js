@@ -10,6 +10,7 @@
   var d = document.documentElement, h = document.head;
   var add = function (href) { var k = document.createElement('link'); k.rel = 'stylesheet'; k.href = href; h.appendChild(k); };
   var ar = false;
+  add('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap');   // the app's own face
   try {
     var s = localStorage;
     d.dataset.theme = s.getItem('suvat-theme') === 'light' ? 'light' : 'dark';
