@@ -10,7 +10,7 @@
 # test/security.test.mjs fails with the new hash to put here.
 # Reasons: design/security/report.md (SUVAT-02).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-4lNuLPXIYwznp+U1yoGvlKjfqpUg6ipS8lSsxlE2Ggs=' 'sha256-8+kPVg5C17If4Ii6OrRp9XDw8iqoyE0po7mjGSl44Pk=' 'sha256-Q3k3xbbe4gNXOZhzc089xLCAY3R5qXSCzwsxKbMMbI4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://suvat-reader.suvatgraphingtool.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-sSOx/SDK4xAdWtVRIq5CP6jbip8gI2fPTKT1WjoeFqw=' 'sha256-8+kPVg5C17If4Ii6OrRp9XDw8iqoyE0po7mjGSl44Pk=' 'sha256-Q3k3xbbe4gNXOZhzc089xLCAY3R5qXSCzwsxKbMMbI4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://suvat-reader.suvatgraphingtool.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
