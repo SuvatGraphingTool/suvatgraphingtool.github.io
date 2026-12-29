@@ -41,7 +41,8 @@ export function makeParts(THREE, tex, TEX) {
     rubber: std({ color: 0x15161a, roughness: 0.92 }),
     card: std({ color: 0xc49a66, roughness: 0.9 }),
     tape: std({ color: 0xd8c39a, roughness: 0.5 }),
-    cord: std({ color: 0xe9e1cc, roughness: 0.9 }),
+    cord: std({ color: 0x5a4a38, roughness: 0.9 }),
+    front: std({ color: 0xdfe2de, roughness: 0.5 }),
     elastic: std({ color: 0x2f3742, roughness: 0.7 }),
     brick: std({ map: TEX.stone(), color: 0xc07a5a, roughness: 0.92 }),
     concrete: std({ color: 0xb9b6ae, roughness: 0.95 }),
@@ -142,9 +143,12 @@ export function makeParts(THREE, tex, TEX) {
     const n = Math.max(1, Math.round(w / 0.6)), fw = (w - 0.06) / n;
     for (let i = 0; i < n; i++) {
       const x = x0 + 0.03 + fw * (i + 0.5);
-      g.add(at(mesh(new THREE.BoxGeometry(fw - 0.012, 0.004, 0.004), M.black, false), x - fw / 2, top * 0.5, depth / 2 - 0.05));
-      g.add(at(mesh(new THREE.BoxGeometry(0.1, 0.012, 0.02), M.satin, false), x, top - 0.25, depth / 2 - 0.05));
-      g.add(at(mesh(new THREE.BoxGeometry(fw - 0.03, 0.004, 0.004), M.black, false), x, top - 0.33, depth / 2 - 0.05));
+      // a drawer over a door, each a panel standing a few millimetres proud, so the gaps between them are shadows, not lines
+      const face = depth / 2 - 0.07 + 0.006, dh = 0.17, doorH = top - 0.14 - 0.1 - dh - 0.02;
+      g.add(at(rounded(fw - 0.014, dh, 0.012, 0.003, M.front), x, top - 0.14 - dh / 2 - 0.005, face));
+      g.add(at(rounded(fw - 0.014, doorH, 0.012, 0.003, M.front), x, 0.1 + doorH / 2 + 0.008, face));
+      g.add(at(mesh(new THREE.BoxGeometry(0.1, 0.012, 0.02), M.satin, false), x, top - 0.14 - dh / 2, face + 0.012));
+      g.add(at(mesh(new THREE.BoxGeometry(0.012, 0.09, 0.02), M.satin, false), x + fw / 2 - 0.06, 0.1 + doorH - 0.08, face + 0.012));
     }
     return g;
   }
@@ -202,12 +206,12 @@ export function makeParts(THREE, tex, TEX) {
   }
 
   /** A wedge of oiled wood: a right-angled triangle in the motion's plane, foot at (x0, 0), rising at `deg` to the right (side = 1) or left. */
-  function wedge(len, deg, depth = 0.4, side = 1) {
+  function wedge(len, deg, depth = 0.4, side = 1, mat = null) {
     const a = (deg * Math.PI) / 180, run = len * Math.cos(a), rise = len * Math.sin(a);
     const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(side * run, 0); s.lineTo(side * run, rise); s.closePath();
     const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 });
     geo.translate(0, 0, -depth / 2);
-    return mesh(geo, M.oak);
+    return mesh(geo, mat || std({ map: tiled(TEX.wood(), 3.5, 3.5), color: 0xe0b884, roughness: 0.55 }));   // (the grain at a wedge's size, not a beam's)
   }
 
   /* ── a plank on brick piers, over a stream ───────────────────────────────── */

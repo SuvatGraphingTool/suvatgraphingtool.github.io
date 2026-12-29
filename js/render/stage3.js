@@ -66,6 +66,8 @@ export function buildLike(K, traj, scenario, second = null) {
     const props = !thrown ? [] : first.y > 3 ? [{ kind: 'tower', x: first.x - 0.4, h: first.y, w: Math.max(2.2, first.y * 0.12) }, { kind: 'person', x: first.x - 1, y: first.y }] : [{ kind: 'person', x: first.x - 0.7 }];
     cache.like = { kind: 'lab', any3: true, id: `any:${scenario?.id || K?.id || ''}`, tMax, bodies, units: ['m'], title: '',
       scene: { backdrop: bodies.every((b) => b.sprite === 'car') ? 'road' : 'field', box: { xLo: xLo - 3, xHi: xHi + 3, yLo: 0, yHi: yHi + lift + 2 }, props } };
+    // the road (one of the twelve): a car along it
+    if (scenario?.road) { for (const b of cache.like.bodies) b.sprite = 'car'; cache.like.scene.backdrop = 'road'; cache.like.scene.props = []; }
     // a composed scene is drawn as its recipe says: its place, its things, the edge it leaves (js/render/recipe3d.js)
     if (scenario?.recipe) dressRecipe(cache.like, scenario.recipe);
   } catch (e) { console.error('stage3', e); cache.like = null; }

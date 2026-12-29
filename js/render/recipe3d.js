@@ -28,7 +28,7 @@ export const PLACE3 = {
   tower: { backdrop: 'field', set: 'castle', mood: 'evening', edge: 'tower' }, castle: { backdrop: 'field', set: 'castle', mood: 'evening', edge: 'tower' },
   lighthouse: { ...SEA, edge: 'tower', mood: 'sunset' }, well: { backdrop: 'field', edge: 'tower' }, mineshaft: { backdrop: 'field', edge: 'tower', mood: 'evening' },
   bridge: { backdrop: 'field', mood: 'evening', edge: 'building' }, house: { backdrop: 'field', edge: 'building', mood: 'evening' },
-  city: { backdrop: 'road', mood: 'evening', edge: 'building' }, carpark: { backdrop: 'road', edge: 'building' }, site: { backdrop: 'field', edge: 'building', ground: '#7a6a52' },
+  city: { backdrop: 'road', mood: 'evening', edge: 'building', city: true }, carpark: { backdrop: 'road', edge: 'building' }, site: { backdrop: 'field', edge: 'building', ground: '#7a6a52' },
   table: { backdrop: 'room', edge: 'table' }, room: { backdrop: 'room', edge: 'table' },
   hall: { backdrop: 'room', hall: true }, arena: { backdrop: 'room', hall: true }, circus: { backdrop: 'room', hall: true },
   board: { ...SEA, edge: 'tower', mood: 'day' },
@@ -72,6 +72,10 @@ export function dressRecipe(like, r) {
     else if (P.edge === 'table') sc.props.push({ kind: 'table', x: p0.x + 0.1, h });
     else if (P.edge === 'deck') sc.props.push({ kind: 'deck', x: p0.x + 0.15, h });
   } else if (h > 0.3 && P.backdrop !== 'room') sc.props.push({ kind: 'building', x: p0.x + 0.15, h, w: Math.max(4, h * 0.3), wall: true });
+  // indoors, at arm's length, a ball is its own size (outdoors each is drawn larger than life, to be seen across a field)
+  if (P.backdrop === 'room') for (const b of like.bodies) { const r0 = { shot: 0.012, golfBall: 0.021, tennisBall: 0.033, cricketBall: 0.036, football: 0.11, basketball: 0.12, apple: 0.04, stone: 0.03, snowball: 0.04 }[b.sprite]; if (r0) b.size = { lift: r0, r: r0, top: 2 * r0 }; }
+  // a city: the streets' other buildings behind, lower and higher, set back from the motion
+  if (P.city) { const q = (i) => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1, span = Math.max(40, (sc.box.xHi - sc.box.xLo) * 1.6); for (let i = 0; i < 9; i++) sc.props.push({ kind: 'building', x: sc.box.xLo - 10 + (i * span) / 8 + q(i) * 6, h: 8 + q(i + 20) * 26, w: 8 + q(i + 40) * 7, z: -(22 + q(i + 60) * 30) }); }
   if (P.backdrop === 'room') { sc.room = { x0: sc.box.xLo - 2, x1: sc.box.xHi + 2, h: Math.max(3.1, sc.box.yHi + 0.8) }; if (P.hall) sc.room.hall = true; }
   const thrown = !!objs[0] && !['car', 'truck', 'jumper'].includes(b0.sprite) && !['apple', 'snowball'].includes(b0.sprite) && P.edge !== 'table';
   if (thrown && like.bodies.length === 1) sc.props.push({ kind: 'person', x: p0.x - 0.7, y: Math.max(h, 0) });

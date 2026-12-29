@@ -267,7 +267,7 @@ function mover(b) {
   if (BALL[s]) {
     const m = mesh(SHAPE[s] ? SHAPE[s]() : new THREE.SphereGeometry(1, 40, 28), BALL[s]());
     if (s === 'apple') { const st = mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.5, 6), std({ color: 0x4a3520, roughness: 0.9 })); st.position.y = 1.05; m.add(st); }
-    return { o: m, place(p) { const R = SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
+    return { o: m, place(p) { const R = b.size?.r || SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
   }
   if (s === 'truck' || s === 'bus') {
     const t = fine(() => KIT.truck?.lorry(THREE, tex), (v) => v.g?.isObject3D && Array.isArray(v.wheels) && v.r > 0) || lorry();
@@ -325,10 +325,10 @@ function crownGeo() {
 /** The sky all round, a camera inside it: the colour from the zenith down to a band of haze at the horizon (the
     fog's own colour, so the ground meets it without a seam), the sun's glow and its disc, clouds or stars painted once. */
 function skyDome(name, K, far) {
-  const t = tex(`clouds-${name}`, 1024, 512, (g, w, h) => {
+  const big = !!K.stars, t = tex(`clouds-${name}`, big ? 2048 : 1024, big ? 1024 : 512, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     const q = rng(name.length * 31 + 7);
-    if (K.stars) for (let i = 0; i < 520; i++) { const y = q() * h * 0.44, a = (0.3 + q() * 0.7) * (1 - y / (h * 0.48)); g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(q() * w, y, 1 + q() * 1.3, 1 + q() * 1.3); }
+    if (K.stars) for (let i = 0; i < 1400; i++) { const y = q() * h * 0.46, a = (0.25 + q() * q() * 0.75) * (1 - y / (h * 0.5)), r = q() < 0.04 ? 1.1 : 0.6; g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(q() * w, y, r, 0, 7); g.fill(); }   // (points, not squares: painted at twice the size the clouds need)
     if (K.cloud) for (let i = 0; i < 22; i++) {
       // long, low, layered: a fair-weather sky, thinner towards the zenith
       const cx = q() * w, cy = h * (0.3 + q() * 0.17), cw = 60 + q() * 150;
@@ -488,7 +488,7 @@ function build(o, envFor, sets) {
       for (const fy of [0.25, 0.55, 0.8]) put(at(mesh(new THREE.BoxGeometry(ww * 0.16, Math.min(1.6, p.h * 0.06), 0.06), std({ color: 0x15171c, roughness: 0.6 }), false), p.x - ww / 2, p.h * (1 - fy), ww / 2 + 0.01));
     } else if (p.kind === 'building') {
       // a block of concrete and glass (or, as a plain wall, brick), its edge at x and its roof at the height
-      const ww = p.w, B = new THREE.Group(); B.position.set(p.x - ww / 2, 0, -ww * 0.35);
+      const ww = p.w, B = new THREE.Group(); B.position.set(p.x - ww / 2, 0, p.z ?? -ww * 0.35);
       const win = tex('windows', 256, 256, (g, w, hh) => { g.fillStyle = '#c9c3b8'; g.fillRect(0, 0, w, hh); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const gr = g.createLinearGradient(0, y * 64 + 12, 0, y * 64 + 52); gr.addColorStop(0, '#3b4a5c'); gr.addColorStop(1, '#22303f'); g.fillStyle = gr; g.fillRect(x * 64 + 8, y * 64 + 12, 48, 40); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x * 64 + 8, y * 64 + 12, 20, 40); } });
       const face = p.wall ? std({ map: tiled(TEX.stone(), Math.max(1, ww / 1.2), Math.max(1, p.h / 1.2)), color: 0xc08a6a, roughness: 0.92 }) : std({ map: tiled(win, Math.max(1, Math.round(ww / 4)), Math.max(1, Math.round(p.h / 3.4))), roughness: 0.6, metalness: 0.1 });
       B.add(at(mesh(new THREE.BoxGeometry(ww, p.h, ww * 0.7), face), 0, p.h / 2, 0));
