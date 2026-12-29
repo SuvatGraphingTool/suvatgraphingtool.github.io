@@ -160,7 +160,7 @@ These are one-line edits in files another session is working on.
 **Evidence:** at review time the dev site returned only `server` and `cache-control`. There was no CSP, `X-Frame-Options`/`frame-ancestors`, `nosniff`, `Referrer-Policy` or `Permissions-Policy`. GitHub Pages sends HSTS only.
 
 **Fix:** a new `_headers` file, which Cloudflare Workers static assets apply and which ships in `./public` through `deploy-redesign.sh`:
-- a CSP: `script-src 'self'` plus the SHA-256 of the three inline scripts (source and packed forms), `connect-src` limited to the site and the reader, and `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`
+- a CSP: `script-src 'self'` plus the SHA-256 of `index.html`'s two inline scripts (three hashes: the Arabic switch as written and as `build-site.mjs` packs it, and the look switch); the legal pages have no inline script (`js/legal.js`), `connect-src` limited to the site and the reader, and `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`
 - `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (camera and microphone for this site only; the rest off), HSTS, and COOP
 
 `site/src/index.js` now adds `nosniff`, `DENY`, `default-src 'none'; frame-ancestors 'none'` and `no-referrer` to every API answer. The email-link page gets its own tight CSP.
@@ -331,4 +331,4 @@ Nothing has been deployed. `worker/` and `site/` also serve the live student sit
 
 ## 6. Responsible disclosure
 
-`/.well-known/security.txt` (RFC 9116) and `/security.html` explain how to report a problem: what to send, the request not to publish before a fix, staying within one's own account, no load testing and no use of the shared AI allowance, a reply within five working days, and a safe-harbour promise for good-faith research. The legal pages can link to `/security.html` ("Reporting a security problem").
+`/.well-known/security.txt` (RFC 9116) and `/security.html`, one of the legal set's generated pages (edit `design/legal/pages/{en,ar}/security.html`, then `node tools/legal-pages.mjs`), explain how to report a problem: what to send, the request not to publish before a fix, staying within one's own account, no load testing and no use of the shared AI allowance, a reply within five working days, and a safe-harbour promise for good-faith research. The legal pages can link to `/security.html` ("Reporting a security problem").
