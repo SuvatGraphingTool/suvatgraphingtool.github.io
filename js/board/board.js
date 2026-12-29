@@ -19,11 +19,22 @@
 // number on the board comes from js/core/ through js/board/blueprint.js.
 // Change a value on the given sticky and the cluster is solved again, here,
 // in the time it takes to type — no second request to the model.
+//
+// IT TALKS (29 Dec). Not every message is a build: a hello, a thank-you or a
+// question is answered in words (js/board/talk.js sorts them, and answers the
+// small talk itself, with no call to the reader). Suvat's replies run as
+// subtitles just above the box, the whole chat is a click away, and the box
+// can be spoken into and the replies read aloud (js/board/voice.js, the
+// browser's own free speech). Only a motion draws a box, and a click on its
+// stage enlarges it into the real scenario, on the app's own stage.
 
-import { readBlueprint, solveBoard } from './blueprint.js';
+import { solveBoard } from './blueprint.js';
 import { givenHTML, answersHTML, workingHTML, noteHTML } from './frames.js';
 import { createInk } from './ink.js';
+import { intent, settle, builtReply, own } from './talk.js';
+import { listen, speak, hush, isSpeaking, canListen, canSpeak } from './voice.js';
 import { readText, READER } from '../ai/capture.js';
+import { t } from '../i18n.js';
 import { esc } from '../ai/readout.js';
 import * as scene from '../render/scene.js';
 import * as exhibit from '../render/exhibit.js';
@@ -76,11 +87,12 @@ const LOCAL = {
 };
 
 /**
- * @param o.open(x)    a frame's "Open on the stage"
+ * @param o.open(x)    a frame's "Open on the stage": the box enlarged into its scenario
+ * @param o.back()     the way back to the board from there
  * @param o.store      { board: {get,set}, ink: {get,set} } — where this board is kept
  * @param o.changed()  told after every change is kept, so the account can hear
  */
-export function createBoard({ open, store = null, changed = null } = {}) {
+export function createBoard({ open, back = null, store = null, changed = null } = {}) {
   const vp = $('bd-vp'), world = $('bd-world');
   const form = $('bd-form'), text = $('bd-text'), send = $('bd-send');
   const cam = { x: 0, y: 0, z: 1 };
@@ -255,17 +267,13 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     return c;
   }
 
-  function fail(c, html, title = 'Suvat could not build that one') {
-    c.el.dataset.state = 'failed';
-    c.el.querySelector('.bd-ghosts')?.remove();
-    c.el.querySelector('.bd-ct').textContent = title;
-    const p = document.createElement('div');
-    p.className = 'bd-fail';
-    p.innerHTML = html;
-    c.el.append(p);
-    c.w = 640; c.h = 220;
-    c.el.style.width = `${c.w}px`; c.el.style.height = `${c.h}px`;
-    frameOn(c);
+  /** A box sketched for a motion that turned out to be talk: gone, and the view back where it was. */
+  function unsketch(c) {
+    c.el.remove();
+    const i = clusters.indexOf(c);
+    if (i >= 0) clusters.splice(i, 1);
+    if (!clusters.length) { $('bd-empty').hidden = false; Object.assign(cam, { x: 0, y: 0, z: 1 }); fly = null; place(); }
+    else frameOn(clusters.at(-1));
   }
 
   /** The model's blueprint, solved and laid out as frames. */
@@ -340,6 +348,8 @@ export function createBoard({ open, store = null, changed = null } = {}) {
           <span class="bd-t"></span>
           <button type="button" class="ghost sm bd-open">Open on the stage</button>
         </div>`;
+      body = body.replace('<p class="bd-stage-need" hidden></p>', `<p class="bd-stage-need" hidden></p>
+          <button type="button" class="bd-expand" title="${esc(t('Open the scenario'))}">${EXPAND}<span>${esc(t('Open the scenario'))}</span></button>`);
     } else if (kind.startsWith('graph')) {
       body = `<canvas aria-label="${esc(s.say)}"></canvas>`;
     } else if (kind === 'note') body = noteHTML(note);
@@ -365,6 +375,7 @@ export function createBoard({ open, store = null, changed = null } = {}) {
         need.hidden = o.ok;
         if (!o.ok) need.innerHTML = o.reason || '';
         f.el.querySelector('.bd-open').disabled = !o.ok;
+        f.el.querySelector('.bd-expand').hidden = !o.ok;
       }
     }
     c.dirty = true;
@@ -379,7 +390,8 @@ export function createBoard({ open, store = null, changed = null } = {}) {
      under it. Done once, when the cluster is built; after that the frames
      are where the student drags them. */
   function layout(c) {
-    const vw = vp.getBoundingClientRect().width;
+    // (a board put back while its screen is hidden has no width yet: the window's, less the sidebar, stands in)
+    const vw = vp.getBoundingClientRect().width || Math.max(320, (document.documentElement.clientWidth || 1024) - 240);
     // As wide as the screen, so a phone opens on the board at 100% and its
     // text at the size it was set, not zoomed out under the 13 px floor.
     const maxW = Math.max(300, Math.min(1500, vw - 32)) - 2 * PAD;
@@ -438,10 +450,11 @@ export function createBoard({ open, store = null, changed = null } = {}) {
       c.playing = !c.playing; wake();
     });
     scrub.addEventListener('input', () => { c.playing = false; c.t = Number(scrub.value) * c.board.tMax; c.dirty = true; wake(); });
-    f.el.querySelector('.bd-open').addEventListener('click', () => {
-      const o = c.board.objects[f.obj];
-      if (o.ok) open?.(readingWithEdits(c, f.obj));
-    });
+    // THE BOX ENLARGES INTO THE SCENARIO: a click on the stage, its Open
+    // button, or "Open on the stage" — the real scenario, on the app's stage.
+    f.el.querySelector('.bd-open').addEventListener('click', () => enlarge(c, f));
+    f.el.querySelector('.bd-expand').addEventListener('click', () => enlarge(c, f));
+    f.el.querySelector('.bd-stage canvas').addEventListener('click', () => enlarge(c, f));
   }
   function wireGraph(c, f) {
     // A press on a graph puts the clock at that instant, on every frame.
@@ -610,25 +623,211 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     g.fillStyle = P.card; g.fillRect(0, 0, cv.width, cv.height);
   }
 
-  /* ── asking for a board ─────────────────────────────────────────────── */
-  async function submit(e) {
-    e?.preventDefault();
+  /* ── the conversation ───────────────────────────────────────────────── */
+  /* What the student says is sorted first (js/board/talk.js): small talk and
+     commands are answered here and cost nothing; a motion sketches its box at
+     once; anything else goes to the reader with no box drawn, and comes back
+     as a board or as words. Words never draw a box. */
+  const subs = $('bd-subs'), subYou = $('bd-sub-you'), sub = $('bd-sub');
+  const log = $('bd-log'), logList = $('bd-log-list');
+  const chatBtn = $('bd-chat'), loud = $('bd-speak'), mic = $('bd-mic');
+  const TALK = 'suvat-board-talk-v1', TALK_MAX = 40, VOICE = 'suvat-board-voice-v1';
+  const talk = (() => { try { const v = JSON.parse(localStorage.getItem(TALK) || '[]'); return Array.isArray(v) ? v.filter((l) => l && typeof l.html === 'string') : []; } catch { return []; } })();
+  let voiceOn = (() => { try { return localStorage.getItem(VOICE) === 'on'; } catch { return false; } })();
+  let listening = null, builtOnce = false, fading = 0;
+  mic.hidden = !canListen;
+  loud.hidden = !canSpeak;
+
+  /** One line of the chat, kept (the newest TALK_MAX) and shown in the log. */
+  function note(who, html) {
+    talk.push({ who, html });
+    while (talk.length > TALK_MAX) talk.shift();
+    try { localStorage.setItem(TALK, JSON.stringify(talk)); } catch { /* storage shut */ }
+    if (!log.hidden) paintLog();
+  }
+  function paintLog() {
+    logList.innerHTML = talk.length
+      ? talk.map((l) => `<li data-who="${l.who === 'you' ? 'you' : 'suvat'}"><b>${esc(l.who === 'you' ? t('You') : 'Suvat')}</b><span>${l.html}</span></li>`).join('')
+      : `<li class="bd-log-none">${esc(t('Nothing said yet. Say hello, or describe a motion.'))}</li>`;
+    logList.scrollTop = logList.scrollHeight;
+  }
+  function showLog(on) {
+    log.hidden = !on;
+    chatBtn.setAttribute('aria-pressed', String(on));
+    chatBtn.setAttribute('aria-label', on ? t('Hide the chat') : t('Show the chat'));
+    if (on) { paintLog(); subs.hidden = true; }
+  }
+  chatBtn.addEventListener('click', () => showLog(log.hidden));
+  $('bd-log-x').addEventListener('click', () => { showLog(false); text.focus(); });
+
+  /** What the student said: the faint line of the subtitles, and the log. */
+  function youSaid(words) {
+    subYou.textContent = words;
+    note('you', esc(words));
+  }
+  /** Suvat is thinking: the subtitles say so while the reader reads. */
+  function thinking() {
+    clearTimeout(fading);
+    sub.innerHTML = '<span class="bd-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
+    subs.dataset.state = 'thinking'; subs.dataset.fade = 'false';
+    subs.hidden = !log.hidden;
+  }
+  /** Suvat's reply: as subtitles above the box, in the log, and aloud when asked. */
+  function says(reply, { voice = voiceOn } = {}) {
+    clearTimeout(fading);
+    sub.innerHTML = reply.html;
+    subs.dataset.state = 'said'; subs.dataset.fade = 'false';
+    subs.hidden = !log.hidden;
+    note('suvat', reply.html);
+    const later = () => {
+      // left up long enough to read twice, then it fades; the log keeps it
+      const words = sub.textContent.split(/\s+/).length;
+      fading = setTimeout(() => { subs.dataset.fade = 'true'; }, Math.max(8000, words * 600));
+    };
+    if (voice && canSpeak) { subs.dataset.speaking = 'true'; speak(reply.say, { end: () => { subs.dataset.speaking = 'false'; later(); } }); }
+    else later();
+  }
+  subs.addEventListener('click', () => { if (isSpeaking()) hush(); subs.dataset.speaking = 'false'; });
+
+  /** A command said to the board, done on the board. */
+  function act(what, voice) {
+    if (what === 'clear') { empty(); save(); says(own('Board cleared.'), { voice }); return; }
+    if (what === 'fit') { fitAll(); save(); says(own('Here’s the whole board.'), { voice }); return; }
+    // open: the newest box that runs, enlarged into its scenario
+    for (let i = clusters.length - 1; i >= 0; i--) {
+      const c = clusters[i];
+      const f = c.board && c.frames.find((x) => x.kind === 'scene' && c.board.objects[x.obj]?.ok);
+      if (f) { says(own('Opening it as a full scenario.'), { voice }); enlarge(c, f); return; }
+    }
+    says(own('Nothing on the board runs yet. Fill in the missing numbers first.'), { voice });
+  }
+
+  /** One message, typed or spoken. */
+  async function submit({ spoken = false } = {}) {
     const words = text.value.trim();
     if (busy || !words) return;
+    hush();
     text.value = ''; sync();
-    const c = sketch(words);
+    const voice = voiceOn || spoken;
+    youSaid(words);
+    const what = intent(words, { hasBoard: clusters.some((c) => c.bp) });
+    if (what.kind === 'chat') { says(what.reply, { voice }); return; }
+    if (what.kind === 'command') { act(what.act, voice); return; }
+    // A motion sketches its box while the reader reads; a question does not.
+    const c = what.kind === 'motion' ? sketch(words) : null;
+    thinking();
     busy = new AbortController(); sync();
     const res = await readText(READER, words, { history: [...history], mode: 'board', signal: busy.signal });
     const stopped = busy.signal.aborted;
     busy = null; sync();
-    if (stopped) { fail(c, '<p>Stopped.</p>'); return; }
-    if (!res?.ok) { fail(c, `<p class="ro-bad">${esc(res?.message || 'Could not read that.')}</p>`); return; }
-    const bp = readBlueprint(res.extraction);
-    // Not a motion — a hello, a question about the last board — is answered.
-    if (!bp.ok) { fail(c, `<p>${esc(bp.error)}</p>`, bp.chat ? 'Suvat says' : undefined); return; }
-    history.push({ role: 'user', text: words }, { role: 'model', text: JSON.stringify(res.extraction) });
-    while (history.length > HISTORY_MAX) history.shift();
-    build(c, bp);
+    if (stopped) { if (c) unsketch(c); says(own('Stopped.'), { voice: false }); return; }
+    const out = settle(res);
+    if (out.kind === 'build') {
+      history.push({ role: 'user', text: words }, { role: 'model', text: JSON.stringify(res.extraction) });
+      while (history.length > HISTORY_MAX) history.shift();
+      const box = c || sketch(words);
+      build(box, out.bp);
+      says(builtReply(out.bp, box.board, { first: !builtOnce }), { voice });
+      builtOnce = true;
+      return;
+    }
+    // Words, not a board: the box sketched for it goes, and the reply is said.
+    if (c) unsketch(c);
+    if (out.kind === 'chat') {
+      history.push({ role: 'user', text: words }, { role: 'model', text: JSON.stringify(res.extraction) });
+      while (history.length > HISTORY_MAX) history.shift();
+    }
+    says(out.reply, { voice });
+  }
+
+  /* ── the voice ──────────────────────────────────────────────────────── */
+  mic.addEventListener('click', () => {
+    if (listening) { listening.stop(); return; }
+    if (busy) return;
+    hush();
+    listening = listen({
+      heard: (s) => { text.value = s; sync(); },
+      done: (s) => {
+        listening = null; sync();
+        if (s) { text.value = s; submit({ spoken: true }); } else text.focus();
+      },
+      error: (code) => {
+        listening = null; sync();
+        says(own(code === 'not-allowed' || code === 'service-not-allowed'
+          ? 'The microphone is blocked. Allow it for this site, or type instead.'
+          : code === 'no-speech' ? 'I didn’t hear anything. Press the microphone and try again.'
+            : 'I couldn’t hear that. Try again, or type instead.'), { voice: false });
+      },
+    });
+    sync();
+  });
+  loud.addEventListener('click', () => {
+    if (isSpeaking()) { hush(); subs.dataset.speaking = 'false'; }
+    voiceOn = !voiceOn;
+    try { localStorage.setItem(VOICE, voiceOn ? 'on' : 'off'); } catch { /* storage shut */ }
+    sync();
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && active && isSpeaking()) { hush(); subs.dataset.speaking = 'false'; } });
+
+  /* ── a box, enlarged into its scenario ──────────────────────────────── */
+  /* The stage on the board grows to fill the screen, and the app's own
+     stage takes over under it with the same reading — the real pre-built
+     scenario, playing, with every control it has. A button brings the
+     student back to the board. */
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const appEl = $('app');
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button'; backBtn.className = 'bd-back'; backBtn.hidden = true;
+  backBtn.innerHTML = `${BACK}<span>${esc(t('Back to the whiteboard'))}</span>`;
+  document.body.append(backBtn);
+  backBtn.addEventListener('click', () => { backBtn.hidden = true; back?.(); });
+  const onStage = () => ['flight', 'values'].includes(appEl?.dataset.step);
+  /* In the top bar, just before its Display button — the one place on the
+     stage's screen with nothing under it at any width. */
+  function placeBack() {
+    if (backBtn.hidden) return;
+    const o = $('options-btn'), r = o && !o.hidden ? o.getBoundingClientRect() : null;
+    const rtl = document.dir === 'rtl';
+    backBtn.style.left = backBtn.style.right = '';
+    if (r?.width) {
+      backBtn.style.top = `${r.top + (r.height - backBtn.offsetHeight) / 2}px`;
+      if (rtl) backBtn.style.left = `${r.right + 10}px`; else backBtn.style.right = `${innerWidth - r.left + 10}px`;
+    } else { backBtn.style.top = '9px'; backBtn.style[rtl ? 'left' : 'right'] = '16px'; }
+  }
+  const showBack = (on) => { backBtn.hidden = !on; placeBack(); };
+  if (appEl) new MutationObserver(() => { if (!onStage()) backBtn.hidden = true; else requestAnimationFrame(placeBack); }).observe(appEl, { attributes: true, attributeFilter: ['data-step'] });
+  addEventListener('resize', placeBack);
+
+  function enlarge(c, f) {
+    const o = c.board?.objects[f.obj];
+    if (!o?.ok || !open) return;
+    const x = readingWithEdits(c, f.obj);
+    const go = () => { open(x); showBack(onStage()); };
+    const from = (f.el.querySelector('.bd-stage') || f.el).getBoundingClientRect();
+    if (calm() || !from.width) { go(); return; }
+    const ghost = document.createElement('div');
+    ghost.className = 'bd-grow';
+    try { ghost.style.backgroundImage = `url(${f.el.querySelector('.bd-stage canvas').toDataURL()})`; } catch { /* a canvas that will not say */ }
+    const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    Object.assign(ghost.style, box(from));
+    document.body.append(ghost);
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    // A timer backs each step up: where the page's animations are held (a
+    // tab in the background), the stage still opens and the ghost still goes.
+    let opened = false;
+    const arrive = () => {
+      if (opened) return;
+      opened = true;
+      go();
+      const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: ease, fill: 'forwards' });
+      fade.finished.then(() => ghost.remove(), () => ghost.remove());
+      setTimeout(() => ghost.remove(), 700);
+    };
+    ghost.animate([{ ...box(from), borderRadius: '12px' },
+                   { left: '0px', top: '0px', width: `${innerWidth}px`, height: `${innerHeight}px`, borderRadius: '0px' }],
+                  { duration: 460, easing: ease, fill: 'forwards' })
+      .finished.then(arrive, arrive);
+    setTimeout(arrive, 900);
   }
 
   /* ── keeping it ──────────────────────────────────────────────────────── */
@@ -671,14 +870,19 @@ export function createBoard({ open, store = null, changed = null } = {}) {
   function sync() {
     send.dataset.state = busy ? 'busy' : 'send';
     send.disabled = !busy && !text.value.trim();
-    send.setAttribute('aria-label', busy ? 'Stop' : 'Build the board');
+    send.setAttribute('aria-label', busy ? t('Stop') : t('Send to Suvat'));
     form.dataset.busy = String(!!busy);
+    form.dataset.listening = String(!!listening);
+    mic.setAttribute('aria-pressed', String(!!listening));
+    mic.setAttribute('aria-label', listening ? t('Stop listening') : t('Speak to Suvat'));
+    loud.setAttribute('aria-pressed', String(voiceOn));
+    loud.setAttribute('aria-label', voiceOn ? t('Stop reading replies aloud') : t('Read replies aloud'));
     text.style.height = 'auto';
     text.style.height = `${Math.min(text.scrollHeight, 140)}px`;
   }
-  form.addEventListener('submit', submit);
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   send.addEventListener('click', (e) => { if (busy) { e.preventDefault(); busy.abort(); } });
-  text.addEventListener('input', sync);
+  text.addEventListener('input', () => { if (!listening && isSpeaking()) hush(); sync(); });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
   for (const b of document.querySelectorAll('.bd-chip')) {
     b.addEventListener('click', () => { text.value = b.textContent.trim(); sync(); submit(); });
@@ -691,12 +895,17 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     /** The board is on screen: start drawing. */
     show() { active = true; ink.show(); for (const c of clusters) c.dirty = true; wake(); requestAnimationFrame(() => text.focus()); },
     /** It is not: stop. */
-    hide() { active = false; ink.hide(); },
+    hide() { active = false; ink.hide(); listening?.stop(); hush(); },
     /** Build a board from a blueprint without asking the model — for tests and replays. */
     build(x, words = '') {
-      const c = sketch(words); const bp = readBlueprint(x);
-      if (bp.ok) build(c, bp); else fail(c, `<p>${esc(bp.error)}</p>`, bp.chat ? 'Suvat says' : undefined);
+      if (words) youSaid(words);
+      const out = settle({ ok: true, extraction: x });
+      if (out.kind !== 'build') { says(out.reply); return; }
+      const c = sketch(words); build(c, out.bp);
+      says(builtReply(out.bp, c.board, { first: !builtOnce })); builtOnce = true;
     },
+    /** Say something to the board, as if it were typed: for tests and replays. */
+    say(words, { spoken = false } = {}) { text.value = String(words || ''); sync(); return submit({ spoken }); },
     /** Fly to the nth cluster. */
     focus(n) { const c = clusters.at(n); if (c) frameOn(c, { now: true }); },
     redraw() { for (const c of clusters) c.dirty = true; wake(); ink.render(); },
@@ -716,5 +925,7 @@ export function createBoard({ open, store = null, changed = null } = {}) {
   };
 }
 
+const EXPAND = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BACK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg>';
