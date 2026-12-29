@@ -70,7 +70,7 @@ export const elastic = {
   ending(s) {
     return {
       eyebrow: s.period != null ? 'Simple harmonic' : 'Taut, then slack',
-      title: `Fastest at ${sf(s.vmax)} m s⁻¹, where the string balances the weight${s.f.alpha === 90 ? '' : '’s part'}.`,
+      title: s.f.alpha === 0 ? `Fastest at ${sf(s.vmax)} m s⁻¹, at the string’s natural length.` : `Fastest at ${sf(s.vmax)} m s⁻¹, where the string balances the weight${s.f.alpha === 90 ? '' : '’s part'}.`,
       body: s.notes.map((x) => `<p>${x}</p>`).join(''),
       real: true,
     };

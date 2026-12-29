@@ -1717,7 +1717,7 @@ group('CIE 9709/41 May/Jun 2017 Q2: up a rough slope', () => {
   ok(!solveRough({ u: 12, alpha: 95, mu: 0.4 }).ok && !solveRough({ u: 12, alpha: 10, mu: -0.1 }).ok, 'a bad angle or μ is refused');
   { const z = solveRough({ u: 5, alpha: 30, mu: 0, m: 2, g: 9.8 }), strip = (x) => String(x).replace(/<[^>]+>/g, '');
     ok(z.ok && !/friction both/.test(z.notes[0]) && !z.notes.some((x) => /0\s*N\b/.test(strip(x)) && /friction/.test(x)) && !z.rows.some((r) => /0cos/.test(strip(r.s))), 'μ = 0: no friction in the words, no zero term in the working'); }
-  ok(/A slope’s angle is between/.test(solveRough({ u: 12, alpha: 95, mu: 0.4 }).reason), 'an angle out of range is said as out of range, not as missing');
+  ok(/A slope’s angle is (between|more than)/.test(solveRough({ u: 12, alpha: 95, mu: 0.4 }).reason), 'an angle out of range is said as out of range, not as missing');
 });
 
 group('Above the roof, with the first particle on its own (QA: how tall is the building?)', () => {

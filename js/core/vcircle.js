@@ -77,7 +77,9 @@ export function solveVcircle(k = {}) {
   const force = (c) => (outside ? -N(c) : N(c));                       // outside: R ⁄ m, the push away from O
   if (outside && force(c0) < -1e-9) return fail('That fast, it leaves the sphere at once: at the start the sphere could not hold it to the curve.');
   if (!outside && !H.pushes && N(c0) < -1e-9) return fail(`That slowly, ${H.leave} at once: at the start ${H.what} would have to push.`);
-  if (u === 0 && (Math.abs(Math.sin(phi0)) < 1e-9)) return fail(phi0 < 1 ? 'At rest at the lowest point it simply hangs there: give it a speed.' : outside ? 'At rest on the very top, it balances there (unstably): give it a speed, or start it a little way down.' : 'At rest at the very top it balances there (unstably): give it a speed, or start it a little way off.');
+  // at rest on the very top of a sphere is the papers' "slightly displaced": the limit as its start speed goes to 0
+  const displaced = outside && u === 0 && Math.abs(Math.sin(phi0)) < 1e-9;
+  if (!displaced && u === 0 && (Math.abs(Math.sin(phi0)) < 1e-9)) return fail(phi0 < 1 ? 'At rest at the lowest point it simply hangs there: give it a speed.' : 'At rest at the very top it balances there (unstably): give it a speed, or start it a little way off.');
 
   // ── where it stops, where it leaves, and the speed at the top
   const cStop = u2 / (2 * g * a) >= c0 + 1 ? null : snap(c0 - u2 / (2 * g * a));          // cos φ where v = 0 (null: never, before the top)
@@ -97,11 +99,13 @@ export function solveVcircle(k = {}) {
   // the angle with cos φ = c nearest to φ near: ±acos c + 2πn (it may have gone over the top, or round)
   const nearestPhi = (c, near) => { const b = Math.acos(clampC(c)); let best = b, bd = Infinity; for (const s0 of [b, -b]) { const n = Math.round((near - s0) / (2 * Math.PI)), cand = s0 + 2 * Math.PI * n; if (Math.abs(cand - near) < bd) { bd = Math.abs(cand - near); best = cand; } } return best; };
   // ── the motion in time: φ'' = −(g ⁄ a) sin φ on the circle, then free flight
-  const w0 = (sgn * u) / a, acc = (p) => -(g / a) * Math.sin(p);
-  const Tn = [0], Ph = [phi0], Om = [w0];
+  // slightly displaced: the clock starts a hair down the side (in theory it would sit on the top for ever)
+  const pStart = displaced ? phi0 - 0.03 : phi0;
+  const w0 = displaced ? -Math.sqrt(Math.max(0, v2(Math.cos(pStart)))) / a : (sgn * u) / a, acc = (p) => -(g / a) * Math.sin(p);
+  const Tn = [0], Ph = [pStart], Om = [w0];
   const period = 2 * Math.PI * Math.sqrt(a / g);
   const dt = Math.min(period / 2000, 0.004);
-  let p = phi0, w = w0, t = 0, tLeave = null, phiLeave = null, wLeave = null;
+  let p = pStart, w = w0, t = 0, tLeave = null, phiLeave = null, wLeave = null;
   const cos0 = c0;
   let rounds = 0, swings = 0, lastW = w;
   const prePhi = phi0;
@@ -209,7 +213,7 @@ export function solveVcircle(k = {}) {
     const xEnd = x0 + vx * tEnd, yEnd = y0 + vy * tEnd - 0.5 * g * tEnd * tEnd;
     flight = { x0, y0, vx, vy, t0: freeFrom.t, tEnd: snap(tEnd), tApex: snap(tApex), apexAboveLowest: snap(yApex + a), apexReached: tApex <= tEnd, xEnd: snap(xEnd), yEnd: snap(yEnd), endWhy, floorY,
       land: outside ? snap(Math.abs(xEnd)) : null, vEnd: snap(Math.hypot(vx, vy - g * tEnd)) };
-    rows.push({ f: M`"free:" u_x = ${d(snap(Math.abs(vx)))}, u_y = ${d(snap(vy))}`, s: vy > 0 ? M`0 = ${d(snap(vy))}^2 - 2 * ${d(g)} s` : '', r: vy > 0 ? M`"greatest height" ${d(flight.apexAboveLowest)} [m] "above the lowest point"` : '' });
+    rows.push({ f: M`"free:" u_x = ${d(snap(Math.abs(vx)))} [m s^-1], u_y = ${d(snap(vy))} [m s^-1]`, s: vy > 0 ? M`0 = ${d(snap(vy))}^2 - 2 * ${d(g)} s` : '', r: vy > 0 ? M`"greatest height" ${d(flight.apexAboveLowest)} [m] "above the lowest point"` : '' });
     if (outside) rows.push({ f: M`${d(snap(y0 - floorY))} = ${d(snap(-vy))} t + 1/2 * ${d(g)} t^2`, s: M`t = ${d(flight.tEnd)} [s]`, r: M`"lands" ${d(flight.land)} [m] "from" A` });
   }
 
@@ -251,6 +255,7 @@ export function solveVcircle(k = {}) {
   if (fate === 'complete') notes.push(`It goes right round: at the top it still has ${M`v^2 = ${d(vTop2)}`}${H.pushes ? '' : `, enough for the ${hold === 'string' ? 'string to stay taut' : 'surface to keep pressing on it'}`}. ${uComplete > 1e-9 ? `The least start speed that would do it here is ${M`${d(uComplete)} [m s^-1]`}.` : 'From here any start speed at all, however small, takes it round.'}`);
   if (fate === 'swing') notes.push(`It never gets round: it stops at ${say(cStop)} and swings back${H.pushes ? '' : `, ${hold === 'string' ? 'the string taut all the way' : 'still pressing on the surface'}`} — it goes back and forth for ever. To go right round it would need ${M`${d(uComplete)} [m s^-1]`} at the start.`);
   if (fate === 'balance') notes.push('It just reaches the top with no speed to spare, and balances there — in theory for ever, in practice it falls back one way or the other.');
+  if (displaced) notes.push('Slightly displaced from the very top, it starts from rest there: its speed at the start is taken as 0.');
   if (fate === 'leave') notes.push(`${H.leave[0].toUpperCase()}${H.leave.slice(1)} at ${say(cLeave)}, where ${M`${sym} = 0`}: ${M`cos theta = ${d(leave.cPaper)}`}, at ${M`${d(leave.v)} [m s^-1]`}. From there it is a projectile${flight?.endWhy === 'taut' ? ', inside the circle, until the string jerks taut again' : flight?.endWhy === 'surface' ? ', inside the circle, until it hits the surface again' : flight?.endWhy === 'floor' ? `, and lands ${M`${d(flight.land)} [m]`} from ${k.ground === 'hemisphere' ? 'O' : 'the foot of the sphere'}` : ''}.`);
   if (fate === 'release') notes.push(`There it comes off the ${hold === 'string' ? 'string' : 'circle'} at ${M`${d(ask.v)} [m s^-1]`}, and from then on it is a projectile.`);
   if (flight && flight.apexReached && flight.vy > 0) notes.push(`Free, it rises to ${M`${d(flight.apexAboveLowest)} [m]`} above the lowest point of the circle.`);

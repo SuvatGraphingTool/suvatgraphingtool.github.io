@@ -305,5 +305,31 @@ console.log('\nThe three stages draw every case, at every moment, without throwi
   }
 }
 
+group('The independent examiner\'s cases (29 Dec 2026): each was wrong or refused, each worked by hand', () => {
+  const strip = (h) => String(h).replace(/<[^>]+>/g, '');
+  // up past O by more than l: the string is taut again on the far side. v² = 36.16 − 2g(1.6) at l beyond O, then
+  // ½mv² = m g y + λy²⁄2l: 12.5y² + 4.9y − 1.2 = 0, y = 0.1706, so 0.9706 m beyond O
+  const e1 = solveElastic({ m: 0.5, lam: 20, l: 0.8, d0: 1.2, u0: 6, dir: 'up', g: 9.8 });
+  ok(e1.ok && near(e1.highest, -0.9706, 1e-3), 'elastic: rising more than l past O, the string pulls again (0.971 m beyond O, not 1.045)');
+  ok(e1.notes.some((n) => /ceiling/.test(strip(n))), 'elastic, hanging: going past O is said to need nothing at O');
+  // a smooth horizontal table: ½mv² = λx²⁄2l, v = √5
+  const e2 = solveElastic({ m: 0.5, lam: 10, l: 1, alpha: 0, d0: 1.5, u0: 0, g: 9.8 });
+  ok(e2.ok && near(e2.vmax, Math.sqrt(5), 1e-3) && near(e2.highest, -1.5, 1e-3), 'elastic on a smooth table: accepted, fastest at the natural length, √5 m s⁻¹, out to 1.5 m the other side');
+  // slightly displaced from the top of a smooth sphere: cos θ = 2⁄3, v² = 2ag⁄3
+  const c = solveVcircle({ hold: 'outside', a: 1, th0: 0, from: 'up', u0: 0, g: 9.8, m: 0.2 });
+  ok(c.ok && c.notes.some((n) => /cos/.test(strip(n)) && /0\.6667/.test(strip(n))) && c.notes.some((n) => /2\.556/.test(strip(n))), 'smooth sphere, slightly displaced: leaves at cos θ = 2⁄3, at √(2g⁄3)');
+  // ω given: the tension first (T = mω²L), then the angle; nothing used before it is found
+  const p = solveCircular({ m: 0.5, L: 1.2, omega: 4, g: 9.8 });
+  ok(p.ok && near(p.T, 9.6) && /T=9\.6/.test(strip(p.rows[0].r).replace(/\s/g, '')) && /θ=/.test(strip(p.rows[1].r).replace(/\s/g, '')), 'conical pendulum with ω: the first row finds T from ω, the second the angle');
+  // the working shows the integral evaluated: H = 12⁄0.4 − 9.8⁄0.4² ln(14.6⁄9.8)
+  const r = solveResisted({ setting: 'up', m: 0.5, k1: 0.2, u0: 12, g: 9.8 });
+  const H = 12 / 0.4 - (9.8 / 0.16) * Math.log(14.6 / 9.8);
+  ok(r.ok && near(r.H, H, 1e-3) && r.rows.some((x) => /ln/.test(strip(x.s)) && /H=/.test(strip(x.r).replace(/\s/g, ''))), 'resisted, going up: H worked out with its logarithm in the working, not just stated');
+  // the distance only when the span is asked, with each displacement shown
+  const k1 = solveCalculus({ kind: 's', c0: 0, c1: 9, c2: -6, c3: 1, tEnd: 4 }), k2 = solveCalculus({ kind: 's', c0: 0, c1: 9, c2: -6, c3: 1 });
+  ok(k1.ok && k1.dist === 12 && k1.rows.some((x) => /s\(1\)=4/.test(strip(x.s).replace(/\s/g, ''))), 'calculus: the distance in the first 4 s, 12 m, with s(1) = 4 and s(3) = 0 shown');
+  ok(k2.ok && !k2.rows.some((x) => /distance travelled/.test(strip(x.f))), 'calculus: no distance over a span nobody asked about');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

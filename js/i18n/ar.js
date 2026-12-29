@@ -4471,7 +4471,6 @@ export default {
   "Still needed: its speed up the slope at the start.": "ما زلنا نحتاج إلى: سرعته لأعلى المنحدر في البداية.",
   "It is sent up the slope: its speed at the start is a positive number.": "يُطلق لأعلى المنحدر: فسرعته في البداية عدد موجب.",
   "Still needed: the slope’s angle.": "ما زلنا نحتاج إلى: زاوية المنحدر.",
-  "A slope’s angle is between 0° and 90°.": "زاوية المنحدر بين 0° و 90°.",
   "Still needed: the coefficient of friction (0 for a smooth slope).": "ما زلنا نحتاج إلى: معامل الاحتكاك (0 لمنحدر أملس).",
   "with no friction, only the weight's component acts against it": "بلا احتكاك، لا تعاكسه إلا مركّبة الوزن",
   "the weight's component and the friction both act against it": "تعاكسه مركّبة الوزن والاحتكاك معًا",
@@ -11066,6 +11065,17 @@ export default {
   "A ball thrown across graph paper: its path, a dot every quarter of a second and the two parts of its velocity, then its range and greatest height": "كرة مقذوفة على ورق رسم بياني: مسارها، ونقطة كل ربع ثانية، ومركّبتا سرعتها، ثم مداها وأقصى ارتفاع لها",
   "The same two masses over a pulley in Suvat: the falling one 0.5 m up, the acceleration, the speeds, and the forces on each, with the tension 2.67 N": "الكتلتان نفساهما على بكرة في سوفات: الهابطة على ارتفاع ٠٫٥ م، والتسارع، والسرعتان، والقوى على كل منهما، والشد ٢٫٦٧ نيوتن",
   "An exam question, in our words": "سؤال امتحان، بكلماتنا",
+  // the engine audit (29 Dec 2026)
+  "A slope’s angle is between 0° and 90°.": "زاوية المنحدر بين 0° و 90°.",
+  "It is taken as thrown upwards. If it is thrown downwards, give the angle as 90° below the horizontal: the time is different.": "اعتُبر مقذوفًا إلى أعلى. إن كان مقذوفًا إلى أسفل فأعطِ الزاوية 90° تحت الأفقي: يختلف الزمن.",
+  "It is taken as thrown downwards. If it is thrown upwards, give the angle as 90°: the time is different.": "اعتُبر مقذوفًا إلى أسفل. إن كان مقذوفًا إلى أعلى فأعطِ الزاوية 90°: يختلف الزمن.",
+  "A slope’s angle is more than 0° and less than 90° (on level ground, use a road: it slows at a steady rate).": "زاوية المنحدر أكبر من 0° وأصغر من 90° (على أرض مستوية استخدم الطريق: يتباطأ بمعدل ثابت).",
+  "(solved numerically)": "(حُلّت عدديًا)",
+  "solved for": "بالحل لإيجاد",
+  "Simpson’s rule, two resistances together": "قاعدة سمبسون، مقاومتان معًا",
+  "Simpson’s rule, from rest through": "قاعدة سمبسون، من السكون عبر",
+  "the displacement at each turn": "الإزاحة عند كل انعطاف",
+  "Slightly displaced from the very top, it starts from rest there: its speed at the start is taken as 0.": "أُزيح قليلًا عن القمة تمامًا، فيبدأ من السكون هناك: تُؤخذ سرعته الابتدائية 0."
 };
 
 /**

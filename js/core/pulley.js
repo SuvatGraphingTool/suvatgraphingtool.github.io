@@ -106,7 +106,8 @@ export function solvePulley(k = {}) {
     }
     if (have(k.s) && !(h != null && k.s > h)) { vs = snap(Math.sqrt(2 * a * k.s)); tS = snap(Math.sqrt((2 * k.s) / a)); pull.push({ f: M`v^2 = u^2 + 2as`, s: M`v^2 = 0 + 2 * ${d(a)} * ${d(k.s)}`, r: M`v = ${d(vs)} [m s^-1]` }); }
   }
-  if (showMu) {
+  // only where it is a question: μ not given, or held at rest — never among a moving system's answers
+  if (showMu && (!rough || !moves)) {
     // the μ for limiting equilibrium, as the papers ask: friction at its most, with the pull balanced
     pull.push({ f: M`mu (R_A + R_B) = ${d(Math.abs(Dpull))} "for limiting equilibrium"`, s: M`mu * ${d(denom)} = ${d(Math.abs(Dpull))}`, r: M`mu = ${d(muLim)}` });
   }
@@ -195,7 +196,7 @@ export function solvePulley(k = {}) {
   else notes.push(`${down.name} falls and ${up.name} rises, together, at ${M`${d(a)} [m s^-2]`}; the string pulls on each with ${M`${d(T)} [N]`}${down.hang && up.hang ? ', between the two weights' : ''}.`);
   if (vs != null) notes.push(`After ${M`${d(k.s)} [m]`} each is moving at ${M`${d(vs)} [m s^-1]`}.`);
   if (moves && t1 != null) notes.push(`${down.name} meets the floor after ${M`${d(t1)} [s]`}, at ${M`${d(v1)} [m s^-1]`}; the string goes slack and ${up.name} carries on alone${up.hang ? `, up another ${M`${d(rise)} [m]`} and back: the string is taut again at ${M`t = ${d(tTaut)} [s]`}` : a2 >= 0 ? ' at the same speed, with nothing to slow it' : `, ${M`${d(rise)} [m]`} further to rest${stays === false ? ', then slides back' : ''}`}.`);
-  if (muLim != null && Math.abs(Dpull) > 0) notes.push(`Friction would just hold them with ${M`mu = ${d(muLim)}`}: limiting equilibrium.`);
+  if (muLim != null && Math.abs(Dpull) > 0 && (!rough || !moves)) notes.push(`Friction would just hold them with ${M`mu = ${d(muLim)}`}: limiting equilibrium.`);
   const derived = [`${M`a = ${d(a)} [m s^-2]`}`, ...(T != null ? [`${M`Ten = ${d(T)} [N]`}`] : []), ...(h != null && have(k.tFloor) ? [`${M`h = ${d(h)} [m]`}`] : []), ...(v1 != null ? [`${M`${d(v1)} [m s^-1]`} at the floor`] : []), ...(top != null ? [`highest ${M`${d(top)} [m]`}`] : []), ...(muLim != null && Math.abs(Dpull) > 0 ? [`${M`mu = ${d(muLim)}`} to hold`] : [])];
 
   const f = {

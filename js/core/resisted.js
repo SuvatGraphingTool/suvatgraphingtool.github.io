@@ -166,6 +166,31 @@ export function solveResisted(k = {}) {
   } else sep.push({ f: M`int 1/(${accSrc()}) dv = int dt`, s: '', r: M`"worked numerically: two resistances together"` });
   rows.push(...sep);
 
+  // ── the distance between two speeds, as the mark schemes integrate v dv ⁄ a(v): the pure cases exactly, with the
+  //    numbers in; the mixed case says it is numerical. Its value is the engine's, found the same way below.
+  // vT may be the letter v (a speed still to be found): then |A − k v| is written the way round that is positive
+  const xWork = (vF, vT, Aa = A) => {
+    const sym = vT === 'v', dv = (x) => (x === 'v' ? 'v' : d(x));
+    const absTerm = (k, pow) => {
+      if (!sym) return d(snap(Math.abs(Aa - k * (pow === 2 ? vT * vT : vT))));
+      const kv = `${k === 1 ? '' : d(k)}v${pow === 2 ? '^2' : ''}`;
+      return Aa < 0 ? `${d(-Aa)} + ${kv}` : Aa - k * (pow === 2 ? vF * vF : vF) > 0 ? `${d(Aa)} - ${kv}` : `${kv} - ${d(Aa)}`;
+    };
+    if (ph.pure === 'lin') {
+      const lead = `(${dv(vF)} - ${dv(vT)})/${d(c1)}`;
+      if (!Aa) return lead;
+      const P = snap(Math.abs(Aa - c1 * vF));
+      return `${lead} ${Aa < 0 ? '-' : '+'} ${d(snap(Math.abs(Aa)))}/${d(c1)}^2 ln(${d(P)}/(${absTerm(c1, 1)}))`;
+    }
+    if (ph.pure === 'quad') {
+      if (!Aa) return `1/${d(c2)} ln(${dv(vF)}/${dv(vT)})`;
+      const P = snap(Math.abs(Aa - c2 * vF * vF));
+      return `1/(2 * ${d(c2)}) ln(${d(P)}/(${absTerm(c2, 2)}))`;
+    }
+    return '"Simpson’s rule, two resistances together"';
+  };
+  const vdvdx = (Aa = A) => `v (dv)/(dx) = ${[Aa ? d(Aa) : '', c1 ? `${Aa ? ' - ' : '-'}${c1 === 1 ? '' : d(c1)}v` : '', c2 ? `${Aa || c1 ? ' - ' : '-'}${c2 === 1 ? '' : d(c2)}v^2` : ''].join('')}`;
+
   // ── the motion in time, for the stage (and the mixed case's answers)
   const tau = 1 / Math.max(c1 + c2 * Math.max(u, V ?? 0, 1e-3), 1e-6);
   const dt = Math.min(tau / 400, 0.01);
@@ -193,8 +218,12 @@ export function solveResisted(k = {}) {
     // join, as a height above the start (x) and an upwards velocity (v)
     run = { T: [...up.T, ...dn.T.slice(1).map((t) => t + tTop)], X: [...up.X, ...dn.X.slice(1).map((x) => H - x)], V: [...up.V, ...dn.V.slice(1).map((v) => -v)] };
     rows.push({ f: M`v = 0 "at the top"`, s: '', r: M`t = ${d(tTop)} [s]` });
-    rows.push({ f: M`v (dv)/(dx) = ${accSrc()}`, s: M`x = int_0^${d(u)} v/(${[d(-A), c1 ? `${c1 === 1 ? '' : d(c1)}v` : '', c2 ? `${c2 === 1 ? '' : d(c2)}v^2` : ''].filter(Boolean).join(' + ')}) dv`, r: M`H = ${d(H)} [m] "above the start"` });
-    rows.push({ f: M`"down again:" (dv)/(dt) = ${d(gs)}${c1 ? ` - ${c1 === 1 ? '' : d(c1)}v` : ''}${c2 ? ` - ${c2 === 1 ? '' : d(c2)}v^2` : ''}`, s: M`"from rest, through" ${d(H)} [m]`, r: M`v = ${d(back.vBack)} [m s^-1] "when it is back"` });
+    rows.push({ f: M`v (dv)/(dx) = ${accSrc()}`, s: M`H = int_0^${d(u)} v/(${[d(-A), c1 ? `${c1 === 1 ? '' : d(c1)}v` : '', c2 ? `${c2 === 1 ? '' : d(c2)}v^2` : ''].filter(Boolean).join(' + ')}) dv = ${xWork(u, 0)}`, r: M`H = ${d(H)} [m] "above the start"` });
+    // down again, from rest at the top through H: the resistance now acts upwards
+    const downS = ph.pure === 'quad' ? M`v^2 = ${d(gs)}/${d(c2)}(1 - e^{-2 * ${d(c2)} * ${d(H)}})`
+      : ph.pure === 'lin' ? M`${d(H)} = -v/${d(c1)} - ${d(gs)}/${d(c1)}^2 ln(1 - (${d(c1)}v)/${d(gs)}) "(solved numerically)"`
+        : M`"Simpson’s rule, from rest through" ${d(H)} [m]`;
+    rows.push({ f: M`"down again:" ${vdvdx(gs)}`, s: downS, r: M`v = ${d(back.vBack)} [m s^-1] "when it is back"` });
   } else {
     const xEnd = ground ?? (ph.xStop != null && isFinite(ph.xStop) ? ph.xStop * 0.995 : null);
     const vNear = V != null ? (v) => Math.abs(v - V) < 0.01 * Math.max(V, 1e-9) : () => false;
@@ -233,7 +262,8 @@ export function solveResisted(k = {}) {
       else { tAtV = snap(ph.tAtV ? ph.tAtV(vq) : numT(vq)); xAtV = snap(ph.xAtV ? ph.xAtV(vq) : simpson((w) => w / ph.a(w), u, vq)); }
       if (ground && xAtV > ground + 1e-9) return fail(`It reaches the ground at ${M`${d(snap(run.V.at(-1)))} [m s^-1]`}, before that speed.`);
     }
-    rows.push({ f: M`v = ${d(vq)}`, s: M`t = ${d(tAtV)} [s]`, r: M`x = ${d(xAtV)} [m]` });
+    rows.push({ f: M`v = ${d(vq)}`, s: '', r: M`t = ${d(tAtV)} [s]` });
+    rows.push({ f: M`${vdvdx()}`, s: M`x = int_${d(u)}^${d(vq)} v/(${accSrc()}) dv = ${xWork(u, vq)}`, r: M`x = ${d(xAtV)} [m]` });
   }
   if (have(k.xAsk)) {
     const xq = k.xAsk;
@@ -247,7 +277,7 @@ export function solveResisted(k = {}) {
       vAtX = snap((lo + hi) / 2);
     }
     tAtX = snap(ph.tAtV && Math.abs(vAtX - (V ?? -1)) > 1e-9 ? ph.tAtV(vAtX) : numT(vAtX) ?? 0);
-    rows.push({ f: M`v (dv)/(dx) = ${accSrc()}`, s: M`x = ${d(xq)}`, r: M`v = ${d(vAtX)} [m s^-1]` });
+    rows.push({ f: M`${vdvdx()}`, s: M`${d(xq)} = ${xWork(u, 'v')} "solved for" v`, r: M`v = ${d(vAtX)} [m s^-1]` });
   }
   // coasting: where (and whether) it stops
   const coast = setting === 'level' && A === 0;
