@@ -69,7 +69,7 @@ export const ARABIC = {
   units: {
     m: 'م', s: 'ث', h: 'س', km: 'كم', cm: 'سم', mm: 'ملم', kg: 'كجم', g: 'جم', N: 'نيوتن', J: 'جول', W: 'واط',
     'm s^-1': 'م/ث', 'm s⁻¹': 'م/ث', 'm/s': 'م/ث', 'm s^-2': 'م/ث²', 'm s⁻²': 'م/ث²', 'm/s²': 'م/ث²',
-    'km h^-1': 'كم/س', 'km h⁻¹': 'كم/س', 'km/h': 'كم/س', 'N s': 'نيوتن·ث', 'kg m s^-1': 'كجم·م/ث', 'min': 'د', '°': '°', '%': '%',
+    'km h^-1': 'كم/س', 'km h⁻¹': 'كم/س', 'km/h': 'كم/س', 'rad s^-1': 'راد·ث⁻¹', 'rad s⁻¹': 'راد·ث⁻¹', rad: 'راد', kW: 'كيلوواط', 'N m': 'نيوتن·م', 'N s': 'نيوتن·ث', 'kg m s^-1': 'كجم·م/ث', 'min': 'د', '°': '°', '%': '%',
   },
   ops: { '→': '←', ',': '،' },
 };
@@ -355,6 +355,7 @@ function lex(src) {
       else if (w === 'abs') out.push({ k: 'abs' });
       else if (w === 'vec') out.push({ k: 'vec' });
       else if (w === 'inf') out.push({ k: 'num', v: '∞' });
+      else if (w === 'int') out.push({ k: 'text', v: '∫' });         // an integral sign, upright: int (6t - 2t^2) dt
       else if (GREEK[w]) out.push({ k: 'name', v: GREEK[w], greek: true });
       else if (FUNCS.has(w)) out.push({ k: 'fn', v: w });
       else out.push({ k: 'name', v: w });

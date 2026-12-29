@@ -1,0 +1,82 @@
+<section class="lg-short" aria-labelledby="short-h">
+  <h2 id="short-h">The short version</h2>
+  <ul>
+    <li>SUVAT sets <strong>two cookies</strong>, and only when you sign in. Both exist only to sign you in securely.</li>
+    <li>It keeps your <strong>settings, chats and whiteboards in your browser's storage</strong>, so they are there next time. That never leaves your device unless you sign in.</li>
+    <li>There are <strong>no advertising, analytics or tracking cookies</strong>, ours or anyone else's.</li>
+    <li>Because everything here is strictly necessary for something you asked for, the law (PECR) does not require us to ask for consent, so <strong>there is no cookie banner</strong>. If that ever changes, we will ask first.</li>
+  </ul>
+</section>
+
+<h2 id="cookies">Cookies</h2>
+<p>Set by SUVAT's account service on SUVAT's own address, only when you sign in. Both are <code>HttpOnly</code> (the page's scripts cannot read them), <code>Secure</code> (sent only over encrypted connections) and <code>SameSite=Lax</code> (not sent when another website calls ours).</p>
+<div class="lg-table"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">What it is for</th><th scope="col">How long</th></tr></thead>
+  <tbody>
+    <tr><td><code>__Host-suvat_s</code></td><td>Keeps you signed in. It holds a random key; we keep only a scrambled (hashed) copy of it.</td><td>60 days, or until you sign out or delete your account</td></tr>
+    <tr><td><code>__Host-suvat_o</code></td><td>A security check while you sign in with Google: it makes sure the answer coming back from Google belongs to the sign-in you started.</td><td>10 minutes; removed as soon as signing in finishes</td></tr>
+  </tbody>
+</table></div>
+<p>When you sign in with Google, Google's own sign-in pages set Google's cookies, under <a href="https://policies.google.com/technologies/cookies" rel="noopener">Google's cookie policy</a>.</p>
+
+<h2 id="storage">Browser storage</h2>
+<p>SUVAT also uses your browser's <strong>local storage</strong>, which works like a cookie but is never sent to any server: it stays on your device, and only SUVAT's pages can read it. Each item stays until you delete it, unless the table says otherwise. In a private window, it is forgotten when the window closes.</p>
+
+<h3>Your settings</h3>
+<div class="lg-table"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">What it remembers</th></tr></thead>
+  <tbody>
+    <tr><td><code>suvat-theme</code></td><td>Light or dark.</td></tr>
+    <tr><td><code>suvat-lang</code></td><td>English or Arabic.</td></tr>
+    <tr><td><code>suvat-look</code></td><td>Which of the site's looks you picked, if you picked one.</td></tr>
+    <tr><td><code>suvat-panes</code></td><td>How the panels on the screen are laid out.</td></tr>
+    <tr><td><code>suvat-guard</code></td><td>Whether SUVAT stops you filling in more of the five values than a question needs.</td></tr>
+    <tr><td><code>suvat-g-v1</code></td><td>The value of <em>g</em> you chose.</td></tr>
+    <tr><td><code>suvat-ask-modes</code></td><td>Which of Ask Suvat's switches (Search, Solve, Graph) are on.</td></tr>
+    <tr><td><code>suvat-chats-list</code></td><td>Whether the list of chats is open.</td></tr>
+    <tr><td><code>suvat-board-voice-v1</code></td><td>Whether the whiteboard reads its replies aloud.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Your work</h3>
+<div class="lg-table"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">What it keeps</th></tr></thead>
+  <tbody>
+    <tr><td><code>suvat-chats-v1</code></td><td>Your chats with Ask Suvat: up to 60, the oldest going first, with small previews of photos you sent.</td></tr>
+    <tr><td><code>suvat.memo.v1</code></td><td>Up to 40 typed questions with the answers that came back, so the same question asked again needs no AI. Each is kept for 14 days.</td></tr>
+    <tr><td><code>suvat-boards-v1</code></td><td>Your two whiteboards, and what you drew on them.</td></tr>
+    <tr><td><code>suvat-board-talk-v1</code></td><td>The last 40 lines you and the whiteboard said to each other.</td></tr>
+    <tr><td><code>suvat-board-v1</code>, <code>suvat-board-ink-v1</code></td><td>An older form of the whiteboard: moved into <code>suvat-boards-v1</code>, then removed.</td></tr>
+    <tr><td><code>suvat-drawing-v1:</code> and a name</td><td>A drawing of an object (a kettle, a crate) already fetched, so it is not fetched again.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Signing in, on the GitHub Pages copy of the site</h3>
+<p>The copy of SUVAT at suvatgraphingtool.github.io cannot use the sign-in cookie, so it keeps the sign-in in local storage instead.</p>
+<div class="lg-table"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">What it is for</th><th scope="col">How long</th></tr></thead>
+  <tbody>
+    <tr><td><code>suvat-session-v1</code></td><td>Keeps you signed in (a random key; we keep only a hashed copy).</td><td>60 days, or until you sign out</td></tr>
+    <tr><td><code>suvat-signin-nonce-v1</code></td><td>A one-use security code while you sign in with Google.</td><td>Removed as soon as signing in finishes</td></tr>
+    <tr><td><code>suvat-chats-del-v1</code></td><td>Chats you deleted on this device that your account has not yet heard about.</td><td>Removed once your account has been told</td></tr>
+  </tbody>
+</table></div>
+
+<h3>For one visit only</h3>
+<div class="lg-table"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">What it is for</th><th scope="col">How long</th></tr></thead>
+  <tbody>
+    <tr><td><code>suvat-lang-place</code> (session storage)</td><td>Where you were when you switched language, so the page reopens there.</td><td>Read and removed as the page reloads</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="others">Other companies</h2>
+<p>SUVAT loads its fonts from Google Fonts, which tells Google your IP address; Google says it sets no cookies for this. Nothing else on SUVAT's pages comes from another company. There is no advertising, no analytics and no social media button.</p>
+
+<h2 id="control">Clearing it</h2>
+<ul>
+  <li>Delete one chat from the Chats list; sign out to end your session.</li>
+  <li>To remove everything SUVAT keeps on your device, clear this site's data in your browser's settings (often under <em>Privacy</em>, then <em>Cookies and site data</em>). You will be signed out, and chats and whiteboards that are not in an account will be gone.</li>
+  <li>If you block cookies, SUVAT still works; you just cannot sign in.</li>
+</ul>
+<p>Questions: <a href="mailto:[[privacy@DOMAIN]]">[[privacy@DOMAIN]]</a>. The <a href="./privacy">Privacy Policy</a> has the rest.</p>

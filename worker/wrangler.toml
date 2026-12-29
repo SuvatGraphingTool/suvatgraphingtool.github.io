@@ -3,6 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-09-01"
 
 [vars]
+NATIVE_REQUESTS = "on"
 # Lock the Worker to your site. Comma separated, no trailing slash.
 # Leave empty ONLY while testing locally.
 ALLOWED_ORIGINS = "https://suvat-ai.suvatgraphingtool.workers.dev,https://suvat-redesign.suvatgraphingtool.workers.dev,https://suvatgraphingtool.github.io,http://localhost:4173,http://localhost:4199"
@@ -19,13 +20,10 @@ MODELS = "@cf/google/gemma-4-26b-a4b-it,gemini-3.5-flash-lite,gemini-3.1-flash-l
 # that think go first: the drawing is the point, and the page will wait for it.
 DRAW_MODELS = "gemini-3.8-flash:high,gemini-3.6-flash:high,gemini-3.5-flash-lite:low,gemini-3.1-flash-lite:low"
 
-# Per-IP rate limiting. Optional — without it the Worker still works and simply
-# leans on Gemini's own 429. To enable:
-#   npx wrangler kv namespace create RATE_KV
-# then paste the printed id below and uncomment.
-# [[kv_namespaces]]
-# binding = "RATE_KV"
-# id = "paste-the-id-here"
+# Dedicated native limiter: leave the existing web RATE_KV binding unchanged.
+[[kv_namespaces]]
+binding = "NATIVE_RATE_KV"
+id = "fca959c0f35a4864ba2b4d82d7270cf2"
 
 # The API key is NOT in this file and must never be. Set it as a secret:
 #   npx wrangler secret put GEMINI_API_KEY

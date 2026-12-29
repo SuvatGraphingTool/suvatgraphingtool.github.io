@@ -37,11 +37,23 @@ const CODE_MS = 60_000;
 const CHAT_MAX_BYTES = 400_000;
 const BOARD_MAX_BYTES = 1_000_000;
 const CHATS_MAX = 300;          // (not exported: a Worker's module may export only handlers)
+// What one account may keep in chats, all told. A device keeps at most 60
+// chats in its own storage (js/ai/chats.js), a few MB, so this is room for
+// several devices' worth; past it the oldest go, as past CHATS_MAX. Without
+// it one free account could fill the shared database (security review, SUVAT-04).
+const CHATS_MAX_TOTAL_BYTES = 12_000_000;
+const SMALL_BODY_BYTES = 8_192;  // a sign-in code, an email address
 const SENDS_PER_EMAIL = 3, SENDS_PER_IP = 10;   // an hour
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // RFC 9116: the assets upload leaves out the dot-folder, so the deploy puts security.txt at /well-known/ and
+    // it is served here at the address scanners look for
+    if (url.pathname === '/.well-known/security.txt') {
+      const r = await env.ASSETS.fetch(new Request(new URL('/well-known/security.txt', url), req));
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'max-age=86400' } });
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const page = isPage(env, req.headers.get('Origin'));
     if (req.method === 'OPTIONS') return page ? cors(new Response(null, { status: 204 }), req) : json({ error: 'origin' }, 403);
@@ -55,6 +67,12 @@ export default {
 /** The site's pages on another address. No cookies cross: no credentials are allowed. */
 const pages = (env) => String(env.PAGES || '').split(',').map((s) => s.trim()).filter(Boolean);
 const isPage = (env, origin) => !!origin && pages(env).includes(origin);
+// Exact Expo Go callback addresses, configured separately from web origins.
+// No prefixes, wildcards, credentials, query strings or fragments.
+const nativeReturns = (env) => String(env.NATIVE_RETURN_URLS || '').split(',').map(s => s.trim()).filter(s => {
+  try { const u = new URL(s); return ['exp:', 'exps:'].includes(u.protocol) && !!u.hostname && !u.hostname.includes('*') && !u.username && !u.password && !u.search && !u.hash && u.pathname === '/--/auth/callback'; } catch { return false; }
+});
+const bearerToken = (req) => (req.headers.get('Authorization') || '').match(/^Bearer ([\w-]{43})$/)?.[1] || null;
 function cors(res, req) {
   res.headers.set('Access-Control-Allow-Origin', req.headers.get('Origin'));
   res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -67,9 +85,13 @@ function cors(res, req) {
 async function api(req, env, url) {
   const path = url.pathname, m = req.method;
   const origin = req.headers.get('Origin');
-  if (m !== 'GET' && m !== 'HEAD' && origin !== url.origin && !isPage(env, origin)) {
+  const nativeExchange = !origin && path === '/api/auth/exchange' && m === 'POST';
+  const nativeWrite = m !== 'GET' && m !== 'HEAD' && !origin && !!bearerToken(req);
+  if (m !== 'GET' && m !== 'HEAD' && origin !== url.origin && !isPage(env, origin) && !nativeExchange && !nativeWrite) {
     return json({ error: 'origin' }, 403);
   }
+  if ((nativeExchange || nativeWrite) && !req.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'content-type' }, 415);
+  if (nativeWrite && !(await whoIs(req, env))) return json({ error: 'signed-out' }, 401);
   if (path === '/api/me' && m === 'GET') return me(req, env);
   if (path === '/api/auth/google' && m === 'GET') return googleStart(env, url);
   if (path === '/api/auth/google/callback' && m === 'GET') return googleBack(req, env, url);
@@ -87,6 +109,9 @@ async function api(req, env, url) {
       env.DB.prepare('DELETE FROM boards WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+      // a sign-in code or link not yet used, and the record of links sent, also name the email
+      ...(user.email ? [env.DB.prepare('DELETE FROM login_tokens WHERE email = ?').bind(user.email),
+                        env.DB.prepare('DELETE FROM auth_sends WHERE email = ?').bind(user.email)] : []),
     ]);
     return json({ ok: true }, 200, { 'Set-Cookie': clear(COOKIE) });
   }
@@ -140,7 +165,12 @@ async function whoIs(req, env) {
   return row;
 }
 async function newSession(env, userId) {
-  const token = rand();
+  const token = rand(), now = Date.now();
+  // what has run out is no use to anyone: kept only as long as it works
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(now),
+    env.DB.prepare('DELETE FROM login_tokens WHERE expires < ?').bind(now),
+  ]);
   await env.DB.prepare('INSERT INTO sessions (hash, user_id, expires) VALUES (?, ?, ?)')
     .bind(await sha(token), userId, Date.now() + SESSION_DAYS * DAY * 1000).run();
   return token;
@@ -150,10 +180,13 @@ async function startSession(env, userId) {
 }
 /** A page on another address swaps the code Google's return gave it for its key. */
 async function exchange(req, env) {
-  if (!isPage(env, req.headers.get('Origin'))) return json({ error: 'origin' }, 403);
-  const code = String((await req.json().catch(() => ({})))?.code || '');
+  const origin = req.headers.get('Origin');
+  const body = await readJson(req);
+  const native = !origin && nativeReturns(env).includes(body.returnTo) && /^[\w-]{43}$/.test(body.nonce || '');
+  if (!native && !isPage(env, origin)) return json({ error: 'origin' }, 403);
+  const code = String(body?.code || '');
   if (!/^[\w-]{43}$/.test(code)) return json({ error: 'code' }, 400);
-  const row = await env.DB.prepare('DELETE FROM login_tokens WHERE hash = ? RETURNING email, expires').bind(await sha(code)).first();
+  const row = await env.DB.prepare('DELETE FROM login_tokens WHERE hash = ? RETURNING email, expires').bind(await sha(native ? `${code}.${body.nonce}.${body.returnTo}` : code)).first();
   if (!row || row.expires < Date.now()) return json({ error: 'code' }, 400);
   return json({ ok: true, token: await newSession(env, await account(env, { email: row.email })) });
 }
@@ -184,9 +217,11 @@ async function googleStart(env, url) {
   // Which page to return to: only one of the site's, so this redirects nowhere
   // else. Its nonce comes back with the code, so a code in a link someone else
   // sent cannot sign a student in to the sender's account.
-  const to = pages(env).indexOf(url.searchParams.get('to'));
+  const requested = url.searchParams.get('to');
+  const nativeIndex = nativeReturns(env).indexOf(requested);
+  const to = nativeIndex >= 0 ? `n${nativeIndex}` : pages(env).indexOf(requested);
   const nonce = url.searchParams.get('n') || '';
-  if (url.searchParams.has('to') && (to < 0 || !/^[\w-]{43}$/.test(nonce))) return json({ error: 'to' }, 400);
+  if (url.searchParams.has('to') && (to === -1 || !/^[\w-]{43}$/.test(nonce))) return json({ error: 'to' }, 400);
   const q = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: `${url.origin}/api/auth/google/callback`,
@@ -198,15 +233,16 @@ async function googleStart(env, url) {
     prompt: 'select_account',
   });
   return go(`https://accounts.google.com/o/oauth2/v2/auth?${q}`,
-    `${OAUTH}=${state}.${verifier}${to < 0 ? '' : `.${to}.${nonce}`}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+    `${OAUTH}=${state}.${verifier}${to === -1 ? '' : `.${to}.${nonce}`}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
 }
 async function googleBack(req, env, url) {
   const [state, verifier, to, nonce] = (cookie(req, OAUTH) || '').split('.');
-  const page = to === undefined ? '' : pages(env)[Number(to)] ?? '';
-  const out = (how, set) => { const r = go(`${page}/?signin=${how}`, clear(OAUTH)); if (set) r.headers.append('Set-Cookie', set); return r; };
+  const native = /^n\d+$/.test(to || '');
+  const page = to === undefined ? '' : (native ? nativeReturns(env)[Number(to.slice(1))] : pages(env)[Number(to)]) ?? '';
+  const out = (how, set) => { const r = go(`${page}${native ? '' : '/'}?signin=${how}`, clear(OAUTH)); if (set) r.headers.append('Set-Cookie', set); return r; };
   if (!providers(env).google) return out('failed');
   if (url.searchParams.get('error')) return out('cancelled');
-  if (!state || !verifier || url.searchParams.get('state') !== state) return out('failed');
+  if (!state || !verifier || url.searchParams.get('state') !== state || (to !== undefined && (!page || !/^[\w-]{43}$/.test(nonce || '')))) return out('failed');
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -230,8 +266,8 @@ async function googleBack(req, env, url) {
   const id = await account(env, { email: String(claims.email).toLowerCase(), name: claims.name ? String(claims.name).slice(0, 80) : null, sub: String(claims.sub) });
   if (page) {
     const code = rand(), email = String(claims.email).toLowerCase();
-    await env.DB.prepare('INSERT INTO login_tokens (hash, email, expires) VALUES (?, ?, ?)').bind(await sha(code), email, Date.now() + CODE_MS).run();
-    return go(`${page}/#signin=${code}.${nonce}`, clear(OAUTH));   // after the #, so it reaches no server's log
+    await env.DB.prepare('INSERT INTO login_tokens (hash, email, expires) VALUES (?, ?, ?)').bind(await sha(native ? `${code}.${nonce}.${page}` : code), email, Date.now() + CODE_MS).run();
+    return go(`${page}${native ? '' : '/'}#signin=${code}.${nonce}`, clear(OAUTH));   // after the #, so it reaches no server's log
   }
   return out('ok', await startSession(env, id));
 }
@@ -239,7 +275,7 @@ async function googleBack(req, env, url) {
 /* ── an emailed link ──────────────────────────────────────────────────── */
 async function emailSend(req, env, url) {
   if (!providers(env).email || isPage(env, req.headers.get('Origin'))) return json({ error: 'not-set-up', message: 'Email sign-in is not switched on yet.' }, 404);
-  const body = await req.json().catch(() => ({}));
+  const body = await readJson(req);
   const email = String(body?.email || '').trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: 'email', message: 'That does not look like an email address.' }, 400);
@@ -285,7 +321,8 @@ button{font:inherit;font-weight:600;padding:12px 28px;border:0;border-radius:10p
 p{margin:0;color:#9ca3af;font-size:14px}</style>
 <form method="post" action="/api/auth/email/verify"><h1>SUVAT</h1><input type="hidden" name="t" value="${t}">
 <button type="submit" autofocus>Sign in</button><p>The link works once.</p></form></html>`,
-  { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin' } });
+  { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...GUARD,
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
 }
 async function emailVerify(req, env) {
   const t = String((await req.formData().catch(() => null))?.get('t') || '');
@@ -299,8 +336,8 @@ async function emailVerify(req, env) {
 
 /* ── the chats ────────────────────────────────────────────────────────── */
 async function putChat(req, env, user, id) {
-  const text = await req.text();
-  if (text.length > CHAT_MAX_BYTES) return json({ error: 'too-big', message: 'That chat is too big to keep.' }, 413);
+  const text = await readText(req, CHAT_MAX_BYTES);
+  if (text === null) return json({ error: 'too-big', message: 'That chat is too big to keep.' }, 413);
   let c; try { c = JSON.parse(text); } catch { return json({ error: 'json' }, 400); }
   if (!c || c.id !== id || !Array.isArray(c.turns) || typeof c.updated !== 'number' || !isFinite(c.updated)) return json({ error: 'chat' }, 400);
   // the newer of the two wins: a device that was offline does not undo what another did since
@@ -319,8 +356,8 @@ async function dropChat(env, user, id) {
 }
 /* ── the two whiteboards ─────────────────────────────────────────────── */
 async function putBoard(req, env, user, slot) {
-  const text = await req.text();
-  if (text.length > BOARD_MAX_BYTES) return json({ error: 'too-big', message: 'That board is too big to keep. Clear some of it.' }, 413);
+  const text = await readText(req, BOARD_MAX_BYTES);
+  if (text === null) return json({ error: 'too-big', message: 'That board is too big to keep. Clear some of it.' }, 413);
   let b; try { b = JSON.parse(text); } catch { return json({ error: 'json' }, 400); }
   if (!b || typeof b.updated !== 'number' || !isFinite(b.updated)) return json({ error: 'board' }, 400);
   const data = JSON.stringify({ board: b.board ?? null, ink: b.ink ?? null });
@@ -330,18 +367,51 @@ async function putBoard(req, env, user, slot) {
   return json({ ok: true });
 }
 
-/** At most CHATS_MAX rows an account; the oldest go. */
+/** At most CHATS_MAX rows an account, and CHATS_MAX_TOTAL_BYTES of them; the oldest go. */
 async function trim(env, user) {
   await env.DB.prepare(`DELETE FROM chats WHERE user_id = ?1 AND id NOT IN
       (SELECT id FROM chats WHERE user_id = ?1 ORDER BY updated DESC LIMIT ?2)`).bind(user.id, CHATS_MAX).run();
+  await env.DB.prepare(`DELETE FROM chats WHERE user_id = ?1 AND id IN
+      (SELECT id FROM (SELECT id, SUM(LENGTH(CAST(COALESCE(data, '') AS BLOB))) OVER (ORDER BY updated DESC, id) AS kept
+                       FROM chats WHERE user_id = ?1) WHERE kept > ?2)`).bind(user.id, CHATS_MAX_TOTAL_BYTES).run();
 }
 
 /* ── small things ─────────────────────────────────────────────────────── */
+/** The body as text, read no further than `max` bytes: null past it, whatever Content-Length said. */
+async function readText(req, max) {
+  const declared = Number(req.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > max) return null;
+  if (!req.body) return '';
+  const reader = req.body.getReader(), chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); return null; }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { bytes.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+/** A small JSON body, or {} for anything else. */
+async function readJson(req) {
+  try { return JSON.parse((await readText(req, SMALL_BODY_BYTES)) ?? '') ?? {}; } catch { return {}; }
+}
+/** Every API answer: never sniffed, never framed, never cached, nothing to run. */
+const GUARD = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+};
 function json(body, status = 200, headers = {}) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...GUARD, ...headers } });
 }
 function go(where, setCookie) {
-  const h = new Headers({ Location: where, 'Cache-Control': 'no-store' });
+  const h = new Headers({ Location: where, 'Cache-Control': 'no-store', ...GUARD });
   if (setCookie) h.append('Set-Cookie', setCookie);
   return new Response(null, { status: 303, headers: h });
 }

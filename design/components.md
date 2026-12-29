@@ -95,6 +95,21 @@ A kit is an object with:
 | `force` — `js/kits/force.js` | `pushed-by-a-force` (engine js/core/force.js: a from two velocities, the force or as given; F = ma, |F|, its angle with i; then js/core/plane.js; stage js/render/hovercraft.js: `frozenLake`, `pineAbove`, `hovercraftTop`, on `drawPlane` from js/render/vectors.js; the readouts, graphs and asks are the `plane` kit's) |
 | `boundary` — `js/kits/boundary.js` | `boundary-catch` (engine js/core/boundary.js on target.js's `flight`: the hit read at the boundary, caught under the reach L, over it, or back down short; H, T, R on level ground; p = mv. Stage js/render/boundary.js: the composer's `cricket` ground, the batter and the fielder from js/render/cricket.js, the reach as a band at the rope, two lenses enlarging the batter and the boundary) |
 | `rope` — `js/kits/rope.js` | `pulled-by-a-rope` (engine js/core/rope.js: R + T sin θ = m g cos α, F = μR, T cos θ − m g sin α − F = ma, then let go to rest and, on a slope, back; stage js/render/rope.js: a snowfield, the sledge and pines from js/render/rough.js, a person walking ahead with the rope, a free-body diagram on a card) |
+| `beam` — `js/kits/beam.js` | `plank-on-two-supports` (engine js/core/beam.js: a plank on two supports, its weight at the middle or at G, a particle and a walking person; resolve and take moments for the two reactions, or one reaction and the one unknown the paper asks for, given a reaction, equal, a ratio, or on the point of tilting; the walk's reactions and where it tips. Stage js/render/beam.js: `landscape`, a stream, `stone` piers, a plank, `rock` (exported), `runner` from js/render/figures.js, every force where it acts, a scale from A) |
+| `calculus` — `js/kits/calculus.js` | `variable-acceleration` (engine js/core/calculus.js: s, v or a a polynomial in t, unknown coefficients from values at times; `der`, `integ`, `polySrc`, `roots` exported; at rest, turning velocity, distance travelled. Stage js/render/calculus.js: `labWall`, `labBench`, an air track, `glider` (exported), the path with its turns ringed, the polynomials on a card) |
+| `statics` — `js/kits/statics.js` | `held-in-equilibrium` (engine js/core/statics.js: two strings' tensions, or a particle on a rough plane at the point of moving: R and the force or μ, and whether it stays without the force; the force ramped for the stage. Stage js/render/statics.js: a beam and a knot, `pulleyWheel` and `hangingMass` from js/render/pulley.js, a ramp, `parcel` (exported), the friction gauge) |
+| `collision` — `js/kits/collision.js` | `a-direct-collision` (engine js/core/collision.js: momentum with a velocity after, coalescing or e; a mass from both after; impulses, kinetic energy lost, braking afterwards. Stage js/render/collision.js: `railBed`, `truck` and `pool` (exported), the collision point, a momentum card) |
+| `power` — `js/kits/power.js` | `driven-at-a-power` (engine js/core/power.js: D = P/v and F = ma for P, v, a or R, level or a hill; the engine cut; the work–energy principle over a stretch; constant-power motion integrated. Stage js/render/power.js: a road turned to the hill's angle, `car` from js/render/figures.js, moving distance posts, a speedometer) |
+| `elastic` — `js/kits/elastic.js` | `on-an-elastic-string` (engine js/core/elastic.js: Hooke's law, elastic energy, the balance point and greatest speed, turning points, SHM while taut, the motion by RK4. Stage js/render/elastic.js: a ramp or a clamp stand, the string taut or slack, the marks, energy bars) |
+| `circular` — `js/kits/circular.js` | `round-a-horizontal-circle` (engine js/core/circular.js: a conical pendulum, inextensible or elastic; any one of θ, ω, v, T, r, depth. Stage js/render/circular.js: the cone and the circle in perspective, the forces card) |
+| `com` — `js/kits/com.js` | `centre-of-mass` (engine js/core/com.js: standard pieces on one axis, added or cut away, `SHAPES` exported; Σ W x ⁄ Σ W or one piece's weight. Stage js/render/com.js: the cross-section, the hollow, G) |
+| `varforce` — `js/kits/varforce.js` | `force-that-changes` (engine js/core/varforce.js: F(x) a polynomial and an exponential; v dv/dx integrated; one speed fixes the constant. Stage js/render/varforce.js: a track or ramp, the changing force, F against x) |
+| `resisted` — `js/kits/resisted.js` | `against-a-resistance-kv` (engine js/core/resisted.js: a(v) = A − k₁v ⁄ m − k₂v² ⁄ m, `phase` exported — the pure cases integrated exactly, the mixed one numerically; terminal speed, speed at a time, time and distance to a speed, speed after a distance, a throw up and back. Stage js/render/resisted.js: `labWall`, `table`, a glass cylinder of oil; `skyscape`, `grass`; `water`, `speedboat` from js/render/vehicles.js; images at equal times; the resistance-against-speed card) |
+| `vcircle` — `js/kits/vcircle.js` | `round-a-vertical-circle` (engine js/core/vcircle.js: string, rod, bead, inside or outside a smooth sphere; energy and the radial equation, `HOLDS` exported; complete, swing, slack or leave, balance; the flight after, to the floor or until taut again; a cut at an asked point. Stage js/render/vcircle.js: a wall bracket, a hoop on a retort stand, a cut-away drum, a polished sphere on `floorboards`; the force-against-angle card) |
+| `topple` — `js/kits/topple.js` | `slide-or-topple` (engine js/core/topple.js: a block, com.js pieces, or a prism by its corners, `polyCentroid` and `readPts` exported; the five equilibrium conditions linear in P, the interval of P that holds it and what breaks at each end; tilting: tan α = μ against x_G ⁄ y_G. Stage js/render/topple.js: a hinged oak ramp with grit and a screw jack, the cross-section (hatched for a solid, hollow where cut away), G and its vertical, P, R where it acts, F; the base-and-friction card) |
+| `vcalc` — `js/kits/vcalc.js` | `vectors-in-t` (engine js/core/vcalc.js on calculus.js and plane.js: r, v or a a vector of polynomials in t; each component differentiated or integrated with a constant vector; parallel to i, j or a vector (or that way only), due a compass point of O, a speed, the least speed, a parallel to i or j, AB between two times, F = ma; `vpoly`, `tc` exported. Stage js/render/vcalc.js: `warehouseFloor` and `robotTop` (exported) on `drawPlane`, which now takes `f.accAt(t)` for a changing acceleration) |
+| `ladder` — `js/kits/ladder.js` | `ladder-against-a-wall` (engine js/core/ladder.js: a ladder on rough ground against a smooth or rough wall, or on a smooth rail — resolve twice, moments about the foot, F = μR (and F_w = μ_w S): the least μ, the angle, how far up; a rod hinged to a wall held by a string or strut — moments about the hinge, the hinge's components, size and angle, the furthest load for a breaking tension; `CLIMB` exported. Stage js/render/ladder.js: a house wall and a wooden ladder with a climbing decorator, a barrier rail, a café sign on a hinged bracket; every force in ink, to one scale) |
+| `pulley` — `js/kits/pulley.js` | `over-a-pulley` (engine js/core/pulley.js: two particles over a smooth pulley, each hanging (90°), on a table (0°) or a face at its own angle, smooth or rough; Newton's second law for each along its line, one T and one a, or held by friction and the μ for limiting equilibrium; the falling one meets the floor and the other goes on alone. Stage js/render/pulley.js: `labWall`, `table` from js/render/bench.js, a wooden wedge, `pulleyWheel`, `hangingMass` and `slideBlock` (exported), the string slack after the landing, a free-body card for each) |
 | `cable` — `js/kits/cable.js` | `lift-cable-floor` (engine js/core/cable.js: the journey's three stages, then T − (M + m)g = (M + m)a and R − mg = ma in each; stage js/render/cable.js: the lift's stage, with free-body diagrams of lift and passenger on a card) |
 | `slide` — `js/kits/slide.js` | `down-a-rough-slope` (engine js/core/slide.js: from rest down a rough slope, a from R, F = μR, F = ma — or μ from the run; stage js/render/slide.js: a lifeboat slipway into the sea, a house roof, a wedge on a lab bench, the forces on a card) |
 | `sink` — `js/kits/sink.js` | `into-soft-ground` (engine js/core/sink.js: up from A to the ground, then m g − R = ma and SUVAT to rest in it; stage js/render/sink.js: a field cut away to its soil, the thrower on the ground or a tower, a magnifier that replays the sink slowed down) |
@@ -1443,6 +1458,155 @@ tip, yPx, groundY, pxPerM, P)` — a brick wall, a window to each storey, and a
 railed ledge out to `tip` at a height. `sketch(f)` — the card's SVG.
 
 Used by: `bounce`.
+
+## The 3D stage — one system: a recipe in, a place out
+
+Any motion the app can solve gets a 3D scene: the twelve, the experiments, the library's
+scenarios, the ten mechanics kits, and every recipe the composer makes from a question. The
+AI's only job stays writing the recipe. Nothing is generated: the engine solves (rule 4), the
+stage builds the place from a kit of parts, and a film picks the camera.
+
+```
+recipe / scenario ─► engine (js/core) ─► js/render/stage3.js  buildLike(K, f, scenario)
+                                           │  a flat kit      → js/render/kits3d.js   kitLike(K, f)
+                                           │  a composed one  → js/render/recipe3d.js dressRecipe(like, recipe)
+                                           ▼
+                                    the "like": { bodies (the engine's movers), tMax, moments, still,
+                                                  scene: { backdrop, mood, box, cam, room, set, ground,
+                                                           props, build, forces, marks, ruler } }
+                                           ▼
+                     js/render/world3d.js (three.js r160, vendor/three)  ◄─ js/render/parts3d.js
+                                           ▼                              ◄─ js/render/sets3d/*.js
+                     js/render/lab.js overlay3: paths, velocity arrows, forces, marks, labels (2D, 13 px floor)
+```
+
+### For another page — `openScene` (`js/render/scene3d.js`)
+
+```js
+import { openScene } from './render/scene3d.js';
+const s = await openScene(input, box, { autoplay: true, loop: true, seconds, onTime });
+if (!s.ok) show(s.reason);          // a sentence a student can read
+s.play(); s.pause(); s.seek(t); s.resetView(); s.t(); s.destroy();
+```
+
+`input` is a composer recipe (`{ backdrop, engine, objects, numbers, … }`, through
+`composeKindly`; `kindly: false` for the strict `compose`), or `{ library: id, values }`
+(the scenario's example, or `values` whole in its place), or `{ scenario, kit, values }`, or a
+motion already solved, `{ scenario, traj, second }` (the whiteboard's `solveObject`, the twelve included).
+It fills `box` (any element with a size), solves, builds, and plays: a short hold, the motion
+fitted into 3–8 s on screen and slowed near its moments, a rest, and round again. A drag turns
+it, the wheel zooms, a tap plays or pauses. `destroy()` lets go of the GPU.
+
+### The kit of parts — `js/render/parts3d.js`
+
+`makeParts(THREE, tex, TEX)`, made once per renderer (`world3d` `parts()`), so every scene shares
+its materials. Every part is a `THREE.Group` at the origin, in metres, real size, its foot on
+y = 0 unless it says otherwise.
+
+| Part | What it is |
+|---|---|
+| `M` | the shared materials: wood, oak, darkWood, steel, satin, alu, brass, black, epoxy, cabinet, rubber, card, tape, cord, elastic, brick, concrete, plaster, glass, sky, lamp |
+| `paint(hex, o)`, `matt(hex, o)` | a lacquered or a matt colour |
+| `mesh`, `at`, `rounded(w, h, d, r, mat)` | a mesh that casts and takes shadow; placed; a box with rounded edges |
+| `cord(r, mat)` → `{ o, set(a, b, slack) }` | a string between two points; straight, or sagging when slack |
+| `room({ x0, x1, back, h, front })` | a school laboratory: vinyl floor, walls, windows, a whiteboard, the back bench with its apparatus, lamps |
+| `bench(x0, x1, top, depth)` | a lab bench: epoxy top, cabinets, drawers |
+| `stand(h, arm)`, `pulley(r)` → `{ o, wheel }` | a clamp stand; a grooved pulley on its bracket |
+| `slotted(kg)`, `block(w, h, d, 'wood' or 'parcel')` | slotted masses on a hanger (`userData.height`); a block or a parcel |
+| `wedge(len, deg, depth, side)`, `plank(L, th, w)`, `pier(h, w)` | a wooden wedge; a plank; a brick pier |
+| `airTrack(len)`, `glider(len)` | an air track and the glider riding its ridge |
+| `rails(x0, x1)`, `truck(len, hex)` → `{ o, wheels, r }` | a railway line on its bed; a wagon |
+| `car(hex)` → `{ o, wheels, r, L }`, `road(x0, x1)` | a saloon; a road with its markings |
+| `bob(r)`, `plinth(h, r)` | a pendulum bob; a turned plinth |
+| `revolve(outline, mat, half)`, `lamina(pts, depth, mat, holes)` | a solid of revolution (the back half, cut through); a lamina, with holes |
+| `country(cx, span, { seed, back, trees })` | grass, trees kept back from the motion, low hills |
+
+### The ten mechanics kits — `js/render/kits3d.js`
+
+`kitLike(K, f)` gives each flat kit's solved motion as a place: an adapter of data over the
+parts, reading the engine's own positions at the time asked (rule 4). The kit's own stage stays
+as the **2D** view, "side on, as on the paper"; the chips switch (`lab.rig.view`).
+
+| Kit | Its place |
+|---|---|
+| pulley | on a bench: a block on the bench (or on a tall table where the drop is longer than a bench is high), on a wedge, or both hanging from a stand's arm past the bench's end; outdoors with parcels when it is too big for a room |
+| beam | a plank on two brick piers over a stream, the person walking out on it, tipping where it tips |
+| calculus | an air track on the bench, the glider on it, "at rest" where it stops |
+| statics | a parcel held on a wedge (P, R, F), or a knot in two strings from a wooden frame holding a weight |
+| collision | two gliders on an air track, or two railway wagons on their line when they weigh tonnes |
+| power | a car on a hill road through the country, driving force and resistance |
+| elastic | a parcel on an inclined board held by an elastic string from a peg; or a mass hanging from it on a stand |
+| circular | a conical pendulum from a gantry on the bench, its circle marked out |
+| com | the solid cut through on a plinth, or the lamina on its stand, G and O marked; a solid a metre across is shown as a model at a scale, the labels in the engine's numbers |
+| varforce | the slope scene, or the air track when it is level |
+
+### A recipe's place — `js/render/recipe3d.js`
+
+`PLACE3` maps each of the composer's backdrops (all 57 today; to find any left out:
+`Object.keys(BACKDROPS).filter((k) => !PLACE3[k])`) to a setting: `backdrop` (field, sea, road,
+room), `mood` (the hour), `set` (a dressing from `js/render/sets3d/`), `edge` (what something
+launched from a height stands on: cliff, rock face, tower, building, table, deck) and `ground`.
+`FIGURE3` maps each figure to a mover (each ball as itself, a stone, an apple, a parcel, a
+person, a car, a lorry). Anything not listed falls back to the field and the parcel, never to
+blocks. A new backdrop in the registry costs one line in `PLACE3`.
+
+### The bullet's range — `js/render/range3d.js`
+
+Dropping vs Firing a Bullet has a 3D stage of its own, because it is an experiment
+the student starts by hand. An indoor range: polished concrete, charcoal acoustic
+panels, baffles and strip lights with their pools of light, a steel backstop with a
+paper target. On an oak bench stands **one rig**: a scoped rifle on a pedestal rest
+and a rear bag, and beside it the release rod of the flat stage, with its shelf just
+past the muzzle holding the second round, the trigger wire and the elastic cord with
+its wooden toggle.
+
+- **The string is the flat stage's string.** The rig's state lives in
+  `js/render/range.js` (`rigFor(f)`, one per flight) and moves by
+  `js/render/stringrig.js`. The 3D stage only draws it, and tells range.js how a
+  pointer maps into rig space (`rigView({ toRig, reach })`: a ray from its camera onto
+  the rig's plane). So the pull, the trip and the clock are the 2D ones, and
+  `js/app.js` starts the flight the same way. `stage3.slow` is 1 here: the bullet
+  runs on the flat stage's clock exactly.
+- **Then the screen splits.** One camera rides beside the fired round, the other
+  watches the dropped one fall past the bench end. Both stand at the same distance
+  from their round's line, at the same height and turned the same way, so a height is
+  at the same place in both pictures: the gold "same height" line runs straight
+  across, and both rounds reach the floor on the same frame. Each half shows its
+  height and the time on the one clock, and at the landing both halves light up
+  together. Below 620 px wide the halves stack, under the readouts.
+- **The rules hold:** positions are `f.pos` / `second.pos`, the velocity's parts are
+  drawn solid down and dashed across, every number goes through `num`/`T`, and nothing
+  is under 13 px. Where WebGL is missing, the flat stage draws.
+
+### Taste, and what it costs
+
+- **Light.** One sun with soft shadows (PCF), a fill from the camera's side, a sky-and-ground
+  hemisphere, an environment map baked once per mood (PMREM). ACES tone mapping. Moods:
+  day, evening, sunset, dusk, desert, room, moon, mars.
+- **Sky and air.** A shader dome: the zenith down to a haze band that is the fog's own colour,
+  the sun's glow and disc, clouds or stars painted once. Fog is the cheap depth of field: far
+  things soften into the haze. The Moon has no air: no fog, a black sky, the Earth up in it.
+- **Materials.** PBR throughout; a world-space colour drift on large ground (`macro`) so grass
+  never tiles; trees from lumpy spheres, darker underneath.
+- **Camera — the film** (`js/render/shots.js`). Establish the whole place, follow, lean in at the
+  moments (a landing, a meeting, the end), then flatten square-on, the paper's view. A slow arc
+  round the motion and a crane down at the start, so no shot is quite still. `cam.fit` keeps
+  every mover in frame at real size; `cam.frame` frames a bench rig whole and only leans in a
+  little. The student's drag, zoom or Wide view takes the camera from the film.
+- **Speed.** Three quality tiers (`high`, `mid`, `low`: pixel ratio and shadow map), picked from
+  the GPU's name (`?q3d=` forces one), stepping down by itself when frames run slow. Nothing is
+  loaded from the network: every texture is painted on a canvas, every part built from
+  primitives.
+
+### Adding to it
+
+- **A part:** a function in `parts3d.js` returning a group in metres; add it to the returned
+  object and to the table above.
+- **A kit's place:** an adapter in `kits3d.js` (`ADAPT`) returning `like(id, tMax, bodies, scene)`.
+  Bodies are `mover(...)` over the engine's own positions (`sprite: 'none'`, the build draws
+  them); `scene.build(c)` adds parts and `c.live(fn)` moves them with `t`; `forces(t)` and
+  `marks(t)` are drawn over it, labels through `T` (rule 1).
+- **A backdrop or figure:** one line in `PLACE3` or `FIGURE3`.
 
 ## Graph overlays — `js/render/graphs.js`
 

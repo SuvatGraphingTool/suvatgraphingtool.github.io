@@ -6,19 +6,26 @@ then http://localhost:4173.
 
 ## Where work goes — every session, new ones included
 
-**All work happens on the dev site**: the `redesign` branch, live at
-https://suvat-redesign.suvatgraphingtool.workers.dev. Work in or from
-`.claude/worktrees/redesign`, and put a change live with
-`git pull --ff-only && scripts/deploy-redesign.sh`.
+**Everything ends up on the main site, https://suvatgraphingtool.github.io** —
+the site students use. The user, 29 Dec 2026: "this one … everything goes here".
 
-**Leave `main` alone.** It is the live site for students
-(https://suvatgraphingtool.github.io), and nothing goes onto it, or onto `ai`,
-until the user says so. If this session opened on another branch, the work still
-goes to `redesign`.
+Work on the `redesign` branch (in or from `.claude/worktrees/redesign`), with
+every `test/*.test.mjs` passing. Then put it live in both places:
 
-The two sites share a backend. `site/` (accounts) and `worker/` (the question
-reader) serve the live site too, so deploying either changes it even with `main`
-untouched: keep them compatible, and tell the user first.
+1. **The main site:** merge `redesign` into `main` through a pull request
+   (`gh pr create --base main --head redesign`, then merge it). Pushing to `main`
+   runs `.github/workflows/pages.yml`, which runs every test again and deploys
+   GitHub Pages only if they pass.
+2. **The dev site** (https://suvat-redesign.suvatgraphingtool.workers.dev, which
+   also hosts the accounts API the main site calls):
+   `git pull --ff-only && scripts/deploy-redesign.sh`.
+
+The Cloudflare Workers (`suvat-redesign`, `suvat-reader`, the D1 database) live
+in the **Suvat429** Cloudflare account; `wrangler` must be logged in as that
+account, not the user's personal one. `site/` (accounts) and `worker/` (the
+question reader) serve the main site too: keep them compatible, deploy the
+reader with `cd worker && wrangler deploy` when its catalogue or code changes,
+and say so. Nothing goes onto `ai`.
 
 ## The four rules
 
@@ -75,6 +82,7 @@ display what it computed, and claim nothing it did not.
 
 ```
 index.html              one screen; the scenario picker is a dropdown
+privacy.html, terms.html, …  the legal and trust pages, made by tools/legal-pages.mjs from design/legal/pages/ (design/legal/README.md: drafts, placeholders, and the code facts they state)
 css/tokens.css          design system — colours, type, spacing
 css/app.css             laptop-first three-column layout
 css/math.css            how a typeset equation looks
@@ -123,6 +131,7 @@ node test/scenarios.test.mjs    # the scenarios, as data
 node test/preload.test.mjs      # the modulepreload hints match the real graph
 node test/notation.test.mjs     # that no computer maths reaches a student
 node test/blueprint.test.mjs    # the whiteboard: the model lays out, the engine calculates
+node test/talk.test.mjs         # the whiteboard talks: small talk answered, only a motion drawn, the voice, the engine's numbers said
 node test/compose.test.mjs      # the composer: recipes held to the registry, played by the engine's kit
 node test/anything.test.mjs     # draw anything: the ladder, the word, the sender, the sanitiser, /draw, materials
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
@@ -138,5 +147,6 @@ node test/still.test.mjs       # the unchanging part of a stage is kept, not rep
 node test/tracks.test.mjs      # every moving thing leaves a trajectory, and all of it resolves
 node test/focus.test.mjs       # the reader sends each question only the catalogue it needs (worker/src/focus.js)
 node test/i18n.test.mjs        # Arabic mode: the dictionary, symbols and units, templates, the toggle, the reader told the language and reading Arabic
+node test/security.test.mjs    # the security review (design/security/report.md): hostile text in every sink, the Workers' limits and headers, the CSP's inline-script hashes (_headers)
 # (node test/notation.test.mjs sweeps everything twice, the second time in Arabic. In a browser: tools/verify/arabic-sweep.cjs)
 ```

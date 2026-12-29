@@ -15,22 +15,35 @@
 
 import * as lab from './lab.js';
 import { objectsOf } from '../kitresolve.js';
+import { filmOf, rateAt } from './shots.js';
+import { kitLike } from './kits3d.js';
+import { dressRecipe } from './recipe3d.js';
 
 const fin = (x) => typeof x === 'number' && isFinite(x);
 const PERSON = /runner|athlete|sprinter|girl|boy|man|woman|child|walker|jogger|skater|swimmer|diver|student|cyclist/i;
-let cache = { traj: null, second: null, like: null }, button = null;
+let cache = { traj: null, second: null, like: null }, button = null, drew = false;
 
-/** The motion as the 3D stage takes one: movers in a place. Null where it cannot be shown this way. */
+/** The motion as the 3D stage takes one: movers in a place. Null where it cannot be shown this way. (Kept for the motion it was made for.) */
 export function likeOf(K, traj, scenario, second = null) {
   if (cache.traj === traj && cache.second === second) return cache.like;
-  cache = { traj, second, like: null };
-  if (traj && (scenario?.id === 'bullet' || scenario?.id === 'monkey')) { try { cache.like = pairOf(traj, second, scenario); } catch (e) { console.error('stage3', e); cache.like = null; } return cache.like; }
-  if (!traj || traj.kind === 'lab' || K?.hand || scenario?.descent) return null;
+  cache = { traj, second, like: buildLike(K, traj, scenario, second) };
+  return cache.like;
+}
+
+/** The same, made afresh every time (for a scene of its own: js/render/scene3d.js openScene). */
+export function buildLike(K, traj, scenario, second = null) {
+  if (traj && (scenario?.id === 'bullet' || scenario?.id === 'monkey')) { try { return pairOf(traj, second, scenario); } catch (e) { console.error('stage3', e); return null; } }
+  // a kit with a stage of its own, side on (the ten of js/kits/ marked flat): its setting built from the kit of parts
+  if (traj && K?.flat && !K?.hand) return kitLike(K, traj);
+  if (!traj || traj.kind === 'lab' || K?.hand || K?.flat || scenario?.descent) return null;
+  let like = null;
   let objs = null; try { objs = objectsOf(K, traj, 0); } catch { objs = null; }
   const tMax = fin(traj.tMax) ? traj.tMax : traj.tFlight;
   if (!objs || !objs.length || !(tMax > 0)) return null;
-  const axisOf = (ob) => ob.axis || K?.resolveAxis || '';
+  const vertical = K?.id === 'pair' || scenario?.kit === 'pair' || scenario?.recipe?.engine === 'pair';   // (two on one vertical line: their heights)
+  const axisOf = (ob) => ob.axis || K?.resolveAxis || (vertical ? 'vertical' : '');
   if (objs.some((ob) => ['ij', 'map', 'bank'].includes(axisOf(ob)))) return null;
+  const cache = { like: null };   // (the rest of this was written to fill a cache: it fills this one, handed back below)
   const n = objs.length, read = [];
   try {
     for (const [i, ob] of objs.entries()) {
@@ -53,8 +66,13 @@ export function likeOf(K, traj, scenario, second = null) {
     const props = !thrown ? [] : first.y > 3 ? [{ kind: 'tower', x: first.x - 0.4, h: first.y, w: Math.max(2.2, first.y * 0.12) }, { kind: 'person', x: first.x - 1, y: first.y }] : [{ kind: 'person', x: first.x - 0.7 }];
     cache.like = { kind: 'lab', any3: true, id: `any:${scenario?.id || K?.id || ''}`, tMax, bodies, units: ['m'], title: '',
       scene: { backdrop: bodies.every((b) => b.sprite === 'car') ? 'road' : 'field', box: { xLo: xLo - 3, xHi: xHi + 3, yLo: 0, yHi: yHi + lift + 2 }, props } };
-  } catch { cache.like = null; }
-  return cache.like;
+    // the road (one of the twelve): a car along it
+    if (scenario?.road) { for (const b of cache.like.bodies) b.sprite = 'car'; cache.like.scene.backdrop = 'road'; cache.like.scene.props = []; }
+    // a composed scene is drawn as its recipe says: its place, its things, the edge it leaves (js/render/recipe3d.js)
+    if (scenario?.recipe) dressRecipe(cache.like, scenario.recipe);
+  } catch (e) { console.error('stage3', e); cache.like = null; }
+  like = cache.like;
+  return like;
 }
 
 /* The two experiments that are a pair: a round fired and a round dropped, a banana thrown and a monkey letting go.
@@ -92,16 +110,32 @@ function showButton(canvas, on) {
 }
 
 /** Draw it. False where this is not for it, or the place has not arrived yet: the scenario's own stage draws then. */
+let r3 = null, r3p = null, ranged = false;
 export function paint(canvas, cam, o, K, scenario) {
+  drew = false; ranged = false;
   const like = likeOf(K, o?.traj, scenario, o?.second || null);
-  if (!like) { showButton(canvas, false); return false; }
+  if (!like) { showButton(canvas, false); r3?.hide2D(); return false; }
+  // the film's moments: the end, and the instant the engine marks (a meeting, a landing, the top)
+  const mk = o?.markers?.mark?.t, key = `${like.tMax}|${Number.isFinite(mk) ? mk : ''}`, own = like.moments || [];
+  const dir = scenario?.direction;
+  if (like.filmKey !== key) { like.film = filmOf({ tMax: like.tMax, moments: [...own, ...(Number.isFinite(mk) ? [mk] : [])], still: dir?.slow === 'none' || like.still }); like.filmKey = key; }
+  if (dir?.time && like.scene.mood !== dir.time && like.scene.mood !== 'moon' && like.scene.mood !== 'mars') like.scene.mood = dir.time;   // a composed scene's hour (js/compose/registry.js DIRECTION); the Moon has none
   const three = lab.rig.view === 'road' && lab.ready3();
   showButton(canvas, lab.rig.view !== 'road');
-  if (!three) return false;
+  if (!three) { r3?.hide2D(); return false; }
+  // the bullet: its own range, one rig on a bench, the string pulled as on the flat stage, then two cameras (js/render/range3d.js)
+  if (scenario?.stage === 'range') {
+    if (!r3) { (r3p ||= import('./range3d.js').then((m) => { r3 = m; })); return false; }
+    lab.rig.hits = { chips: [], view: null, ride: null };
+    if (r3.paint(canvas, o)) { drew = true; ranged = true; return true; }
+    r3.hide2D(); return false;
+  }
+  r3?.hide2D(); ranged = false;
   lab.rig.phase = 'shown';                       // nothing here is set going by hand: the app's own Launch does it
   canvas._shown = null;
   // (whatever goes wrong in the place, the scenario's own stage is still there: this one is not asked again for this motion)
   try { lab.render(canvas, cam, { ...o, traj: like, fired: o.fired ?? true }); } catch (e) { console.error('stage3', e); cache.like = null; showButton(canvas, false); return false; }
+  drew = true;
   return true;
 }
 
@@ -116,6 +150,16 @@ export const hand = {
     return lab.hand.pointer(kind, x, y, e, { solved: { f: cache.like }, set() {}, start() {}, t: ctx?.t, playing: ctx?.playing });
   },
 };
+
+/** How fast the clock should run at t: slowed near a moment while the 3D stage is on show (js/render/shots.js), else 1. */
+export function slow(t) {
+  const f = cache.like?.film;
+  if (ranged) return 1;                          // the bullet runs on the flat stage's clock exactly
+  return f && lab.rig.view === 'road' && lab.ready3() && lab.rig.cam?.yaw === 0 && lab.rig.cam?.pitch === 0 && (lab.rig.cam?.zoom ?? 1) === 1 && lab.rig.wide == null ? rateAt(f, t) : 1;
+}
+
+/** Did the last frame go to the 3D stage? (Then the flat stage's trail of screen points means nothing: the camera moves.) */
+export const drew3 = () => drew;
 
 /** What the 3D stage is drawing now (for looking at it from the console). */
 export const current3 = () => cache.like;

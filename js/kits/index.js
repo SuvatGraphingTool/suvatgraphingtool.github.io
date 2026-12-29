@@ -46,6 +46,21 @@ import { sink } from './sink.js';
 import { slide } from './slide.js';
 import { cable } from './cable.js';
 import { rope } from './rope.js';
+import { pulley } from './pulley.js';
+import { beam } from './beam.js';
+import { calculus } from './calculus.js';
+import { statics } from './statics.js';
+import { collision } from './collision.js';
+import { power } from './power.js';
+import { elastic } from './elastic.js';
+import { circular } from './circular.js';
+import { com } from './com.js';
+import { varforce } from './varforce.js';
+import { resisted } from './resisted.js';
+import { vcircle } from './vcircle.js';
+import { topple } from './topple.js';
+import { vcalc } from './vcalc.js';
+import { ladder } from './ladder.js';
 import { runout } from './runout.js';
 import { drive } from './drive.js';
 import { tank } from './tank.js';
@@ -64,6 +79,6 @@ import { cart } from './cart.js';
 import { bow } from './bow.js';
 import { LAB_KITS } from './lab.js';
 
-export const KITS = { pair, journey, lanes, plane, target, bounce, height, catcher, trip, jump, twoplane, models, bench, clears, chain, collide, snapshots, xtgraph, robots, letters, twotrains, posts, vtgraph, marks, towards, ceiling, flighttime, apples, bridge, heightrange, together, roof, lift, rocket, runway, river, wind, heli, ice, twin, wall, hill, rough, sink, slide, cable, rope, runout, drive, tank, lastfall, course, slopedrop, bicycle, slopegates, airdrag, dropramp, force, boundary,
+export const KITS = { pair, journey, lanes, plane, target, bounce, height, catcher, trip, jump, twoplane, models, bench, clears, chain, collide, snapshots, xtgraph, robots, letters, twotrains, posts, vtgraph, marks, towards, ceiling, flighttime, apples, bridge, heightrange, together, roof, lift, rocket, runway, river, wind, heli, ice, twin, wall, hill, rough, sink, slide, cable, rope, pulley, beam, calculus, statics, collision, power, elastic, circular, com, varforce, resisted, vcircle, topple, vcalc, ladder, runout, drive, tank, lastfall, course, slopedrop, bicycle, slopegates, airdrag, dropramp, force, boundary,
   // the experiments (js/experiments.js): each of these has a `hand`
   moondrop, cart, bow, ...LAB_KITS };

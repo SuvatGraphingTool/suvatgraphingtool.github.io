@@ -168,8 +168,319 @@ this library: *covered* names the one of the twelve that does it.
 | 111 | Edexcel | 6677/01 M1 | Jan 2010 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | (a), (b): 0.8 kg released from rest on a rough 30° plane moves 2.7 m in 3 s: its acceleration, μ ((c), held by a horizontal force, is equilibrium: out) | 9.8 | **built** → `down-a-rough-slope` |
 | 107 | Edexcel | 6677 M1 | Jan 2003 | 7 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | Ball projected up from 1.5 m above the ground, rising 25.6 m above its start: show u = 22.4; time to the ground; 0.6 kg sinks 2.5 cm into soft ground: the constant resistance | 9.8 | **built** → `into-soft-ground` |
 | 108 | Edexcel | 6677/01 M1 | Jun 2012 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | (c) only (the link is the combined M1 file, Jun 2012 inside it): 4 kg particle reaching soft ground at 28 m/s against a 5000 N resistance: how far it sinks ((a), (b) were already covered by `from-a-height`) | 9.8 | **built** → `into-soft-ground` |
+| 135 | CAIE | 9709/42 | Jun 2019 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s19_qp_42.pdf) | 0.4 kg and 0.2 kg hanging over a smooth pulley, both 0.5 m up: a = 10/3, the tension; the greatest height of the lighter | 10 | **built** → `over-a-pulley` |
+| 136 | CAIE | 9709/43 | Nov 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | 0.3 kg and 0.5 kg hanging over a pulley, Q reaches the floor in 0.6 s: a, h; P's speed then; the time until the string is taut again | 10 | **built** → `over-a-pulley` |
+| 137 | CAIE | 9709/41 | Jun 2018 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | 0.8 kg and 1.2 kg on the 45° and 30° faces of a wedge, over a pulley at the top: the speed after 0.4 m (smooth); μ for limiting equilibrium (rough) | 10 | **built** → `over-a-pulley` |
+| 138 | CAIE | 9709/41 | Jun 2017 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | 0.8 kg and 1.2 kg on planes at 30° and 60° over a pulley: a and T (smooth); μ for limiting equilibrium (rough) | 10 | **built** → `over-a-pulley` |
+| 139 | Edexcel | 6677 M1 | Jun 2003 | 1 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 40 kg plank on pivots at A and C (3 m), a man of 80 kg, equal reactions: R; where he stands | 9.8 | **built** → `plank-on-two-supports` |
+| 140 | Edexcel | 6677 M1 | Jan 2007 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 120 N plank, 3 m, on supports C (1 m) and D, R_D = 80: CD; a rock at B, on the point of tilting about D: its weight, R_D | — | **built** → `plank-on-two-supports` |
+| 141 | Edexcel | 6677 M1 | Nov 2002 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | An 80 N plank on supports at A and C (2 m), a 20 N rock at B, R_C = 90: the length; a support moved, one reaction three times the other: where | — | **built** → `plank-on-two-supports` ((b), a modelling word, out) |
+| 142 | CAIE | 9709/41 | Jun 2018 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | s = t³ − 4t² + 4t: v in terms of t; when at instantaneous rest; the minimum velocity | — | **built** → `variable-acceleration` |
+| 143 | CAIE | 9709/41 | Jun 2017 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | v = qt + rt², v = 4 at t = 1 and 2: a at t = 0.5; when at rest; at O when t = 3, how far from O at t = 0 | — | **built** → `variable-acceleration` |
+| 144 | Edexcel | 6677 M1 | Jan 2007 | 1 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | A 24 N weight on two strings, one horizontal (Q), one at 30° (P): P, Q | — | **built** → `held-in-equilibrium` |
+| 145 | CAIE | 9709/41 | Jun 2017 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_41.pdf) | A 25 N particle held by strings over two pulleys at 30° and 40° to the vertical: the hanging weights A, B | — | **built** → `held-in-equilibrium` |
+| 146 | Edexcel | 6677 M1 | Jan 2005 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 2.5 kg on a rough 20° plane (μ 0.4), a force X up the plane, on the point of moving up: R, X; the force removed: does it stay? | 9.8 | **built** → `held-in-equilibrium` |
+| 147 | Edexcel | 6677 M1 | Jan 2003 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 1.5 kg on a rough 30° plane (μ 1/3), a string at 20° to the plane, about to move up: T | 9.8 | **built** → `held-in-equilibrium` |
+| 148 | Edexcel | 6677 M1 | Nov 2002 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | Trucks 1500 kg at 10 and 2500 kg at 5, P at 4 after: Q's speed; P braked by 500 N: AB; how far apart when P stops | — | **built** → `a-direct-collision` |
+| 149 | Edexcel | 6677 M1 | Jun 2003 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M1/Papers-Edexcel/QP/Combined%20QP%20(Reduced).pdf) | 0.12 kg given an impulse to 3 m/s, hits 0.08 kg at rest, 1.2 after: the impulse, B's speed, the impulse on B | — | **built** → `a-direct-collision` |
+| 150 | CAIE | 9709/41 | Jun 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_41.pdf) | A 1250 kg car, 850 N resistance: the power at 36 m/s; the steady speed up a hill at 63 kW; down it at 20 kW, the work against the resistance | 10 | **built** → `driven-at-a-power` |
+| 151 | CAIE | 9709/43 | Nov 2018 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_43.pdf) | A 3200 kg van at 36 kW, a = 0.2 at 20 m/s: the resistance; the power for 30 m/s up a 1.5° hill; the engine cut: how far to rest | 10 | **built** → `driven-at-a-power` |
+| 152 | CAIE | 9709/51 | Jun 2018 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s18_qp_51.pdf) | 0.7 kg on an elastic string (0.5 m, 20 N) on a smooth 30° plane, 1.8 J kinetic and 1.8 J elastic at A: OA; the greatest speed | 10 | **built** → `on-an-elastic-string` |
+| 153 | CAIE | 9709/51 | Jun 2017 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | 0.15 kg on an elastic string (0.4 m, 12 N), AP = 0.5 m, in a horizontal circle: ω and θ; EPE − KE | 10 | **built** → `round-a-horizontal-circle` |
+| 154 | CAIE | 9709/51 | Jun 2017 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s17_qp_51.pdf) | A solid hemisphere (0.56 m) with a hemisphere (0.28 m) cut from it: its centre of mass; a hemisphere put back: its weight | — | **built** → `centre-of-mass` |
+| 155 | CAIE | 9709/51 | Jun 2016 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s16_qp_51.pdf) | 0.4 kg from rest down a smooth 30° plane against 0.8e^(−x) N: v dv/dx; v at x = 0.6 | 10 | **built** → `force-that-changes` |
+| 156 | CAIE | 9709/51 | Nov 2018 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_51.pdf) | 0.5 kg on a smooth surface, an elastic string to A and a resistance 24x²: v dv/dx; greatest speed 4.5, the initial speed | — | **built** → `force-that-changes` |
+| 157 | CAIE | 9709/51 | Jun 2014 | 6 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s14_qp_51.pdf) | 0.6 kg falls from rest against 3v N, 1.95 m/s at the ground: the time; then sent across a smooth floor at 1.95 against 3v: how far | 10 | **built** → `against-a-resistance-kv` |
+| 158 | CAIE | 9709/51 | Nov 2012 | 3 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w12_qp_51.pdf) | 0.2 kg from rest against 0.8v N: a = 10 − 4v; v at t = 0.6 | 10 | **built** → `against-a-resistance-kv` |
+| 159 | CAIE | 9709/51 | Jun 2013 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s13_qp_51.pdf) | 0.2 kg projected down at 4 m/s against 0.09v N: a = 10 − 0.45v; v at t = 1.5 | 10 | **built** → `against-a-resistance-kv` |
+| 160 | CAIE | 9231/31 | Nov 2022 | 4 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20-%20Further%20(9231)/9231_w22_qp_31.pdf) | 0.5 kg driven by 50 N against 2v² N from 3 m/s: v in terms of t (partial fractions); the limit as t grows | — | **built** → `against-a-resistance-kv` |
+| 161 | Edexcel | M3 | Jun 2015 | 7 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202015%20QP%20-%20M3%20Edexcel.pdf) | A particle flicked at √(gr)/2 off the top of a smooth sphere on the floor: v²; where it leaves (cos α = 3/4); with r = 0.5, where it lands, AC | 9.8 | **built** → `round-a-vertical-circle` |
+| 162 | Edexcel | M3 | Jun 2012 | 5 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202012%20QP%20-%20M3%20Edexcel.pdf) | Released from rest on a smooth sphere at cos α = 3/5: v²; the speed when it loses contact (cos θ = 2/5) | — | **built** → `round-a-vertical-circle` |
+| 163 | Edexcel | M3 | Jun 2014 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202014%20QP%20-%20M3%20Edexcel.pdf) | On a string from the lowest point at U: U² ≥ 5ag for a complete circle; with U = 3√(ag), greatest tension over least, k = 5/2 | — | **built** → `round-a-vertical-circle` |
+| 164 | CAIE | 9231/31 | Jun 2022 | 2 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20-%20Further%20(9231)/9231_s22_qp_31.pdf) | On a string from cos α = 4/5 below O at √(3ga), upwards: where the string first goes slack (cos θ = 7/15 from the upward vertical) | — | **built** → `round-a-vertical-circle` |
+| 165 | CAIE | 9231/31 | Nov 2022 | 5 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20-%20Further%20(9231)/9231_w22_qp_31.pdf) | On a string, sent straight down at √(ag/3) from level with O; at Q the tension is 11mg/6: k = 4/3, cos θ = 1/2; detached there, its greatest height (a) | — | **built** → `round-a-vertical-circle` |
+| 166 | CAIE | 9709/51 | Jun 2015 | 7 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_s15_qp_51.pdf) | A 21 N prism (rectangle on a right isosceles triangle) on a rough 45° plane, held by a horizontal P: its centre; the least P (2.5); μ (0.787); P grows: topples at 26 before it slides | — | **built** → `slide-or-topple` |
+| 167 | CAIE | 9709/52 | Nov 2018 | 2 | [paper](https://papers.xtremepape.rs/CAIE/AS%20and%20A%20Level/Mathematics%20(9709)/9709_w18_qp_52.pdf) | A cone on a cylinder (each 0.3 m radius, 0.4 m high) on a floor, kW at its vertex at 30° to the upward vertical: its centre (0.525 m from the vertex); the greatest k (0.455) | — | **built** → `slide-or-topple` |
+| 168 | Edexcel | M3 | Jun 2010 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202010%20QP%20-%20M3%20Edexcel.pdf) | A cylinder (2l, 6l) with a cone (l, 4l) cut from one end, on a rough plane, open face up: its centre; on the point of toppling, θ = 34.8° | — | **built** → `slide-or-topple` |
+| 169 | Edexcel | M3 | Jun 2011 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M3/Papers-Edexcel/June%202011%20QP%20-%20M3%20Edexcel.pdf) | A cylinder (3l, 5l) and a hemisphere twice as dense on its end, standing on its other end: its centre; on the point of toppling, θ = 36.1° | — | **built** → `slide-or-topple` |
+| 170 | Edexcel | 6678/01 M2 | Jun 2018 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202018%20QP%20-%20M2%20Edexcel.pdf) | 0.5 kg, v = (4t − 3t²)i + (t² − 8t − 40)j: the force at t = 3 (√50 N); the acceleration when moving in the direction −i − j (t = 5, −26i + 2j); AB from t = 1 to t = 2 | — | **built** → `vectors-in-t` |
+| 171 | Edexcel | 6678/01 M2 | Jun 2012 | 1 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202012%20QP%20-%20M2%20Edexcel.pdf) | v = (3t² − 1)i + (4t − t²)j: |a| at t = 1 (√40); from r = i at t = 0, r at t = 3 (25i + 9j) | — | **built** → `vectors-in-t` |
+| 172 | Edexcel | 6678/01 M2 | Jun 2014 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202014%20QP%20-%20M2%20Edexcel.pdf) | a = (3t² − 4t)i + (6t − 5)j, v = 11i + 10j at t = 3: v in t; the speed when moving parallel to i (2) | — | **built** → `vectors-in-t` |
+| 173 | Edexcel | 9MA0/32 | Jun 2023 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/June%202023%20QP%20%28Mech%29.pdf) | v = (t² − 3t + 7)i + (2t² − 3)j: the speed at t = 0 (√58); parallel to i + j (t = 2); a in t; a perpendicular to i (t = 1.5) | — | **built** → `vectors-in-t` |
+| 174 | Edexcel | 9MA0/32 | Oct 2020 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/October%202020%20QP%20%28Mech%29.pdf) | a = (1 − 4t)i + (3 − t²)j, v = 36i at t = 0: v at t = 4; perpendicular to i (t = 4.5); r = (t² − t)i + 3tj: speed 5 at t = 2.5 | — | **built** → `vectors-in-t` |
+| 175 | Edexcel | 6678/01 M2 | Jan 2009 | 2 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/January%202009%20QP%20-%20M2%20Edexcel.pdf) | A 25 kg, 4 m ladder, rough ground (μ = 11⁄25), smooth wall, a 75 kg man 2.8 m up, about to slip: friction (44g); the angle (56°) | 9.8 | **built** → `ladder-against-a-wall` |
+| 176 | Edexcel | 6678/01 M2 | Jan 2013 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/January%202013%20QP%20-%20M2%20Edexcel.pdf) | An 18 kg, 5 m ladder at tan α = 4⁄3, a 60 kg woman 3 m up, about to slip: μ = 45⁄104 | 9.8 | **built** → `ladder-against-a-wall` |
+| 177 | Edexcel | 6678/01 M2 | Jun 2015 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202015%20QP%20-%20M2%20Edexcel.pdf) | A ladder, rough wall (1⁄3) and rough ground, both limiting, tan θ = 5⁄3: μ = 3⁄11 | — | **built** → `ladder-against-a-wall` |
+| 178 | Edexcel | 9MA0/32 | Oct 2020 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/October%202020%20QP%20%28Mech%29.pdf) | A ladder of length 6a on a smooth rail 4a up at AC = 5a, limiting: the rail force 9Mg⁄25; μ = 18⁄49 | — | **built** → `ladder-against-a-wall` |
+| 179 | Edexcel | 9MA0/32 | Jun 2023 | 6 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/June%202023%20QP%20%28Mech%29.pdf) | A rod on rough ground against a smooth wall, tan θ = 3⁄4, limiting: S = ½Mg cot θ; μ = 2⁄3; the force at A (√13⁄3)Mg | — | **built** → `ladder-against-a-wall` |
+| 180 | Edexcel | 6678/01 M2 | Jun 2009 | 4 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202009%20QP%20-%20M2%20Edexcel.pdf) | A 3 kg, 1.5 m rod hinged horizontal, a strut from 0.5 m below A to 0.5 m along: the thrust (62.4 N); the hinge force (46.5 N at 18.4° below) | 9.8 | **built** → `ladder-against-a-wall` |
+| 181 | Edexcel | 6678/01 M2 | Jun 2012 | 3 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/M2/Papers-Edexcel/June%202012%20QP%20-%20M2%20Edexcel.pdf) | A 5 kg, 4 m rod hinged at 25° above the horizontal, a force at B at 40° to it: the force (35 N); the hinge’s vertical part (40 N up) | 9.8 | **built** → `ladder-against-a-wall` |
+| 182 | Edexcel | 9MA0/03 | Jun 2018 | 9 | [paper](https://pmt.physicsandmathstutor.com/download/Maths/A-level/Papers/Edexcel/Paper-3/QP/June%202018%20QP.pdf) | A plank against a rough wall held horizontal by a rope at tan α = 3⁄4, a 3M block at x: T; x from the wall force; its direction; the rope breaks at 5Mg: x ≤ 5a⁄3 | — | **built** → `ladder-against-a-wall` |
 
 ## Built, and why it is built the way it is
+
+### `against-a-resistance-kv` — Against a resistance kv
+
+**Papers.** CAIE 9709/51 Jun 2014 Q6, Nov 2012 Q3, Jun 2013 Q4; 9231/31 Nov 2022 Q4. The
+resistance kv, left unbuilt in Phase 3 of the mechanics build plan; built 29 Dec.
+
+**Why a new engine.** `js/core/resisted.js`: Newton's second law with the speed in it, a(v) =
+A − k₁v ⁄ m − k₂v² ⁄ m, where A is the weight's part (a fall, a slope, a throw upwards) and any
+driving force. The variables separate, and each pure case is integrated exactly the way the
+mark schemes do it: a logarithm for kv, partial fractions for kv² below or above the terminal
+speed, 1 ⁄ v when nothing drives it, an arctangent going up against both the weight and kv².
+Two resistances together are integrated numerically. It refuses what cannot happen: a speed
+beyond the terminal speed, the terminal speed itself (only ever approached), a coasting particle
+"stopping", a distance it never reaches. A throw upwards is two motions — up with both forces
+against it, down with the resistance turned round — so it comes back slower than it went.
+
+**What it looks like.** A short fall is a ball bearing sinking through a tall cylinder of oil
+in a laboratory, past rubber-band markers; a long fall or a throw is outdoors; motion on the
+level is a motor boat on a lake, coasting or driven, past buoys. Images at equal steps of time
+close up to a steady spacing — the terminal speed made visible. A card plots the resistance
+against the speed with the push forwards as a level line: they cross at the terminal speed.
+
+### `round-a-vertical-circle` — Round a vertical circle
+
+**Papers.** Edexcel M3 Jun 2015 Q7, Jun 2012 Q5, Jun 2014 Q6; CAIE 9231/31 Jun 2022 Q2, Nov
+2022 Q5. Vertical circles, left unbuilt in Phase 3; built 29 Dec.
+
+**Why a new engine.** `js/core/vcircle.js`: one model for every exam setting — a string, a rod,
+a bead on a wire, the inside of a smooth sphere or cylinder, the outside of a smooth sphere (on
+the floor, or a hemisphere on its flat face). Energy gives the speed at any angle, Newton's
+second law towards the centre the tension or reaction. Because both are linear in cos θ, the
+leaving angle, the turning angle and the speed at the top come out exactly; the engine decides
+which happens first: it goes right round, swings back (a string never goes slack below the level
+of O), goes slack or leaves the surface, or just balances at the top. After it leaves, it is a
+projectile until the floor (outside), or until the string is taut again or it meets the surface
+(inside) — where the model honestly stops, because the jerk is not in it. A string can be cut at
+an asked point (the paper's 'becomes detached'). Speeds can be given as √(k a g), so papers set in
+a and g alone are solved with a = 1.
+
+**What it looks like.** A steel bracket on a laboratory wall with the pin at O, the string or rod
+to a red bob; a wire hoop on a retort stand; a cut-away drum; a polished sphere on the floor.
+The angle from the vertical the paper uses, the weight and the tension or reaction to one scale,
+the moment it leaves pulsed, the flight after it drawn, AC measured. A card plots the force
+against the angle round the circle, its zero marked.
+
+### `vectors-in-t` — Variable acceleration in i and j
+
+**Papers.** Edexcel M2 Jun 2018 Q6, Jun 2012 Q1, Jun 2014 Q2; 9MA0/32 Jun 2023 Q3, Oct 2020 Q3.
+The most common mechanics topic on Edexcel's Paper 3 that the library did not cover; built 29 Dec.
+
+**Why a new engine.** `js/core/vcalc.js`, on the two it joins: `calculus.js` (polynomials in t,
+one line) and `plane.js` (i and j, the compass). The paper gives r, v or a as a vector of
+polynomials; each component is differentiated, or integrated with one constant vector fixed by a
+known value, the three rows a mark scheme wants. Every question is one component equation or one
+relation between the two, solved for t: parallel to i (v_y = 0), perpendicular to i (v_x = 0),
+parallel to a vector (cross-multiplied, either way along it), in the direction of a vector (that
+way only — the opposite root is rejected and said), due north of O, a speed (|v|² a polynomial),
+the least speed (v · a = 0), the acceleration parallel to i or j, and the vector AB between two
+times. A root where it is at rest has no direction and is rejected, in words. At a time asked:
+v, the speed, a, |a|, F = ma and |F|, r and the distance from O, each substituted.
+
+**What it looks like.** A warehouse floor from above — polished concrete in its cast bays, saw-cut
+joints, a walkway, pallets of cartons round the edges kept off the path — and a delivery robot
+following its program nose first. The motion is the plane's own stage (`js/render/vectors.js`,
+`drawPlane`), now drawing the acceleration as it is at the moment shown, since here it changes.
+
+### `ladder-against-a-wall` — A ladder against a wall (and a rod hinged to one)
+
+**Papers.** Edexcel M2 Jan 2009 Q2, Jan 2013 Q3, Jun 2015 Q4, Jun 2009 Q4, Jun 2012 Q3; 9MA0/32
+Oct 2020 Q4, Jun 2023 Q6; 9MA0/03 Jun 2018 Q9. Moments with forces that are not parallel: the
+plank on two supports (`beam.js`) could not do them; built 29 Dec.
+
+**Why a new engine.** `js/core/ladder.js`. A ladder: R and F at the foot, S (and a rough wall's
+friction) at the top, or one force N at right angles to the ladder where it rests on a rail;
+resolve twice and take moments about the foot. On the point of slipping F = μR (and F_w = μ_w S,
+both limiting, as the papers take it), so each question is one unknown: the least μ, the angle,
+or how far up the person can climb. With a rough wall and friction not limiting the forces are
+not fixed by statics; whether it stays is then whether the least μ with both limiting is enough,
+which is what it says. A hinged rod: moments about the hinge give the string's force (a strut
+below the hinge comes out as a thrust), resolving gives the hinge's two components, its size and
+its angle; a breaking tension gives how far out the load can go.
+
+**What it looks like.** A garden path and the brick wall of a house, a wooden ladder, a
+decorator climbing it (or the ladder's top on a steel barrier rail); a shop's café sign hung
+from a hinged bracket with its chain (or strut) to the wall. Every force in ink where it acts,
+to one scale, with its size; θ at the foot; the foot pulses on the point of slipping, and a
+ladder that cannot stand slides. As the person climbs, the graphs show the friction needed
+rising to meet μR.
+
+### `slide-or-topple` — Slide or topple?
+
+**Papers.** CAIE 9709/51 Jun 2015 Q7, 9709/52 Nov 2018 Q2; Edexcel M3 Jun 2010 Q4, Jun 2011 Q3.
+Toppling, left unbuilt in Phase 3; built 29 Dec.
+
+**Why a new engine.** `js/core/topple.js`: a body standing on one face — a block, a solid of
+revolution built of `com.js` pieces (now with a relative density per piece), any prism given by
+its cross-section's corners, or a stated centre of mass — on a rough plane or a floor, with or
+without a force P anywhere on it in any direction. The plane's push is one normal force R at a
+point s of the base and one friction force F. Resolving gives R and F, moments about the lower
+edge give R·s; equilibrium needs R ≥ 0, 0 ≤ s ≤ b, |F| ≤ μR. All five are linear in P, so the
+forces that keep it standing are one interval: the engine finds both ends and which condition
+gives way at each — the least force that stops it toppling, the force at which it topples or
+slides first, or that no force in that direction can hold it. Tilting the plane, it compares
+tan α = μ with tan α = x_G ⁄ y_G.
+
+**What it looks like.** A hinged oak ramp with a grit strip and a screw jack (or the floor), the
+body as the paper's cross-section through G — oak, painted steel, or hatched cast iron with a
+cut-away piece hollow. G and the vertical through it, the push, R where it acts now and F; the
+plane tilts or P grows until it goes, then it tips about its edge or slides. A card shows R's
+point moving along the base and the friction needed against μR.
+
+### `force-that-changes` — A force that changes with distance
+
+**Papers.** CAIE 9709/51 Jun 2016 Q3; Nov 2018 Q4. Variable force and resisted motion,
+Phase 3 of the mechanics build plan.
+
+**Why a new engine.** `js/core/varforce.js`: a force c₀ + c₁x + c₂x² + B e^(−kx) (and the
+weight's part down a slope); v dv/dx = F ⁄ m integrated exactly, the constant from one
+speed (at O, at a point, or the greatest); the speed anywhere, where it is fastest and
+where it stops; the motion in time by RK4.
+
+**What it looks like.** A track or a ramp, the force on the particle drawn where it is
+and changing, and the force against x on a card.
+
+### `centre-of-mass` — Centre of mass
+
+**Papers.** CAIE 9709/51 Jun 2017 Q3. Centres of mass, Phase 3 of the mechanics
+build plan.
+
+**Why a new engine.** `js/core/com.js`: up to three standard pieces on one axis
+(hemisphere, cone, cylinder, semicircular and rectangular laminae, particle), added
+or cut away, of one material or each with its own weight; Σ W x ⁄ Σ W, or the weight
+of one piece from the centre of the whole.
+
+**What it looks like.** A cross-section through the axis to scale, the hollow left
+where a piece is cut away, each piece's centre, G with its distance from O.
+
+### `round-a-horizontal-circle` — Round a horizontal circle
+
+**Papers.** CAIE 9709/51 Jun 2017 Q6. Circular motion, Phase 3 of the mechanics
+build plan.
+
+**Why a new engine.** `js/core/circular.js`: a conical pendulum on an inextensible or
+an elastic string; T cos θ = mg and T sin θ = mω²r (so T = mω²L); any one of the
+angle, ω, v, T, r or the depth fixes the rest, and an elastic string's tension comes
+from Hooke's law; the energies.
+
+**What it looks like.** Seen a little from above: the string sweeping a cone, the
+particle going round in front of and behind the axis, the radius, depth and angle
+marked, the forces and their sum towards the centre on a card.
+
+### `on-an-elastic-string` — On an elastic string
+
+**Papers.** CAIE 9709/51 Jun 2018 Q5. Elastic strings and simple harmonic motion,
+Phase 3 of the mechanics build plan.
+
+**Why a new engine.** `js/core/elastic.js`: Hooke's law and elastic energy for a
+particle on a string from O, hanging or on a smooth plane; the balance point and the
+greatest speed by energy; the turning points (bisected); SHM's ω, period and
+amplitude when the string stays taut; and the motion integrated (RK4), so a string
+that goes slack is followed exactly.
+
+**What it looks like.** A ramp with a peg (or a clamp stand), the string taut and
+thin or slack and loose, the marks along the line, energy bars trading kinetic,
+elastic and height.
+
+### `driven-at-a-power` — Driven at a power
+
+**Papers.** CAIE 9709/41 Jun 2018 Q6; 9709/43 Nov 2018 Q6. Work, energy and power,
+Phase 2 of the mechanics build plan.
+
+**Why a new engine.** `js/core/power.js`: the driving force P ⁄ v and Newton's second
+law along a level road or a hill give any one of power, speed, acceleration and
+resistance; the engine cut gives a constant deceleration to rest; the work–energy
+principle over a stretch gives the work against a resistance that is not constant.
+The motion at constant power (a ⁄ v is not constant) is integrated numerically.
+
+**What it looks like.** A country road at the hill's true angle, the camera riding
+with the car, posts going by; the driving force, resistance and weight's part along
+the road on the car; a speedometer; brake lights when the engine is cut.
+
+### `a-direct-collision` — A direct collision
+
+**Papers.** Edexcel 6677 M1 Nov 2002 Q6; Jun 2003 Q2. Momentum and collisions, and
+restitution, Phase 2 of the mechanics build plan.
+
+**Why a new engine.** `js/core/collision.js`: conservation of momentum with one
+more fact (a velocity after, coalescing, or e by Newton's law of restitution), or a
+mass from both velocities after; refuses what cannot happen (passing through, e
+over 1); the impulse on each, the kinetic energy lost; a braking force afterwards
+to rest and how far apart they are then.
+
+**What it looks like.** Goods trucks on a siding (or two balls on a smooth table
+for small masses) close, meet with a flash at the marked point and part; a braked
+truck sparks to rest; a card adds the momentum up before and after.
+
+### `held-in-equilibrium` — Held in equilibrium
+
+**Papers.** Edexcel 6677 M1 Jan 2007 Q1, Jan 2005 Q4, Jan 2003 Q5; CAIE 9709/41
+Jun 2017 Q3. Statics of a particle and friction at the point of slipping, Phase 1
+of the mechanics build plan.
+
+**Why a new engine.** `js/core/statics.js` resolves in two directions for two
+unknowns: two strings' tensions (angles from the horizontal or the vertical, over
+pulleys or not), or on a rough plane the normal reaction and the force (along the
+plane, horizontal, or at an angle) or the coefficient of friction, at the limit
+the paper names; and whether it stays when the force is removed.
+
+**What moves.** On a plane the force is ramped up to its limit (staging): a gauge
+shows the friction needed against μR, flipping from up the plane to down it as the
+force grows, until it is at the limit and the stage says so.
+
+### `variable-acceleration` — Variable acceleration
+
+**Papers.** CAIE 9709/41 Jun 2018 Q4; 9709/41 Jun 2017 Q6. Calculus in kinematics,
+Phase 1 of the mechanics build plan: no SUVAT, because a is not constant.
+
+**Why a new engine.** `js/core/calculus.js` takes s, v or a as a polynomial in t
+(coefficients up to t⁴, some unknown and fixed by values at chosen times),
+differentiates down and integrates back with a constant from one known value, and
+finds what the papers ask: the instants at rest, the least or greatest velocity, a
+time's s, v and a, the distance travelled. `js/notation.js` gained the integral
+sign (`int`), so the working reads as the mark scheme does.
+
+**What it looks like.** A laboratory air track and its glider, O and a scale, the
+glider going out, turning, coming back; its path drawn above the track with each
+turn ringed; the three polynomials on a card in their quantities' colours.
+
+### `plank-on-two-supports` — A plank on two supports
+
+**Papers.** Edexcel 6677 M1 Jun 2003 Q1; Jan 2007 Q2; Nov 2002 Q4 (a), (c).
+Moments, Phase 1 of the mechanics build plan.
+
+**Why a new engine.** Equilibrium of a rigid body: resolve vertically and take
+moments, two equations for two unknowns. `js/core/beam.js` takes the plank, two
+supports, a particle and a person, the one quantity to find and the one thing
+the paper says about the reactions (a size, equal, a ratio, on the point of
+tilting), and solves them together. The working takes moments about the support
+whose reaction is not wanted, as the mark schemes do.
+
+**What moves.** Equilibrium has no motion, so the stage gives it one that
+teaches: the person walks along the plank, the reactions follow at every step
+(on the graphs too), and where one reaches zero the plank tips about the other
+support. A rock is put down at its moment.
+
+### `over-a-pulley` — Over a pulley
+
+**Papers.** CAIE 9709/42 Jun 2019 Q5; 9709/43 Nov 2018 Q5; 9709/41 Jun 2018 Q7;
+9709/41 Jun 2017 Q7 (g = 10). Connected particles is the first topic of Phase 1
+of the mechanics build plan: a whole topic, no longer an out-of-scope part.
+
+**Why a new engine.** Nothing in the library has two bodies joined by a string:
+one tension, one acceleration, found from Newton's second law for each along its
+own line. `js/core/pulley.js` takes each particle hanging, on a table or on a
+face at its own angle, smooth or rough; finds which way it moves (or that
+friction holds it, and the μ for limiting equilibrium); and when the falling one
+meets the floor, the other alone: free under g if it hangs (to the string taut
+again), or up its plane to rest.
+
+**What it looks like.** A laboratory: a pulley on a beam for two hanging masses,
+or at the top of a wooden wedge or the edge of a table; slotted masses or
+wooden blocks; the string over the wheel, slack and sagging after the landing;
+a thud and dust at the floor; the free-body diagram of each on a card.
 
 ### `pair-vertical` — Two in one vertical line
 

@@ -9,7 +9,7 @@ compatibility_date = "2026-09-01"
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/.well-known/*"]
 
 # Accounts, sessions and the chats kept in them. Tables: site/schema.sql.
 [[d1_databases]]
@@ -18,6 +18,8 @@ database_name = "suvat-accounts"
 database_id = "8634cd8a-b2ba-4e5c-819d-954165fd2dd4"
 
 [vars]
+# Exact Expo Go callback for the documented LAN launch on port 8081.
+NATIVE_RETURN_URLS = "exp://192.168.0.47:8081/--/auth/callback"
 # The site's pages on another address (GitHub Pages), which may call this API.
 PAGES = "https://suvatgraphingtool.github.io"
 # Google sign-in: the Client ID from Google Cloud Console (not a secret).

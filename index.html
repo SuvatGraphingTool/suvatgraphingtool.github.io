@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SUVAT</title>
-<meta name="description" content="Enter the SUVAT values, launch, and watch the motion they describe. The idealised A-level model: no air resistance, no wind, uniform g.">
+<meta name="description" content="A-level Mechanics you can see. Type, snap or say any mechanics question and watch it move, with every number worked by the equations you are taught. Built on real past papers.">
+<link rel="canonical" href="https://suvatgraphingtool.github.io/">
+<meta name="theme-color" content="#0b0b0d">
+<!-- how a shared link looks: the landing itself, Fig. 1 mid-flight -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SUVAT">
+<meta property="og:title" content="SUVAT — A-level Mechanics you can see">
+<meta property="og:description" content="A-level Mechanics you can see. Type, snap or say any mechanics question and watch it move, with every number worked by the equations you are taught. Built on real past papers.">
+<meta property="og:url" content="https://suvatgraphingtool.github.io/">
+<meta property="og:image" content="https://suvatgraphingtool.github.io/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SUVAT: a ball thrown across graph paper, its range and greatest height marked">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,6 +135,21 @@
 <link rel="modulepreload" href="./js/kits/slide.js">
 <link rel="modulepreload" href="./js/kits/cable.js">
 <link rel="modulepreload" href="./js/kits/rope.js">
+<link rel="modulepreload" href="./js/kits/pulley.js">
+<link rel="modulepreload" href="./js/kits/beam.js">
+<link rel="modulepreload" href="./js/kits/calculus.js">
+<link rel="modulepreload" href="./js/kits/statics.js">
+<link rel="modulepreload" href="./js/kits/collision.js">
+<link rel="modulepreload" href="./js/kits/power.js">
+<link rel="modulepreload" href="./js/kits/elastic.js">
+<link rel="modulepreload" href="./js/kits/circular.js">
+<link rel="modulepreload" href="./js/kits/com.js">
+<link rel="modulepreload" href="./js/kits/varforce.js">
+<link rel="modulepreload" href="./js/kits/resisted.js">
+<link rel="modulepreload" href="./js/kits/vcircle.js">
+<link rel="modulepreload" href="./js/kits/topple.js">
+<link rel="modulepreload" href="./js/kits/vcalc.js">
+<link rel="modulepreload" href="./js/kits/ladder.js">
 <link rel="modulepreload" href="./js/kits/runout.js">
 <link rel="modulepreload" href="./js/kits/drive.js">
 <link rel="modulepreload" href="./js/kits/tank.js">
@@ -140,6 +168,9 @@
 <link rel="modulepreload" href="./js/kits/bow.js">
 <link rel="modulepreload" href="./js/kits/lab.js">
 <link rel="modulepreload" href="./js/render/lab.js">
+<link rel="modulepreload" href="./js/render/shots.js">
+<link rel="modulepreload" href="./js/render/kits3d.js">
+<link rel="modulepreload" href="./js/render/recipe3d.js">
 <link rel="modulepreload" href="./js/render/plot.js">
 <link rel="modulepreload" href="./js/render/workshop.js">
 <link rel="modulepreload" href="./js/render/stringrig.js">
@@ -149,6 +180,10 @@
 <link rel="modulepreload" href="./js/board/blueprint.js">
 <link rel="modulepreload" href="./js/board/frames.js">
 <link rel="modulepreload" href="./js/board/ink.js">
+<link rel="modulepreload" href="./js/board/talk.js">
+<link rel="modulepreload" href="./js/board/voice.js">
+<link rel="modulepreload" href="./js/ai/memo.js">
+<link rel="modulepreload" href="./js/landing.js">
 <link rel="modulepreload" href="./js/render/landings.js">
 <link rel="modulepreload" href="./js/render/effects.js">
 <link rel="modulepreload" href="./js/render/heights.js">
@@ -246,6 +281,36 @@
 <link rel="modulepreload" href="./js/render/cable.js">
 <link rel="modulepreload" href="./js/core/rope.js">
 <link rel="modulepreload" href="./js/render/rope.js">
+<link rel="modulepreload" href="./js/core/pulley.js">
+<link rel="modulepreload" href="./js/render/pulley.js">
+<link rel="modulepreload" href="./js/core/beam.js">
+<link rel="modulepreload" href="./js/render/beam.js">
+<link rel="modulepreload" href="./js/core/calculus.js">
+<link rel="modulepreload" href="./js/render/calculus.js">
+<link rel="modulepreload" href="./js/core/statics.js">
+<link rel="modulepreload" href="./js/render/statics.js">
+<link rel="modulepreload" href="./js/core/collision.js">
+<link rel="modulepreload" href="./js/render/collision.js">
+<link rel="modulepreload" href="./js/core/power.js">
+<link rel="modulepreload" href="./js/render/power.js">
+<link rel="modulepreload" href="./js/core/elastic.js">
+<link rel="modulepreload" href="./js/render/elastic.js">
+<link rel="modulepreload" href="./js/core/circular.js">
+<link rel="modulepreload" href="./js/render/circular.js">
+<link rel="modulepreload" href="./js/core/com.js">
+<link rel="modulepreload" href="./js/render/com.js">
+<link rel="modulepreload" href="./js/core/varforce.js">
+<link rel="modulepreload" href="./js/render/varforce.js">
+<link rel="modulepreload" href="./js/core/resisted.js">
+<link rel="modulepreload" href="./js/render/resisted.js">
+<link rel="modulepreload" href="./js/core/vcircle.js">
+<link rel="modulepreload" href="./js/render/vcircle.js">
+<link rel="modulepreload" href="./js/core/topple.js">
+<link rel="modulepreload" href="./js/render/topple.js">
+<link rel="modulepreload" href="./js/core/vcalc.js">
+<link rel="modulepreload" href="./js/render/vcalc.js">
+<link rel="modulepreload" href="./js/core/ladder.js">
+<link rel="modulepreload" href="./js/render/ladder.js">
 <link rel="modulepreload" href="./js/core/runout.js">
 <link rel="modulepreload" href="./js/render/runout.js">
 <link rel="modulepreload" href="./js/core/drive.js">
@@ -309,23 +374,26 @@
   } catch (e) { /* English it is */ }
 })();
 </script>
-<!-- THE LOOK. Scoreboard is a second skin on trial (css/tokens.css and the last
-     section of css/shell.css; the reasons are in design/redesign.md). It is on
-     by default on the dev site only; `?look=scoreboard` or `?look=floodlit`
-     picks one at any address and is remembered there. Decided before the first
-     paint, and its two faces are fetched only when it is on, so the usual look
-     pays nothing. -->
+<!-- THE LOOK. Two skins over the usual one (css/tokens.css and the last
+     sections of css/shell.css; the reasons are in design/redesign.md):
+     Meridian, the mature look, and Scoreboard, the loud one. Meridian is on by
+     default everywhere (the main site too, from 29 Dec 2026); `?look=meridian`, `?look=scoreboard` or
+     `?look=floodlit` (the usual look) picks one at any address and is
+     remembered there. Decided before the first paint, and a look's faces are
+     fetched only when it is on, so the usual look pays nothing. -->
 <script>
 (function () {
   try {
     var q = new URLSearchParams(location.search).get('look');
-    if (q === 'scoreboard' || q === 'floodlit') localStorage.setItem('suvat-look', q);
+    if (q === 'meridian' || q === 'scoreboard' || q === 'floodlit') localStorage.setItem('suvat-look', q);
     var l = localStorage.getItem('suvat-look');
-    var dev = location.hostname === 'suvat-redesign.suvatgraphingtool.workers.dev';
-    if (l !== 'scoreboard' && !(dev && l !== 'floodlit')) return;
-    document.documentElement.dataset.look = 'scoreboard';
+    var look = l === 'meridian' || l === 'scoreboard' ? l : l === 'floodlit' ? '' : 'meridian';
+    if (!look) return;
+    document.documentElement.dataset.look = look;
     var k = document.createElement('link'); k.rel = 'stylesheet';
-    k.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
+    k.href = look === 'meridian'
+      ? 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap'   // the landing's own words; the app stays in Inter
+      : 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap';
     document.head.appendChild(k);
   } catch (e) { /* the usual look it is */ }
 })();
@@ -416,6 +484,8 @@
       <!-- The language: Arabic turns every word on the page Arabic and the
            chrome right to left; the maths and the stage stay as they are. -->
       <button class="nav-i" id="lang-btn" translate="no"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="nav-t" id="lang-label" lang="ar">العربية</span></button>
+      <!-- The legal and trust pages, as the landing's foot links them (design/legal/README.md). -->
+      <p class="side-legal"><a href="./privacy">Privacy</a><a href="./terms">Terms</a><a href="./legal">Legal</a></p>
     </div>
   </aside>
   <div class="side-scrim" id="side-scrim" aria-hidden="true"></div>
@@ -445,10 +515,29 @@
          With Graph off it answers like any chat assistant, in words. The AI
          only READS the question; the engine works everything out (rule 4).
          See js/ai/ask.js, css/ask.css, js/core/question.js and worker/. -->
+    <!-- ── MERIDIAN'S LANDING (shown only in that look: css/shell.css, the last
+         section). Every link presses the app's own way in (data-goto, data-press,
+         data-ask-focus in js/shell.js); every number on it is read from the app. -->
+    <nav class="lp lp-nav v-home" aria-label="SUVAT">
+      <button class="lp-brand" data-press="ask-top" aria-label="SUVAT — home"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><use href="#logo"/></svg><span>SUVAT</span></button>
+      <div class="lp-links">
+        <button data-goto="scenarios">Scenarios</button>
+        <button data-goto="experiments">Experiments</button>
+        <button data-goto="library">Past papers</button>
+        <button data-press="board-top">Whiteboard</button>
+      </div>
+      <div class="lp-actions">
+        <button class="lp-icon" data-press="theme-btn" aria-label="Switch between day and night"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+        <button class="lp-icon" data-press="menu-btn" aria-label="Open the menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+        <button class="lp-cta-sm" data-goto="scenarios">Open the app</button>
+      </div>
+    </nav>
     <div class="v-home hero">
       <p class="hero-chip"><span class="ai-orb xs" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#spark"/></svg></span>The A-level mechanics playground</p>
+      <p class="lp lp-kick">A-level Mechanics <span aria-hidden="true">·</span> Maths and Physics</p>
       <h1 class="hero-h" id="hero-h"><span class="hero-say is-on">Visualize anything.</span></h1>
       <p class="hero-sub">Paste a question, photograph it, or say it. Suvat reads it, sets up the motion, and the engine works out every number — with the working.</p>
+      <p class="lp lp-lede">Type it, snap it or say it. Any mechanics question, moving, with every number worked.</p>
     </div>
     <section class="ask ask-hero v-home" id="ask" aria-labelledby="ask-h">
       <h2 class="sr-only" id="ask-h">Ask Suvat</h2>
@@ -497,6 +586,36 @@
       </div>
     </section>
 
+    <!-- Fig. 1: a ball thrown across the hero's graph paper, by the engine (js/landing.js) -->
+    <figure class="lp lp-fig v-home">
+      <canvas id="lp-fig-c" role="img" aria-label="A ball thrown across graph paper: its path, a dot every quarter of a second and the two parts of its velocity, then its range and greatest height"></canvas>
+      <figcaption><b>Fig. 1</b> <span id="lp-fig-say"></span></figcaption>
+    </figure>
+
+    <section class="lp lp-proof v-home" aria-label="Exam boards">
+      <p>Built on real past papers from</p>
+      <ul class="lp-boards"><li data-board="aqa"><img src="./assets/landing/boards/aqa.svg" alt="AQA" decoding="async"></li><li data-board="edexcel"><img src="./assets/landing/boards/edexcel.svg" alt="Pearson Edexcel" decoding="async"></li><li data-board="ocr"><img src="./assets/landing/boards/ocr.svg" alt="OCR" decoding="async"></li><li data-board="cambridge"><img src="./assets/landing/boards/cambridge.png" alt="Cambridge International" decoding="async"></li><li data-board="wjec"><img src="./assets/landing/boards/wjec.svg" alt="WJEC" decoding="async"></li></ul>
+    </section>
+    <section class="lp lp-from v-home" aria-labelledby="lp-from-h">
+      <div class="lp-wrap">
+        <h2 class="lp-h2" id="lp-from-h">Your question, <em>played out.</em></h2>
+        <p class="lp-sub">Every scene is built from a real exam question, and checked against its mark scheme.</p>
+        <div class="lp-from-grid">
+          <article class="lp-paper" aria-label="An exam question, in our words" translate="no">
+            <p class="lp-paper-src">Cambridge International · 9709/42 · June 2019 · Q5 <span>(in our words)</span></p>
+            <p class="lp-paper-q"><b>5</b> Particles <i>A</i> and <i>B</i>, of masses 0.4 kg and 0.2 kg, hang on the ends of a light inextensible string that passes over a smooth fixed pulley. Both are 0.5 m above the ground when they are released from rest. Take <span data-m="g = 10 [m s^-2]"></span>.</p>
+            <p class="lp-paper-part"><b>(i)</b> Show that each particle accelerates at <span data-m="10/3 [m s^-2]"></span> before <i>A</i> reaches the ground, and find the tension in the string.</p>
+            <p class="lp-paper-part"><b>(ii)</b> Find the greatest height of <i>B</i> above the ground.</p>
+          </article>
+          <svg class="lp-scribble" viewBox="0 0 120 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58c18-30 52-46 92-34"/><path d="M86 12l13 12-15 9"/></svg>
+          <figure class="lp-screen">
+            <img src="./assets/landing/pulley.jpg" width="1100" height="640" alt="The same two masses over a pulley in Suvat: the falling one 0.5 m up, the acceleration, the speeds, and the forces on each, with the tension 2.67 N" loading="lazy" decoding="async">
+            <figcaption>The same question in Suvat. Tension <span data-m="2.67 [N]"></span>, as the mark scheme has it.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- Home's second half: a few ways in, picked from the cards below.
          js/shell.js fills it with clones that press the real card. -->
     <!-- THE EXPERIMENTS, on Home: each one started by the student's own hand.
@@ -510,13 +629,82 @@
       <div class="fun-row" id="home-fun"></div>
     </section>
 
-    <section class="v-home home-more" aria-labelledby="home-more-h">
+    <section class="lp lp-topics v-home" id="lp-topics" aria-labelledby="lp-topics-h">
+      <div class="lp-wrap">
+        <div class="lp-topics-head">
+          <h2 class="lp-h2" id="lp-topics-h">The whole spec. <em>One place.</em></h2>
+          <p class="lp-sub">Pick a chapter: it opens the past papers on it.</p>
+        </div>
+        <ol class="lp-index">
+          <li><button data-lib-q="projectile"><span class="lp-n">01</span><b>Projectiles</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="journey"><span class="lp-n">02</span><b>Constant acceleration</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="graph"><span class="lp-n">03</span><b>Graphs of motion</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="vector"><span class="lp-n">04</span><b>Vectors and relative velocity</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="variable acceleration"><span class="lp-n">05</span><b>Variable acceleration</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="friction"><span class="lp-n">06</span><b>Forces and friction</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="pulley"><span class="lp-n">07</span><b>Connected particles</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="moments"><span class="lp-n">08</span><b>Moments</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="momentum"><span class="lp-n">09</span><b>Momentum and collisions</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="power"><span class="lp-n">10</span><b>Work, energy and power</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="elastic"><span class="lp-n">11</span><b>Elastic strings and SHM</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+          <li><button data-lib-q="circle"><span class="lp-n">12</span><b>Circles and centres of mass</b><i aria-hidden="true"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="lp lp-loud v-home" aria-labelledby="lp-loud-h">
+      <div class="lp-wrap">
+        <h2 class="lp-loud-h" id="lp-loud-h">The AI reads the question. <span>The equations you are taught do the maths.</span></h2>
+        <dl class="lp-facts">
+          <div><dt data-lp-count="library">70</dt><dd>scenarios from real past papers</dd></div>
+          <div><dt>5</dt><dd>exam boards</dd></div>
+          <div><dt>0</dt><dd>answers guessed by an AI</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="lp lp-show v-home" aria-labelledby="lp-show-h">
+      <div class="lp-head">
+        <h2 class="lp-h2" id="lp-show-h">Drawn to scale. <em>Every time.</em></h2>
+      </div>
+      <div class="lp-tabs" role="tablist" aria-label="Scenes">
+        <button role="tab" aria-selected="true" data-shot="moments" data-say="A plank on two piers: the reactions change at every step the man takes, until one reaches zero and it tips.">Moments</button>
+        <button role="tab" aria-selected="false" data-shot="collision" data-say="Two goods trucks meet: momentum before is momentum after, and the braked one sparks to a stop.">Collisions</button>
+        <button role="tab" aria-selected="false" data-shot="power" data-say="A car at constant power up a hill: the driving force, the resistance and the weight’s part along the road.">Power</button>
+        <button role="tab" aria-selected="false" data-shot="circle" data-say="A conical pendulum on an elastic string: the tension holds it up and turns it round.">Circles</button>
+      </div>
+      <figure class="lp-frame lp-show-frame">
+        <img id="lp-show-img" class="is-in" src="./assets/landing/moments.jpg" width="1100" height="640" alt="" loading="lazy" decoding="async">
+      </figure>
+      <p class="lp-show-say" id="lp-show-say">A plank on two piers: the reactions change at every step the man takes, until one reaches zero and it tips.</p>
+    </section>
+
+        <section class="v-home home-more" aria-labelledby="home-more-h">
       <div class="sec-head">
         <h2 class="sec-h" id="home-more-h">Or start from a scenario</h2>
         <button class="linkbtn" data-goto="scenarios">All scenarios<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       <div class="bento" id="home-bento"></div>
     </section>
+
+    <section class="lp lp-close v-home" aria-labelledby="lp-close-h">
+      <div class="lp-wrap">
+        <h2 class="lp-close-h" id="lp-close-h">Stuck on a question? <span>Ask it.</span></h2>
+        <div class="lp-close-go">
+          <button class="lp-btn" data-ask-focus>Ask Suvat</button>
+          <button class="lp-btn lp-btn-ghost" data-goto="library">Browse past papers<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <footer class="lp lp-foot v-home">
+      <div class="lp-foot-brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><use href="#logo"/></svg><span>SUVAT</span><p>Mechanics you can see. For A-level Mathematics and Physics students, and the people who teach them.</p></div>
+      <nav class="lp-foot-col" aria-label="Explore"><b>Explore</b><button data-goto="scenarios">Scenarios</button><button data-goto="experiments">Experiments</button><button data-goto="library">Past papers</button><button data-press="board-top">Whiteboard</button></nav>
+      <nav class="lp-foot-col" aria-label="About"><b>About</b><a href="#lp-topics">What it covers</a><a href="./ai">How the AI is used</a><a href="./schools">For schools</a><a href="./accessibility">Accessibility</a><a href="./contact">Contact</a></nav>
+      <!-- The legal and trust pages: design/legal/README.md. -->
+      <nav class="lp-foot-col" aria-label="Legal"><b>Legal</b><a href="./terms">Terms of Service</a><a href="./privacy">Privacy Policy</a><a href="./children">Children's privacy</a><a href="./cookies">Cookies and storage</a><a href="./acceptable-use">Acceptable use</a><a href="./exam-boards">Exam boards and copyright</a><a href="./security">Security</a></nav>
+      <!-- The boards' logos are on this page (.lp-boards), so their notice is too. -->
+      <p class="lp-foot-note">SUVAT is not affiliated with, endorsed by or sponsored by AQA, Pearson Edexcel, OCR, Cambridge International or WJEC. Their names and logos are trade marks of their owners, used only to say which papers our questions come from. Past-paper questions are in our own words.</p>
+    </footer>
 
     <div class="centre">
       <div class="v-scenarios page-head">
@@ -971,7 +1159,9 @@
         <p class="bd-eyebrow">Whiteboard</p>
         <h1>Describe any motion. Suvat builds the board.</h1>
         <p>The stage, the graphs, the values and the working, laid out in seconds — and every number worked out by the engine, not the AI. Change any value on the board and it solves again.</p>
+        <p class="bd-howto">Type or talk to it. Click a stage to open the full scenario.</p>
         <div class="bd-chips">
+          <button type="button" class="bd-chip">What can you do?</button>
           <button type="button" class="bd-chip">A ball kicked from the ground at 20 m/s at 35 degrees</button>
           <button type="button" class="bd-chip">A stone thrown flat off a 30 m bridge at 12 m/s</button>
           <button type="button" class="bd-chip">Two balls thrown at 15 m/s, one at 30 degrees and one at 60</button>
@@ -994,15 +1184,39 @@
       <button type="button" class="bd-tool bd-word" id="bd-fit">Fit</button>
       <button type="button" class="bd-tool bd-word" id="bd-clear">Clear</button>
     </div>
-    <form class="bd-dock" id="bd-form" autocomplete="off">
-      <span class="ai-orb sm" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#spark"/></svg></span>
-      <label class="sr-only" for="bd-text">Describe a motion</label>
-      <textarea id="bd-text" rows="1" maxlength="1500" placeholder="Describe any motion — what moves, from where, and the numbers you know"></textarea>
-      <button type="submit" class="bd-send" id="bd-send" data-state="send" aria-label="Build the board">
-        <svg class="i-send" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <svg class="i-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>
-      </button>
-    </form>
+    <!-- The conversation: Suvat's replies as subtitles just above the box,
+         the whole chat when it is asked for, and the box itself — typed or
+         spoken into (js/board/voice.js), and empty: no hint text. What each
+         message is — a hello, a command, a motion — is js/board/talk.js. -->
+    <div class="bd-foot" id="bd-foot">
+      <section class="bd-log" id="bd-log" hidden aria-label="Chat with Suvat">
+        <header class="bd-log-h"><span>Chat with Suvat</span>
+          <button type="button" class="bd-log-x" id="bd-log-x" aria-label="Hide the chat">×</button></header>
+        <ol class="bd-log-list" id="bd-log-list"></ol>
+      </section>
+      <div class="bd-subs" id="bd-subs" aria-live="polite" hidden>
+        <p class="bd-sub-you" id="bd-sub-you"></p>
+        <p class="bd-sub" id="bd-sub"></p>
+      </div>
+      <form class="bd-dock" id="bd-form" autocomplete="off">
+        <span class="ai-orb sm" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#spark"/></svg></span>
+        <label class="sr-only" for="bd-text">Talk to Suvat</label>
+        <textarea id="bd-text" rows="1" maxlength="1500"></textarea>
+        <button type="button" class="bd-dk" id="bd-chat" aria-pressed="false" aria-label="Show the chat" title="Chat">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="bd-dk" id="bd-speak" aria-pressed="false" aria-label="Read replies aloud" title="Read replies aloud">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="currentColor"/><path class="i-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="i-mute" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="bd-dk bd-mic" id="bd-mic" aria-pressed="false" aria-label="Speak to Suvat" title="Speak to Suvat">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button type="submit" class="bd-send" id="bd-send" data-state="send" aria-label="Send to Suvat">
+          <svg class="i-send" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="i-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>
+        </button>
+      </form>
+    </div>
   </main>
 
   <!-- ── Ask Suvat, the conversation ─────────────────────────────────
@@ -1061,7 +1275,7 @@
         <input type="email" id="acct-email-in" autocomplete="email" placeholder="Your email" required maxlength="254">
         <button type="submit" class="fire">Email me a link</button>
       </form>
-      <p class="acct-fine">We keep your name, your email and your chats, nothing else. Delete all of it at any time. <a href="./privacy" target="_blank" rel="noopener">Privacy</a></p>
+      <p class="acct-fine">We keep your name, your email, your chats and your whiteboards, nothing else. Delete all of it at any time. <a href="./privacy" target="_blank" rel="noopener">Privacy</a> · <a href="./terms" target="_blank" rel="noopener">Terms</a></p>
     </div>
     <div class="acct-pane" id="acct-in" hidden>
       <div class="acct-who"><span class="acct-av lg" aria-hidden="true"></span><div><p class="acct-name" id="acct-name"></p><p class="acct-mail" id="acct-mail"></p></div></div>

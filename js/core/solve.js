@@ -513,6 +513,8 @@ function asLine(k, g, ctx, angleKnown) {
 
   if (!angleKnown) {
     ctx.notes.unshift('No angle of projection given, so this is worked out as motion in a straight line — straight up and down. For an arc, add the angle, or give where it lands together with the time of flight.');
+    // up or down changes the time when it starts moving: say which way it was taken, and how to turn it round
+    if (uMag > EPS) ctx.notes.splice(1, 0, movingUp ? 'It is taken as thrown upwards. If it is thrown downwards, give the angle as 90° below the horizontal: the time is different.' : 'It is taken as thrown downwards. If it is thrown upwards, give the angle as 90°: the time is different.');
   }
   return finish({ u: uMag, theta, h, g }, '1d', k, ctx, { up: positiveUp, vals, steps: best.steps });
 }

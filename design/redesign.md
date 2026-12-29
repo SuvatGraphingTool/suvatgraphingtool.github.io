@@ -124,3 +124,41 @@ large as the score.
   gets neither capitals nor tracking and keeps its own faces.
 - **To make it the site's look**, drop the host test in `index.html`. **To end
   the trial**, delete that script and the two CSS sections.
+
+## A third look: Meridian, the mature one (28 December 2026)
+
+Asked for as "a totally new look, distilled from this design system — more
+mature, more pleasing to the eye — and a landing page like a multi-million-dollar
+company's". Now the **default on the dev site** (it replaces Scoreboard there);
+`?look=scoreboard` and `?look=floodlit` (the usual look) still pick the others,
+and localhost stays on the usual look unless `?look=meridian`.
+
+- **The system.** The same roles, re-voiced: a warm paper day (#F6F4EF) and a
+  deep blue-black night (#0A0B0E); Inter throughout (Fraunces was tried for display and
+  dropped the same day, at the user's word: "I don't like the font"); the hero is
+  the rotating headline again, the sayings sliding up into place;
+  the exam boards' strip shows `assets/landing/boards/<id>.svg` when one is there;
+  corners 6 / 8 / 10 / 14 / 20 and pills for the primary actions; depth from
+  layered shadow (`--shadow-md`, `--shadow-lg`) instead of lines; a faint light
+  (`--aura-1`, `--aura-2`) behind each screen that can never be read as a
+  quantity. Tokens at the foot of `css/tokens.css`, contrast measured there.
+- **What it keeps.** Chrome in ink; the orange for the brand, Ask Suvat and the
+  focus ring only (the hero's one italic word is the brand's orange); the physics
+  hues, scenes and statuses untouched (rule 2); 13 px floor (rule 3); maths keeps
+  its own faces (rule 1); Arabic keeps its own faces and gets the whole landing
+  translated.
+- **The landing.** Home, in this look only (`.lp` in `index.html`, hidden in the
+  other looks): its own bar, the hero and the Ask box, the boards the library
+  draws on, a real frame of the 3D stage, the experiments, twelve topics (each
+  opens Past papers searched for it), how it works, a showcase of five real
+  stages, the numbers (the scenario count is read from the library), a closing
+  call and a footer. On a wide screen Home is full-bleed: the sidebar becomes a
+  drawer (the landing's menu button opens it) and the app's top bar steps aside;
+  on a phone the app's own bar stays. Every link presses the app's own control
+  (`data-goto`, `data-press`, `data-ask-focus`, `data-lib-q`, in `js/shell.js`).
+  No testimonials, logos or figures that are not the app's own.
+- **The pictures** in `assets/landing/` are frames of the app itself (the 3D
+  stage headless, the stages from `tools/stageshot`), as small JPEGs; redraw them
+  when a stage changes.
+- **To make it everyone's look**, drop the host test in `index.html`. **To end
+  it**, delete the script branch, the two CSS sections and the `.lp` markup.

@@ -20,6 +20,8 @@
 // Where there is no WebGL the flat stage is drawn, as it always was.
 
 import * as THREE from '../../vendor/three/three.module.min.js';
+import { shotAt } from './shots.js';
+import { makeParts } from './parts3d.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function rng(seed) { let s = seed >>> 0; return () => { s += 0x6d2b79f5; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -60,6 +62,10 @@ const LIGHT = {
   sunset: { sun: 0xff9448, power: 4.2, dir: [1.5, 0.62, 0.3], sky: 0xb79ae0, floor: 0x5a4658, amb: 0.95, exp: 1.08, top: '#4a3f7c', low: '#ffb07a', cloud: '255,190,170', disc: [0.78, 0.075, -0.62] },
   dusk: { sun: 0xffa27a, power: 3.4, dir: [1.4, 0.8, 0.35], sky: 0xa9a2f0, floor: 0x4a4c66, amb: 1.7, exp: 1.3, top: '#2b2a5e', low: '#d98a86', cloud: '190,150,190', stars: true, disc: [0.8, 0.02, -0.6] },
   evening: { sun: 0xffc890, power: 3.3, dir: [1.1, 1.0, 0.5], sky: 0xcdbfe8, floor: 0x6a705a, amb: 0.8, exp: 1.04, top: '#7f8fd8', low: '#f6cdb0', cloud: '250,225,225', disc: [0.74, 0.2, -0.64] },
+  moon: { sun: 0xffffff, power: 3.6, dir: [0.9, 1.1, 0.5], sky: 0x8a8f9c, floor: 0x2a2b30, amb: 0.35, exp: 1.05, top: '#020308', low: '#070a12', stars: true, disc: [0.55, 0.3, -0.75] },
+  mars: { sun: 0xffe2c4, power: 3.0, dir: [-0.8, 1.2, 0.6], sky: 0xe6b98a, floor: 0x7a3e22, amb: 0.8, exp: 1.05, top: '#b98a5e', low: '#e8c39a', cloud: '240,200,160', disc: [-0.5, 0.6, -0.6] },
+  // indoors: the day through the windows behind, a soft fill from the room
+  room: { sun: 0xfff1de, power: 2.6, dir: [-0.55, 1.5, -1.1], sky: 0xf7f0e4, floor: 0x9a7a58, amb: 1.15, exp: 1.0, top: '#cfdff0', low: '#f3ece0', fill: 0.55 },
   desert: { sun: 0xfff0d2, power: 3.6, dir: [-0.6, 1.5, 0.7], sky: 0xdcecff, floor: 0xb08a58, amb: 0.65, exp: 1.02, top: '#3f86dc', low: '#f1e2c8', cloud: '255,255,255', disc: [-0.45, 0.82, -0.5] },
 };
 
@@ -76,6 +82,37 @@ const LOAD = {
    the keep. Each is fetched on its own and is optional: where one is missing, or fails, the plain one below stands in. */
 const MODELS = { monkey: () => import('./models3d/monkey.js'), ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
 let KIT = {};
+/* How hard the picture works, by what the machine can do: 'high' (sharp, big soft shadows), 'mid' (a school laptop's
+   integrated graphics), 'low' (software rendering, or a machine that cannot keep up). Chosen from the GPU's name when
+   the stage is made, and stepped down while it runs if frames come slower than ~30 a second. ?q3d=low|mid|high says it outright. */
+const TIERS = { high: { dpr: 1.75, shadow: 2048 }, mid: { dpr: 1.25, shadow: 1536 }, low: { dpr: 1, shadow: 1024 } };
+let Q = TIERS.high, tier = 'high';
+function tierOf(renderer) {
+  try { const said = new URLSearchParams(globalThis.location?.search || '').get('q3d'); if (TIERS[said]) return said; } catch { /* no location */ }
+  try {
+    const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'), name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'low';
+    if (/intel|mali|adreno|powervr|apple gpu/i.test(name) && !/arc|iris xe/i.test(name)) return 'mid';
+  } catch { /* unknown: the best, stepped down if it cannot keep up */ }
+  return 'high';
+}
+let PARTS = null;
+/** The kit of parts (js/render/parts3d.js), made once. */
+const parts = () => (PARTS ||= makeParts(THREE, tex, TEX));
+/* The ground's colour drifts over tens of metres, as a real field's does, so its texture never reads as tiles. */
+function macro(mat, amt = 0.22) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWp;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ float n = vn(vWp.xz * 0.031) * 0.55 + vn(vWp.xz * 0.13) * 0.3 + vn(vWp.xz * 0.6) * 0.15; diffuseColor.rgb *= 1.0 + (n - 0.5) * ${amt.toFixed(3)}; }`);
+  };
+  mat.customProgramCacheKey = () => `macro${amt}`;
+  return mat;
+}
 const fine = (fn, ok) => { try { const v = fn(); return v && ok(v) ? v : null; } catch (e) { console.error('models3d', e); return null; } };
 const person = (suit) => fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit);
 
@@ -173,9 +210,10 @@ function sailingShip() {
 }
 
 /* How big each thing is, in metres. (A ball is a little larger than life, so that it can be seen across a field.) */
-const SIZE = { ball: { football: 0.2, tennisBall: 0.13, shot: 0.16, cricketBall: 0.13, bullet: 0.03, banana: 0.24 }, truck: 9, ship: 14, bead: 0.075 };
+const SIZE = { ball: { football: 0.2, tennisBall: 0.13, shot: 0.16, cricketBall: 0.13, bullet: 0.03, banana: 0.24, basketball: 0.22, golfBall: 0.09, stone: 0.15, apple: 0.12, snowball: 0.14, parcel: 0.24 }, truck: 9, ship: 14, bead: 0.075 };
 /** Where a mover's middle is above its point, how wide it is, how tall: for whoever labels it. */
 function sizeOf(b) {
+  if (b.size) return b.size;
   const s = b.sprite;
   if (SIZE.ball[s]) return { lift: SIZE.ball[s], r: SIZE.ball[s], top: 2 * SIZE.ball[s] };
   if (s === 'truck' || s === 'bus') return { lift: 1.3, r: 1.8, top: SIZE.truck * 0.34, dx: SIZE.truck / 2 };
@@ -192,7 +230,15 @@ const BALL = {
   tennisBall: () => std({ color: 0xd3ea45, roughness: 0.95 }),
   shot: () => std({ color: 0x4c5058, roughness: 0.32, metalness: 0.95 }),
   cricketBall: () => std({ color: 0xb3261e, roughness: 0.35 }),
+  basketball: () => std({ color: 0xd8692a, roughness: 0.75, bumpMap: TEX.grass(), bumpScale: 0.4 }),
+  golfBall: () => std({ color: 0xf8f8f4, roughness: 0.4, bumpMap: TEX.moon(), bumpScale: 0.6 }),
+  stone: () => std({ color: 0x8a8580, roughness: 0.95, flatShading: true }),
+  apple: () => new THREE.MeshPhysicalMaterial({ color: 0xc0302a, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.3 }),
+  snowball: () => std({ color: 0xf4f7fb, roughness: 0.9, bumpMap: TEX.sand(), bumpScale: 0.8 }),
+  parcel: () => std({ color: 0xc49a66, roughness: 0.9 }),
 };
+/* (a few are not balls: a stone is lumpy, a parcel is a box, an apple has a stalk) */
+const SHAPE = { stone: () => { const g = new THREE.DodecahedronGeometry(1, 1), p = g.attributes.position, q = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const n = 1 + 0.12 * Math.sin(q.x * 7 + q.y * 3) * Math.cos(q.z * 5); p.setXYZ(i, q.x * n, q.y * n * 0.8, q.z * n); } g.computeVertexNormals(); return g; }, parcel: () => new THREE.BoxGeometry(1.5, 1.1, 1.2) };
 
 /** A mover, and how to put it where the engine says it is. (The sizes are the flat stage's own, so the two views agree.) */
 function mover(b) {
@@ -219,15 +265,18 @@ function mover(b) {
     return { o: g, place(p, t = 0, now = 0) { g.position.set(p.x, p.y, 0); fig.userData.animate?.({ t, now, falling: t > 0 && t < (b.tEnd ?? Infinity), caught: t >= (b.tEnd ?? Infinity) - 1e-6 && t > 0 }); } };
   }
   if (BALL[s]) {
-    const m = mesh(new THREE.SphereGeometry(1, 40, 28), BALL[s]());
-    return { o: m, place(p) { const R = SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
+    const m = mesh(SHAPE[s] ? SHAPE[s]() : new THREE.SphereGeometry(1, 40, 28), BALL[s]());
+    if (s === 'apple') { const st = mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.5, 6), std({ color: 0x4a3520, roughness: 0.9 })); st.position.y = 1.05; m.add(st); }
+    return { o: m, place(p) { const R = b.size?.r || SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
   }
   if (s === 'truck' || s === 'bus') {
     const t = fine(() => KIT.truck?.lorry(THREE, tex), (v) => v.g?.isObject3D && Array.isArray(v.wheels) && v.r > 0) || lorry();
     return { o: t.g, place(p) { const L = SIZE.truck; t.g.scale.setScalar(L); t.g.position.set(p.x, p.y, 0); for (const w of t.wheels) w.rotation.z = -p.x / (t.r * L); } };
   }
   if (s === 'car') {
-    // a plain saloon, its middle over its point (a better one is to come from js/render/models3d)
+    // the kit of parts' saloon (js/render/parts3d.js), its middle over its point, tilted with the road it is on
+    const c = fine(() => parts().car(b.second ? 0x2f7a5a : 0xb8322c), (v) => v.o?.isObject3D);
+    if (c) return { o: c.o, place(p) { c.o.position.set(p.x, p.y, 0); c.o.rotation.z = b.tilt || 0; for (const w of c.wheels) w.rotation.z = -p.x / c.r; } };
     const g = new THREE.Group(), paint = gloss(b.second ? 0x2f9a6a : 0xd23a34), dark = std({ color: 0x17181c, roughness: 0.8 }), wheels = [];
     g.add(at(mesh(new THREE.BoxGeometry(4.3, 0.62, 1.76), paint), 0, 0.62, 0), at(mesh(new THREE.BoxGeometry(2.3, 0.56, 1.56), std({ color: 0x9fc4e6, roughness: 0.08, metalness: 0.85 })), -0.2, 1.2, 0), at(mesh(new THREE.BoxGeometry(2.36, 0.06, 1.6), paint), -0.2, 1.5, 0));
     for (const x of [-1.35, 1.35]) for (const sd of [-1, 1]) { const w = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 20), dark); w.rotation.x = Math.PI / 2; w.position.set(x, 0.34, sd * 0.82); g.add(w); wheels.push(w); }
@@ -258,44 +307,85 @@ function mover(b) {
   } };
 }
 
+/** A tree's crown: a lumpy ball, darker underneath where the leaves shade each other. */
+let CROWN = null;
+function crownGeo() {
+  if (CROWN) return CROWN;
+  const g = new THREE.SphereGeometry(1, 28, 18), p = g.attributes.position, c = [], q = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    q.fromBufferAttribute(p, i); const n = 1 + 0.13 * Math.sin(q.x * 5.1 + q.y * 3.3) * Math.cos(q.z * 4.7 - q.y * 2.1) + 0.07 * Math.sin(q.x * 11 + q.z * 9);
+    p.setXYZ(i, q.x * n, q.y * n * 0.92, q.z * n); const v = 0.55 + 0.6 * Math.max(0, Math.min(1, (q.y + 0.9) / 1.8)); c.push(v, v, v);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+  return (CROWN = g);
+}
+
 /* ── the place ─────────────────────────────────────────────────────────────────── */
 
-/** The sky all round: its colour from the top down to the horizon, clouds or stars in it. A camera stands inside it. */
+/** The sky all round, a camera inside it: the colour from the zenith down to a band of haze at the horizon (the
+    fog's own colour, so the ground meets it without a seam), the sun's glow and its disc, clouds or stars painted once. */
 function skyDome(name, K, far) {
-  const t = tex(`sky-${name}`, 1024, 512, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, K.top); s.addColorStop(0.3, K.top); s.addColorStop(0.5, K.low); s.addColorStop(0.52, far || K.low); s.addColorStop(1, far || K.low);
-    g.fillStyle = s; g.fillRect(0, 0, w, h);
+  const big = !!K.stars, t = tex(`clouds-${name}`, big ? 2048 : 1024, big ? 1024 : 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
     const q = rng(name.length * 31 + 7);
-    if (K.stars) for (let i = 0; i < 420; i++) { const y = q() * h * 0.42, a = (0.3 + q() * 0.7) * (1 - y / (h * 0.46)); g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(q() * w, y, 1 + q() * 1.3, 1 + q() * 1.3); }
-    if (K.cloud) for (let i = 0; i < 16; i++) {
-      const cx = q() * w, cy = h * (0.2 + q() * 0.25), cw = 50 + q() * 110;
-      for (let j = 0; j < 7; j++) { const x = cx + (q() - 0.5) * cw * 1.6, y = cy + (q() - 0.5) * cw * 0.16, r = cw * (0.22 + q() * 0.3), rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${K.cloud},0.5)`); rg.addColorStop(1, `rgba(${K.cloud},0)`); g.fillStyle = rg; g.fillRect(x - r, y - r * 0.5, 2 * r, r); }
+    if (K.stars) for (let i = 0; i < 1400; i++) { const y = q() * h * 0.46, a = (0.25 + q() * q() * 0.75) * (1 - y / (h * 0.5)), r = q() < 0.04 ? 1.1 : 0.6; g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(q() * w, y, r, 0, 7); g.fill(); }   // (points, not squares: painted at twice the size the clouds need)
+    if (K.cloud) for (let i = 0; i < 22; i++) {
+      // long, low, layered: a fair-weather sky, thinner towards the zenith
+      const cx = q() * w, cy = h * (0.3 + q() * 0.17), cw = 60 + q() * 150;
+      for (let j = 0; j < 11; j++) { const x = cx + (q() - 0.5) * cw * 2, y = cy + (q() - 0.5) * cw * 0.12, r = cw * (0.2 + q() * 0.3), rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${K.cloud},${0.32 + q() * 0.2})`); rg.addColorStop(1, `rgba(${K.cloud},0)`); g.fillStyle = rg; g.save(); g.translate(x, y); g.scale(1, 0.32); g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
     }
   });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  const col = (c) => new THREE.Color(c), dl = K.disc ? Math.hypot(...K.disc) : 1;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
+    uniforms: { top: { value: col(K.top) }, low: { value: col(K.low) }, haze: { value: col(far || K.low) }, sunCol: { value: col(K.sun).multiplyScalar(name === 'moon' ? 0.2 : 1) }, sunDir: { value: new THREE.Vector3(...(K.disc || [0, -1, 0])).divideScalar(dl) }, clouds: { value: t }, disc: { value: K.disc ? (name === 'moon' ? 0.0004 : 0.00045) : 0 } },
+    vertexShader: 'varying vec3 vDir; varying vec2 vUv; void main() { vDir = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 top, low, haze, sunCol, sunDir; uniform sampler2D clouds; uniform float disc; varying vec3 vDir; varying vec2 vUv;
+      void main() {
+        vec3 d = normalize(vDir); float h = d.y;
+        vec3 c = mix(low, top, pow(smoothstep(0.0, 0.62, h), 0.8));
+        c = mix(haze, c, smoothstep(-0.01, 0.09, h));
+        float s = max(dot(d, sunDir), 0.0);
+        if (disc > 0.0) { c += sunCol * (pow(s, 5.0) * 0.16 + pow(s, 48.0) * 0.38); c = mix(c, vec3(1.0, 0.98, 0.94) * 1.6, smoothstep(1.0 - disc * 1.6, 1.0 - disc, s)); }
+        vec4 cl = texture2D(clouds, vUv);
+        c = mix(c, cl.rgb * (0.9 + 0.35 * pow(s, 3.0)), cl.a * smoothstep(-0.02, 0.08, h));
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+    side: THREE.BackSide, depthWrite: false, fog: false,
+  }));
   m.renderOrder = -10; m.frustumCulled = false; return m;
 }
 const disc = (rgb) => tex(`disc-${rgb}`, 128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.1, `rgba(${rgb},1)`); r.addColorStop(0.16, `rgba(${rgb},0.5)`); r.addColorStop(0.45, `rgba(${rgb},0.14)`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0, 0, w, h); });
 
 function build(o, envFor, sets) {
   const { f, k, w, h } = o, kind = f.scene.backdrop, box = f.scene.box, wide = w / k, camX = (box.xLo + box.xHi) / 2, px = 0.01, fp = 0.05, r = rng(9);
-  const open0 = kind !== 'lab' && kind !== 'earthmoon', mood = open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[mood];
-  const scene = new THREE.Scene(); scene.environment = envFor(mood);
-  const far = new THREE.Color(o.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
-  const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range', split = kind === 'earthmoon';
-  const haze = new THREE.Color(K.low).lerp(far, 0.35);
-  if (open) scene.fog = new THREE.Fog(haze, wide * 1.4 + 40, wide * 9 + 260);
-  scene.add(new THREE.HemisphereLight(K.sky, K.floor, open ? K.amb : 0.6));
-  const sun = new THREE.DirectionalLight(K.sun, K.power); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+  const indoor = kind === 'room', open0 = kind !== 'lab' && kind !== 'earthmoon' && !indoor, mood = open0 && LIGHT[f.scene.mood] ? f.scene.mood : open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[indoor ? 'room' : mood];
+  const scene = new THREE.Scene(); scene.environment = envFor(indoor ? 'room' : mood);
+  const far = new THREE.Color(o.ground || f.scene.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
+  const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range' && !indoor, split = kind === 'earthmoon';
+  const airless = mood === 'moon';   // (no air: no haze, the black sky comes down to the ground)
+  const haze = airless ? new THREE.Color(K.low) : new THREE.Color(K.low).lerp(far, 0.35);
+  // the air between here and the horizon: the haze the sky meets the ground in, so the far things soften (aerial perspective)
+  if (open && !airless) scene.fog = new THREE.Fog(haze, wide * 1.2 + 30, wide * 8 + 230);
+  scene.add(new THREE.HemisphereLight(K.sky, K.floor, open || indoor ? K.amb : 0.6));
+  const sun = new THREE.DirectionalLight(K.sun, K.power); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0005; sun.shadow.normalBias = indoor ? 0.004 : 0.02;
   scene.add(sun, sun.target);
+  // a soft fill from where the student stands, so a face turned away from the sun is still read (no shadow of its own)
+  const fill = new THREE.DirectionalLight(K.sky, K.fill ?? 0.35); fill.position.set(camX + 3, 4, 10); fill.target.position.set(camX, 0, 0); scene.add(fill, fill.target);
   const lie = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
   const GW = wide * 60 + 400, GD = wide * 36 + 300, gz = -GD / 2 + wide * 6 + 60;
   const ship = f.bodies.find((b) => b.sprite === 'ship'), cliff = f.scene.props.find((p) => p.kind === 'cliff');
   let water = null, level = 0;
   const domes = [];
-  const sky = (name, KK, ground, side) => { const d = skyDome(name, KK, ground); d.userData.side = side; scene.add(d); domes.push(d); if (KK.disc) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc(name === 'moon' ? '120,170,255' : '255,236,200'), color: name === 'moon' ? 0xffffff : KK.sun, fog: false, depthWrite: false, transparent: true, toneMapped: false })); const l = Math.hypot(...KK.disc); sp.position.set(KK.disc[0] / l * 0.93, KK.disc[1] / l * 0.93, KK.disc[2] / l * 0.93); sp.scale.setScalar(name === 'moon' ? 0.09 : 0.42); sp.userData.side = side; d.add(sp); } return d; };
+  const sky = (name, KK, ground, side) => { const d = skyDome(name, KK, ground); d.userData.side = side; scene.add(d); domes.push(d); return d; };
 
-  if (kind === 'range') {
+  if (indoor) {
+    // a school laboratory sized to what is on show (js/render/parts3d.js room)
+    scene.background = new THREE.Color(0xe8e1d4);
+    scene.add(parts().room(f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }));
+  } else if (kind === 'hill') {
+    // the setting lays its own tilted ground (js/render/kits3d.js power): only the sky and the haze are the stage's
+  } else if (kind === 'range') {
     // the range is built whole by its set (js/render/sets3d/range.js): the hall, the rifle, the clamp
     scene.background = new THREE.Color(0x14161b);
   } else if (kind === 'lab') {
@@ -318,20 +408,33 @@ function build(o, envFor, sets) {
     sky('earth', E, '#7fb564', 1); sky('moon', M, '#3d4046', 2);
     lie(new THREE.PlaneGeometry(900, 900), std({ color: 0x6fae5a, map: tiled(TEX.grass(), 110, 110), roughness: 1, envMapIntensity: 0.25 }), 0, 0, 0).userData.side = 1;
     lie(new THREE.PlaneGeometry(900, 900), std({ color: 0xa3a6ac, map: tiled(TEX.moon(), 60, 60), roughness: 1, envMapIntensity: 0.05 }), 0, 0, 0).userData.side = 2;
-  } else if (kind === 'sea' || cliff) {
+  } else if (kind === 'sea' || (cliff && cliff.sea !== false)) {
     // (under a cliff it is the sea too, as its cover has it)
     const lvl = ship ? -SIZE.ship * 0.125 : 0; level = lvl;
     water = std({ color: far.clone().lerp(new THREE.Color('#3f8fc4'), mood === 'day' ? 0.45 : 0.22), roughness: 0.2, metalness: 0.0, envMapIntensity: 0.8, bumpMap: tiled(TEX.waves(), GW / 26, GD / 26), bumpScale: 0.6 });
     lie(new THREE.PlaneGeometry(GW, GD), water, camX, lvl, gz);
   } else {
     const dry = mood === 'desert';
-    lie(new THREE.PlaneGeometry(GW, GD), std({ color: mood === 'dusk' ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: dry ? tiled(TEX.sand(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 }), camX, 0, gz);
+    const bare = mood === 'moon' || mood === 'mars' || !!f.scene.ground;   // (the Moon, Mars, sand, snow: no grass, no trees)
+    lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz);
     if (kind === 'road') {
       lie(new THREE.PlaneGeometry(GW, 7.4), std({ map: tiled(TEX.tarmac(), GW / 4, 2), roughness: 0.88 }), camX, 0.012, 0);
       const paint = std({ color: 0xf1efe4, roughness: 0.7 });
       for (const s of [-1, 1]) lie(new THREE.PlaneGeometry(GW, 0.15), paint, camX, 0.02, s * 3.3);
     }
     const M = new THREE.Matrix4(), I = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
+    if (mood === 'moon' || mood === 'mars') {
+      // an airless (or nearly) plain: boulders lying where they fell, a rim of low hills, and the Earth up in the black
+      const moon = mood === 'moon', n = 60, stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), std({ color: 0xffffff, roughness: 1, bumpMap: TEX.moon(), bumpScale: 2 }), n);
+      for (let i = 0; i < n; i++) { const near = i < 12, s = near ? 0.1 + r() * 0.25 : 0.3 + r() * r() * 2.6; stones.setMatrixAt(i, M.compose(V.set(camX + (r() - 0.5) * wide * 3.6, s * 0.2, near ? 4 + r() * wide * 0.25 : -(5 + r() * wide * 2.8)), I.setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), S.set(s * (1 + r() * 0.6), s * (0.45 + r() * 0.3), s * (1 + r() * 0.6)))); stones.setColorAt(i, tint.copy(far).multiplyScalar(0.7 + r() * 0.4)); }
+      stones.castShadow = stones.receiveShadow = true; scene.add(stones); I.identity();
+      const hills = std({ color: far.clone().multiplyScalar(0.8), roughness: 1, map: tiled(TEX.moon(), 6, 2) });
+      for (let i = 0; i < 9; i++) { const hm = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), hills), wd = 60 + r() * 140; hm.scale.set(wd, 6 + r() * 18, wd * 0.5); hm.position.set(camX + (i - 4) * 150 + (r() - 0.5) * 60, -0.5, -(wide * 5 + 260 + r() * 120)); hm.receiveShadow = true; scene.add(hm); }
+      if (moon) {
+        const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ map: tex('earth-disc', 256, 128, (g, w, h) => { g.fillStyle = '#2a5fa8'; g.fillRect(0, 0, w, h); const q = rng(4); for (let k = 0; k < 26; k++) { g.fillStyle = q() < 0.5 ? '#4f8a4a' : '#b49a64'; g.beginPath(); g.ellipse(q() * w, h * (0.2 + q() * 0.6), 6 + q() * 22, 4 + q() * 12, q() * 3, 0, 7); g.fill(); } g.fillStyle = 'rgba(255,255,255,0.7)'; for (let k = 0; k < 40; k++) { g.beginPath(); g.ellipse(q() * w, q() * h, 4 + q() * 18, 1.5 + q() * 3, q(), 0, 7); g.fill(); } }), fog: false }));
+        earth.scale.setScalar(26); earth.position.set(camX - 260, 380, -1400); earth.rotation.set(0.3, 2, 0); scene.add(earth);
+      }
+    }
     if (dry) {
       // a desert: stones lying about, and a few cactuses
       const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), std({ color: 0xffffff, roughness: 0.95, flatShading: true }), 70);
@@ -344,12 +447,12 @@ function build(o, envFor, sets) {
         for (const sd of [-1, 1]) if (r() < 0.8) { const ay = hh * (0.35 + r() * 0.3), arm = at(mesh(new THREE.CapsuleGeometry(0.17, 0.5, 6, 10), green), sd * 0.42, ay, 0); arm.rotation.z = Math.PI / 2; c.add(arm, at(mesh(new THREE.CapsuleGeometry(0.17, hh * 0.3, 6, 10), green), sd * 0.74, ay + hh * 0.17, 0)); }
         scene.add(c);
       }
-    } else {
+    } else if (!bare) {
     // trees behind the motion, on the low ground: well back, so they frame it and do not crowd it
     const n = 26, trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.24, 1, 7).translate(0, 0.5, 0), std({ color: 0x6a4a30, roughness: 1 }), n);
-    const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 3), std({ color: 0xffffff, roughness: 1, envMapIntensity: 0.3 }), n * 2);
+    const crowns = new THREE.InstancedMesh(crownGeo(), std({ color: 0xffffff, roughness: 1, envMapIntensity: 0.3, vertexColors: true }), n * 2);
     for (let i = 0; i < n; i++) {
-      let x = camX + (r() - 0.5) * wide * 4.4; const z = -(Math.max(10, wide * 1.15) + r() * wide * 3.2), big = clamp(wide * 0.09, 2.0, Math.max(4.4, wide * 0.035)) * (0.8 + r() * 0.7);
+      let x = camX + (r() - 0.5) * Math.max(wide, 20) * 4.4; const z = -(Math.max(16, wide * 1.3) + r() * Math.max(wide, 14) * 3.2), big = clamp(wide * 0.09, 2.0, Math.max(4.4, wide * 0.035)) * (0.8 + r() * 0.7);
       if (cliff && x < cliff.x + 6) x = cliff.x + 6 + r() * wide * 2.2;
       trunks.setMatrixAt(i, M.compose(V.set(x, 0, z), I, S.set(1.2, big * 1.1, 1.2)));
       for (let j = 0; j < 2; j++) {
@@ -373,7 +476,7 @@ function build(o, envFor, sets) {
       // the face is broken up, back from the edge the ball leaves and never past it
       for (let i = 0; i < q.count; i++) if (q.getX(i) > 199 && q.getY(i) < H / 2 - 0.01) { const y = q.getY(i), z = q.getZ(i); q.setX(i, 200 - Math.min(1.1, p.h * 0.07) * (0.55 + 0.3 * Math.sin(y * 0.9 + z * 0.35) + 0.15 * Math.sin(z * 1.7) + jr() * 0.12) - (H / 2 - y) * 0.02); }
       geo.computeVertexNormals();
-      put(at(mesh(geo, std({ map: tiled(TEX.rock(), 40, Math.max(1, H / 8)), roughness: 0.95 })), p.x - 200, p.h - H / 2, -24));
+      put(at(mesh(geo, std({ map: tiled(TEX.rock(), 40, Math.max(1, H / 8)), color: p.rock ? 0xb3a796 : 0xffffff, roughness: 0.95 })), p.x - 200, p.h - H / 2, -24));
       put(at(mesh(new THREE.BoxGeometry(400, Math.max(4 * px, 0.18), 70.4), std({ color: 0x6f9a4a, map: tiled(TEX.grass(), 60, 10), roughness: 1 })), p.x - 200 + 0.12, p.h, -24));
     } else if (p.kind === 'tower') {
       const ww = Math.max(26 * px, p.w), keep = fine(() => KIT.tower?.tower(THREE, tex, ww, p.h), (v) => v.isObject3D);
@@ -383,6 +486,27 @@ function build(o, envFor, sets) {
       const cap = std({ map: tiled(TEX.stone(), 1, 1), roughness: 0.92 }), c = ww / 7;
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (i === 0 || i === 3 || j === 0 || j === 3) put(at(mesh(new THREE.BoxGeometry(c * 1.25, c, c * 1.25), cap), p.x - ww + c * 0.62 + i * (ww - c * 1.25) / 3, p.h + c / 2, -ww / 2 + c * 0.62 + j * (ww - c * 1.25) / 3));
       for (const fy of [0.25, 0.55, 0.8]) put(at(mesh(new THREE.BoxGeometry(ww * 0.16, Math.min(1.6, p.h * 0.06), 0.06), std({ color: 0x15171c, roughness: 0.6 }), false), p.x - ww / 2, p.h * (1 - fy), ww / 2 + 0.01));
+    } else if (p.kind === 'building') {
+      // a block of concrete and glass (or, as a plain wall, brick), its edge at x and its roof at the height
+      const ww = p.w, B = new THREE.Group(); B.position.set(p.x - ww / 2, 0, p.z ?? -ww * 0.35);
+      const win = tex('windows', 256, 256, (g, w, hh) => { g.fillStyle = '#c9c3b8'; g.fillRect(0, 0, w, hh); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const gr = g.createLinearGradient(0, y * 64 + 12, 0, y * 64 + 52); gr.addColorStop(0, '#3b4a5c'); gr.addColorStop(1, '#22303f'); g.fillStyle = gr; g.fillRect(x * 64 + 8, y * 64 + 12, 48, 40); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x * 64 + 8, y * 64 + 12, 20, 40); } });
+      const face = p.wall ? std({ map: tiled(TEX.stone(), Math.max(1, ww / 1.2), Math.max(1, p.h / 1.2)), color: 0xc08a6a, roughness: 0.92 }) : std({ map: tiled(win, Math.max(1, Math.round(ww / 4)), Math.max(1, Math.round(p.h / 3.4))), roughness: 0.6, metalness: 0.1 });
+      B.add(at(mesh(new THREE.BoxGeometry(ww, p.h, ww * 0.7), face), 0, p.h / 2, 0));
+      B.add(at(mesh(new THREE.BoxGeometry(ww + 0.25, Math.min(0.9, p.h * 0.08), ww * 0.7 + 0.25), std({ color: 0xd9d4ca, roughness: 0.9 })), 0, p.h + Math.min(0.45, p.h * 0.04), 0));
+      put(B);
+    } else if (p.kind === 'table') {
+      // a table in a room, its top at the height and its near edge where it leaves
+      const T = new THREE.Group(), tw = 1.6, th = 0.05; T.position.set(p.x - tw / 2, 0, 0);
+      T.add(at(mesh(new THREE.BoxGeometry(tw, th, 0.9), std({ map: TEX.wood(), color: 0xd9a878, roughness: 0.5 })), 0, p.h - th / 2, 0));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) T.add(at(mesh(new THREE.BoxGeometry(0.06, p.h - th, 0.06), std({ map: TEX.wood(), color: 0x9a6a3c, roughness: 0.6 })), sx * (tw / 2 - 0.08), (p.h - th) / 2, sz * 0.36));
+      put(T);
+    } else if (p.kind === 'deck') {
+      // a timber deck on piles, standing in the water, its end at x
+      const D = new THREE.Group(), dl = Math.max(8, p.h * 0.8); D.position.set(p.x - dl / 2, 0, 0);
+      D.add(at(mesh(new THREE.BoxGeometry(dl, 0.25, 3.2), std({ map: tiled(TEX.wood(), dl / 2, 1), color: 0xb08a62, roughness: 0.7 })), 0, p.h - 0.125, 0));
+      for (let x = -dl / 2 + 0.4; x <= dl / 2; x += 2.4) for (const z of [-1.4, 1.4]) D.add(at(mesh(new THREE.CylinderGeometry(0.16, 0.18, p.h + 3, 10), std({ color: 0x4a3a2c, roughness: 0.9 })), x, (p.h - 3) / 2, z));
+      for (const z of [-1.5, 1.5]) D.add(at(mesh(new THREE.BoxGeometry(dl, 0.06, 0.06), std({ color: 0x3a3e46, roughness: 0.4, metalness: 0.7 })), 0, p.h + 1, z));
+      put(D);
     } else if (p.kind === 'wire') {
       const m = mesh(new THREE.CylinderGeometry(1, 1, 1, 10), steel); span(m, p.x0, p.y0, p.x1, p.y1, 1.7 * px); put(m);
     } else if (p.kind === 'ring') {
@@ -439,8 +563,13 @@ function build(o, envFor, sets) {
     }
   }
   // ── the dressing of this place
-  let tick = null; const dresser = sets[SETS[f.id]];
+  let tick = null; const dresser = sets[f.scene.set || SETS[f.id]];
   if (dresser) { try { tick = dresser({ THREE, scene, f, camX, wide, D: wide * 1.25, eye: (h / k) * 0.12, px: 0.08, rnd: rng(101), far, light: { sun: K.sun, dir: K.dir }, level, tex }) || null; } catch (e) { console.error('sets3d', f.id, e); } }
+  // ── a setting built from the kit of parts (js/render/kits3d.js): it adds its things and says what moves
+  if (f.scene.build) {
+    const P = parts();
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K }); } catch (e) { console.error('kits3d build', f.id, e); }
+  }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.
   scene.traverse((q) => { for (const m of [].concat(q.material || [])) if (m.blending === THREE.AdditiveBlending) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.needsUpdate = true; } });
@@ -469,7 +598,9 @@ function tidy(W) {
 }
 
 const round = (x) => (typeof x === 'number' ? Math.round(x * 1000) / 1000 : x);
-const sigOf = (o) => JSON.stringify([o.f.id, o.f.scene.backdrop, o.w, o.h, round(o.k), o.ground, o.f.scene.props.map((p) => Object.values(p).map(round)), o.f.bodies.map((b) => [b.sprite, b.kg, b.mast, !!b.second])]);
+const uids = new WeakMap(); let uidN = 0;
+const uid = (f) => { if (!uids.has(f)) uids.set(f, ++uidN); return uids.get(f); };
+const sigOf = (o) => JSON.stringify([o.f.kit3 ? uid(o.f) : 0, o.f.id, o.f.scene.backdrop, o.f.scene.mood || '', o.w, o.h, round(o.k), o.ground, o.f.scene.props.map((p) => Object.values(p).map(round)), o.f.bodies.map((b) => [b.sprite, b.kg, b.mast, !!b.second])]);
 
 /* Where each place is first looked at from. yaw is how far round from square-on the camera stands (towards where the
    motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
@@ -486,72 +617,97 @@ export async function make() {
   const probe = document.createElement('canvas');
   if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no WebGL');
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  tier = tierOf(renderer); Q = TIERS[tier];
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = tier === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const slow = { n: 0, sum: 0, last: 0 };   // how long frames are taking, to step the quality down if it cannot keep up
   const envs = {}, envFor = (m) => (envs[m] ||= mirror(renderer, m, LIGHT[m]));
   const sets = {}, kit = {};
   await Promise.all(Object.entries(MODELS).map(([name, get]) => get().then((m) => { kit[name] = m; }).catch((e) => console.error('models3d', name, e))));
   KIT = kit;
   await Promise.all(Object.entries(LOAD).map(([name, get]) => get().then((m) => { if (typeof m.dress === 'function') sets[name] = m.dress; }).catch((e) => console.error('sets3d', name, e))));
   let W = null, sig = '', size = '', last = null, wideNow = false;
+  let doneAt = null;   // when the motion last ended, for the swing to the side view
   const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 
   /** One view's camera for this instant: close on its movers and going with them, or back on the whole scene.
       A pure function of the time, so the bar can take it anywhere. */
-  function aim(view, o, t, vw, vh) {
-    const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}) }, u = o.cam || {};
-    const yaw = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim) * RAD, pitch = clamp(S.pitch + (u.pitch || 0), -3, 62) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3);
-    const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide; wideNow = wideOn;
+  function aim(view, o, t, vw, vh, F = null) {
+    const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, u = o.cam || {};
+    // the film's five shots (js/render/shots.js) hold the camera until the student takes it: a drag, a zoom or the Wide view chip
+    const film = F && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
+    const yawD = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim), pitchD = clamp(S.pitch + (u.pitch || 0), -3, 62);
+    // the film's slow arc round the motion as it goes, and the crane down onto it as it starts (js/render/shots.js)
+    const yaw = (film ? lerp(yawD + (film.drift || 0) * (S.drift ?? 7), 0, film.flat) : yawD) * RAD, pitch = (film ? lerp(pitchD + (film.crane || 0) * (S.crane ?? 6), 3, film.flat) : pitchD) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3) * (film ? (S.frame ? 1 + (film.zoom - 1) * 0.35 : film.zoom) : 1);   // (a rig framed whole leans in only a little at its moment)
+    const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide;
+    const w = film ? film.wide : wideOn ? 1 : 0; wideNow = film ? w > 0.5 : wideOn;
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
     let mx = 0, my = 0, n = 0, spread = 0;
     const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
     for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
-    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = (span * 0.78 + 5) * (S.dist || 1);
-    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, Fx = wideOn ? cx : mx, Fy = wideOn ? Math.max(bh * (S.lookY || 0.36), 1) : my + 0.5, d = (wideOn ? farD : nearD) / zoom;
+    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1);
+    // (a setting built to real size keeps every mover in frame while it follows them: never nearer than their spread allows)
+    let nearFit = S.fit ? Math.max(nearD, spread * 2.4 + nearD * 0.35) : nearD, farFit = farD;
+    // (a rig on a bench is framed whole, always: the follow shot is only a little closer, and leans towards what moves)
+    if (S.frame) { const tanH = Math.tan((S.fov * RAD) / 2), fitD = Math.max(bh / (2 * tanH), (bw * Math.cos(yaw * 0.6)) / (2 * tanH * (vw / vh))) * S.frame + 0.25; farFit = fitD; nearFit = fitD * 0.88; }
+    const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, cy = box.yLo + bh * (S.lookY ?? 0.5);
+    const Fx = S.frame ? lerp(lerp(cx, mx, 0.35), cx, w) : lerp(mx, cx, w), Fy = S.frame ? lerp(lerp(cy, my, 0.35), cy, w) : S.fit ? lerp(my, cy, w) : lerp(my + 0.5, Math.max(bh * (S.lookY || 0.36), 1), w), d = lerp(nearFit, farFit, w) / zoom;
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
     if (W.kind === 'lab') { px = clamp(px, W.camX - 14.5, W.camX + 14.5); pz = Math.min(pz, 9); py = Math.min(py, 9.5); }
+    if (W.kind === 'room') { const R = f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }; px = clamp(px, R.x0 - 1.6, R.x1 + 1.6); pz = Math.min(pz, 4.6); py = clamp(py, 0.35, 2.85); }
     cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(Fx, Fy, 0);
     cam.fov = S.fov; cam.aspect = vw / vh; cam.near = 0.2; cam.far = Math.max(6000, span * 80); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     return d;
   }
 
   return {
+    /** Let go of the GPU: the scene's geometry and textures, and the renderer itself (a scene of its own, closed). */
+    dispose() { if (W) tidy(W); W = null; sig = ''; renderer.dispose(); renderer.forceContextLoss?.(); },
+    /** The quality it is drawing at now: 'high', 'mid' or 'low'. */
+    get tier() { return tier; },
     /** One frame: the picture, and how to find a point of the motion's plane in it.
         o: { f, t, done, k, w, h, now, ground, mark, cam: { yaw, pitch, zoom }, wide } with k the flat stage's own fit (it says how big the scene is). */
     draw(o) {
       const s = sigOf(o);
       if (s !== sig) { if (W) tidy(W); W = build(o, envFor, sets); sig = s; }
-      const dpr = Math.min(globalThis.devicePixelRatio || 1, 1.5), key = `${o.w}x${o.h}@${dpr}`;
+      // a machine that cannot keep up gets a lighter picture: fewer pixels first, then smaller shadows
+      const nowMs = globalThis.performance?.now?.() ?? Date.now();
+      if (slow.last) { const dt = nowMs - slow.last; if (dt < 250) { slow.sum += dt; slow.n++; } }
+      slow.last = nowMs;
+      if (slow.n >= 45) { if (slow.sum / slow.n > 36 && tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; Q = TIERS[tier]; sig = ''; } slow.n = 0; slow.sum = 0; }
+      const dpr = Math.min(globalThis.devicePixelRatio || 1, Q.dpr), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
-      for (const m of W.movers) { m.place(m.b.pos(t), t, o.now); if (m.b.z) m.o.position.z = m.b.z; }
+      for (const m of W.movers) { m.place(m.b.pos(t), t, o.now); const z = m.b.zAt ? m.b.zAt(t) : m.b.z; if (z) m.o.position.z = z; }
       for (const fn of W.live) fn(t, !!o.done, o.now);
       if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
 
       // the sun, where this place's hour has it (by day nearly overhead, so a shadow keeps under its mover)
-      const cx = (box.xLo + box.xHi) / 2, reach = Math.max(box.xHi - box.xLo, box.yHi - box.yLo, 4) * 0.75 + 4, sc = W.sun.shadow.camera;
+      const cx = (box.xLo + box.xHi) / 2, inside = W.kind === 'room', reach = Math.max(box.xHi - box.xLo, box.yHi - box.yLo, inside ? 1.5 : 4) * 0.75 + (inside ? 1.6 : 4), sc = W.sun.shadow.camera;
       const dd = W.K.dir, dl = Math.hypot(dd[0], dd[1], dd[2]) / (reach * 2.2);
       W.sun.position.set(cx + dd[0] / dl, dd[1] / dl, dd[2] / dl); W.sun.target.position.set(cx, 0, 0); W.sun.target.updateMatrixWorld();
       renderer.toneMappingExposure = W.K.exp;
       if (sc.right !== reach) { Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.2, far: reach * 5 }); sc.updateProjectionMatrix(); }
 
       // each view: its camera, the sky round it, its part of the picture
+      if (!o.done) doneAt = null; else if (doneAt == null) doneAt = o.now;
+      const F = o.f.film ? shotAt(o.f.film, t, o.done ? Math.max(0, (o.now - doneAt) / 1000) : null) : null;
       const S0 = CAM[o.f.id] || {}, wide0 = o.wide == null ? !!S0.wide : !!o.wide, V = W.each && !wide0 ? W.each : W.views;
       const n = V.length, vw = w / n; let dist = 0;
       renderer.setScissorTest(n > 1);
       V.forEach((view, i) => {
-        dist = aim(view, o, t, vw, h);
+        dist = aim(view, o, t, vw, h, F);
         for (const d of W.domes) if (!view.side || d.userData.side === view.side) { d.position.copy(view.cam.position); d.scale.setScalar(view.cam.far * 0.5); }
         renderer.setViewport(i * vw, 0, vw, h); if (n > 1) renderer.setScissor(i * vw, 0, vw, h);
         renderer.render(W.scene, view.cam);
       });
       last = { n, vw, w, h, dist };
       return {
-        canvas: renderer.domElement, reach: dist, split: n > 1 ? vw : 0, wide: wideNow,
+        canvas: renderer.domElement, reach: dist, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
         /** Where a point of the motion's plane is in the picture: { x, y, s (pixels to a metre there), seen }. */
         project(x, y, z = 0) {
           let i = n > 1 && x >= 0 ? 1 : 0;

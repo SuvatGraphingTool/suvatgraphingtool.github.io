@@ -16,7 +16,7 @@
 // Everything is seeded: the same scene draws the same clouds every frame.
 
 import { lang } from '../i18n.js';
-import { cssVar, withAlpha } from './util.js';
+import { cssVar, withAlpha, clamp } from './util.js';
 import { keptPiece } from './still.js';
 
 /** The scenery colours for this frame, from the theme. */
@@ -862,7 +862,7 @@ export function planGrid(g, L, F, w, h, P, o) {
   put('O', [[ax - 9, ay + 15, 'right'], [ax - 9, ay - 15, 'right'], [ax + 9, ay + 15, 'left'], [ax + 9, ay - 15, 'left'],
     [ax - 22, ay + 26, 'right'], [ax + 22, ay + 26, 'left'], [ax - 22, ay - 26, 'right'], [ax + 22, ay - 26, 'left']], { color: P.ink, pri: 6, size: 15, weight: 700 }, true);
   if (o.nameJ) { const jy = Math.max(F.area.top, o.jTop ?? 16) + 2; put(o.nameJ, [0, 24, 48, 72].flatMap((d) => [[ax + 10, jy + d, 'left'], [ax - 10, jy + d, 'right']]), { color: P.strong, pri: 5, size: 14 }); }
-  if (o.nameI) { const ix = Math.min(w - 10, F.area.right + 10); put(o.nameI, [0, 40, 80].flatMap((d) => [[ix - d, ay - 15, 'right'], [ix - d, ay + 15, 'right']]), { color: P.strong, pri: 5, size: 14 }); }
+  if (o.nameI) { const ix = Math.min(w - 10, F.area.right + 10); put(o.nameI, [0, 40, 80, 130, 180, 240, 300].flatMap((d) => [[ix - d, ay - 15, 'right'], [ix - d, ay + 15, 'right']]), { color: P.strong, pri: 5, size: 14 }); }
   for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step) {
     const px = F.X(x);
     if (Math.abs(x) < step * 1e-6 || px < 18 || px > w - 18) continue;
@@ -922,3 +922,19 @@ export function fitSide(box, area, { sky = 0.4 } = {}) {
   const ox = area.left + (W - bw * k) / 2 - box.xLo * k, oy = top + box.yHi * k;
   return { k, ox, oy, X: (x) => ox + x * k, Y: (y) => oy - y * k };
 }
+
+/** Scree at a cliff's foot on dry land: fallen rocks, larger near the face,
+    lit from the left, so the face meets the ground rather than floating. */
+export function scree(g, x0, Y, k) {
+  const E = env(), r = rng(53), n = 14;
+  g.save();
+  for (let i = 0; i < n; i++) {
+    const d = r() ** 1.6, x = x0 - 6 + d * clamp(3 * k, 30, 110), R = clamp((1 - d) * 0.5 * k, 3, 14) * (0.6 + r() * 0.6);
+    softShadow(g, x + R * 0.3, Y + 1, R * 1.2, R * 0.3, 0.7);
+    const gr = g.createLinearGradient(x - R, Y - R, x + R, Y);
+    gr.addColorStop(0, E.night ? '#7b6f68' : '#b9ab9e'); gr.addColorStop(1, E.night ? '#4a403c' : '#7f7369');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(x, Y - R * 0.45, R, R * 0.62, (r() - 0.5) * 0.6, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+

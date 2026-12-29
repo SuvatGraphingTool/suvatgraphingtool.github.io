@@ -36,7 +36,7 @@ export function solveRough(k = {}) {
   if (!have(k.u)) return fail('Still needed: its speed up the slope at the start.');
   if (!(k.u > 0)) return fail('It is sent up the slope: its speed at the start is a positive number.');
   if (!have(k.alpha)) return fail('Still needed: the slope’s angle.');
-  if (!(k.alpha > 0 && k.alpha < 90)) return fail('A slope’s angle is between 0° and 90°.');
+  if (!(k.alpha > 0 && k.alpha < 90)) return fail('A slope’s angle is more than 0° and less than 90° (on level ground, use a road: it slows at a steady rate).');
   if (!have(k.mu)) return fail('Still needed: the coefficient of friction (0 for a smooth slope).');
   if (!(k.mu >= 0)) return fail('A coefficient of friction is 0 or more.');
   if (have(k.m) && !(k.m > 0)) return fail('The mass is a positive number of kilograms.');

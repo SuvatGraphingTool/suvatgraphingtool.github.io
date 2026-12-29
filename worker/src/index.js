@@ -15,11 +15,14 @@ import { SYSTEM_PROMPT, SEARCH_PROMPT, EXPLAIN_PROMPT, BOARD_PROMPT, systemPromp
 import { focusFor, libraryIdsIn, idsInHistory } from './focus.js';
 import { draw } from './draw.js';
 import { misfit, feedback, strip, plainThrow } from './fit.js';
+import { readJson, webLimit } from './guard.js';
 
 const MODELS_DEFAULT = '@cf/google/gemma-4-26b-a4b-it,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash:low,gemini-3.6-flash';
 const MAX_IMAGE_BYTES = 1_500_000;      // the client resizes to ~150 KB; this is the backstop
 const MAX_PDF_BYTES = 4_000_000;        // a few pages of a paper
 const MAX_TEXT_CHARS = 2_000;           // a long exam question is ~600
+const MAX_BODY_BYTES = 6_000_000;       // a PDF at its cap, as base64, and the JSON round it
+const MAX_DRAW_BYTES = 4_096;           // a drawing asks for one short name
 const MAX_TURNS = 8;                    // the chat the reader is shown: four questions and answers
 const PER_IP_PER_DAY = 40;              // generous for one student, useless for a scraper
 const PER_IP_PER_MINUTE = 6;
@@ -41,16 +44,31 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (request.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
-    if (!allowedOrigin(origin, env)) return json({ error: 'Not allowed from this origin.' }, 403, cors);
+    if (!allowedOrigin(origin, env) && !(origin === '' && env.NATIVE_REQUESTS === 'on')) return json({ error: 'Not allowed from this origin.' }, 403, cors);
 
+    // Native access is explicit and fail-closed without a bound limiter.
+    // Origin is a browser policy, not proof that a caller is our app.
+    if (!origin && env.NATIVE_REQUESTS === 'on') {
+      if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'Send JSON.' }, 415, cors);
+      const nativeLimiter = env.NATIVE_RATE_KV || env.RATE_KV;
+      if (!nativeLimiter) return json({ error: 'native_not_ready', message: 'Mobile reading is not enabled yet.' }, 503, cors);
+      const limited = await rateLimit({ ...env, RATE_KV: nativeLimiter }, request.headers.get('CF-Connecting-IP') || 'unknown', true);
+      if (limited) return json({ error: 'rate_limited', message: limited.message, retryAfter: limited.retryAfter }, 429, cors);
+    }
     const url = new URL(request.url);
     // a drawing of an object, made once and shared: its own limits, its own clock
-    if (url.pathname === '/draw') return draw(request, env, cors, { race, ctx });
+    if (url.pathname === '/draw') {
+      if (Number(request.headers.get('Content-Length')) > MAX_DRAW_BYTES) return json({ error: 'Too big.' }, 413, cors);
+      return draw(request, env, cors, { race, ctx });
+    }
     if (url.pathname !== '/extract') return json({ error: 'Not found' }, 404, cors);
 
     // ── rate limit ────────────────────────────────────────────────────────
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const limited = await rateLimit(env, ip);
+    // A browser's Origin can be sent by anything, so every caller is counted:
+    // the KV limiter where one is bound, else the D1 database (guard.js).
+    const limited = !origin && env.NATIVE_REQUESTS === 'on' ? null
+      : env.RATE_KV ? await rateLimit(env, ip) : await webLimit(env, ip, { ctx });
     if (limited) {
       return json({
         error: 'rate_limited',
@@ -60,9 +78,10 @@ export default {
     }
 
     // ── body ──────────────────────────────────────────────────────────────
-    let body;
-    try { body = await request.json(); }
-    catch { return json({ error: 'Body must be JSON.' }, 400, cors); }
+    const got = await readJson(request, MAX_BODY_BYTES);
+    if (got.tooBig) return json({ error: 'file_too_large', message: 'That is too big to send. Send just the page with the question on it.' }, 413, cors);
+    if (got.bad) return json({ error: 'Body must be JSON.' }, 400, cors);
+    const body = got.body;
 
     // Words — typed, or spoken and turned into text by the browser — and at
     // most one attachment: a photo of the question, or the paper as a PDF.
@@ -207,7 +226,6 @@ export default {
         message: daily
           ? `Suvat has answered all the questions it can for today. ${back}Until then, pick the scenario below and type the numbers in — everything else still works.`
           : 'Suvat is busy for a moment. Wait a few seconds and send it again.',
-        upstream: { status: 429, detail },
       }, 429, cors);
     }
     if (!last || last.kind === 'unreachable' || last.status === 503 || last.status === 429) {
@@ -221,14 +239,13 @@ export default {
       return json({
         error: 'unreadable_response',
         message: 'Could not make sense of that. Try again, or type the numbers in.',
-        upstream: last.detail,
       }, 502, cors);
     }
     return json({
       error: 'upstream_error',
       message: 'The reader failed. Type the numbers in instead.',
-      // Google's own words, for whoever is debugging. They never carry the key.
-      upstream: { status: last.status, detail: last.detail },
+      // Google's own words stay in the Worker's log (wrangler tail), not in the
+      // reply: they name the project and its quotas (security review, SUVAT-07).
     }, 502, cors);
   },
 };
@@ -357,7 +374,6 @@ async function searchAnswer(env, contents, cors, lang = 'en') {
       ? 'Search has used up Google\u2019s free allowance for now. Try again later, or switch Search off and Suvat will still read the question.'
       : busy ? 'Search is busy right now. Try again in a minute, or switch Search off.'
                   : 'Search did not come back with an answer. Try again, or switch Search off.',
-    upstream: last,
   }, busy ? 429 : 502, cors);
 }
 
@@ -409,7 +425,8 @@ export async function explainAnswer(env, contents, cors, lang = 'en') {
     return json({ ok: true, answer: answer.slice(0, 2_000), model }, 200, cors);
   }
   const busy = !last || last.status === 429 || last.status === 0;
-  return json({ error: busy ? 'busy' : 'explain_failed', message: 'Ask Suvat could not answer just now. Try again in a moment.', upstream: last }, busy ? 429 : 502, cors);
+  if (last) console.error('explain failed', last.status, last.detail);
+  return json({ error: busy ? 'busy' : 'explain_failed', message: 'Ask Suvat could not answer just now. Try again in a moment.' }, busy ? 429 : 502, cors);
 }
 
 /** One question to one model: { ok, extraction } or { ok:false, kind, status?, detail? }. */
@@ -514,7 +531,7 @@ function googleMessage(raw) {
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {
     status,
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
   });
 }
 
@@ -526,7 +543,9 @@ function allowedOrigin(origin, env) {
 
 function corsHeaders(origin, env) {
   return {
-    'Access-Control-Allow-Origin': allowedOrigin(origin, env) ? (origin || '*') : 'null',
+    // a refused origin is given no Allow-Origin at all: "null" would let a
+    // sandboxed frame (whose Origin is the word null) read the reply
+    ...(allowedOrigin(origin, env) ? { 'Access-Control-Allow-Origin': origin || '*' } : {}),
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
@@ -542,7 +561,7 @@ function corsHeaders(origin, env) {
  * changes bucket, and if KV is absent we fall through rather than fail closed.
  * The model's own 429 is the real backstop; this is about politeness.
  */
-async function rateLimit(env, ip) {
+async function rateLimit(env, ip, strict = false) {
   if (!env.RATE_KV) return null;                  // not bound — rely on upstream 429
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
@@ -568,7 +587,8 @@ async function rateLimit(env, ip) {
       env.RATE_KV.put(minKey, String(minCount + 1), { expirationTtl: 120 }),
     ]);
   } catch (e) {
-    console.error('rate limit store failed', e);   // never block on the limiter breaking
+    console.error('rate limit store failed', e);
+    if (strict) return { message: 'Mobile reading is temporarily unavailable. Try again shortly.', retryAfter: 60 };
   }
   return null;
 }

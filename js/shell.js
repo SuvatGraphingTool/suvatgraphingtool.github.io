@@ -11,6 +11,7 @@
    (rule 4). */
 
 import { lang, setLang, translateText, takePlace } from './i18n.js';
+import { initLanding } from './landing.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,7 +24,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FEATURED = ['arc', 'platform-angle', 'parachute', 'time-above', 'road'];
 
 /** The headline's sayings, one fading into the next. It rests on the first when motion is unwelcome. */
-const SAYINGS = ['Visualize anything.', 'See the maths move.', 'Fun experiments!'];
+const SAYINGS = ['Visualize anything.', 'See the maths move.', 'Mechanics you can see.', 'Fun experiments!'];
 function heroSayings(view) {
   const h = $('hero-h');
   if (!h || calm()) return;
@@ -36,7 +37,9 @@ function heroSayings(view) {
   let i = 0;
   setInterval(() => {
     if (document.hidden || view() !== 'home') return;
-    says[i].classList.remove('is-on');
+    // the one leaving goes up and out; the next comes up from below (Meridian's ticker)
+    const out = says[i]; out.classList.remove('is-on'); out.classList.add('is-out');
+    setTimeout(() => out.classList.remove('is-out'), 1100);   // once it is out of sight
     i = (i + 1) % says.length;
     says[i].classList.add('is-on');
   }, 3600);
@@ -46,6 +49,7 @@ export function initShell(SUVAT, { scenarios, library, experiments = [], byId })
   const app = $('app');
   const view = () => app.dataset.view || 'home';
   heroSayings(view);
+  initLanding({ view });
 
   /* ── views of the first screen ──────────────────────────────────────── */
   function setView(v, { focus = false } = {}) {
@@ -66,7 +70,28 @@ export function initShell(SUVAT, { scenarios, library, experiments = [], byId })
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-goto]');
     if (g) setView(g.dataset.goto);
+    // Meridian's landing (index.html .lp): every way in presses the app's own control
+    const p = e.target.closest('[data-press]');
+    if (p) $(p.dataset.press)?.click();
+    if (e.target.closest('[data-ask-focus]')) {
+      $('screen-scenario').scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+      setTimeout(() => $('ask-text')?.focus({ preventScroll: true }), calm() ? 0 : 450);
+    }
+    const q = e.target.closest('[data-lib-q]');
+    if (q) {
+      setView('library', { focus: true });
+      const box = $('lib-q');
+      if (box) { box.value = q.dataset.libQ; box.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    const tab = e.target.closest('.lp-tabs [data-shot]');
+    if (tab) {
+      for (const b of tab.parentElement.children) b.setAttribute('aria-selected', String(b === tab));
+      const img = $('lp-show-img');
+      if (img) { img.classList.remove('is-in'); img.src = `./assets/landing/${tab.dataset.shot}.jpg`; img.onload = () => img.classList.add('is-in'); }
+      $('lp-show-say').textContent = tab.dataset.say;
+    }
   });
+  for (const el of document.querySelectorAll('[data-lp-count="library"]')) el.textContent = library.length || el.textContent;
   $('nav-lib-count').textContent = library.length || '';
 
   /* ── Home's bento: clones that press the real card ─────────────────── */

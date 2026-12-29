@@ -125,3 +125,9 @@ was chosen. Only the digits stay. An equation reads right to left with each numb
 digits intact, and `test/notation.test.mjs` runs its whole sweep a second time in
 Arabic, failing on any Latin letter, hyphen minus or computer maths. A tension is
 written `Ten` in the source: it sets as T in English, and has its own letter in Arabic.
+
+## The integral sign
+
+`int` sets ∫, upright: `` M`s = int (6t - 2t^2) dt` ``. Derivatives are fractions of
+names: `` M`a = (dv)/(dt)` ``. Added 28 December 2026 for variable acceleration
+(`js/core/calculus.js`).

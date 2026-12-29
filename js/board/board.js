@@ -19,12 +19,23 @@
 // number on the board comes from js/core/ through js/board/blueprint.js.
 // Change a value on the given sticky and the cluster is solved again, here,
 // in the time it takes to type — no second request to the model.
+//
+// IT TALKS (29 Dec). Not every message is a build: a hello, a thank-you or a
+// question is answered in words (js/board/talk.js sorts them, and answers the
+// small talk itself, with no call to the reader). Suvat's replies run as
+// subtitles just above the box, the whole chat is a click away, and the box
+// can be spoken into and the replies read aloud (js/board/voice.js, the
+// browser's own free speech). Only a motion draws a box, and a click on its
+// stage enlarges it into the real scenario, on the app's own stage.
 
-import { readBlueprint, solveBoard } from './blueprint.js';
+import { solveBoard } from './blueprint.js';
 import { givenHTML, answersHTML, workingHTML, noteHTML } from './frames.js';
 import { createInk } from './ink.js';
+import { intent, settle, builtReply, own } from './talk.js';
+import { listen, speak, hush, isSpeaking, canListen, canSpeak } from './voice.js';
 import { readText, READER } from '../ai/capture.js';
-import { esc } from '../ai/readout.js';
+import { t } from '../i18n.js';
+import { esc, inertHTML } from '../ai/readout.js';
 import * as scene from '../render/scene.js';
 import * as exhibit from '../render/exhibit.js';
 import * as roadStage from '../render/road.js';
@@ -69,6 +80,24 @@ const ROWS = [['scene', 'given', 'answers'], ['graph-s', 'graph-v', 'graph-a'], 
  * @param o.open(x)  put this reading on the main stage, as Ask Suvat's
  *                   "Show me the flight" does
  */
+/* THE 3D SCENE, WHEN THERE IS ONE. A box clicked on the board opens its
+   motion as a scene. Until js/render/ offers a 3D one, that is the app's own
+   stage (the `open` callback). Once it does, whoever wires it (js/app.js)
+   hands it over here:
+
+     setSceneOpener((reading, { object, scenario, container }) => cleanup)
+
+   reading    the flat reading, with the student's edits on the board put in
+   object     the engine's answer for it (js/board/blueprint.js solveObject):
+              its trajectory, its solved values — every number already worked
+   container  a full-screen element to draw the scene in
+   cleanup    optional: a function (or a promise of one) called when the
+              student goes back to the board
+
+   If the opener throws or rejects, the board falls back to the app's stage. */
+let sceneOpener = null;
+export function setSceneOpener(fn) { sceneOpener = typeof fn === 'function' ? fn : null; }
+
 /** Where the board is kept: this browser, unless it is given a store of its own (js/board/boards.js). */
 const LOCAL = {
   get() { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { return null; } },
@@ -76,11 +105,12 @@ const LOCAL = {
 };
 
 /**
- * @param o.open(x)    a frame's "Open on the stage"
+ * @param o.open(x)    a frame's "Open on the stage": the box enlarged into its scenario
+ * @param o.back()     the way back to the board from there
  * @param o.store      { board: {get,set}, ink: {get,set} } — where this board is kept
  * @param o.changed()  told after every change is kept, so the account can hear
  */
-export function createBoard({ open, store = null, changed = null } = {}) {
+export function createBoard({ open, back = null, store = null, changed = null } = {}) {
   const vp = $('bd-vp'), world = $('bd-world');
   const form = $('bd-form'), text = $('bd-text'), send = $('bd-send');
   const cam = { x: 0, y: 0, z: 1 };
@@ -155,7 +185,7 @@ export function createBoard({ open, store = null, changed = null } = {}) {
       }
     }
     if (e.button !== 0 && e.button !== 1) return;
-    const head = e.target.closest('.bd-fh, .bd-ch');
+    const head = e.target.closest('.bd-ch');
     if (head) {
       const el = head.closest('.bd-frame, .bd-cluster');
       const item = el.classList.contains('bd-cluster') ? clusterOf(el) : frameOf(el);
@@ -229,46 +259,71 @@ export function createBoard({ open, store = null, changed = null } = {}) {
   const clusterOf = (el) => clusters.find((c) => c.el === el);
   const frameOf = (el) => { for (const c of clusters) { const f = c.frames.find((x) => x.el === el); if (f) return f; } return null; };
 
-  /* ── a cluster ──────────────────────────────────────────────────────── */
+  /* ── a card ─────────────────────────────────────────────────────────── */
+  /* ONE CARD PER MOTION (29 Dec: the board "looks very bad… doesn't have a
+     taste to it"). It used to be eight loose boxes, which on a laptop
+     stacked into one long column. Now each motion is one composed card:
+
+       header   what kind of motion it is, its name, the sentence it was read as
+       hero     the stage itself, playing — click it to open the full scenario
+       stats    the engine's answers, as a calm row of figures
+       tabs     Values · Graphs · Working · Notes, one at a time
+
+     The pieces inside are the same frames as before — the engine's answers,
+     the editable values, the graphs on one clock — only laid out with care.
+     The card moves by its header; nothing inside it is dragged about. */
+  const PANELS = [['given', 'Values'], ['graphs', 'Graphs'], ['working', 'Working'], ['notes', 'Notes']];
+  const panelOf = (kind) => (kind === 'given' ? 'given' : kind.startsWith('graph') ? 'graphs' : kind === 'working' ? 'working' : kind === 'note' ? 'notes' : null);
+  /** How wide a card is: room for the drawing rail on the left, and never so wide the text spreads thin. */
+  function cardW() {
+    const vw = vp.getBoundingClientRect().width || Math.max(320, (document.documentElement.clientWidth || 1024) - 240);
+    return Math.round(clamp(vw - 2 * 76, 320, 1000));
+  }
+
   function nextSpot() {
     if (!clusters.length) return { x: 0, y: 0 };
     const lowest = clusters.reduce((a, c) => (c.y + c.h > a.y + a.h ? c : a));
-    return { x: lowest.x, y: lowest.y + lowest.h + 120 };
+    return { x: lowest.x, y: lowest.y + lowest.h + 72 };
   }
 
-  /** A cluster with nothing in it yet: the title, and frames still arriving. */
+  /** A card with nothing in it yet: its words, and the shapes of what is coming. */
   function sketch(words, at = nextSpot()) {
     const el = document.createElement('section');
     el.className = 'bd-cluster';
     el.dataset.state = 'building';
     el.style.left = `${at.x}px`; el.style.top = `${at.y}px`;
-    el.innerHTML = `<header class="bd-ch"><span class="bd-ct">Building the board…</span>
+    el.innerHTML = `<header class="bd-ch"><span class="bd-ce"></span><span class="bd-ct">${esc(t('Building the board…'))}</span>
         <span class="bd-cq">${esc(words)}</span></header>
-      <div class="bd-ghosts" aria-hidden="true">${'<i></i>'.repeat(6)}</div>`;
+      <div class="bd-ghosts" aria-hidden="true"><i class="g-hero"></i><i></i><i></i><i></i></div>`;
     world.append(el);
-    const c = { el, x: at.x, y: at.y, w: 1300, h: 760, frames: [], board: null, bp: null,
-                edits: [], t: 0, playing: false, dirty: true };
-    el.style.width = `${c.w}px`; el.style.height = `${c.h}px`;
+    const w = cardW();
+    const c = { el, x: at.x, y: at.y, w, h: 0, frames: [], board: null, bp: null,
+                edits: [], t: 0, playing: false, dirty: true, tab: null };
+    el.style.width = `${w}px`;
     clusters.push(c);
+    measure(c);
     $('bd-empty').hidden = true;
     if (!sketch.quiet) frameOn(c);
     return c;
   }
+  /** A card's size, as it stands: what the camera frames and the next card goes under. */
+  function measure(c) {
+    c.w = c.el.offsetWidth || c.w; c.h = c.el.offsetHeight || c.h || 600;
+  }
+  const sized = typeof ResizeObserver === 'function'
+    ? new ResizeObserver((es) => { for (const e of es) { const c = clusterOf(e.target); if (c) measure(c); } }) : null;
 
-  function fail(c, html, title = 'Suvat could not build that one') {
-    c.el.dataset.state = 'failed';
-    c.el.querySelector('.bd-ghosts')?.remove();
-    c.el.querySelector('.bd-ct').textContent = title;
-    const p = document.createElement('div');
-    p.className = 'bd-fail';
-    p.innerHTML = html;
-    c.el.append(p);
-    c.w = 640; c.h = 220;
-    c.el.style.width = `${c.w}px`; c.el.style.height = `${c.h}px`;
-    frameOn(c);
+  /** A box sketched for a motion that turned out to be talk: gone, and the view back where it was. */
+  function unsketch(c) {
+    sized?.unobserve(c.el);
+    c.el.remove();
+    const i = clusters.indexOf(c);
+    if (i >= 0) clusters.splice(i, 1);
+    if (!clusters.length) { $('bd-empty').hidden = false; Object.assign(cam, { x: 0, y: 0, z: 1 }); fly = null; place(); }
+    else frameOn(clusters.at(-1));
   }
 
-  /** The model's blueprint, solved and laid out as frames. */
+  /** The model's blueprint, solved and composed as a card. */
   function build(c, bp, kept = null) {
     c.bp = bp;
     c.edits = kept?.edits || bp.objects.map(() => ({ given: {}, descent: {} }));
@@ -283,6 +338,9 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     // the two can be compared at one scale on one clock.
     const objs = c.board.objects;
     c.merge = objs.length > 1 && isLaunch(objs[0]) && isLaunch(objs[1]) && !objs[0].second ? 1 : -1;
+    c.el.dataset.many = String(objs.length > 1);
+    const named = objs.find((o) => o.scenario)?.scenario;
+    c.el.querySelector('.bd-ce').textContent = named ? named.name : '';
 
     const want = new Set(bp.frames);
     const list = [];
@@ -296,27 +354,42 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     });
     if (want.has('notes')) bp.notes.forEach((n, j) => list.push(frame(c, 'note', 0, '', n, j)));
     c.frames = list;
-    for (const f of list) c.el.append(f.el);
+
+    // the card's body: the stage, the figures, and the tabs over the rest
+    const body = document.createElement('div');
+    body.className = 'bd-cbody';
+    const hero = document.createElement('div'); hero.className = 'bd-hero';
+    const stats = document.createElement('div'); stats.className = 'bd-stats';
+    const tabs = document.createElement('div'); tabs.className = 'bd-tabs'; tabs.setAttribute('role', 'tablist');
+    const panels = document.createElement('div'); panels.className = 'bd-panels';
+    const has = new Set(list.map((f) => panelOf(f.kind)).filter(Boolean));
+    for (const [id, label] of PANELS) {
+      if (!has.has(id)) continue;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bd-tab'; b.dataset.tab = id; b.setAttribute('role', 'tab');
+      b.textContent = t(label);
+      tabs.append(b);
+      const p = document.createElement('div');
+      p.className = `bd-panel bd-panel-${id}`; p.dataset.panel = id; p.setAttribute('role', 'tabpanel');
+      panels.append(p);
+    }
+    for (const f of list) {
+      if (f.kind === 'scene') hero.append(f.el);
+      else if (f.kind === 'answers') stats.append(f.el);
+      else panels.querySelector(`[data-panel="${panelOf(f.kind)}"]`)?.append(f.el);
+    }
+    body.append(hero, stats, tabs, panels);
+    c.el.append(body);
+    tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { showTab(c, b.dataset.tab); save(); } });
+    showTab(c, has.has(kept?.tab) ? kept.tab : has.has('graphs') ? 'graphs' : 'given');
+
     fill(c);
     layout(c);
-    if (kept) {
-      // Back where they were left, and still: a board coming back from a
-      // reload is not being built, so nothing pops in and nothing plays.
-      kept.frames?.forEach((k, j) => {
-        const f = list[j];
-        if (!f || f.kind !== k.kind) return;
-        f.x = k.x; f.y = k.y;
-        f.el.style.left = `${f.x}px`; f.el.style.top = `${f.y}px`;
-        if (k.h && (f.kind === 'scene' || f.kind.startsWith('graph'))) { f.h = k.h; f.el.style.height = `${f.h}px`; }
-      });
-      // (a save from an older shape keeps the size the layout has just worked out)
-      if (kept.w > 0 && kept.h > 0) { c.w = kept.w; c.h = kept.h; c.el.style.width = `${c.w}px`; c.el.style.height = `${c.h}px`; }
-      c.t = 0; c.playing = false;
-      return;
-    }
-    // The frames arrive one after another, which is what makes it read as
+    sized?.observe(c.el);
+    if (kept) { c.t = 0; c.playing = false; return; }
+    // The pieces arrive one after another, which is what makes it read as
     // being built rather than as a page that loaded.
-    list.forEach((f, j) => { f.el.style.animationDelay = `${j * 55}ms`; f.el.dataset.in = 'true'; });
+    [hero, stats, tabs, panels].forEach((el, j) => { el.style.animationDelay = `${j * 70}ms`; el.dataset.in = 'true'; });
     c.playing = objs.some((o) => o.ok);
     c.t = 0;
     frameOn(c);
@@ -324,27 +397,38 @@ export function createBoard({ open, store = null, changed = null } = {}) {
   }
   const isLaunch = (o) => o.ok && o.scenario && !o.scenario.road && !o.scenario.descent;
 
+  /** One tab of a card on show: the others hidden, and its graphs drawn now they have a size. */
+  function showTab(c, id) {
+    c.tab = id;
+    for (const b of c.el.querySelectorAll('.bd-tab')) b.setAttribute('aria-selected', String(b.dataset.tab === id));
+    for (const p of c.el.querySelectorAll('.bd-panel')) p.hidden = p.dataset.panel !== id;
+    measure(c);
+    c.dirty = true; wake();
+  }
+
   function frame(c, kind, obj, tag = '', note = '', j = 0) {
     const s = SPEC[kind];
     const el = document.createElement('article');
     el.className = `bd-frame bd-${kind.startsWith('graph') ? 'graph' : kind}`;
     el.dataset.kind = kind;
-    const title = kind === 'note' ? (['Assumption', 'The idea', 'A hint', 'Note'][j] || 'Note') : s.title + tag;
+    // (a stage that flies two objects together is the motion, not one of them)
+    const title = kind === 'note' ? (['Assumption', 'The idea', 'A hint', 'Note'][j] || 'Note')
+      : kind === 'scene' && c.merge > 0 ? s.title
+        : kind.startsWith('graph') && tag ? tag.slice(3) : s.title + tag;
     let body = '';
     if (kind === 'scene') {
       body = `<div class="bd-stage"><canvas aria-label="The motion, animated"></canvas>
-          <p class="bd-stage-need" hidden></p></div>
+          <p class="bd-stage-need" hidden></p>
+          <button type="button" class="bd-expand" title="${esc(t('Open the scenario'))}">${EXPAND}<span>${esc(t('Open the scenario'))}</span></button></div>
         <div class="bd-bar">
           <button type="button" class="bd-play" aria-label="Play">${PLAY}</button>
           <input type="range" class="bd-scrub" min="0" max="1" step="0.001" value="0" aria-label="Time">
           <span class="bd-t"></span>
-          <button type="button" class="ghost sm bd-open">Open on the stage</button>
         </div>`;
     } else if (kind.startsWith('graph')) {
       body = `<canvas aria-label="${esc(s.say)}"></canvas>`;
     } else if (kind === 'note') body = noteHTML(note);
-    el.innerHTML = `<header class="bd-fh"><span class="bd-grip" aria-hidden="true"></span>
-      <h3>${esc(title)}</h3></header><div class="bd-fb">${body}</div>`;
+    el.innerHTML = `<header class="bd-fh"><h3>${esc(title)}</h3></header><div class="bd-fb">${body}</div>`;
     const f = { el, kind, obj, x: 0, y: 0, w: s.w, h: s.h || 0, cluster: c };
     if (kind === 'scene') wireScene(c, f);
     if (kind.startsWith('graph')) wireGraph(c, f);
@@ -352,7 +436,7 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     return f;
   }
 
-  /** The HTML frames' contents, from the engine's answer for this cluster. */
+  /** The frames' contents, from the engine's answer for this card. */
   function fill(c) {
     for (const f of c.frames) {
       const o = c.board.objects[f.obj];
@@ -363,8 +447,9 @@ export function createBoard({ open, store = null, changed = null } = {}) {
       if (f.kind === 'scene') {
         const need = f.el.querySelector('.bd-stage-need');
         need.hidden = o.ok;
-        if (!o.ok) need.innerHTML = o.reason || '';
-        f.el.querySelector('.bd-open').disabled = !o.ok;
+        if (!o.ok) need.innerHTML = esc(o.reason || '');
+        f.el.querySelector('.bd-expand').hidden = !o.ok;
+        f.el.dataset.runs = String(!!o.ok);
       }
     }
     c.dirty = true;
@@ -373,60 +458,16 @@ export function createBoard({ open, store = null, changed = null } = {}) {
                                          ...(c.edits[i].theta !== undefined ? ['theta'] : []),
                                          ...(c.edits[i].h !== undefined ? ['h'] : [])]);
 
-  /* Packed row by row, and within a row in columns: a frame that does not
-     fit beside the others goes under the shortest column wide enough for it
-     — so Given and the answers stack beside the stage rather than wrapping
-     under it. Done once, when the cluster is built; after that the frames
-     are where the student drags them. */
+  /* The card is as wide as the screen allows, up to a comfortable measure,
+     so a laptop opens on it at 100% and its text at the size it was set
+     (rule 3). The stage takes a cinema shape inside it. */
   function layout(c) {
-    const vw = vp.getBoundingClientRect().width;
-    // As wide as the screen, so a phone opens on the board at 100% and its
-    // text at the size it was set, not zoomed out under the 13 px floor.
-    const maxW = Math.max(300, Math.min(1500, vw - 32)) - 2 * PAD;
-    for (const f of c.frames) {
-      f.w = Math.min(f.w, maxW);
-      f.el.style.width = `${f.w}px`;
-      if (f.kind === 'scene' || f.kind.startsWith('graph')) f.el.style.height = `${f.h}px`;
-    }
-    const groups = ROWS.map((r) => c.frames.filter((f) => r.includes(f.kind === 'note' ? 'notes' : f.kind)));
-    // With several objects, each object's own pieces keep together.
-    const ordered = [];
-    for (const g of groups) {
-      const byObj = new Map();
-      for (const f of g) { if (!byObj.has(f.obj)) byObj.set(f.obj, []); byObj.get(f.obj).push(f); }
-      for (const fs of byObj.values()) ordered.push(fs);
-    }
-    const put = (f, x, y) => { f.x = x; f.y = y; f.el.style.left = `${x}px`; f.el.style.top = `${y}px`; };
-    let y = HEAD, wide = 0;
-    for (const row of ordered) {
-      if (!row.length) continue;
-      let cols = [];
-      const flush = () => {
-        const bottom = Math.max(...cols.map((k) => k.bottom));
-        // The stage grows to the height of what is stacked beside it.
-        const st = row.find((f) => f.kind === 'scene' && f.y === y);
-        if (st && st.y + st.h < bottom) { st.h = bottom - st.y; st.el.style.height = `${st.h}px`; }
-        y = bottom + GAP; cols = [];
-      };
-      for (const f of row) {
-        const h = f.h || f.el.offsetHeight;
-        const x = cols.length ? cols.at(-1).x + cols.at(-1).w + GAP : PAD;
-        if (!cols.length || x + f.w <= PAD + maxW) {
-          put(f, x, y); cols.push({ x, w: f.w, bottom: y + h });
-        } else {
-          // Only the short HTML frames stack; a graph that does not fit starts a
-          // new row, so the three graphs read across rather than in a heap.
-          const stacks = f.kind === 'answers' || f.kind === 'given' || f.kind === 'note';
-          const under = stacks && cols.filter((k) => k.w >= f.w && k !== cols[0]).sort((a, b) => a.bottom - b.bottom)[0];
-          if (under) { put(f, under.x, under.bottom + GAP); under.bottom += GAP + h; }
-          else { flush(); put(f, PAD, y); cols.push({ x: PAD, w: f.w, bottom: y + h }); }
-        }
-        wide = Math.max(wide, f.x + f.w + PAD);
-      }
-      flush();
-    }
-    c.w = Math.max(wide, 640); c.h = y - GAP + PAD;
-    c.el.style.width = `${c.w}px`; c.el.style.height = `${c.h}px`;
+    const W = cardW();
+    c.el.style.width = `${W}px`;
+    c.el.style.height = '';
+    const stageH = Math.round(clamp(W * 0.5, 260, 470));
+    for (const f of c.frames) if (f.kind === 'scene') { f.h = stageH; f.el.querySelector('.bd-stage').style.height = `${stageH}px`; }
+    measure(c);
   }
 
   /* ── what each frame does ───────────────────────────────────────────── */
@@ -438,10 +479,10 @@ export function createBoard({ open, store = null, changed = null } = {}) {
       c.playing = !c.playing; wake();
     });
     scrub.addEventListener('input', () => { c.playing = false; c.t = Number(scrub.value) * c.board.tMax; c.dirty = true; wake(); });
-    f.el.querySelector('.bd-open').addEventListener('click', () => {
-      const o = c.board.objects[f.obj];
-      if (o.ok) open?.(readingWithEdits(c, f.obj));
-    });
+    // THE BOX ENLARGES INTO THE SCENARIO: a click on the stage, its Open
+    // button, or "Open on the stage" — the real scenario, on the app's stage.
+    f.el.querySelector('.bd-expand').addEventListener('click', () => enlarge(c, f));
+    f.el.querySelector('.bd-stage canvas').addEventListener('click', () => enlarge(c, f));
   }
   function wireGraph(c, f) {
     // A press on a graph puts the clock at that instant, on every frame.
@@ -552,6 +593,7 @@ export function createBoard({ open, store = null, changed = null } = {}) {
       const o = objs[f.obj];
       if (f.kind === 'scene') paintScene(c, f, o);
       else if (f.kind.startsWith('graph')) {
+        if (!f.el.offsetParent) continue;     // on a tab not shown: drawn when it is
         const cv = f.el.querySelector('canvas');
         if (!o.ok) { drawEmpty(cv); continue; }
         const t = Math.min(c.t, o.traj.tMax);
@@ -610,25 +652,236 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     g.fillStyle = P.card; g.fillRect(0, 0, cv.width, cv.height);
   }
 
-  /* ── asking for a board ─────────────────────────────────────────────── */
-  async function submit(e) {
-    e?.preventDefault();
+  /* ── the conversation ───────────────────────────────────────────────── */
+  /* What the student says is sorted first (js/board/talk.js): small talk and
+     commands are answered here and cost nothing; a motion sketches its box at
+     once; anything else goes to the reader with no box drawn, and comes back
+     as a board or as words. Words never draw a box. */
+  const subs = $('bd-subs'), subYou = $('bd-sub-you'), sub = $('bd-sub');
+  const log = $('bd-log'), logList = $('bd-log-list');
+  const chatBtn = $('bd-chat'), loud = $('bd-speak'), mic = $('bd-mic');
+  const TALK = 'suvat-board-talk-v1', TALK_MAX = 40, VOICE = 'suvat-board-voice-v1';
+  const talk = (() => { try { const v = JSON.parse(localStorage.getItem(TALK) || '[]'); return Array.isArray(v) ? v.filter((l) => l && typeof l.html === 'string') : []; } catch { return []; } })();
+  let voiceOn = (() => { try { return localStorage.getItem(VOICE) === 'on'; } catch { return false; } })();
+  let listening = null, builtOnce = false, fading = 0;
+  mic.hidden = !canListen;
+  loud.hidden = !canSpeak;
+
+  /** One line of the chat, kept (the newest TALK_MAX) and shown in the log. */
+  function note(who, html) {
+    talk.push({ who, html });
+    while (talk.length > TALK_MAX) talk.shift();
+    try { localStorage.setItem(TALK, JSON.stringify(talk)); } catch { /* storage shut */ }
+    if (!log.hidden) paintLog();
+  }
+  function paintLog() {
+    logList.innerHTML = talk.length
+      ? talk.map((l) => `<li data-who="${l.who === 'you' ? 'you' : 'suvat'}"><b>${esc(l.who === 'you' ? t('You') : 'Suvat')}</b><span>${inertHTML(l.html)}</span></li>`).join('')
+      : `<li class="bd-log-none">${esc(t('Nothing said yet. Say hello, or describe a motion.'))}</li>`;
+    logList.scrollTop = logList.scrollHeight;
+  }
+  function showLog(on) {
+    log.hidden = !on;
+    chatBtn.setAttribute('aria-pressed', String(on));
+    chatBtn.setAttribute('aria-label', on ? t('Hide the chat') : t('Show the chat'));
+    if (on) { paintLog(); subs.hidden = true; }
+  }
+  chatBtn.addEventListener('click', () => showLog(log.hidden));
+  $('bd-log-x').addEventListener('click', () => { showLog(false); text.focus(); });
+
+  /** What the student said: the faint line of the subtitles, and the log. */
+  function youSaid(words) {
+    subYou.textContent = words;
+    note('you', esc(words));
+  }
+  /** Suvat is thinking: the subtitles say so while the reader reads. */
+  function thinking() {
+    clearTimeout(fading);
+    sub.innerHTML = '<span class="bd-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
+    subs.dataset.state = 'thinking'; subs.dataset.fade = 'false';
+    subs.hidden = !log.hidden;
+  }
+  /** Suvat's reply: as subtitles above the box, in the log, and aloud when asked. */
+  function says(reply, { voice = voiceOn } = {}) {
+    clearTimeout(fading);
+    sub.innerHTML = reply.html;
+    subs.dataset.state = 'said'; subs.dataset.fade = 'false';
+    subs.hidden = !log.hidden;
+    note('suvat', reply.html);
+    const later = () => {
+      // left up long enough to read twice, then it fades; the log keeps it
+      const words = sub.textContent.split(/\s+/).length;
+      fading = setTimeout(() => { subs.dataset.fade = 'true'; }, Math.max(8000, words * 600));
+    };
+    if (voice && canSpeak) { subs.dataset.speaking = 'true'; speak(reply.say, { end: () => { subs.dataset.speaking = 'false'; later(); } }); }
+    else later();
+  }
+  subs.addEventListener('click', () => { if (isSpeaking()) hush(); subs.dataset.speaking = 'false'; });
+
+  /** A command said to the board, done on the board. */
+  function act(what, voice) {
+    if (what === 'clear') { empty(); save(); says(own('Board cleared.'), { voice }); return; }
+    if (what === 'fit') { fitAll(); save(); says(own('Here’s the whole board.'), { voice }); return; }
+    // open: the newest box that runs, enlarged into its scenario
+    for (let i = clusters.length - 1; i >= 0; i--) {
+      const c = clusters[i];
+      const f = c.board && c.frames.find((x) => x.kind === 'scene' && c.board.objects[x.obj]?.ok);
+      if (f) { says(own('Opening it as a full scenario.'), { voice }); enlarge(c, f); return; }
+    }
+    says(own('Nothing on the board runs yet. Fill in the missing numbers first.'), { voice });
+  }
+
+  /** One message, typed or spoken. */
+  async function submit({ spoken = false } = {}) {
     const words = text.value.trim();
     if (busy || !words) return;
+    hush();
     text.value = ''; sync();
-    const c = sketch(words);
+    const voice = voiceOn || spoken;
+    youSaid(words);
+    const what = intent(words, { hasBoard: clusters.some((c) => c.bp) });
+    if (what.kind === 'chat') { says(what.reply, { voice }); return; }
+    if (what.kind === 'command') { act(what.act, voice); return; }
+    // A motion sketches its box while the reader reads; a question does not.
+    const c = what.kind === 'motion' ? sketch(words) : null;
+    thinking();
     busy = new AbortController(); sync();
     const res = await readText(READER, words, { history: [...history], mode: 'board', signal: busy.signal });
     const stopped = busy.signal.aborted;
     busy = null; sync();
-    if (stopped) { fail(c, '<p>Stopped.</p>'); return; }
-    if (!res?.ok) { fail(c, `<p class="ro-bad">${esc(res?.message || 'Could not read that.')}</p>`); return; }
-    const bp = readBlueprint(res.extraction);
-    // Not a motion — a hello, a question about the last board — is answered.
-    if (!bp.ok) { fail(c, `<p>${esc(bp.error)}</p>`, bp.chat ? 'Suvat says' : undefined); return; }
-    history.push({ role: 'user', text: words }, { role: 'model', text: JSON.stringify(res.extraction) });
-    while (history.length > HISTORY_MAX) history.shift();
-    build(c, bp);
+    if (stopped) { if (c) unsketch(c); says(own('Stopped.'), { voice: false }); return; }
+    const out = settle(res);
+    if (out.kind === 'build') {
+      history.push({ role: 'user', text: words }, { role: 'model', text: JSON.stringify(res.extraction) });
+      while (history.length > HISTORY_MAX) history.shift();
+      const box = c || sketch(words);
+      build(box, out.bp);
+      says(builtReply(out.bp, box.board, { first: !builtOnce }), { voice });
+      builtOnce = true;
+      return;
+    }
+    // Words, not a board: the box sketched for it goes, and the reply is said.
+    if (c) unsketch(c);
+    if (out.kind === 'chat') {
+      history.push({ role: 'user', text: words }, { role: 'model', text: JSON.stringify(res.extraction) });
+      while (history.length > HISTORY_MAX) history.shift();
+    }
+    says(out.reply, { voice });
+  }
+
+  /* ── the voice ──────────────────────────────────────────────────────── */
+  mic.addEventListener('click', () => {
+    if (listening) { listening.stop(); return; }
+    if (busy) return;
+    hush();
+    listening = listen({
+      heard: (s) => { text.value = s; sync(); },
+      done: (s) => {
+        listening = null; sync();
+        if (s) { text.value = s; submit({ spoken: true }); } else text.focus();
+      },
+      error: (code) => {
+        listening = null; sync();
+        says(own(code === 'not-allowed' || code === 'service-not-allowed'
+          ? 'The microphone is blocked. Allow it for this site, or type instead.'
+          : code === 'no-speech' ? 'I didn’t hear anything. Press the microphone and try again.'
+            : 'I couldn’t hear that. Try again, or type instead.'), { voice: false });
+      },
+    });
+    sync();
+  });
+  loud.addEventListener('click', () => {
+    if (isSpeaking()) { hush(); subs.dataset.speaking = 'false'; }
+    voiceOn = !voiceOn;
+    try { localStorage.setItem(VOICE, voiceOn ? 'on' : 'off'); } catch { /* storage shut */ }
+    sync();
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && active && isSpeaking()) { hush(); subs.dataset.speaking = 'false'; } });
+
+  /* ── a box, enlarged into its scenario ──────────────────────────────── */
+  /* The stage on the board grows to fill the screen, and the app's own
+     stage takes over under it with the same reading — the real pre-built
+     scenario, playing, with every control it has. A button brings the
+     student back to the board. */
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const appEl = $('app');
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button'; backBtn.className = 'bd-back'; backBtn.hidden = true;
+  backBtn.innerHTML = `${BACK}<span>${esc(t('Back to the whiteboard'))}</span>`;
+  document.body.append(backBtn);
+  backBtn.addEventListener('click', () => { backBtn.hidden = true; back?.(); });
+  const onStage = () => ['flight', 'values'].includes(appEl?.dataset.step);
+  /* In the top bar, just before its Display button — the one place on the
+     stage's screen with nothing under it at any width. */
+  function placeBack() {
+    if (backBtn.hidden) return;
+    const o = $('options-btn'), r = o && !o.hidden ? o.getBoundingClientRect() : null;
+    const rtl = document.dir === 'rtl';
+    backBtn.style.left = backBtn.style.right = '';
+    if (r?.width) {
+      backBtn.style.top = `${r.top + (r.height - backBtn.offsetHeight) / 2}px`;
+      if (rtl) backBtn.style.left = `${r.right + 10}px`; else backBtn.style.right = `${innerWidth - r.left + 10}px`;
+    } else { backBtn.style.top = '9px'; backBtn.style[rtl ? 'left' : 'right'] = '16px'; }
+  }
+  const showBack = (on) => { backBtn.hidden = !on; placeBack(); };
+  if (appEl) new MutationObserver(() => { if (!onStage()) backBtn.hidden = true; else requestAnimationFrame(placeBack); }).observe(appEl, { attributes: true, attributeFilter: ['data-step'] });
+  addEventListener('resize', placeBack);
+
+  /** The 3D scene, full-screen over the board, with the way back. */
+  function theatre(x, o) {
+    const el = document.createElement('div');
+    el.className = 'bd-theatre';
+    el.innerHTML = `<div class="bd-theatre-stage"></div>
+      <button type="button" class="bd-theatre-back">${BACK}<span>${esc(t('Back to the whiteboard'))}</span></button>`;
+    document.body.append(el);
+    let cleanup = null, gone = false;
+    const close = () => {
+      if (gone) return; gone = true;
+      removeEventListener('keydown', esc_);
+      try { cleanup?.(); } catch { /* the scene's own tidying */ }
+      el.remove();
+      text.focus({ preventScroll: true });
+    };
+    const esc_ = (e) => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', esc_);
+    el.querySelector('.bd-theatre-back').addEventListener('click', close);
+    const fallBack = () => { close(); open?.(x); showBack(onStage()); };
+    try {
+      Promise.resolve(sceneOpener(x, { object: o, scenario: o.scenario, container: el.querySelector('.bd-theatre-stage') }))
+        .then((fn) => { if (typeof fn === 'function') { if (gone) fn(); else cleanup = fn; } }, fallBack);
+    } catch { fallBack(); }
+  }
+
+  function enlarge(c, f) {
+    const o = c.board?.objects[f.obj];
+    if (!o?.ok || (!open && !sceneOpener)) return;
+    const x = readingWithEdits(c, f.obj);
+    const go = () => (sceneOpener ? theatre(x, o) : (open(x), showBack(onStage())));
+    const from = (f.el.querySelector('.bd-stage') || f.el).getBoundingClientRect();
+    if (calm() || !from.width) { go(); return; }
+    const ghost = document.createElement('div');
+    ghost.className = 'bd-grow';
+    try { ghost.style.backgroundImage = `url(${f.el.querySelector('.bd-stage canvas').toDataURL()})`; } catch { /* a canvas that will not say */ }
+    const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    Object.assign(ghost.style, box(from));
+    document.body.append(ghost);
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    // A timer backs each step up: where the page's animations are held (a
+    // tab in the background), the stage still opens and the ghost still goes.
+    let opened = false;
+    const arrive = () => {
+      if (opened) return;
+      opened = true;
+      go();
+      const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: ease, fill: 'forwards' });
+      fade.finished.then(() => ghost.remove(), () => ghost.remove());
+      setTimeout(() => ghost.remove(), 700);
+    };
+    ghost.animate([{ ...box(from), borderRadius: '12px' },
+                   { left: '0px', top: '0px', width: `${innerWidth}px`, height: `${innerHeight}px`, borderRadius: '0px' }],
+                  { duration: 460, easing: ease, fill: 'forwards' })
+      .finished.then(arrive, arrive);
+    setTimeout(arrive, 900);
   }
 
   /* ── keeping it ──────────────────────────────────────────────────────── */
@@ -642,7 +895,7 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     return {
       cam: { x: cam.x, y: cam.y, z: cam.z }, history,
       clusters: built.map((c) => ({
-        x: c.x, y: c.y, w: c.w, h: c.h, bp: c.bp, edits: c.edits,
+        x: c.x, y: c.y, w: c.w, h: c.h, bp: c.bp, edits: c.edits, tab: c.tab,
         frames: c.frames.map((f) => ({ kind: f.kind, x: f.x, y: f.y, h: f.h || 0 })),
       })),
     };
@@ -671,14 +924,19 @@ export function createBoard({ open, store = null, changed = null } = {}) {
   function sync() {
     send.dataset.state = busy ? 'busy' : 'send';
     send.disabled = !busy && !text.value.trim();
-    send.setAttribute('aria-label', busy ? 'Stop' : 'Build the board');
+    send.setAttribute('aria-label', busy ? t('Stop') : t('Send to Suvat'));
     form.dataset.busy = String(!!busy);
+    form.dataset.listening = String(!!listening);
+    mic.setAttribute('aria-pressed', String(!!listening));
+    mic.setAttribute('aria-label', listening ? t('Stop listening') : t('Speak to Suvat'));
+    loud.setAttribute('aria-pressed', String(voiceOn));
+    loud.setAttribute('aria-label', voiceOn ? t('Stop reading replies aloud') : t('Read replies aloud'));
     text.style.height = 'auto';
     text.style.height = `${Math.min(text.scrollHeight, 140)}px`;
   }
-  form.addEventListener('submit', submit);
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   send.addEventListener('click', (e) => { if (busy) { e.preventDefault(); busy.abort(); } });
-  text.addEventListener('input', sync);
+  text.addEventListener('input', () => { if (!listening && isSpeaking()) hush(); sync(); });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
   for (const b of document.querySelectorAll('.bd-chip')) {
     b.addEventListener('click', () => { text.value = b.textContent.trim(); sync(); submit(); });
@@ -691,12 +949,17 @@ export function createBoard({ open, store = null, changed = null } = {}) {
     /** The board is on screen: start drawing. */
     show() { active = true; ink.show(); for (const c of clusters) c.dirty = true; wake(); requestAnimationFrame(() => text.focus()); },
     /** It is not: stop. */
-    hide() { active = false; ink.hide(); },
+    hide() { active = false; ink.hide(); listening?.stop(); hush(); },
     /** Build a board from a blueprint without asking the model — for tests and replays. */
     build(x, words = '') {
-      const c = sketch(words); const bp = readBlueprint(x);
-      if (bp.ok) build(c, bp); else fail(c, `<p>${esc(bp.error)}</p>`, bp.chat ? 'Suvat says' : undefined);
+      if (words) youSaid(words);
+      const out = settle({ ok: true, extraction: x });
+      if (out.kind !== 'build') { says(out.reply); return; }
+      const c = sketch(words); build(c, out.bp);
+      says(builtReply(out.bp, c.board, { first: !builtOnce })); builtOnce = true;
     },
+    /** Say something to the board, as if it were typed: for tests and replays. */
+    say(words, { spoken = false } = {}) { text.value = String(words || ''); sync(); return submit({ spoken }); },
     /** Fly to the nth cluster. */
     focus(n) { const c = clusters.at(n); if (c) frameOn(c, { now: true }); },
     redraw() { for (const c of clusters) c.dirty = true; wake(); ink.render(); },
@@ -716,5 +979,7 @@ export function createBoard({ open, store = null, changed = null } = {}) {
   };
 }
 
+const EXPAND = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BACK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg>';

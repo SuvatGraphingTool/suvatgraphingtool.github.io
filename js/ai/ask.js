@@ -15,7 +15,7 @@
 // has none (Firefox), the microphone is simply not offered.
 
 import { prepareImage, readQuestion, readText, READER } from './capture.js';
-import { esc, proseHTML, sourcesHTML } from './readout.js';
+import { esc, proseHTML, sourcesHTML, inertHTML, safeURL } from './readout.js';
 import { typeOut } from './typewriter.js';
 import { localizeHTML } from '../i18n.js';
 import { gAskHTML, parseG } from './gchoice.js';
@@ -520,11 +520,12 @@ export function createAsk({ apply, run, edit, show, scene, gravity }) {
     history.push(...(c.history || []));
     let last = null;
     for (const t of c.turns) {
-      if (t.who === 'me') { mine(t.words, t.att, t.att?.thumb || null); continue; }
+      // a kept thumbnail is a picture made here (chats.js thumbOf), never an address to fetch
+      if (t.who === 'me') { mine(t.words, t.att, safeURL(t.att?.thumb, { picture: true }) ? t.att.thumb : null); continue; }
       const r = document.createElement('div');
       r.className = 'ask-msg ask-reply';
       r.dataset.busy = 'false';
-      r.innerHTML = replyHTML(t.html);
+      r.innerHTML = replyHTML(inertHTML(t.html));   // kept HTML, replayed: nothing in it may run
       // an older reply's part buttons would open the reading on show, not its own
       for (const b of r.querySelectorAll('.ask-bubble button')) b.disabled = true;
       r.turn = t;

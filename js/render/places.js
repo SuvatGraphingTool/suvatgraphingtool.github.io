@@ -13,7 +13,7 @@
 import { env, rng, skyscape, grass, water, stone, tarmac, softShadow, floorboards } from './scenery.js';
 import { clamp, withAlpha } from './util.js';
 import { seaCliff } from './heights.js';
-import { scree } from './composed.js';
+import { scree } from './scenery.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;

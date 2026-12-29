@@ -155,6 +155,10 @@ kbd.kbd {
 }
 
 .side-foot { margin-top: auto; padding-top: var(--sp-6); display: grid; gap: 2px; }
+/* the legal pages, small, under the side's own buttons */
+.side-legal { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: var(--sp-2) 0 0; padding: 0 10px; font-size: var(--fs-xs); }
+.side-legal a { color: var(--ink-muted); text-decoration: none; }
+.side-legal a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 #theme-btn .ic[data-i] { transition: transform var(--dur-4) var(--spring), opacity var(--dur-2); }
 :root[data-theme='dark'] #theme-btn .ic[data-i='moon'],
 :root[data-theme='light'] #theme-btn .ic[data-i='sun'] { display: none; }
@@ -1458,3 +1462,319 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .exp-gate-go:hover { transform: translateY(-1px) scale(1.03); box-shadow: 0 14px 40px rgba(0,0,0,.4), 0 0 0 8px rgba(255,255,255,.18); }
 .exp-gate-go:focus-visible { outline: 3px solid var(--accent, #7aa2ff); outline-offset: 4px; }
 .exp-gate-hint { margin: 14px 0 0; font-size: 13px; opacity: .75; }
+
+/* ── MERIDIAN: the mature look (28 December 2026) ──────────────────────────
+   Its roles are in css/tokens.css; here, the little the roles cannot say, and
+   the landing Home becomes in this look. Everything hangs off `data-look`, so
+   with the look off none of it applies (and the landing stays hidden).
+
+   Rules kept: chrome is ink, the orange is the brand's and Ask Suvat's only,
+   the physics hues are untouched, 13 px is the floor. The serif is for display
+   only — headings and numbers that are not maths; the maths keeps its own faces. */
+.lp { display: none; }
+
+:root[data-look='meridian'] body { font-feature-settings: 'cv11', 'ss01', 'ss03', 'cv05'; }
+:root[data-look='meridian'] :is(h1, h2) { font-weight: 600; }
+:root[data-look='meridian'] h3 { font-family: var(--font); letter-spacing: var(--track-ui); }
+:root[data-look='meridian'] .m :is(h1, h2, h3) { font-family: inherit; }
+
+/* the frame: hairlines give way to quiet planes */
+:root[data-look='meridian'] .side { background: var(--sidebar); border-inline-end-color: var(--border-soft); }
+:root[data-look='meridian'] .nav-i { border-radius: var(--r-md); }
+:root[data-look='meridian'] .top { background: var(--frost); border-bottom-color: var(--border-soft); }
+
+/* every screen sits in a faint light, never a colour that could be a quantity */
+:root[data-look='meridian'] .shell > .screen {
+  background:
+    radial-gradient(70% 50% at 50% -10%, var(--aura-1), transparent 70%),
+    radial-gradient(45% 35% at 90% 0%, var(--aura-2), transparent 70%);
+  background-attachment: local;
+}
+
+/* type: a serif voice for the big words */
+:root[data-look='meridian'] :is(.page-h, .pick-h) { font-size: clamp(36px, 4.6vw, 52px); line-height: 1.05; letter-spacing: var(--track-hero); font-weight: 600; }
+:root[data-look='meridian'] .page-sub { font-size: var(--fs-lg); color: var(--ink-muted); max-width: 60ch; }
+:root[data-look='meridian'] .sec-h { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; }
+:root[data-look='meridian'] .sec-tag { font-family: var(--font); }
+
+/* buttons: the primary is a pill; everything else soft */
+:root[data-look='meridian'] .fire { border-radius: 999px; font-weight: 600; letter-spacing: -0.005em; }
+:root[data-look='meridian'] .fire:hover:not(:disabled) { transform: translateY(-1px); }
+:root[data-look='meridian'] .tbtn { border-radius: var(--r-md); box-shadow: var(--shadow); }
+:root[data-look='meridian'] .chip { border-radius: 999px; }
+
+/* cards: lifted planes, not boxes */
+:root[data-look='meridian'] :is(.pcard, .xcard) {
+  border-radius: var(--r-xl); border: 1px solid var(--border-soft); box-shadow: var(--shadow-md), var(--highlight);
+  transition: transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out), border-color var(--dur-2) var(--ease);
+}
+:root[data-look='meridian'] :is(.pcard, .xcard):hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--border); }
+:root[data-look='meridian'] :is(.pcard b, .xcard > b) { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xl); letter-spacing: -0.01em; }
+:root[data-look='meridian'] .pbox { border-radius: 22px; box-shadow: var(--shadow-lg), var(--highlight); }
+:root[data-look='meridian'] .pbox-go { border-radius: 999px; }
+:root[data-look='meridian'] :is(.sbox, .hbox, .opts, .working, .float, .cmdk-box) { border-radius: var(--r-xl); }
+
+/* ── the landing: Home, in this look ────────────────────────────────────── */
+:root[data-look='meridian'] .app[data-view='home'] .lp { display: block; }
+:root[data-look='meridian'] .app[data-view='home'] #screen-scenario {
+  background:
+    radial-gradient(60% 40% at 50% 0%, var(--aura-1), transparent 72%),
+    radial-gradient(38% 30% at 78% 6%, var(--aura-2), transparent 70%);
+}
+/* full-bleed on a wide screen: the menu becomes a drawer, the bar gives way to the landing's own */
+@media (min-width: 901px) {
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'] { grid-template-columns: minmax(0, 1fr); }
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'] .shell { grid-template-rows: 0 minmax(0, 1fr); }
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'] .top { visibility: hidden; height: 0; overflow: hidden; border: 0; padding: 0; }
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'] .side {
+    position: fixed; inset: 0 auto 0 0; width: 300px; z-index: 90;
+    transform: translateX(-102%); transition: transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out); box-shadow: none;
+  }
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'][data-side='open'] .side { transform: none; box-shadow: var(--shadow-lg); }
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'] .side .side-x { display: grid; }
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'] .side-scrim {
+    display: block; position: fixed; inset: 0; z-index: 80; background: color-mix(in srgb, var(--scrim) 45%, transparent);
+    opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease);
+  }
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'][data-side='open'] .side-scrim { opacity: 1; pointer-events: auto; }
+}
+
+/* ── THE LANDING, second design (29 December 2026) ─────────────────────────
+   The first one was called "terribly AI": centred everything, a sparkle chip,
+   glows, gradient type, floating glass captions, three numbered cards. This one
+   is built from the subject instead: graph paper, a textbook figure that plays
+   (Fig. 1, js/landing.js), a real exam question beside the app's picture of it,
+   a contents page for the topics, and flat, confident blocks of ink and the
+   brand's orange. Archivo, heavy and a little wide, for the landing's own words;
+   the app keeps Inter. Left-aligned, asymmetric, nothing that glows. */
+:root[data-look='meridian'] { --lp-font: 'Archivo', 'Inter', system-ui, sans-serif; --lp-line: color-mix(in srgb, var(--ink) 14%, transparent); --lp-on-accent: #170b03; }
+:root[data-look='meridian'][lang='ar'] { --lp-font: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; }
+.lp-wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+.lp :is(.lp-h2, .lp-loud-h, .lp-close-h, .lp-index b, .lp-facts dt), .lp-brand span,
+:root[data-look='meridian'] .app[data-view='home'] .hero-h { font-family: var(--lp-font); font-variation-settings: 'wdth' 106; }
+.lp-h2 { margin: 0; font-size: clamp(36px, 4.8vw, 68px); line-height: .98; font-weight: 800; letter-spacing: -0.035em; color: var(--ink); text-wrap: balance; }
+.lp-h2 em, .lp-close-h span { font-style: normal; color: var(--accent); }
+.lp-sub { margin: var(--sp-4) 0 0; max-width: 46ch; font-size: 18px; line-height: 1.55; color: var(--ink-muted); }
+
+/* the page: paper, and graph paper behind the hero that fades as you go down */
+:root[data-look='meridian'] .app[data-view='home'] #screen-scenario { background: var(--surface); position: relative; isolation: isolate; }
+:root[data-look='meridian'] .app[data-view='home'] #screen-scenario::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 1100px; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(var(--lp-line) 1px, transparent 1px), linear-gradient(90deg, var(--lp-line) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: -1px -1px;
+  -webkit-mask-image: linear-gradient(#000 0%, #000 55%, transparent 100%); mask-image: linear-gradient(#000 0%, #000 55%, transparent 100%);
+  opacity: .9;
+}
+
+/* the bar */
+.lp-nav {
+  position: sticky; top: 0; z-index: 30; align-items: center; gap: var(--sp-8); height: 68px;
+  padding: 0 max(clamp(20px, 4vw, 48px), calc(50% - 572px)); background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-bottom: 1px solid var(--lp-line);
+}
+:root[data-look='meridian'] .app[data-view='home'] .lp-nav { display: flex; }
+.lp-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+.lp-brand .logo { width: 28px; height: 28px; filter: drop-shadow(0 2px 8px rgba(232,114,44,0.35)); }
+.lp-links { display: flex; gap: var(--sp-1); }
+.lp-links button { height: 36px; padding: 0 12px; border-radius: 8px; color: var(--ink-muted); font-size: 15px; font-weight: 600; }
+.lp-links button:hover { color: var(--ink); background: var(--hover); }
+.lp-actions { display: flex; align-items: center; gap: var(--sp-2); margin-inline-start: auto; }
+.lp-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--ink-muted); }
+.lp-icon:hover { color: var(--ink); background: var(--hover); }
+.lp-icon .ic { width: 20px; height: 20px; }
+.lp-cta-sm { height: 42px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--surface); font-size: 15px; font-weight: 700; transition: transform var(--dur-2) var(--ease); }
+.lp-cta-sm:hover { transform: translateY(-1px); }
+
+/* the hero: the words on the left, Fig. 1 on the right, on one sheet of graph paper */
+:root[data-look='meridian'] .app[data-view='home'] .hero { text-align: start; }
+:root[data-look='meridian'] .app[data-view='home'] :is(.hero-chip, .hero-sub) { display: none; }
+.lp-kick { margin: 0 0 var(--sp-6); font-size: 15px; font-weight: 700; letter-spacing: 0.01em; color: var(--ink); }
+.lp-kick span { color: var(--accent); margin: 0 6px; }
+:root[data-look='meridian'] .app[data-view='home'] .hero-h {
+  justify-items: start; overflow: hidden; margin: 0 0 var(--sp-6);
+  font-size: clamp(50px, 6.6vw, 100px); line-height: .94; font-weight: 800; letter-spacing: -0.045em;
+}
+:root[data-look='meridian'][lang='ar'] .app[data-view='home'] .hero-h { letter-spacing: 0; line-height: 1.15; font-size: clamp(42px, 5vw, 76px); }
+/* the ticker: each saying comes up from below and leaves upwards */
+:root[data-look='meridian'] .app[data-view='home'] .hero-say {
+  background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--ink); filter: none; opacity: 1;
+  padding-bottom: .1em; transform: translateY(105%); opacity: 0;
+  transition: transform 1000ms cubic-bezier(.65,0,.35,1), opacity 700ms ease;
+}
+:root[data-look='meridian'] .app[data-view='home'] .hero-say.is-on { transform: none; opacity: 1; transition-delay: 120ms; }
+:root[data-look='meridian'] .app[data-view='home'] .hero-say.is-out { transform: translateY(-105%); opacity: 0; transition-delay: 0ms; }
+/* waiting below for its turn: it goes back there at once, unseen, never sliding down through the words */
+:root[data-look='meridian'] .app[data-view='home'] .hero-say:not(.is-on):not(.is-out) { transition: none; }
+.lp-lede { margin: 0; max-width: 34ch; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: var(--ink-strong); }
+:root[data-look='meridian'] .app[data-view='home'] .ask-hero { padding: var(--sp-8) 0 var(--sp-16); }
+:root[data-look='meridian'] .app[data-view='home'] .ask-hero .ask-col { margin: 0; width: 100%; }
+:root[data-look='meridian'] .app[data-view='home'] .ask-hero .ask-fine { text-align: start; }
+:root[data-look='meridian'] .app[data-view='home'] .pbox { border-radius: 16px; border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+:root[data-look='meridian'] .app[data-view='home'] .pbox:focus-within { box-shadow: 6px 6px 0 var(--accent); }
+
+.lp-fig { margin: 0; }
+.lp-fig canvas { display: block; width: 100%; height: 440px; font-family: var(--font); }
+.lp-fig figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1.5px solid var(--ink); font-size: 15px; color: var(--ink-muted); }
+.lp-fig figcaption b { color: var(--ink); font-weight: 800; margin-inline-end: 6px; }
+.lp-fig-dot { color: var(--ink-faint); }
+
+@media (min-width: 1001px) {
+  :root[data-look='meridian'] .app[data-view='home'] #screen-scenario {
+    display: grid; align-content: start; grid-auto-rows: max-content;   /* a scroll box: rows must not shrink below what they hold */
+    grid-template-columns: [full-start] minmax(clamp(20px, 4vw, 48px), 1fr) [l-start] minmax(0, 600px) [l-end] 64px [m-start] minmax(0, 528px) [m-end] minmax(clamp(20px, 4vw, 48px), 1fr) [full-end];
+  }
+  :root[data-look='meridian'] .app[data-view='home'] #screen-scenario > * { grid-column: full; min-width: 0; min-height: auto; }
+  :root[data-look='meridian'] .app[data-view='home'] #screen-scenario > .hero { grid-column: l; grid-row: 2; max-width: none; margin: 0; padding: clamp(56px, 9vh, 112px) 0 0; }
+  :root[data-look='meridian'] .app[data-view='home'] #screen-scenario > #ask { grid-column: l; grid-row: 3; }
+  :root[data-look='meridian'] .app[data-view='home'] #screen-scenario > .lp-fig { grid-column: m; grid-row: 2 / span 2; align-self: center; padding-top: clamp(40px, 7vh, 96px); }
+}
+@media (max-width: 1000px) {
+  :root[data-look='meridian'] .app[data-view='home'] .hero { padding-inline: clamp(20px, 4vw, 48px); max-width: 720px; margin: 0 auto; }
+  :root[data-look='meridian'] .app[data-view='home'] .ask-hero { padding-inline: clamp(20px, 4vw, 48px); max-width: 720px; margin: 0 auto; }
+  .lp-fig { max-width: 720px; margin: 0 auto var(--sp-12); padding: 0 clamp(20px, 4vw, 48px); }
+  .lp-fig canvas { height: 320px; }
+}
+
+/* the boards: one ruled band */
+.lp-proof { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+:root[data-look='meridian'] .app[data-view='home'] .lp-proof { display: flex; align-items: center; gap: var(--sp-8); }
+.lp-proof > p { flex: none; max-width: 15ch; margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.lp-proof { border-block: 1.5px solid var(--ink); padding-block: var(--sp-6); }
+.lp-proof ul { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-6) clamp(24px, 4vw, 56px); margin: 0; padding: 0; list-style: none; }
+.lp-boards li { display: flex; align-items: center; }
+/* the boards' own logos, in their own colours; at night each sits on a white card, as a printed logo would */
+.lp-boards img { display: block; width: auto; height: 34px; transition: transform var(--dur-2) var(--ease); }
+.lp-boards li:hover img { transform: translateY(-2px); }
+:root:not([data-theme='light']) .lp-boards li { padding: 10px 16px; border-radius: 12px; background: #fff; }
+.lp-boards [data-board='aqa'] img { height: 46px; }
+.lp-boards [data-board='edexcel'] img { height: 42px; }
+.lp-boards [data-board='ocr'] img { height: 32px; }
+.lp-boards [data-board='cambridge'] img { height: 30px; }
+.lp-boards [data-board='wjec'] img { height: 40px; }
+
+/* the paper, and the picture */
+.lp-from { padding: clamp(80px, 12vh, 140px) 0; }
+.lp-from-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) 110px minmax(0, 1.25fr); align-items: center; margin-top: clamp(40px, 6vh, 72px); }
+.lp-paper {
+  position: relative; padding: 34px 34px 30px; background: #fffdf7; color: #191919; border-radius: 3px; transform: rotate(-2deg);
+  box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 24px 48px -20px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.08);
+  font-family: 'Times New Roman', Times, 'Liberation Serif', serif; font-size: 18px; line-height: 1.55;
+}
+.lp-paper::before { content: ''; position: absolute; top: -12px; left: 40%; width: 96px; height: 26px; background: rgba(240,149,79,.55); transform: rotate(3deg); }
+.lp-paper p { margin: 0 0 12px; }
+.lp-paper .lp-paper-src { margin-bottom: 18px; font-family: var(--font); font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #555; }
+.lp-paper-src span { font-weight: 500; color: #777; }
+.lp-paper-q b { margin-inline-end: 12px; }
+.lp-paper-part { padding-inline-start: 28px; }
+.lp-paper-part b { margin-inline-start: -28px; display: inline-block; width: 28px; font-weight: 400; }
+.lp-paper .m { color: #191919; white-space: nowrap; }
+.lp-scribble { width: 96px; justify-self: center; color: var(--accent); }
+.lp-screen { margin: 0; }
+.lp-screen img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1.5px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); }
+.lp-screen figcaption { margin-top: var(--sp-6); font-size: 16px; color: var(--ink-muted); }
+
+/* the topics: a contents page */
+.lp-topics { padding: clamp(40px, 8vh, 96px) 0 clamp(80px, 12vh, 140px); }
+.lp-topics-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; gap: var(--sp-8); margin-bottom: clamp(32px, 5vh, 56px); }
+.lp-topics-head .lp-sub { justify-self: end; margin: 0; }
+.lp-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); grid-auto-flow: column; column-gap: clamp(32px, 5vw, 72px); margin: 0; padding: 0; list-style: none; }
+.lp-index li:nth-child(6) { border-bottom: 1.5px solid var(--ink); }   /* read down, as a contents page is */
+.lp-index li { border-top: 1.5px solid var(--ink); }
+.lp-index li:last-child { border-bottom: 1.5px solid var(--ink); }
+.lp-index button {
+  display: grid; grid-template-columns: 44px auto minmax(24px, 1fr) 22px; align-items: center; width: 100%; padding: 18px 8px; border-radius: 0;
+  color: var(--ink); text-align: start; transition: background var(--dur-2) var(--ease), padding var(--dur-3) var(--ease), color var(--dur-2) var(--ease);
+}
+.lp-n { font-size: 14px; font-weight: 700; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.lp-index b { font-size: clamp(19px, 1.9vw, 25px); font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; }
+.lp-index i { align-self: end; margin: 0 14px 7px; border-bottom: 2px dotted color-mix(in srgb, var(--ink) 30%, transparent); }
+.lp-index .ic { width: 20px; height: 20px; opacity: 0; transform: translateX(-6px); transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+.lp-index button:hover { background: var(--accent); color: var(--lp-on-accent); padding-inline: 16px; }
+.lp-index button:hover .lp-n { color: var(--lp-on-accent); }
+.lp-index button:hover i { border-color: color-mix(in srgb, var(--lp-on-accent) 35%, transparent); }
+.lp-index button:hover .ic { opacity: 1; transform: none; }
+
+/* one loud statement, on the brand's orange */
+:root[data-look='meridian'] .app[data-view='home'] .lp-loud { display: block; background: var(--accent); color: var(--lp-on-accent); padding: clamp(80px, 14vh, 150px) 0; }
+.lp-loud-h { margin: 0; max-width: 18ch; font-size: clamp(40px, 6vw, 92px); line-height: .95; font-weight: 800; letter-spacing: -0.045em; }
+.lp-loud-h span { color: color-mix(in srgb, var(--lp-on-accent) 52%, var(--accent)); }
+.lp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-8); margin: clamp(56px, 9vh, 96px) 0 0; padding-top: var(--sp-6); border-top: 2px solid currentColor; }
+.lp-facts div { margin: 0; }
+.lp-facts dt { font-size: clamp(56px, 7vw, 108px); font-weight: 800; line-height: 1; letter-spacing: -0.05em; }
+.lp-facts dd { margin: var(--sp-3) 0 0; max-width: 20ch; font-size: 18px; font-weight: 600; line-height: 1.35; }
+
+/* the showcase */
+.lp-show { max-width: 1240px; margin: 0 auto; padding: clamp(80px, 12vh, 140px) clamp(20px, 4vw, 48px) var(--sp-8); }
+.lp-show .lp-head { margin-bottom: var(--sp-8); }
+.lp-kicker { display: none; }
+.lp-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin-bottom: var(--sp-6); border-bottom: 1.5px solid var(--lp-line); }
+.lp-tabs button { position: relative; height: 48px; padding: 0; border-radius: 0; font-size: 18px; font-weight: 700; color: var(--ink-faint); }
+.lp-tabs button:hover { color: var(--ink); background: none; }
+.lp-tabs button[aria-selected='true'] { color: var(--ink); }
+.lp-tabs button[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1.5px; height: 4px; background: var(--accent); }
+.lp-show-frame { margin: 0; }
+.lp-show-frame img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1.5px solid var(--ink); opacity: 0; transition: opacity 360ms var(--ease); }
+.lp-show-frame img.is-in { opacity: 1; }
+.lp-show-say { margin: var(--sp-5) 0 0; max-width: 60ch; font-size: 17px; line-height: 1.55; color: var(--ink-muted); }
+
+/* the close: ink, edge to edge */
+:root[data-look='meridian'] .app[data-view='home'] .lp-close { display: block; margin-top: clamp(64px, 10vh, 120px); background: var(--ink); color: var(--surface); padding: clamp(96px, 16vh, 170px) 0; }
+.lp-close-h { margin: 0; font-size: clamp(48px, 8vw, 124px); line-height: .92; font-weight: 800; letter-spacing: -0.05em; }
+.lp-close-h span { display: block; }
+.lp-close-go { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: clamp(40px, 6vh, 64px); }
+.lp-btn { display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 28px; border-radius: 12px; background: var(--accent); color: var(--lp-on-accent); font-size: 18px; font-weight: 800; transition: transform var(--dur-2) var(--ease); }
+.lp-btn:hover { transform: translateY(-2px); }
+.lp-btn-ghost { background: transparent; color: var(--surface); box-shadow: inset 0 0 0 1.5px currentColor; }
+.lp-btn .ic { width: 20px; height: 20px; }
+
+/* the foot */
+.lp-foot { max-width: 1240px; margin: 0 auto; padding: var(--sp-12) clamp(20px, 4vw, 48px) var(--sp-16); }
+:root[data-look='meridian'] .app[data-view='home'] .lp-foot { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: var(--sp-8); }
+.lp-foot-brand { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 10px; }
+.lp-foot-brand .logo { width: 26px; height: 26px; }
+.lp-foot-brand span { font-family: var(--lp-font); font-variation-settings: 'wdth' 106; font-size: 21px; font-weight: 800; }
+.lp-foot-brand p { grid-column: 1 / -1; margin: var(--sp-3) 0 0; max-width: 40ch; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-muted); }
+.lp-foot-col { display: grid; align-content: start; justify-items: start; gap: 2px; }
+.lp-foot-col b { margin-bottom: var(--sp-2); font-size: 13px; font-weight: 700; color: var(--ink); }
+.lp-foot-col :is(button, a) { display: inline-flex; align-items: center; min-height: 30px; padding: 0; color: var(--ink-muted); text-decoration: none; border-radius: 0; text-align: start; }
+.lp-foot-col :is(button, a):hover { color: var(--ink); background: none; }
+.lp-foot-note { grid-column: 1 / -1; margin: var(--sp-6) 0 0; padding-top: var(--sp-5); border-top: 1px solid var(--lp-line, var(--border)); max-width: 110ch; font-size: var(--fs-xs); line-height: 1.6; color: var(--ink-muted); }
+
+/* the app's own rows on Home, set to the landing's measure */
+:root[data-look='meridian'] .app[data-view='home'] :is(.home-fun, .home-more) { max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 48px); }
+:root[data-look='meridian'] .app[data-view='home'] .sec-h { font-family: var(--lp-font); font-variation-settings: 'wdth' 106; font-weight: 800; letter-spacing: -0.03em; }
+
+@media (max-width: 1000px) {
+  .lp-from-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-8); }
+  .lp-scribble { transform: rotate(80deg); width: 72px; }
+  .lp-paper { max-width: 560px; }
+  .lp-topics-head { grid-template-columns: minmax(0, 1fr); }
+  .lp-topics-head .lp-sub { justify-self: start; }
+  :root[data-look='meridian'] .app[data-view='home'] .lp-foot { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lp-foot-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  :root[data-look='meridian'] .app[data-view='home'] .lp-proof { flex-direction: column; align-items: flex-start; gap: var(--sp-4); }
+  .lp-proof ul { justify-content: flex-start; }
+  .lp-boards img { height: 26px !important; } .lp-boards [data-board='aqa'] img, .lp-boards [data-board='wjec'] img { height: 32px !important; }
+  .lp-index { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  .lp-index li:nth-child(6) { border-bottom: 0; }
+  .lp-facts { grid-template-columns: minmax(0, 1fr); }
+  :root[data-look='meridian'] .app[data-view='home'] .lp-foot { grid-template-columns: minmax(0, 1fr); }
+  .lp-paper { font-size: 16px; padding: 26px 22px 22px; }
+  .lp-screen img { box-shadow: 6px 6px 0 var(--ink); }
+  :root[data-look='meridian'] .home-fun .sec-tag { display: none; }
+}
+/* the phone's own top bar stays on Home: the landing's bar would be a second one */
+@media (max-width: 900px) { :root[data-look='meridian'] .app[data-view='home'] .lp-nav { display: none; } }
+
+/* the ways in, as an even grid: no card larger than another */
+:root[data-look='meridian'] .bento { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; }
+:root[data-look='meridian'] .bento .bento-i:first-child { grid-column: auto; grid-row: auto; }
+:root[data-look='meridian'] .bento .bento-i:first-child svg { max-height: 132px; flex: none; }
+:root[data-look='meridian'] .bento .bento-i:first-child b { font-size: var(--fs-xl); }
+:root[data-look='meridian'] .bento .bento-lib { grid-column: auto; }
+@media (max-width: 1000px) { :root[data-look='meridian'] .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { :root[data-look='meridian'] .bento { grid-template-columns: minmax(0, 1fr); } }
