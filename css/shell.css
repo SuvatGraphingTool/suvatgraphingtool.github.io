@@ -1582,10 +1582,18 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .lp-proof { max-width: 980px; margin: 0 auto; padding: 0 var(--sp-6) var(--sp-12); text-align: center; }
 .lp-proof p { margin: 0 0 var(--sp-4); font-size: var(--fs-xs); color: var(--ink-faint); letter-spacing: 0.04em; text-transform: uppercase; }
 .lp-proof ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-8); margin: 0; padding: 0; list-style: none; }
-.lp-proof li { font-size: 21px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink-strong); opacity: .62; transition: opacity var(--dur-2) var(--ease); }
-.lp-proof li:hover { opacity: 1; }
-.lp-proof li img { display: block; height: 30px; width: auto; filter: grayscale(1) contrast(1.1); }
-:root:not([data-theme='light']) .lp-proof li img { filter: grayscale(1) invert(1) brightness(1.6); }
+.lp-proof .lp-boards { gap: clamp(28px, 5vw, 64px); align-items: center; }
+.lp-boards li { display: flex; align-items: center; }
+/* the boards' own logos, set in one ink so the strip reads as one row; each its own colours on hover */
+.lp-boards img { display: block; width: auto; height: 34px; filter: grayscale(1) brightness(0); opacity: .55; transition: filter var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease); }
+:root:not([data-theme='light']) .lp-boards img { filter: grayscale(1) brightness(0) invert(1); opacity: .6; }
+.lp-boards li:hover img { filter: none; opacity: 1; }
+.lp-boards [data-board='aqa'] img { height: 46px; }
+.lp-boards [data-board='edexcel'] img { height: 42px; }
+.lp-boards [data-board='ocr'] img { height: 32px; }
+.lp-boards [data-board='cambridge'] img { height: 30px; }
+.lp-boards [data-board='wjec'] img { height: 40px; }
+@media (max-width: 600px) { .lp-boards img { height: 26px !important; } .lp-boards [data-board='aqa'] img, .lp-boards [data-board='wjec'] img { height: 32px !important; } }
 
 .lp-shot { max-width: 1120px; margin: 0 auto; padding: 0 var(--sp-6) var(--sp-20); }
 .lp-frame {
@@ -1723,3 +1731,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 :root[data-look='meridian']:not([lang='ar']) .hero-h { font-size: clamp(46px, 7.6vw, var(--fs-hero)); font-weight: 650; line-height: 1.02; }
 :root[data-look='meridian'] .hero-say { transform: translateY(.42em); }
 :root[data-look='meridian'] .hero-say.is-on { transform: none; }
+/* Pearson's P is a white cut in its circle: keep it, instead of a solid disc */
+.lp-boards [data-board='edexcel'] img { filter: grayscale(1) contrast(1.4) brightness(.7); }
+:root:not([data-theme='light']) .lp-boards [data-board='edexcel'] img { filter: grayscale(1) contrast(1.4) brightness(.7) invert(1); }
+.lp-boards [data-board='edexcel']:hover img { filter: none; }

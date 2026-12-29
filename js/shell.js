@@ -46,11 +46,6 @@ export function initShell(SUVAT, { scenarios, library, experiments = [], byId })
   const app = $('app');
   const view = () => app.dataset.view || 'home';
   heroSayings(view);
-  /* The exam boards' strip: a board's own logo, if one is in assets/landing/boards/, else its name. */
-  for (const li of document.querySelectorAll('[data-board]')) {
-    const img = new Image(); img.alt = li.textContent.trim(); img.decoding = 'async';
-    img.onload = () => li.replaceChildren(img); img.src = `./assets/landing/boards/${li.dataset.board}.svg`;
-  }
 
   /* ── views of the first screen ──────────────────────────────────────── */
   function setView(v, { focus = false } = {}) {
