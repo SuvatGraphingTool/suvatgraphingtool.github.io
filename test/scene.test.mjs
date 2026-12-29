@@ -149,5 +149,97 @@ const g = 9.8, rad = Math.PI / 180;
   ok(!r3.ok && r3.error.code === 'stops-short', 'friction stops it short of the distance asked: stops-short, saying how far');
 }
 
+// ---------------------------------------------------------------- the scene description (js/scene/ir.js)
+const { solve, check } = await import('../js/scene/ir.js');
+const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)).value;
+
+// car window: as the reader would write it — no coordinates, a window height it assumes and says
+{
+  const r = solve({ course: [{ piece: 'ground', surface: 'road' }], things: [
+    { id: 'car', is: 'car', moves: { speed: 20 } },
+    { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' } }],
+    asks: [{ q: 'time', thing: 'ball' }, { q: 'distance', thing: 'ball', along: 'ground' }, { q: 'distance', thing: 'ball', from: 'car', along: 'ground', tag: 'rel' }] });
+  ok(r.ok, 'scene car window: solves ' + JSON.stringify(r.errors));
+  const T = Math.sqrt(2 * 1.2 / g);
+  ok(near(ans(r, 'time'), T) && near(r.answers[1].value, 20 * T), `scene car window: dropped from 1.2 m it takes ${T.toFixed(3)} s and goes 20T on`);
+  ok(r.assumed.some((x) => /1\.2 m/.test(x)), 'scene car window: the window height is said, as assumed');
+  ok(near(r.answers[2].value, 0, 1e-9) || r.answers[2].value < 1e-6, 'scene car window: …and lands level with the window, beside the car');
+}
+
+// the train: thrown straight up from a hand inside, caught again
+{
+  const r = solve({ course: [{ piece: 'ground', surface: 'rails' }], things: [
+    { id: 'train', is: 'train', moves: { speed: 15 } },
+    { id: 'ball', is: 'ball', start: { in: 'train', spot: 'hand' }, launch: { speed: 8, dir: 'up' }, story: [{ do: 'ride', on: 'train', until: 0 }, { do: 'release', speed: 8, dir: 'up' }, { do: 'fly', until: { height: 2.8, dir: 'down' } }] }],
+    asks: [{ q: 'time', thing: 'ball', at: 'height' }, { q: 'distance', thing: 'ball', at: 'height', from: 'train', along: 'ground' }] });
+  ok(r.ok && near(r.answers[0].value, 16 / g) && r.answers[1].value < 1e-9, 'scene train: up and down in 2u/g, back in the hand as the train sees it');
+}
+
+// the well, from the sound: the depth is the "?" a given fact fixes
+{
+  const r = solve({ g: 9.81, course: [{ piece: 'well', depth: '?' }], things: [{ id: 'stone', is: 'stone', start: { at: 'well.top' } }],
+    given: [{ thing: 'stone', at: 'lands', heard: 3, c: 340 }], asks: [{ q: 'time', thing: 'stone' }] });
+  ok(r.ok && near(r.solved['course.0.depth'], 40.693, 1e-4), `scene well: heard after 3 s at 340 m/s, the well is 40.69 m deep (${r.solved?.['course.0.depth']})`);
+  ok(near(r.answers[0].value, 2.88, 1e-3), 'scene well: the stone falls for 2.88 s of the 3');
+}
+
+// the plane
+{
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'plane', is: 'plane', start: { air: 500 }, moves: { speed: 80 } }, { id: 'parcel', is: 'parcel', start: { in: 'plane', height: 0 } }],
+    asks: [{ q: 'time', thing: 'parcel' }, { q: 'distance', thing: 'parcel', along: 'ground' }] });
+  const T = Math.sqrt(1000 / g);
+  ok(r.ok && near(r.answers[0].value, T) && near(r.answers[1].value, 80 * T), `scene plane: ${T.toFixed(2)} s and ${(80 * T).toFixed(0)} m on`);
+}
+
+// the skier: a ramp's lip and the slope below it
+{
+  const r = solve({ course: [{ piece: 'ramp', angle: 20, length: 4 }, { piece: 'slope', angle: 30 }], things: [{ id: 'skier', is: 'skier', start: { at: 'ramp.lip' }, launch: { speed: 15, angle: 20 } }],
+    asks: [{ q: 'distance', thing: 'skier', along: 'ground' }, { q: 'time', thing: 'skier' }] });
+  const a = 20 * rad, b = 30 * rad, x = ((Math.tan(a) + Math.tan(b)) * 2 * 225 * Math.cos(a) ** 2) / g;
+  ok(r.ok && near(r.answers[0].value, x), `scene skier: lands on the slope ${x.toFixed(2)} m out from the lip`);
+}
+
+// a block down a rough incline, along the floor, into a spring
+{
+  const r = solve({ course: [{ piece: 'slope', angle: 30, length: 5, mu: 0.2 }, { piece: 'spring', k: 500, gap: 2 }], things: [{ id: 'block', is: 'block', mass: 2, start: { at: 'slope.top' },
+    story: [{ do: 'slide', on: 'slope' }, { do: 'slide', on: 'spring.floor', until: { distance: 2 } }, { do: 'spring', on: 'spring' }] }],
+    links: [{ id: 'spring', is: 'spring', k: 500 }], asks: [{ q: 'compression', thing: 'block', at: 'compressed' }] });
+  const vb = Math.sqrt(2 * g * (Math.sin(30 * rad) - 0.2 * Math.cos(30 * rad)) * 5);
+  ok(r.ok && near(r.answers[0].value, vb * Math.sqrt(2 / 500)), `scene spring: compressed ${(vb * Math.sqrt(2 / 500)).toFixed(4)} m ` + JSON.stringify(r.errors));
+}
+
+// the goat and the bus
+{
+  const r = solve({ course: [{ piece: 'ground' }, ], things: [{ id: 'goat', is: 'goat', start: { at: 'ground.start', height: 0.8 }, launch: { speed: 9, angle: 60 } }],
+    asks: [{ q: 'time', thing: 'goat' }] });
+  ok(r.ok, 'scene goat (no bus): solves');
+  const r2 = solve({ course: [{ piece: 'ground', length: 0.001 }, { piece: 'box', is: 'bus', gap: 4, length: 12, height: 3 }, { piece: 'ground' }], things: [{ id: 'goat', is: 'goat', start: { at: 'ground.start', height: 0.8 }, launch: { speed: 9, angle: 60 } }],
+    asks: [{ q: 'time', thing: 'goat' }] });
+  const vy = 9 * Math.sin(60 * rad), t = (vy + Math.sqrt(vy * vy - 2 * g * 2.2)) / g;
+  ok(r2.ok && near(r2.answers[0].value, t) && r2.run.events.find((e) => e.kind === 'lands').on === 'box.roof', `scene goat: lands on the bus roof after ${t.toFixed(3)} s`);
+}
+
+// the crane: a car on a cable over a cliff, let go at the top of its swing
+{
+  const r = solve({ course: [{ piece: 'cliff', height: 40 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', mass: 1200, start: { hangs: 'cable' },
+    story: [{ do: 'swing', on: 'cable', until: 'turn' }, { do: 'release' }, { do: 'fly' }] }],
+    links: [{ id: 'cable', is: 'string', length: 12, angle: -40, holds: 'car', pivot: 'cliff.edge', pivotHeight: null }],
+    asks: [{ q: 'time', thing: 'car', at: 'lands' }] });
+  ok(r.ok, 'scene crane: solves ' + JSON.stringify(r.errors));
+  const top = r.run.events.find((e) => e.kind === 'turn'), land = r.run.events.find((e) => e.kind === 'lands');
+  const yTop = 40 + 14 - 12 * Math.cos(40 * rad);
+  const edge = r.compiled.anchors['cliff.edge'][0];
+  ok(near(top.p[0] - edge, 12 * Math.sin(40 * rad), 1e-6) && near(top.p[1], yTop, 1e-6), 'scene crane: the top of the swing is out over the sea, as high as it started');
+  ok(land.on === 'water' && near(land.t - top.t, Math.sqrt(2 * yTop / g), 1e-6), `scene crane: let go there at rest, it falls ${yTop.toFixed(2)} m into the sea`);
+}
+
+// check(): mistakes a reader is sent back with
+{
+  ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');
+  ok(check({ course: [{ piece: 'ground' }], things: [{ id: 'b', start: { in: 'van' } }] }).some((e) => e.code === 'unknown-thing'), 'check: in a vehicle that is not there');
+  ok(check({ course: [{ piece: 'slope', angle: 95 }], things: [{ id: 'b' }] }).some((e) => e.code === 'out-of-range'), 'check: a 95° slope');
+  ok(check({ course: [{ piece: 'well', depth: '?' }], things: [{ id: 'b' }] }).some((e) => e.code === 'unknown-without-fact'), 'check: a "?" with no fact to fix it');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
