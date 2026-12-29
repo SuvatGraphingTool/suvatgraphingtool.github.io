@@ -10434,6 +10434,7 @@ export default {
   "suvat · a projectile, slowed at the moment it lands": "سوفات · مقذوف، يُبطأ لحظة هبوطه",
   // the whiteboard, talking (js/board/talk.js, js/board/board.js)
   "Speak to Suvat": "تحدّث إلى سوفات",
+  "Notes": "ملاحظات",
   "Read replies aloud": "اقرأ الردود بصوت عالٍ",
   "Stop reading replies aloud": "أوقف قراءة الردود",
   "Talk to Suvat": "تحدّث إلى سوفات",
