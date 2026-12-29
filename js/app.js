@@ -4131,6 +4131,7 @@ board = createBoard({
     const r = applyReading(x, { graph: true });
     if (r.ok && traj) showFlight(); else go('values');
   },
+  back: () => go('board'),
   // the student's two boards: the one on show is kept here, and told to the account
   store: boardStore,
   changed: boardChanged,
