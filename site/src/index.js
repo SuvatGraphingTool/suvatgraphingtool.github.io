@@ -37,6 +37,12 @@ const CODE_MS = 60_000;
 const CHAT_MAX_BYTES = 400_000;
 const BOARD_MAX_BYTES = 1_000_000;
 const CHATS_MAX = 300;          // (not exported: a Worker's module may export only handlers)
+// What one account may keep in chats, all told. A device keeps at most 60
+// chats in its own storage (js/ai/chats.js), a few MB, so this is room for
+// several devices' worth; past it the oldest go, as past CHATS_MAX. Without
+// it one free account could fill the shared database (security review, SUVAT-04).
+const CHATS_MAX_TOTAL_BYTES = 12_000_000;
+const SMALL_BODY_BYTES = 8_192;  // a sign-in code, an email address
 const SENDS_PER_EMAIL = 3, SENDS_PER_IP = 10;   // an hour
 
 export default {
@@ -97,6 +103,9 @@ async function api(req, env, url) {
       env.DB.prepare('DELETE FROM boards WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+      // a sign-in code or link not yet used, and the record of links sent, also name the email
+      ...(user.email ? [env.DB.prepare('DELETE FROM login_tokens WHERE email = ?').bind(user.email),
+                        env.DB.prepare('DELETE FROM auth_sends WHERE email = ?').bind(user.email)] : []),
     ]);
     return json({ ok: true }, 200, { 'Set-Cookie': clear(COOKIE) });
   }
@@ -150,7 +159,12 @@ async function whoIs(req, env) {
   return row;
 }
 async function newSession(env, userId) {
-  const token = rand();
+  const token = rand(), now = Date.now();
+  // what has run out is no use to anyone: kept only as long as it works
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(now),
+    env.DB.prepare('DELETE FROM login_tokens WHERE expires < ?').bind(now),
+  ]);
   await env.DB.prepare('INSERT INTO sessions (hash, user_id, expires) VALUES (?, ?, ?)')
     .bind(await sha(token), userId, Date.now() + SESSION_DAYS * DAY * 1000).run();
   return token;
@@ -161,7 +175,7 @@ async function startSession(env, userId) {
 /** A page on another address swaps the code Google's return gave it for its key. */
 async function exchange(req, env) {
   const origin = req.headers.get('Origin');
-  const body = await req.json().catch(() => ({}));
+  const body = await readJson(req);
   const native = !origin && nativeReturns(env).includes(body.returnTo) && /^[\w-]{43}$/.test(body.nonce || '');
   if (!native && !isPage(env, origin)) return json({ error: 'origin' }, 403);
   const code = String(body?.code || '');
@@ -255,7 +269,7 @@ async function googleBack(req, env, url) {
 /* ── an emailed link ──────────────────────────────────────────────────── */
 async function emailSend(req, env, url) {
   if (!providers(env).email || isPage(env, req.headers.get('Origin'))) return json({ error: 'not-set-up', message: 'Email sign-in is not switched on yet.' }, 404);
-  const body = await req.json().catch(() => ({}));
+  const body = await readJson(req);
   const email = String(body?.email || '').trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: 'email', message: 'That does not look like an email address.' }, 400);
@@ -301,7 +315,8 @@ button{font:inherit;font-weight:600;padding:12px 28px;border:0;border-radius:10p
 p{margin:0;color:#9ca3af;font-size:14px}</style>
 <form method="post" action="/api/auth/email/verify"><h1>SUVAT</h1><input type="hidden" name="t" value="${t}">
 <button type="submit" autofocus>Sign in</button><p>The link works once.</p></form></html>`,
-  { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin' } });
+  { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...GUARD,
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
 }
 async function emailVerify(req, env) {
   const t = String((await req.formData().catch(() => null))?.get('t') || '');
@@ -315,8 +330,8 @@ async function emailVerify(req, env) {
 
 /* ── the chats ────────────────────────────────────────────────────────── */
 async function putChat(req, env, user, id) {
-  const text = await req.text();
-  if (text.length > CHAT_MAX_BYTES) return json({ error: 'too-big', message: 'That chat is too big to keep.' }, 413);
+  const text = await readText(req, CHAT_MAX_BYTES);
+  if (text === null) return json({ error: 'too-big', message: 'That chat is too big to keep.' }, 413);
   let c; try { c = JSON.parse(text); } catch { return json({ error: 'json' }, 400); }
   if (!c || c.id !== id || !Array.isArray(c.turns) || typeof c.updated !== 'number' || !isFinite(c.updated)) return json({ error: 'chat' }, 400);
   // the newer of the two wins: a device that was offline does not undo what another did since
@@ -335,8 +350,8 @@ async function dropChat(env, user, id) {
 }
 /* ── the two whiteboards ─────────────────────────────────────────────── */
 async function putBoard(req, env, user, slot) {
-  const text = await req.text();
-  if (text.length > BOARD_MAX_BYTES) return json({ error: 'too-big', message: 'That board is too big to keep. Clear some of it.' }, 413);
+  const text = await readText(req, BOARD_MAX_BYTES);
+  if (text === null) return json({ error: 'too-big', message: 'That board is too big to keep. Clear some of it.' }, 413);
   let b; try { b = JSON.parse(text); } catch { return json({ error: 'json' }, 400); }
   if (!b || typeof b.updated !== 'number' || !isFinite(b.updated)) return json({ error: 'board' }, 400);
   const data = JSON.stringify({ board: b.board ?? null, ink: b.ink ?? null });
@@ -346,18 +361,51 @@ async function putBoard(req, env, user, slot) {
   return json({ ok: true });
 }
 
-/** At most CHATS_MAX rows an account; the oldest go. */
+/** At most CHATS_MAX rows an account, and CHATS_MAX_TOTAL_BYTES of them; the oldest go. */
 async function trim(env, user) {
   await env.DB.prepare(`DELETE FROM chats WHERE user_id = ?1 AND id NOT IN
       (SELECT id FROM chats WHERE user_id = ?1 ORDER BY updated DESC LIMIT ?2)`).bind(user.id, CHATS_MAX).run();
+  await env.DB.prepare(`DELETE FROM chats WHERE user_id = ?1 AND id IN
+      (SELECT id FROM (SELECT id, SUM(LENGTH(CAST(COALESCE(data, '') AS BLOB))) OVER (ORDER BY updated DESC, id) AS kept
+                       FROM chats WHERE user_id = ?1) WHERE kept > ?2)`).bind(user.id, CHATS_MAX_TOTAL_BYTES).run();
 }
 
 /* ── small things ─────────────────────────────────────────────────────── */
+/** The body as text, read no further than `max` bytes: null past it, whatever Content-Length said. */
+async function readText(req, max) {
+  const declared = Number(req.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > max) return null;
+  if (!req.body) return '';
+  const reader = req.body.getReader(), chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); return null; }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { bytes.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+/** A small JSON body, or {} for anything else. */
+async function readJson(req) {
+  try { return JSON.parse((await readText(req, SMALL_BODY_BYTES)) ?? '') ?? {}; } catch { return {}; }
+}
+/** Every API answer: never sniffed, never framed, never cached, nothing to run. */
+const GUARD = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+};
 function json(body, status = 200, headers = {}) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...GUARD, ...headers } });
 }
 function go(where, setCookie) {
-  const h = new Headers({ Location: where, 'Cache-Control': 'no-store' });
+  const h = new Headers({ Location: where, 'Cache-Control': 'no-store', ...GUARD });
   if (setCookie) h.append('Set-Cookie', setCookie);
   return new Response(null, { status: 303, headers: h });
 }

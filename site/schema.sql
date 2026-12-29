@@ -77,3 +77,13 @@ CREATE TABLE IF NOT EXISTS draw_log (
 );
 CREATE INDEX IF NOT EXISTS draw_log_at ON draw_log(at);
 CREATE INDEX IF NOT EXISTS draw_log_ip ON draw_log(ip, at);
+
+-- Readings asked of the question reader (worker/src/guard.js), to hold each
+-- address to its share: 10 a minute and 150 a day by default. ip is a hash that
+-- changes every day, and a row is kept for two days. The Worker makes this table
+-- itself on first use if this file has not been applied yet.
+CREATE TABLE IF NOT EXISTS reader_log (
+  ip TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reader_log_ip ON reader_log(ip, at);

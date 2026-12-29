@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security | SUVAT</title>
+<meta name="description" content="How to tell us about a security problem in SUVAT.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'>
+<link rel="stylesheet" href="./css/tokens.css">
+<!-- How to report a security problem: the policy /.well-known/security.txt
+     points to. The inline script below is privacy.html's own, byte for byte,
+     so the CSP's hash in _headers already allows it (test/security.test.mjs). -->
+<style>
+  body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.65; }
+  main { width: min(720px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 80px; }
+  .home { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-muted); text-decoration: none; font-size: 14px; }
+  .home:hover { color: var(--ink); }
+  .word { font-weight: 700; letter-spacing: -.025em; color: var(--ink-strong); }
+  h1 { margin: 32px 0 4px; font-size: 32px; line-height: 1.2; color: var(--ink-strong); letter-spacing: -0.01em; }
+  .date { margin: 0 0 32px; color: var(--ink-muted); font-size: 14px; }
+  h2 { margin: 40px 0 8px; font-size: 19px; color: var(--ink-strong); }
+  p, li { color: var(--ink); }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; }
+  .lead { font-size: 18px; color: var(--ink-strong); }
+  strong { color: var(--ink-strong); }
+  a { color: var(--ink-strong); text-underline-offset: 2px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+</style>
+<!-- Arabic mode (js/i18n.js): the same choice as the app's, fetched only when it is on. -->
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('lang');
+    var l = q === 'ar' || q === 'en' ? q : localStorage.getItem('suvat-lang');
+    if (l !== 'ar') return;
+    var d = document.documentElement, h = document.head;
+    d.lang = 'ar'; d.dir = 'rtl'; d.classList.add('i18n-wait');
+    var add = function (rel, href) { var k = document.createElement('link'); k.rel = rel; k.href = href; h.appendChild(k); };
+    add('stylesheet', 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+    add('stylesheet', './css/rtl.css');
+    var s = document.createElement('script'); s.type = 'module'; s.src = './js/i18n.js'; h.appendChild(s);
+    setTimeout(function () { d.classList.remove('i18n-wait'); }, 2500);
+  } catch (e) { /* English it is */ }
+})();
+</script>
+</head>
+<body>
+<main>
+  <a class="home" href="./"><span aria-hidden="true">←</span> <span class="word">SUVAT</span></a>
+
+  <h1>Reporting a security problem</h1>
+  <p class="date">Last updated 29 December 2026</p>
+
+  <p class="lead">SUVAT is used by students, many of them under 18. If you have found a way to see or change something you should not, or to make SUVAT harm the people who use it, please tell us. We are grateful for every report made in good faith.</p>
+
+  <h2>How to tell us</h2>
+  <p>Email <strong>security@&lt;domain&gt;</strong> with what you found, the steps to see it again, and what you think it lets someone do. Please do not put the details in a public issue or post until it is fixed. We will reply within five working days, keep you told as we fix it, and credit you if you would like.</p>
+
+  <h2>Please</h2>
+  <ul>
+    <li>Use only your own account, and never look at, change or keep anyone else's chats or details. If you come across someone else's data, stop, and tell us what you saw.</li>
+    <li>Do not run load tests, flood the site, or use up Ask Suvat's daily allowance: it is shared by every student.</li>
+    <li>Do not try to trick students or teachers (phishing), and do not attack the services SUVAT runs on (Cloudflare, GitHub, Google).</li>
+    <li>Give us a reasonable time to fix a problem before you tell anyone else about it.</li>
+  </ul>
+
+  <h2>Our promise</h2>
+  <p>If you keep to the above, we will not take legal action against you for your research, and we will work with you to understand and fix what you found.</p>
+
+  <h2>What is covered</h2>
+  <p>This site and its pages, the accounts and saved chats behind it, and the Ask Suvat question reader. Reports about the services it runs on belong with those services.</p>
+</main>
+</body>
+</html>

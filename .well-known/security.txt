@@ -1,0 +1,8 @@
+# SUVAT: how to report a security problem. See also /security.html.
+# RFC 9116. The contact below is a placeholder until the site has its own
+# domain and mailbox: replace security@<domain> with the real address.
+Contact: mailto:security@<domain>
+Expires: 2027-12-28T00:00:00.000Z
+Preferred-Languages: en
+Policy: https://suvat-redesign.suvatgraphingtool.workers.dev/security.html
+Canonical: https://suvat-redesign.suvatgraphingtool.workers.dev/.well-known/security.txt

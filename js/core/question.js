@@ -54,7 +54,7 @@ export function resolveAngle(angle) {
     } else if (fn === 'cos') {
       if (Math.abs(r) > 1) return { ok: false, error: `cos θ = ${num}/${den} is impossible — it must be between −1 and 1.` };
       deg = Math.acos(r) * DEG;
-    } else return { ok: false, error: `Unknown ratio "${fn}".` };
+    } else return { ok: false, error: 'Unknown ratio: only sin, cos or tan.' };   // (the model's word is not echoed)
   } else {
     return { ok: false, error: 'Angle is neither degrees nor a ratio.' };
   }

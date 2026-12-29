@@ -11,6 +11,39 @@
 
 import { M, num } from '../notation.js';
 
+/**
+ * HTML kept from before — a saved chat's replies (localStorage, and an account's
+ * copy on the server), the whiteboard's talk log — made inert before it is shown
+ * again. It was the app's own markup when it was kept, but storage is not proof
+ * of that: a reply kept before a fix, or a record changed by hand, is replayed
+ * here, so nothing in it may run (security review, SUVAT-08). Parsed in a
+ * <template>, where nothing loads or runs; elements that can run or fetch are
+ * dropped, and so is every on* attribute and any link that is not http(s), a
+ * page anchor, or a picture held in the page itself.
+ */
+const DEAD = 'script,iframe,frame,frameset,object,embed,link,meta,style,base,form,input,textarea,select,noscript,template,portal,foreignObject,animate,set,animateMotion,animateTransform,handler,listener';
+const URLISH = new Set(['href', 'xlink:href', 'src', 'srcset', 'action', 'formaction', 'poster', 'background', 'data', 'ping', 'srcdoc']);
+export const safeURL = (v, { picture = false } = {}) => {
+  const s = String(v ?? '').trim();
+  if (picture) return /^(data:image\/(png|jpeg|webp|gif);base64,|blob:)/i.test(s);
+  return /^(#|https?:\/\/)/i.test(s);
+};
+export function inertHTML(html) {
+  const doc = globalThis.document;
+  if (!doc) return esc(html);                 // (no page to parse it with: shown as text)
+  const t = doc.createElement('template');
+  t.innerHTML = String(html ?? '');
+  for (const el of t.content.querySelectorAll(DEAD)) el.remove();
+  for (const el of t.content.querySelectorAll('*')) {
+    for (const a of [...el.attributes]) {
+      const n = a.name.toLowerCase();
+      if (n.startsWith('on') || n === 'srcdoc' || n === 'formaction'
+          || (URLISH.has(n) && n !== 'srcdoc' && !safeURL(a.value, { picture: n === 'src' && el.localName === 'img' }))) el.removeAttribute(a.name);
+    }
+  }
+  return t.innerHTML;
+}
+
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

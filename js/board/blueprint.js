@@ -66,7 +66,7 @@ export function readBlueprint(x) {
     if (!o || typeof o !== 'object') continue;
     const { label: l, ...rest } = o;
     objects.push({ label: text(l, 40) || `object ${objects.length + 1}`,
-                   x: { understood: true, confidence: main.confidence, ...rest } });
+                   x: { confidence: main.confidence, ...rest, understood: true } });
   }
 
   return {
