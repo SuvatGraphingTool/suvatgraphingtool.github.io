@@ -63,7 +63,6 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
   — angle: above the horizontal (negative = below). "straight up" = dir "up". "horizontally" = angle 0. "dropped"/"falls"/"let go" = no launch.
   — "back": thrown backwards relative to the vehicle: dir "back" and the speed as a positive number. Below the horizontal: a NEGATIVE angle.
   — a launch with NO angle from a point on a floor, slope or incline (not an edge) sends it ALONG that surface: "projected up the incline at 6 m/s", "given a push along the floor at 3 m/s". It then follows the course on its own: round joins, off edges, back down a slope it cannot stay on.
-  — "by": "person" when someone throws it from the ground with no height given (the engine adds a hand height and says so).
  moves: {"speed", "accel"?, "dir"?: "forward|back|up|down", "until"?: seconds | "stops"}  (a rocket's burn time: until 3, and after it, it flies free) — a vehicle, a runner, a lift, a balloon: anything that moves under its own power, at a steady speed or a steady acceleration (negative = braking). "from rest" = speed 0. A lift or a rising balloon: dir "up".
  "e" and "bounces": a thing that bounces: e (if the question gives it on the thing) and how many bounces to follow (default 3 when e is given).
  story: the stages, ONLY when the obvious ones are not enough. Each stage: {"do": ...}
@@ -73,19 +72,20 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
   "drive" {"accel", "dir"?, "until": {"time"|"distance"} | "stops"}   (braking: a negative accel, until "stops")
   "slide" {"on": piece id, "mu"?, "until"?: "end"|"stops"|{"distance"}}
   "swing" {"on": link id, "until": "bottom"|"top"|"turn"|{"angle"}}
-  "spring" {"on": link id}           into a spring until it is most compressed
+  "spring" {"on": spring id, "until"?: "leaves"}   into a spring until it is most compressed; with until "leaves", back out again (the speed it bounces back with)
   "hit" {"thing", "e"}                collide with another thing (e = coefficient of restitution)
   "wait" {"until": "hit", "by": thing} stay still until hit
   Without a story: a thing in a vehicle rides, is released (with its launch) and flies; a thing hanging swings to the bottom; a thing at a slope's top slides; a launched thing flies; a thing up in the air falls.
 
-LINKS: {"id","is": "string|rod|spring", "length"?, "angle"?: degrees from straight down (positive = the way the course runs), "holds": thing id, "pivot"?: anchor it stands above, "above"?: metres, "k"?: N/m for a spring}
+LINKS: {"id","is": "string|rod|spring", "length"?, "angle"?: degrees from straight down (positive = the way the course runs), "holds": thing id, "pivot"?: an anchor it stands above, "above"?: the pivot's height above that anchor (or above the ground, with no pivot), "clear"?: how high the lowest point of the swing is above the ground, "k"?: N/m for a spring}
 
 ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
  — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}.
  — "at the end" of a story (the angle a swing reaches, the distance a drive covers) = at "end": the last thing that happens to it.
  — "the second time it lands" = at "lands", n 2. "how high after the second bounce" = q "max height", afterBounce 2.
- — "how far from the car/the boat/the thrower" = distance with "from" that thing.
+ — "how far from the car/the boat/the thrower" = distance with "from" that thing. "How far from the foot of the cliff / the ledge / the table" = "from": "cliff.edge" (or that piece's anchor), along "ground". "How far up the second slope" = "from": "hill.bottom". "Distance between the first and second bounce" = "fromLanding": 1, at "lands", n 2.
+ — A "?" you were asked to find is reported by itself: you need no ask for it. Two angles (or two times) that both work are both reported.
  — "how far horizontally" = distance, along "ground".
 GIVEN (when a number the engine needs is what the question asks for, write that number as "?" and give the fact that fixes it):
  {"thing","at": "lands", "time"|"distance"|"height"|"speed"|"heard"|"compression"|"angle": value, "c"?: speed of sound}
@@ -97,6 +97,9 @@ RULES
 - Never compute, never add or subtract speeds. Copy numbers from the question; convert units only (km/h ÷ 3.6, mph × 0.44704, cm → m, ft × 0.3048, g → kg) and say so in restate. Numbers in words become numbers.
 - Never invent a number the question does not give — not a mass, not a height, not a speed: leave it out and the engine uses a real size and says it assumed it. A "smooth" surface: no "mu".
 - A spring in the course is all the spring needs: no link for it.
+- A cliff piece after a slope or a floor has no top of its own: its edge is where that piece ends ("slides down the roof and off the gutter 6 m up" = slope then cliff height 6).
+- Dropped or thrown FROM a plane, drone, helicopter, balloon or crane: spot "window" (it falls out). Inside a train, bus or lift: "hand" or "floor" (it lands back on the floor). On a bus's top deck or roof: spot "roof" with "height" = how high above the road.
+- From the ground with no height given = height 0. Never add a hand height of your own.
 - Ignore details that do not change the motion (colours, names, why it happened). Keep every number that does.
 - Speeds of things in or on a vehicle are relative to that vehicle.
 - If the question has parts (a)(b)(c), one scene for the situation and one ask per part.

@@ -60,7 +60,9 @@ async function askCF(model, prompt, { system, temperature, maxTokens, json }) {
 /** The first JSON value in a model's text (it may wrap it in prose or a code fence). */
 export function firstJSON(text) {
   const s = String(text);
-  for (const open of ['[', '{']) {
+  // whichever kind of bracket comes first is the outer value
+  const order = s.indexOf('{') >= 0 && (s.indexOf('[') < 0 || s.indexOf('{') < s.indexOf('[')) ? ['{', '['] : ['[', '{'];
+  for (const open of order) {
     const i = s.indexOf(open);
     if (i < 0) continue;
     const close = open === '[' ? ']' : '}';

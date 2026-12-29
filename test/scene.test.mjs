@@ -354,6 +354,29 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(r.ok && near(r.answers[0].value, Math.sqrt(2 * g * 10 * 0.5), 1e-6), `scene pendulum: ${Math.sqrt(g * 10).toFixed(4)} m/s at 60° (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
 }
 
+// the bench's disagreements, settled by hand
+{
+  // a hose at 18 m/s must hit a window 10 m up, 15 m away: two angles, both found
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'w', is: 'water', start: { at: 'ground.start' }, launch: { speed: 18, angle: '?' } }], given: [{ thing: 'w', at: { distance: 15 }, height: 10 }], asks: [{ q: 'time', thing: 'w' }] });
+  const k = g * 225 / (2 * 324), roots = [1, -1].map((sg) => Math.atan((15 + sg * Math.sqrt(225 - 4 * k * (k + 10))) / (2 * k)) / rad).sort((a, b) => a - b);
+  const f = r.answers?.find((a) => a.ask.q === 'found');
+  ok(r.ok && near(f.value, roots[0], 1e-5) && near(f.also?.[0], roots[1], 1e-5), `scene hose: both angles, ${roots.map((x) => x.toFixed(2)).join('° and ')}° (${JSON.stringify(r.errors || [f?.value, f?.also])})`);
+  // the penguin: down 8 m of ice at 25°, off a 2 m ledge — measured from the ledge, with no phantom top
+  const p = solve({ course: [{ piece: 'slope', angle: 25, length: 8 }, { piece: 'cliff', height: 2, is: 'ledge' }, { piece: 'water' }], things: [{ id: 'pg', is: 'penguin', start: { at: 'slope.top' } }], asks: [{ q: 'distance', thing: 'pg', at: 'lands', from: 'cliff.edge', along: 'ground' }] });
+  const v = Math.sqrt(2 * g * 8 * Math.sin(25 * rad)), vx = v * Math.cos(25 * rad), vy = v * Math.sin(25 * rad), t = (-vy + Math.sqrt(vy * vy + 4 * g)) / g;
+  ok(p.ok && near(p.answers[0].value, vx * t, 1e-6), `scene penguin: ${(vx * t).toFixed(3)} m from the ledge (${JSON.stringify(p.errors || p.answers?.[0]?.value)})`);
+  // down 10 m at 30°, up a 20° hill: how far up the hill, from its bottom
+  const c = solve({ course: [{ piece: 'slope', angle: 30, length: 10 }, { piece: 'hill', angle: 20 }], things: [{ id: 'cart', is: 'cart', start: { at: 'slope.top' } }], asks: [{ q: 'distance', thing: 'cart', at: 'stops', from: 'hill.bottom' }] });
+  ok(c.ok && near(c.answers[0].value, 10 * 0.5 / Math.sin(20 * rad), 1e-6), `scene two slopes: ${(5 / Math.sin(20 * rad)).toFixed(3)} m up the hill (${JSON.stringify(c.errors || c.answers?.[0]?.value)})`);
+  // thrown horizontally, 30 m in 2 s: both unknowns come back as answers
+  const h = solve({ course: [{ piece: 'ground' }], things: [{ id: 'b', is: 'ball', start: { at: 'ground.start', height: '?' }, launch: { speed: '?', angle: 0 } }], given: [{ thing: 'b', at: 'lands', time: 2 }, { thing: 'b', at: 'lands', distance: 30 }], asks: [{ q: 'drop', thing: 'b' }] });
+  const fs2 = h.answers?.filter((a) => a.ask.q === 'found').map((a) => a.value).sort((a, b) => a - b);
+  ok(h.ok && near(fs2[0], 15, 1e-6) && near(fs2[1], 2 * g, 1e-6), `scene window: 15 m/s and ${2 * g} m, both reported (${JSON.stringify(h.errors || fs2)})`);
+  // a spring on a smooth floor gives back the speed it took; down a slope into one, gravity helps squeeze it
+  const sp = solve({ course: [{ piece: 'ground', length: 10 }, { piece: 'spring', k: 400, gap: 0 }], things: [{ id: 'b', is: 'block', mass: 4, start: { at: 'ground.start' }, launch: { speed: 5 }, story: [{ do: 'slide', on: 'ground', until: { distance: 10 } }, { do: 'spring', on: 'spring', until: 'leaves' }] }], asks: [{ q: 'speed', thing: 'b', at: 'leaves' }, { q: 'compression', thing: 'b', at: 'compressed' }] });
+  ok(sp.ok && near(sp.answers[0].value, 5, 1e-9) && near(sp.answers[1].value, 5 * Math.sqrt(4 / 400), 1e-9), `scene spring rebound: back out at 5 m/s, after squeezing 0.5 m (${JSON.stringify(sp.errors || sp.answers?.map((a) => a.value))})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

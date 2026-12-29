@@ -272,12 +272,30 @@ function spring(st, step, W, tl, B) {
   const u0 = len(st.v);
   if (!(u0 > EPS)) return fail('not-moving', step, 'It reaches the spring at rest, so the spring is not compressed.');
   const d = mul(st.v, 1 / u0), m = B.m ?? 1, g = W.g, mu = fin(step.mu) ? step.mu : 0;
-  const w = Math.sqrt(k.k / m), c = (mu * m * g) / k.k;
-  const T = Math.atan2(u0, c * w) / w;
-  const x = (tt) => -c + c * Math.cos(w * tt) + (u0 / w) * Math.sin(w * tt);
-  const xv = (tt) => -c * w * Math.sin(w * tt) + u0 * Math.cos(w * tt);
-  const at = (t) => { const tt = Math.min(Math.max(t - st.t, 0), T); return { p: add(st.p, mul(d, x(tt))), v: mul(d, xv(tt)), compression: x(tt) }; };
-  const xmax = -c + Math.hypot(c, u0 / w);
+  // along its line into the spring: x'' = −(k/m)x + A, where A is gravity along the line less friction against the motion
+  const w = Math.sqrt(k.k / m), A = -g * d[1] - mu * g * Math.hypot(d[0], d[2]), s0 = A / (w * w);
+  const T = Math.atan2(u0, -s0 * w) / w;
+  const x = (tt) => s0 - s0 * Math.cos(w * tt) + (u0 / w) * Math.sin(w * tt);
+  const xv = (tt) => s0 * w * Math.sin(w * tt) + u0 * Math.cos(w * tt);
+  const xmax = s0 + Math.hypot(s0, u0 / w);
+  // and back out, if asked: friction now the other way; it leaves where the spring is at its natural length
+  let T2 = 0, back = null, vOut = 0, leaves = false;
+  if (step.until === 'leaves' || step.until?.leaves) {
+    const Bk = -g * d[1] + mu * g * Math.hypot(d[0], d[2]), sB = Bk / (w * w);
+    if (-w * w * xmax + Bk < 0) {
+      const amp = xmax - sB, c = -sB / amp;
+      if (c >= -1 && c <= 1) { T2 = Math.acos(c) / w; vOut = -amp * w * Math.sin(w * T2); leaves = true; }
+      else T2 = Math.PI / w;   // (it stops before the spring lets it go)
+      back = (tt) => ({ x: sB + amp * Math.cos(w * tt), v: -amp * w * Math.sin(w * tt) });
+    }
+  }
+  const at = (t) => {
+    const tt = Math.max(t - st.t, 0);
+    if (tt <= T || !back) { const q = Math.min(tt, T); return { p: add(st.p, mul(d, x(q))), v: mul(d, xv(q)), compression: x(q) }; }
+    const r = back(Math.min(tt - T, T2)); return { p: add(st.p, mul(d, r.x)), v: mul(d, r.v), compression: r.x };
+  };
+  const t1 = st.t + T + T2, end = at(t1);
+  if (back) return { ok: true, seg: { kind: 'spring', link: step.link, t0: st.t, t1, at, tMax: st.t + T }, end: { t: t1, p: end.p, v: leaves ? mul(d, vOut) : [0, 0, 0], from: 'slide' }, event: { kind: leaves ? 'leaves' : 'stops', compression: xmax, tCompressed: st.t + T } };
   return { ok: true, seg: { kind: 'spring', link: step.link, t0: st.t, t1: st.t + T, at }, end: { t: st.t + T, p: at(st.t + T).p, v: [0, 0, 0] }, event: { kind: 'compressed', compression: xmax } };
 }
 
@@ -321,6 +339,7 @@ export function runWorld(world) {
   const record = (id, r, stepIndex) => {
     tl[id].segs.push(r.seg);
     if (r.event) events.push({ body: id, step: stepIndex, t: r.end ? r.end.t : r.seg.t0, ...r.event, p: r.end?.p, v: r.end?.v });
+    if (r.event?.tCompressed != null) { const q = r.seg.at(r.event.tCompressed); events.push({ body: id, step: stepIndex, t: r.event.tCompressed, kind: 'compressed', compression: r.event.compression, p: q.p, v: [0, 0, 0] }); }
   };
   for (let guard = 0; guard < 10000; guard++) {
     let moved = false;
@@ -386,6 +405,7 @@ export function runWorld(world) {
         if (!r.end) { tl[id].done = true; continue; }
         S.cur = r.end;
         let next = null;
+        if (r.event.kind === 'end' && len(r.end.v) < 1e-6) r.event.kind = 'stops';   // (it just reaches the top of it and no more)
         if (r.event.kind === 'end') {
           const P = r.end.p, dir = r.seg.d, near = (x, y) => Math.abs(x - P[0]) < 1e-6 && Math.abs(y - P[1]) < 1e-6;
           const joins = W.surfaces.filter((q) => q.id !== step.on && Math.abs(q.x2 - q.x1) > 1e-9 && (near(q.x1, q.y1) || near(q.x2, q.y2)))
