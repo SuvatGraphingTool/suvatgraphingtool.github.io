@@ -487,6 +487,23 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(r.ok && near(r.answers[0].value, 67.5 + 45 * 45 / (2 * g), 1e-6), `oracle: "drive until 3" is a 3 s burn (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
 }
 
+// numbers the question never gave
+{
+  const { invented } = await import('../js/scene/invented.js');
+  const { read, EXAMPLES } = await import('../js/scene/reader.js');
+  const { BANK } = await import('../js/scene/examples.js');
+  ok([...EXAMPLES, ...BANK].filter((e) => e.reply.scene).every((e) => !invented(e.text, e.reply.scene).length), 'invented: no worked example has a number its question does not give');
+  const piano = 'a piano slides 10 m down a 30 degree slope and hits a spring, find the maximum compression';
+  const sc = { course: [{ piece: 'slope', angle: 30, length: 10 }, { piece: 'spring', k: 500, gap: 0 }], things: [{ id: 'p', is: 'piano', start: { at: 'slope.top' }, story: [{ do: 'slide', on: 'slope', until: { distance: 10 } }, { do: 'spring', on: 'spring' }] }], asks: [{ q: 'compression', thing: 'p', at: 'compressed' }] };
+  const m = invented(piano, sc);
+  ok(m.length === 1 && m[0].path === 'course[1].k', `invented: a spring stiffness nobody gave is caught (${JSON.stringify(m)})`);
+  ok(!invented('The cable breaks when the cargo is halfway down from 120 m.', { things: [{ start: { air: 60 } }] }).length && !invented('Twelve metres per second, thirty degrees above the horizontal', { things: [{ launch: { speed: 12, angle: 30 } }] }).length, 'invented: halfway, and numbers written as words, are the question\'s own');
+  // read(): an invented number goes back once; a worse repair leaves the first answer standing, flagged
+  let calls = 0;
+  const r = await read(piano, async () => (++calls === 1 ? JSON.stringify({ restate: 'x', scene: sc }) : 'not json'));
+  ok(r.ok && calls === 2 && r.invented?.[0]?.path === 'course[1].k', `invented: sent back once, and the first answer kept when the repair is worse (${calls} calls, ${JSON.stringify(r.invented || r.errors)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

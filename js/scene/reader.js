@@ -13,6 +13,7 @@
 
 import { PIECES, solve } from './ir.js';
 import { BANK, pick } from './examples.js';
+import { invented, inventedErrors } from './invented.js';
 
 const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
 
@@ -234,21 +235,24 @@ export function parseReply(text) {
  */
 export async function read(text, ask, { repairs = 2, examples } = {}) {
   const log = [];
+  let kept = null;   // (a scene that ran but has a number the question never gave: kept in case its repair is worse)
   // (the model is told the prompt as one text; a caller that builds its own, as the reader's Worker does, has the parts)
   let reply = parseReply(await ask(readerPrompt(text, { examples }), { text }));
   log.push({ reply });
   for (let round = 0; ; round++) {
-    if (!reply) return { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
-    if (reply.outside && !reply.scene) return { ok: true, outside: reply.outside, reply, rounds: round, log };
+    if (!reply) return kept || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
+    if (reply.outside && !reply.scene) return kept || { ok: true, outside: reply.outside, reply, rounds: round, log };
     let result;
     try { result = solve(reply.scene); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: '', hint: String(e.message) }] }; }
     if (result.ok) {
       const bad = result.answers.filter((a) => !a.ok);
-      if (!bad.length) return { ok: true, reply, result, rounds: round, log };
-      result = { ok: false, errors: bad.map((a) => ({ code: 'unanswered', path: `asks ${JSON.stringify(a.ask)}`, hint: a.why || 'the engine could not answer this ask' })) };
-    }
+      const made = invented(text, reply.scene);
+      if (!bad.length && (!made.length || round >= repairs)) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
+      if (!bad.length) { kept ||= { ok: true, reply, result, rounds: round, log, invented: made }; result = { ok: false, errors: inventedErrors(made) }; }
+      else result = { ok: false, errors: bad.map((a) => ({ code: 'unanswered', path: `asks ${JSON.stringify(a.ask)}`, hint: a.why || 'the engine could not answer this ask' })) };
+    } else if (reply.scene) result.errors = [...result.errors, ...inventedErrors(invented(text, reply.scene))];
     log.push({ errors: result.errors });
-    if (round >= repairs) return { ok: false, reply, errors: result.errors, rounds: round, log };
+    if (round >= repairs) return kept || { ok: false, reply, errors: result.errors, rounds: round, log };
     reply = parseReply(await ask(repairPrompt(text, reply, result.errors), { text, reply, errors: result.errors }));
     log.push({ reply });
   }
