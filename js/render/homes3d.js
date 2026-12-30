@@ -165,6 +165,14 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
       const n = Math.max(1, Math.round(L / 0.55)), fw = (L - 0.06) / n; for (let i = 0; i < n; i++) g.add(soft(fw - 0.02, h - 0.2, 0.02, x - L + 0.01 + fw * (i + 0.5), h / 2 + 0.03, -0.25 + W / 2 - 0.022, 'paint', '#577668', 0.005), box(0.012, 0.12, 0.02, x - L + 0.01 + fw * (i + 0.5) + fw * 0.36, h * 0.68, -0.25 + W / 2, std({ color: 0xcaa25a, metalness: 0.9, roughness: 0.3 })));
       return g;
     }
+    if (/machine|launcher|server/.test(what)) {
+      // a ball machine: a wheeled case, a hopper of balls on it, and the barrel they come out of, its mouth at the edge
+      const w = 0.5, c0 = matt(0x23508c, { roughness: 0.5 }), dk = matt(0x24262a), yl = std({ color: 0xd7e84a, roughness: 0.8 }), q = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 24, 1, true).rotateZ(Math.PI / 2), std({ color: 0x1b1d22, roughness: 0.5, side: THREE.DoubleSide })); q.position.set(x - 0.17, h + 0.03, 0); q.castShadow = true;
+      g.add(soft(w, h - 0.02, 0.5, x - 0.17 - w / 2 + 0.05, (h - 0.02) / 2 + 0.1, 0, c0, undefined, 0.05), soft(w + 0.1, 0.05, 0.6, x - 0.17 - w / 2 + 0.05, h + 0.14, 0, dk, undefined, 0.02), q);
+      for (const s of [-1, 1]) for (const d of [0.05, 0.4]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 24).rotateX(Math.PI / 2), dk); t.position.set(x - 0.13 - d, 0.08, s * 0.24); t.castShadow = true; g.add(t); }
+      for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), yl); const a = i * 2.4, r = 0.2 * Math.sqrt((i % 13) / 13); b.position.set(x - 0.37 + Math.cos(a) * r, h + 0.2 + (i > 12 ? 0.045 : 0), Math.sin(a) * r); b.castShadow = true; g.add(b); }
+      return g;
+    }
     if (/conveyor|belt/.test(what)) {
       const W = 0.8, fr = std({ color: 0x3b6ea5, roughness: 0.45, metalness: 0.5 }), rl = std({ color: 0xb9bfc5, roughness: 0.3, metalness: 0.8 }), bl = matt(0x24262a, { roughness: 0.7 }), r = 0.07;
       g.add(box(L - r, 0.012, W, x - L / 2 - r / 2, h - 0.006, 0, bl), box(L - r, 0.012, W, x - L / 2 - r / 2, h - 2 * r + 0.006, 0, bl)); for (const s of [-1, 1]) g.add(box(L - 0.04, 0.12, 0.04, x - L / 2 - 0.04, h - r, s * (W / 2 + 0.03), fr));

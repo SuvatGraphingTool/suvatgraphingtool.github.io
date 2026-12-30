@@ -530,7 +530,9 @@ export function runWorld(world) {
   // of the world (the ground that has no length given goes on for 1000 km)
   for (const e of events) if (e.kind === 'end' && fin(e.t) && Math.abs(e.p?.[0]) > 9e5) {
     const sg = tl[e.body].segs[tl[e.body].segs.length - 1]; if (!sg || Math.abs((sg.t1 ?? NaN) - e.t) > 1e-6 * e.t) continue;
-    const went = sg.t0 > 1e-9 ? sg.t0 : 4, t = sg.t0 + Math.max(2, Math.min(went * 0.6, 6)); if (t >= e.t) continue;
+    // (no further than half as far again as it has come, so the picture is still of what the question is about)
+    const went = sg.t0 > 1e-9 ? sg.t0 : 4, p0 = sg.at(sg.t0), pA = tl[e.body].segs[0].at(tl[e.body].segs[0].t0).p, far = Math.hypot(p0.p[0] - pA[0], p0.p[1] - pA[1]), v0 = Math.hypot(...p0.v);
+    const t = sg.t0 + Math.min(Math.max(2, Math.min(went * 0.6, 6)), far > 0.05 && v0 > 1e-6 ? Math.max(0.3, (far * 0.5) / v0) : Infinity); if (t >= e.t) continue;
     const q = sg.at(t); Object.assign(e, { t, p: q.p, v: q.v }); sg.t1 = t;
   }
   const ends = events.map((e) => e.t).filter(fin);

@@ -397,7 +397,7 @@ export function sceneLike(result, { title = '' } = {}) {
   for (const l of Object.values(W.links || {})) if (l.pivot) add(l.pivot[0], l.pivot[1] + (l.L > 5 ? 2 : 0.15));
   xLo = Math.min(...pts.map((p) => p[0])); xHi = Math.max(...pts.map((p) => p[0]));
   let yLo = Math.min(...pts.map((p) => p[1])), yHi = Math.max(...pts.map((p) => p[1]));
-  const w0 = Math.max(xHi - xLo, 0.5), h0 = Math.max(yHi - yLo, 0.5), px = Math.max(0.35, w0 * 0.08), py = Math.max(0.35, h0 * 0.08);
+  const mite = bodies.every((b) => /\bfleas?\b|\bants?\b|ladybird|grasshopper|cricket/.test(b.noun)), w0 = Math.max(xHi - xLo, mite ? 0.12 : 0.5), h0 = Math.max(yHi - yLo, mite ? 0.12 : 0.5), px = Math.max(mite ? 0.07 : 0.35, w0 * 0.08), py = Math.max(mite ? 0.05 : 0.35, h0 * 0.08);
   const box = { xLo: xLo - px, xHi: xHi + px, yLo: Math.max(0, yLo - py), yHi: yHi + py };
   const bw = box.xHi - box.xLo, bh = box.yHi - box.yLo;
   // (a rig on the floor of a room shows from the floor up: its stand is in the picture)
@@ -405,20 +405,24 @@ export function sceneLike(result, { title = '' } = {}) {
 
   const strings0 = Object.values(W.links || {}).some((l) => l.kind !== 'spring');
   // ── the setting: outdoors at the golden hour (low warm sun, long shadows), or a laboratory for a rig that fits on a bench
-  const bench = !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel', 'object', 'plank'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
+  // (something dropped or thrown from a hand's height is let go by someone standing on the floor: nobody stands on a bench)
+  const byHand = !strings0 && bodies.length === 1 && bodies[0].pos(0).y >= 1 && bodies[0].segs.some((q) => q.kind === 'fly');
+  const bench = !byHand && !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel', 'object', 'plank'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
   // a block sent down a short made slope (into a spring, along a floor): a timber ramp on trestles in a workshop
   const sloped = shapes.filter((s) => ['slope', 'hill', 'ramp'].includes(s.piece));
   const workshop = !bench && !hasWell && !standsUp && bw < 14 && box.yHi < 3.6 && bodies.every((b) => b.family === 'block')
     && sloped.length > 0 && sloped.every((s) => Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < 9);
   // inside a house, a school, a sports hall: said by the set, or by what it stands on, and small enough to be in a room
   const setIs = (Array.isArray(S.set) ? S.set : []).map((q) => q?.kind), words = [title, edgeIs, ...nouns, ...shapes.map((q) => q.is || ''), ...(Array.isArray(S.set) ? S.set.map((q) => q?.name || '') : [])].join(' ');
-  const inside = !setIs.includes('lab') && (setIs.includes('room') || setIs.includes('gym') || (STAND === 'stand' && INDOORS.test(edgeIs) && !OUTDOORS.test(words)) || (INDOORS.test(words) && !OUTDOORS.test(words) && !setIs.some((k) => k && k !== 'field')));
+  const inside = !setIs.includes('lab') && ((byHand && /\b(floor|tiles?|lino|carpet)\b/.test(words.toLowerCase()) && !OUTDOORS.test(title)) || setIs.includes('room') || setIs.includes('gym') || (STAND === 'stand' && INDOORS.test(edgeIs) && !OUTDOORS.test(words)) || (INDOORS.test(words) && !OUTDOORS.test(words) && !setIs.some((k) => k && k !== 'field')));
   const homely = inside && !bench && !workshop && !hasWell && !waterLow && bw < 16 && box.yHi < 7 && !strings0 && !bodies.some((b) => ['car', 'bus', 'lorry', 'train', 'plane', 'boat', 'motorbike', 'lift', 'skier'].includes(b.family)) && (!standsUp || STAND === 'stand') && !shapes.some((q) => ['slope', 'hill', 'ramp', 'spring', 'gap', 'water'].includes(q.piece));
   // an open place that is not a field — the Moon, an ice rink, a pond, a garden path (js/render/places3d.js): on level ground
   // with nothing built on it; a small thing said to be there is there, and not on a lab bench
   const pads = /lily|\bpond\b/.test(words) && shapes.every((q) => q.piece === 'gap' || (q.piece === 'ground' && Math.abs(q.from[1] - q.to[1]) < 1e-6 && Math.abs(q.from[1] - shapes.find((w) => w.piece === 'ground').from[1]) < 1e-6));
-  const flatGround = (pads || !raised) && !hasWell && !standsUp && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', 'box', 'drop', 'cliff'].includes(q.piece) || (q.piece === 'gap' && !pads));
-  const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|beetle|ladybird|caterpillar|tortoise|hedgehog|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
+  // (a ball machine stands on its court)
+  const machine = STAND === 'stand' && /machine|launcher|racket|racquet|court/.test(edgeIs) && !waterLow;
+  const flatGround = (pads || !raised || machine) && !hasWell && (!standsUp || machine) && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', 'box', ...(machine ? [] : ['drop', 'cliff'])].includes(q.piece) || (q.piece === 'gap' && !pads));
+  const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
   const spot = flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? placeOf(words, { g, small: tiny }) : null;
   const indoor = !spot && (bench || workshop || homely);
   let backdrop = 'field', ground = null;
@@ -465,6 +469,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const thrown = th.launch?.by === 'person' || th.launch?.thrown;
     if (b.family === 'ball' || b.family === 'parcel' || b.family === 'object' || b.family === 'plank' || b.family === 'block') {
       if (thrown || (h >= 1 && h <= 2.2)) supports.push({ kind: 'thrower', x: p0.x, y: under, hand: h, key: b.key });
+      else if (h > 2.2 && h <= 9) supports.push({ kind: 'mast', x: p0.x, y: under, top: p0.y, r: b.size?.r || 0.15 });   // (let go from a clamp on a tall stand)
       else if (h > 2.2) props.push({ kind: 'tower', x: p0.x + 0.15, h: p0.y, w: Math.max(2.4, Math.min(12, h * 0.2)) });
       else supports.push({ kind: 'wall', x: p0.x, y: under, top: p0.y });
     } else supports.push({ kind: b.family === 'creature' ? 'rock' : 'wall', x: p0.x, y: under, top: p0.y, key: b.key, len: b.family === 'creature' ? (CREATURE[b.noun] || CREATURE.goat).L : 0.9 });
@@ -483,7 +488,9 @@ export function sceneLike(result, { title = '' } = {}) {
   const groundY = (x) => Math.max(heightAt(land, x), standsUp && x < first.edge[0] ? first.edge[1] : 0);
 
   // ── staging the makers: where a crane's mast stands (on the high ground beside its pivot, back from the motion)
-  const cranes = links.filter((l) => (l.kind === 'string' || l.kind === 'rod') && l.L > 5).map((l) => {
+  // (someone on a vine or a rope swing hangs from a tree, not from a crane)
+  for (const l of links) if ((l.kind === 'string' || l.kind === 'rod') && l.pivot && (/\b(vine|liana|creeper|tarzan|jungle|tree|branch|rope swing|tyre swing)\b/.test(words.toLowerCase()) || (l.L > 2 && l.holds.some((k) => byKey[k]?.family === 'person')))) l.tree = true;
+  const cranes = links.filter((l) => (l.kind === 'string' || l.kind === 'rod') && l.L > 5 && !l.tree).map((l) => {
     const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1;
     // (the mast stands clear of everything the load swings through, on the high side)
     let reach = 0; for (const k of l.holds) { const b = bodies.find((q) => q.key === k); if (b) for (const sg of b.segs.filter((q) => q.kind === 'swing')) for (let j = 0; j <= 20; j++) reach = Math.max(reach, Math.abs(b.pos(sg.t0 + ((sg.t1 - sg.t0) * j) / 20).x - P0[0])); }
@@ -513,14 +520,14 @@ export function sceneLike(result, { title = '' } = {}) {
     else if (s.piece === 'well') part(s.from[0] - 2.8, s.from[0] + s.width + 2.8, s.from[1] - s.depth - 1.2, s.from[1] + 3.3, -1, 1);
     else if (s.piece === 'spring') part(s.from[0], s.from[0] + 1.4, s.from[1], s.from[1] + 1.2);
   }
-  const nearby = homely || (STAND === 'stand' && first.edge[1] < 3) ? 0.45 : 2;   // (a room, a garden wall: framed close)
+  const nearby = mite ? 0.12 : homely || (STAND === 'stand' && first.edge[1] < 3) ? 0.45 : 2;   // (a room, a garden wall: framed close)
   for (const e of landing) part(e.p[0] - nearby, e.p[0] + nearby, e.p[1], e.p[1] + nearby / 2);
   if (STAND === 'stand') part(first.edge[0] - Math.min(lengthOf(edgeIs) ?? 1, 1), first.edge[0] + 0.2, first.edge[1] - 0.2, first.edge[1] + 0.35, -0.3, 0.3);
   for (const s of supports) part(s.x - 1, s.x + 0.6, s.y, Math.max(s.top ?? s.y, s.y + (s.kind === 'thrower' ? 1.9 : 0)));
   for (const c of cranes) part(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
   // (a pendulum is framed by the swing it makes — where its bob goes, as the engine has it — and its pivot, not by
   // everywhere a bob on that string could reach: so a 5 cm bob on a metre of string is a ball in the picture, not a dot)
-  for (const l of links) if (l.pivot && l.L <= 5) {
+  for (const l of links) if (l.pivot && (l.L <= 5 || l.tree)) {
     const held = bodies.filter((b) => (l.holds || []).includes(b.key));
     if (held.length) { let a = l.pivot[0], z = l.pivot[0], lo = l.pivot[1]; for (const b of held) for (let j = 0; j <= 120; j++) { const q = b.pos((tMax * j) / 120); a = Math.min(a, q.x); z = Math.max(z, q.x); lo = Math.min(lo, q.y); } const m = Math.max(0.05, l.L * 0.05); part(a - m, z + m, Math.max(groundY(l.pivot[0]), lo - m), l.pivot[1] + 0.12, -0.3, 0.3); }
     else part(l.pivot[0] - l.L * 0.9, l.pivot[0] + l.L * 0.9, groundY(l.pivot[0]), l.pivot[1] + 0.12, -0.3, 0.3);
@@ -543,8 +550,9 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a workshop slope is looked down on, so the floor it stands on fills the picture and the bare wall above goes out of it)
   // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
   // large, and the thing it lands on runs away from it, whole, in perspective)
+  const treed = links.some((l) => l.tree);
   const onto = kind === 'field' && shapes.some((s) => s.piece === 'box' && s.length <= 20 && s.from[0] > sub0.pos(0).x + 0.5);
-  const [yaw, pitch, fov, fillW, fillH] = kind === 'coast' && cliffCar ? [16, 13, 46, 0.75, 0.82] : kind === 'coast' && cranes.length ? [8, 6, 46, 0.78, 0.82] :   /* (a crane's load seen square on: where it is let go, beyond the cliff's edge or not, is read true, not foreshortened against the clifftop behind it) */ kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.98, 0.94] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
+  const [yaw, pitch, fov, fillW, fillH] = kind === 'coast' && cliffCar ? [16, 13, 46, 0.75, 0.82] : kind === 'coast' && cranes.length ? [8, 6, 46, 0.78, 0.82] :   /* (a crane's load seen square on: where it is let go, beyond the cliff's edge or not, is read true, not foreshortened against the clifftop behind it) */ kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.98, 0.94] : onto ? [-34, 7, 40, 0.86, 0.84] : treed ? [8, 5, 38, 0.95, 0.96] : look0;
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
@@ -670,7 +678,7 @@ export function sceneLike(result, { title = '' } = {}) {
       // the frame going on down the hill with her)
       if (B.x1 - B.x0 > 30) { B.x0 = B.x1 - 30; B.y1 = Math.min(B.y1, Math.max(q.y, q2.y) + 12); }
     }
-    const c = thirds && (!raised || spot) ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: groundY((B.x0 + B.x1) / 2) }) : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
+    const c = thirds && !treed && (!raised || spot) ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: groundY((B.x0 + B.x1) / 2) }) : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
   };
   const ref = place({ aspect: 1.6, t: tMax });
@@ -697,7 +705,9 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   // (an ordinary thing out in the open, seen from far off, is drawn larger than life as far as it must be to be seen; in a room it is its own size, near enough)
-  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (homely ? 0.075 : 0.06)) / big, 1, homely ? 1.7 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
+  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (homely ? 0.075 : 0.06)) / big, 1, homely ? 1.7 : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
+  // (a block on its own: never under a sixteenth of the picture's height)
+  if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * 0.062) / sub.side, 1, 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
   if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.12) / sub.long.L, 1.8, 6);   // (a board drawn half as big again at least: it is thin, and seen edge on)
 

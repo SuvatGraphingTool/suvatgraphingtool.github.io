@@ -345,7 +345,9 @@ export function buildCourse(c, plan) {
   for (const s of plan.supports || []) support(s);
 
   /* ── the links: a crane's cable, a gantry's strings ───────────────────────── */
-  const strings = (plan.links || []).filter((l) => l.kind === 'string' || l.kind === 'rod');
+  const vines = (plan.links || []).filter((l) => l.tree);
+  for (const l of vines) vine(l);
+  const strings = (plan.links || []).filter((l) => (l.kind === 'string' || l.kind === 'rod') && !l.tree);
   const small = strings.filter((l) => l.L <= 5), big = strings.filter((l) => l.L > 5);
   if (small.length) gantry(small);
   for (const l of big) crane(l);
@@ -1163,14 +1165,18 @@ export function buildCourse(c, plan) {
 
   /** A short slope on open ground: an earth bank with its face set in concrete, its back falling away on grass. */
   function embankment(s, len, depth) {
+    // (seen from the side, and from not much higher than its top: its near edge is just clear of whatever is on it, or the
+    // bank's own front half hides it)
+    const half = Math.max(0.18, ...things.map((b) => ({ block: b.side * 0.5, object: (b.obj?.size[2] || 0.4) * 0.5 * (b.vscale || 1), car: 0.95, bus: 1.3, lorry: 1.3, motorbike: 0.4, creature: 0.35, person: 0.3, skier: 0.35 }[b.family] ?? 0.2)));
+    depth = Math.max(depth, half * 2 + 0.3); const front = half + 0.14, zs = front - depth / 2;
     const rise = s.to[1] > s.from[1], foot = rise ? s.from : s.to, a = (s.angle * Math.PI) / 180, dir = rise ? 1 : -1;
     const run = len * Math.cos(a), H = len * Math.sin(a), back = H / Math.tan(0.6), wide = depth + 1.6;
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(run, H); sh.lineTo(run + 0.6, H); sh.lineTo(run + 0.6 + back, 0); sh.closePath();
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: wide, bevelEnabled: false }); geo.translate(0, 0, -wide / 2);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: wide, bevelEnabled: false }); geo.translate(0, 0, front + 0.14 - wide);
     const bank = mesh(geo, c.grass ? c.grass(0.4, 0.4) : matt(0x6f9a55)); bank.scale.x = dir; bank.position.set(foot[0], foot[1] - 0.01, 0); c.add(bank);
     // the face: a slab of concrete along the slope, its edges kerbed
-    const slab = mesh(new THREE.BoxGeometry(len + 0.02, 0.08, depth), P.M.concrete); slab.rotation.z = dir * a; slab.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 - 0.035, 0); c.add(slab);
-    for (const z of [-depth / 2 - 0.06, depth / 2 + 0.06]) { const k = mesh(new THREE.BoxGeometry(len + 0.02, 0.16, 0.12), matt(0x8b8f93)); k.rotation.z = dir * a; k.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, z); c.add(k); }
+    const slab = mesh(new THREE.BoxGeometry(len + 0.02, 0.08, depth), P.M.concrete); slab.rotation.z = dir * a; slab.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 - 0.035, zs); c.add(slab);
+    for (const z of [zs - depth / 2 - 0.06, zs + depth / 2 + 0.06]) { const k = mesh(new THREE.BoxGeometry(len + 0.02, 0.1, 0.12), matt(0x8b8f93)); k.rotation.z = dir * a; k.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, z); c.add(k); }
   }
 
   /** The box of the course: a bus, a lorry, a wall, a table, a building, or a container, its top exactly at the height. */
@@ -1439,6 +1445,14 @@ export function buildCourse(c, plan) {
   function support(s) {
     if (s.kind === 'thrower') return;   // (the stage's own person: js/render/world3d.js)
     const h = s.top - s.y, len = (s.len || 0.9) * 0.95 + 0.45;
+    if (s.kind === 'mast') {
+      // a tall stand on a tripod, an arm out from its top, and the open jaws of the clamp just over where the thing was held
+      const xm = s.x - 0.7, H = h + s.r * 2 + 0.28, iron = paint(0x2c3a36, { roughness: 0.55 }), bar = (a, q, r, m) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), l = d.length(), o = mesh(new THREE.CylinderGeometry(r, r, l, 16), m); o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); c.add(o); };
+      bar([xm, s.y, -0.12], [xm, s.y + H + 0.15, -0.12], 0.026, steel); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; bar([xm, s.y + 0.75, -0.12], [xm + Math.cos(a) * 0.62, s.y + 0.02, -0.12 + Math.sin(a) * 0.62], 0.02, iron); }
+      bar([xm - 0.12, s.y + H, -0.12], [s.x, s.y + H, -0.12], 0.016, steel); c.add(at(rbox(0.09, 0.09, 0.09, 0.015, iron), xm, s.y + H, -0.12)); bar([s.x, s.y + H, -0.12], [s.x, s.y + H, 0.02], 0.014, steel);
+      for (const q of [-1, 1]) { bar([s.x, s.y + H, 0], [s.x + q * (s.r + 0.06), s.y + H - 0.12, 0], 0.011, iron); bar([s.x + q * (s.r + 0.06), s.y + H - 0.12, 0], [s.x + q * (s.r + 0.045), s.y + H - 0.28, 0], 0.011, iron); }
+      return;
+    }
     if (s.kind === 'rock') {
       const geo = new THREE.IcosahedronGeometry(1, 3), q = geo.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); const n = 1 + 0.26 * (noise2(v.x * 2.1 + 3, v.z * 2.3) - 0.5) + 0.12 * (noise2(v.y * 4, v.x * 4) - 0.5); q.setXYZ(i, v.x * n, v.y * n, v.z * n); }
@@ -1455,6 +1469,23 @@ export function buildCourse(c, plan) {
       for (let i = 0; i < 26; i++) sc0.push({ x: s.x + (ro() - 0.7) * 4.5, y: s.y, z: (ro() - 0.5) * 3.4, s: 0.06 + ro() * 0.12 });
       c.add(SC.rocks(near, 0x9b8f80), SC.rocks(sc0, 0x8a8278));
     } else c.add(at(rbox(len, h, 1.2, 0.03, std({ map: texOf('stone', len / 0.9, h / 0.45), color: 0xb87656, roughness: 0.92 })), s.x - len / 2 + 0.2, s.y + h / 2, 0));
+  }
+
+  /** A great tree whose branch comes forward over the swing, and the vine (or the rope) from it to whoever is on it. */
+  function vine(l) {
+    const [px, py] = l.pivot, gy = groundAt(px), bark = std({ color: 0x5d4630, roughness: 0.96, map: texOf('rock', 1, 5) }), zt = -3.4, b = byKey[l.holds[0]], green = !/rope|tyre/.test(plan.words || ''), T3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const limb = (pts, r0, r1, m = bark) => { const cv = new THREE.CatmullRomCurve3(pts), n = 40, geo = new THREE.TubeGeometry(cv, n, 1, 14, false), p = geo.attributes.position, q = T3(0, 0, 0); for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 15) / n, r = lerp(r0, r1, u) * (1 + 0.09 * noise2(u * 14, i % 15)); cv.getPointAt(Math.min(1, u), q); p.setXYZ(i, q.x + (p.getX(i) - q.x) * r, q.y + (p.getY(i) - q.y) * r, q.z + (p.getZ(i) - q.z) * r); } geo.computeVertexNormals(); c.add(mesh(geo, m)); };
+    const R0 = clamp(l.L * 0.09, 0.32, 0.85);
+    limb([T3(px + 0.5, gy - 0.2, zt), T3(px + 0.2, gy + (py - gy) * 0.4, zt + 0.2), T3(px - 0.2, gy + (py - gy) * 0.8, zt), T3(px + 0.1, py + 3.2, zt - 0.4)], R0, R0 * 0.45);
+    limb([T3(px, py - 0.5, zt + 0.1), T3(px - 0.1, py + 0.12, zt * 0.55), T3(px, py + R0 * 0.24, 0), T3(px + 0.25, py + 0.35, 1.5)], R0 * 0.42, R0 * 0.16);
+    limb([T3(px - 0.1, py - 1.2, zt), T3(px - 1.8, py + 0.4, zt - 0.4), T3(px - 3.4, py + 1.5, zt - 0.2)], R0 * 0.4, R0 * 0.12); limb([T3(px + 0.1, py - 0.3, zt), T3(px + 1.9, py + 0.9, zt - 0.5), T3(px + 3.2, py + 2.0, zt - 0.6)], R0 * 0.36, R0 * 0.1);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; limb([T3(px + 0.4, gy + R0 * 1.6, zt), T3(px + 0.4 + Math.cos(a) * R0 * 1.7, gy + 0.18, zt + Math.sin(a) * R0 * 1.7), T3(px + 0.4 + Math.cos(a) * R0 * 3.2, gy - 0.15, zt + Math.sin(a) * R0 * 3.2)], R0 * 0.4, R0 * 0.12); }
+    // its leaves, above the branch, and a forest close behind
+    c.add(SC.broadleaf([[0, 0, 7], [-3.2, 0.2, 5.6], [3.1, 0.4, 5.6], [0.4, -1.4, 6]].map(([x, z, h]) => ({ x: px + x, y: py + 0.7, z: zt + z - 0.6, h: h * 0.8 }))));
+    if (green) { const rj = P.rng(83), J = []; for (let i = 0; i < 26; i++) J.push({ x: px + (rj() - 0.5) * l.L * 7, y: gy, z: zt - 5 - rj() * 16, h: py + 2 + rj() * 6 }); c.add(SC.broadleaf(J)); const U = []; for (let i = 0; i < 160; i++) U.push({ x: px + (rj() - 0.5) * l.L * 6, y: gy, z: -2.4 - rj() * 9, s: 0.5 + rj() * 0.9 }); c.add(SC.undergrowth(U)); const vm = matt(0x4d6b2c); for (let i = 0; i < 9; i++) { const x = px + (rj() - 0.5) * 9, L = 2 + rj() * l.L * 0.6, z = zt + rj() * 1.4; limb([T3(x, py + 1.2, z), T3(x + 0.15, py + 1.2 - L * 0.5, z), T3(x, py + 1.2 - L, z + 0.1)], 0.035, 0.02, vm); } }
+    const cd = P.cord(green ? 0.035 : 0.025, green ? matt(0x5c7a33) : P.M.cord); c.add(cd.o); if (!b) return;
+    const loose = b.segs.find((s) => s.kind === 'fly')?.t0 ?? Infinity, reach = b.family === 'person' ? 1.75 : 0;
+    c.live((t) => { const p = b.pos(t); if (t < loose) cd.set({ x: px, y: py, z: 0 }, { x: p.x, y: p.y + reach * 0.5, z: 0 }); else cd.set({ x: px, y: py, z: 0 }, { x: px + 0.4 * Math.sin((t - loose) * 2), y: py - l.L * 0.98, z: 0 }); });
   }
 
   /** Strings or rods from a bar held between two retort stands on the floor, a clamp at each pivot. */
