@@ -14,7 +14,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ?
 const model = arg('model', 'gemini-3.5-flash-lite'), conc = +arg('conc', 3), set = arg('set', 'unseen'), out = arg('out', `/tmp/${set}`), old = arg('replay') ? JSON.parse(fs.readFileSync(arg('replay'), 'utf8')) : null;
 const all = JSON.parse(fs.readFileSync(`design/research/prompts/${set}.json`, 'utf8')).map((q, i) => ({ ...q, id: i + 1 }));
 const ids = arg('ids')?.split(',').map(Number), todo = all.filter((q) => (!ids || ids.includes(q.id)) && (!old || old.some((o) => o.id === q.id && o.replies?.length)));
-const near = (a, b) => Math.abs(Math.abs(a) - Math.abs(b)) <= Math.max(0.021 * Math.abs(b), 0.006);
+const near = (a, b) => Math.abs(Math.abs(a) - Math.abs(b)) <= (b === 0 ? 0.006 : 0.021 * Math.abs(b));
 const got = [], scenes = {};
 // (the free tier counts tokens by the minute: calls set off --gap seconds apart, and a refused one waits a minute, twice)
 const gap = +arg('gap', 5) * 1000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let slot = 0;

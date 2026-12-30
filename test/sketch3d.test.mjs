@@ -1,0 +1,56 @@
+// sketch3d.test.mjs — every solved sketch stands up in 3D (js/render/sketch3d.js): the arrangements the setups
+// make, and free sketches of things, fields and people. Each is given a place, bodies the camera can frame, and
+// arrows whose labels are the engine's numbers. Run: node test/sketch3d.test.mjs
+
+import { setupFrom } from '../js/scene/setups.js';
+import { solveSketch } from '../js/scene/sketch.js';
+import { sketchLike } from '../js/render/sketch3d.js';
+
+let pass = 0, fail = 0;
+const ok = (c, name) => { if (c) pass++; else { fail++; console.log(`  ✗ ${name}`); } };
+const fin = (...x) => x.every((q) => typeof q === 'number' && Number.isFinite(q));
+
+function sound(name, like) {
+  ok(!!like, `${name}: stands up`); if (!like) return;
+  ok(like.kit3 && like.any3 && like.tMax > 0 && like.bodies.length > 0, `${name}: is a stage the world can build`);
+  const b = like.scene.box; ok(fin(b.xLo, b.xHi, b.yLo, b.yHi) && b.xHi > b.xLo && b.yHi > b.yLo, `${name}: its box is a box`);
+  let good = true, inside = true;
+  for (const u of [0, 0.31, 0.77, 1]) {
+    const t = u * like.tMax;
+    for (const m of like.bodies) { const p = m.pos(t), v = m.vel(t); if (!fin(p.x, p.y, v.x, v.y, m.speed(t))) good = false; if (p.x < b.xLo - 1 || p.x > b.xHi + 1 || p.y < b.yLo - 1.5 || p.y > b.yHi + 1) inside = false; }
+    for (const a of like.scene.forces?.(t) || []) if (!fin(a.x, a.y, a.z, a.dx, a.dy, a.dz) || typeof a.label !== 'string') good = false;
+    for (const m of like.scene.marks?.(t) || []) if (!fin(m.x, m.y)) good = false;
+  }
+  ok(good, `${name}: every place, speed and arrow is a number`); ok(inside, `${name}: what moves stays in the frame`);
+}
+const labels = (like, t = 0) => [...(like?.scene.forces?.(t) || []), ...(like?.scene.marks?.(t) || [])].map((q) => q.label).join(' | ');
+
+const SAID = {
+  seesaw: ['A child weighing 300 N sits 2 m from the pivot of a seesaw. How far from the pivot must a 400 N child sit to balance it?', /300.*400.*1\.5/],
+  stairs: ['A girl of mass 50 kg runs up a flight of stairs 3 m high in 5 s. Work out her useful power.', /490/],
+  crane: ['A crane lifts a load of mass 500 kg through 12 m in 20 s. Find its power.', /4900/],
+  tow: ['A car of mass 1200 kg tows a caravan of mass 800 kg. The driving force is 3000 N. The resistances are 400 N on the car and 600 N on the caravan. Find the acceleration and the tension in the tow bar.', /3000.*400.*600.*1400/],
+  bend: ['A car travels round a level circular bend of radius 50 m at 15 m/s without slipping. Find the least possible coefficient of friction between the tyres and the road.', /Friction.*15/],
+  banked: ['A car goes round a banked track of radius 60 m at 18 m/s with no friction. Find the angle of the bank.', /18/],
+};
+for (const [name, [text, says]] of Object.entries(SAID)) {
+  const got = setupFrom(text); ok(!!got, `${name}: read from the words`); if (!got) continue;
+  const res = solveSketch(got.sketch), like = sketchLike(res, { title: text, text }); sound(name, like); ok(says.test(labels(like)), `${name}: its arrows say the engine's numbers (${labels(like)})`);
+}
+
+const q = (sym, value, of, unit = '') => ({ sym, value, unit, ...(of ? { of } : {}) }), arrow = (of, sym, dir, kind = 'force') => ({ of, sym, dir, kind });
+const FREE = {
+  proton: ['A proton in a magnetic field', { things: [{ id: 'p', is: 'proton', on: 'space' }], quantities: [q('m', 1.67e-27, 'p', 'kg'), q('v', 2e6, 'p', 'm s^-1'), q('q', 1.6e-19, 'p', 'C'), q('B', 0.5, null, 'T'), q('F', '?', 'p', 'N'), q('r', '?', 'p', 'm')], laws: [{ law: 'magnetic', of: 'p' }, { law: 'gyro', of: 'p' }], field: { kind: 'magnetic', dir: 'into', sym: 'B' }, arrows: [arrow('p', 'v', 'right', 'velocity'), arrow('p', 'F', 'up')], motion: [{ of: 'p', kind: 'circle', r: 'r', v: 'v' }], asks: [{ sym: 'r' }] }],
+  skydiver: ['A skydiver falls through the sky', { things: [{ id: 's', is: 'skydiver', on: 'air' }], quantities: [q('m', 70, 's', 'kg'), q('W', '?', 's', 'N')], laws: [{ law: 'weight', of: 's' }], arrows: [arrow('s', 'W', 'down')], asks: [{ sym: 'W' }] }],
+  hung: ['A 4 kg lamp hangs at rest from a string', { things: [{ id: 'l', is: 'lamp', on: 'string' }], quantities: [q('m', 4, 'l', 'kg'), q('W', '?', 'l', 'N')], laws: [{ law: 'weight', of: 'l' }], arrows: [arrow('l', 'W', 'down')], asks: [{ sym: 'W' }] }],
+  dog: ['A dog of mass 20 kg runs at 3 m/s', { things: [{ id: 'd', is: 'dog', on: 'floor' }], quantities: [q('m', 20, 'd', 'kg'), q('u', 3, 'd', 'm s^-1'), q('W', '?', 'd', 'N')], laws: [{ law: 'weight', of: 'd' }], arrows: [arrow('d', 'u', 'right', 'velocity')], motion: [{ of: 'd', kind: 'line', u: 'u', dir: 'right' }], asks: [{ sym: 'W' }] }],
+  box: ['A box on a rough slope', { things: [{ id: 'b', is: 'box', on: 'slope', angle: 30 }], quantities: [q('m', 5, 'b', 'kg'), q('W', '?', 'b', 'N')], laws: [{ law: 'weight', of: 'b' }], arrows: [arrow('b', 'W', 'down')], asks: [{ sym: 'W' }] }],
+};
+for (const [name, [text, sketch]] of Object.entries(FREE)) {
+  const res = solveSketch(sketch); ok(res.ok, `${name}: solves ${JSON.stringify(res.errors || '').slice(0, 120)}`);
+  sound(name, sketchLike(res, { title: text, text }));
+}
+ok(sketchLike({ ok: false }) === null && sketchLike(null) === null, 'what did not solve is not drawn');
+
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
