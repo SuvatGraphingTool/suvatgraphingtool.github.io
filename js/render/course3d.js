@@ -1431,7 +1431,7 @@ export function buildCourse(c, plan) {
       // short cross-bar over the bench with a clamp at each pivot — nothing in the plane the bobs swing in but the strings
       // (the stand to one side of the swing and behind it, out of the plane the bobs swing in and clear of where B hangs;
       // from its boss an arm comes forward, and on the arm's end a short bar runs over the two pivots)
-      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(Math.max(...px) + 0.3, Math.max(...xs) + 0.22), zr = -0.42, yb = top + 0.045, xl = Math.min(xa, Math.min(...xs) - 0.22);   /* (the second stand beyond the swing's other end, clear of it) */   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
+      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(Math.max(...px) + 0.3, Math.max(...xs) + 0.45), zr = -0.42, yb = top + 0.045, xl = Math.min(xa, Math.min(...xs) - 0.45);   /* (the second stand beyond the swing's other end, clear of it) */   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
       const iron = paint(0x2c3a36, { roughness: 0.55, clearcoat: 0.2 }), knobM = matt(0x15161a), rodH = top + 0.2 - base;
       // (a stand at each end of the bar, the pair of them behind the swing: the bar is held at both ends, as a real
       // rig is, not cantilevered off one rod)
