@@ -760,5 +760,15 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(rp.ok && rp.partial && rp.result.answers.some((a) => a.ok), 'a reply that runs but cannot answer one ask is still drawn, with what it found');
 }
 
+// ── a target already moving when it is struck; a skid's μ; two numbers in one fact ──
+{
+  const trucks = solve({ course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'A', is: 'truck', mass: 1000, start: { at: 'ground.start' }, launch: { speed: 4 }, story: [{ do: 'hit', thing: 'B', e: 0.6 }] }, { id: 'B', is: 'truck', mass: 1500, start: { at: 'ground.start', along: 10 }, launch: { speed: 1 }, story: [{ do: 'wait', until: 'hit', by: 'A' }] }], asks: [{ q: 'speed', thing: 'A', at: 'collision' }, { q: 'speed', thing: 'B', at: 'collision' }] });
+  ok(trucks.ok && near(trucks.answers[0].value, 1.12, 1e-9) && near(trucks.answers[1].value, 2.92, 1e-9), 'collision: a truck at 4 m/s catches one going at 1 m/s (e = 0.6): 1.12 and 2.92 m/s');
+  const skid = solve({ course: [{ piece: 'ground', is: 'road', mu: '?' }], things: [{ id: 'car', is: 'car', moves: { speed: 25, accel: '?', until: 'stops' } }], given: [{ thing: 'car', at: 'stops', distance: 40 }], asks: [{ q: 'acceleration', thing: 'car' }] });
+  ok(skid.ok && near(skid.answers[0].value, -7.8125, 1e-6) && near(skid.solved['course.0.mu'], 625 / 784, 1e-9), 'skid: 25 m/s to rest in 40 m is −7.81 m/s², and μ = 0.797');
+  const two = solve({ g: 9.8, course: [{ piece: 'cliff', height: '?' }, { piece: 'ground' }], things: [{ id: 'ball', is: 'ball', start: { at: 'cliff.edge' }, launch: { speed: '?', angle: 0 } }], given: [{ thing: 'ball', at: 'lands', time: 2, distance: 30 }], asks: [{ q: 'speed', thing: 'ball' }] });
+  ok(two.ok && near(two.solved['things.0.launch.speed'], 15, 1e-6) && near(two.solved['course.0.height'], 19.6, 1e-6), 'one fact, two numbers: lands 2 s later 30 m away is 15 m/s from 19.6 m');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

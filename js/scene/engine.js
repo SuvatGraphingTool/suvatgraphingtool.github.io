@@ -338,7 +338,10 @@ function fire(st, step, W, tl, B) {
 function wait(st, step) {
   const u = step.until || {};
   const T = fin(u.t) ? u.t : Infinity;
-  const at = () => ({ p: st.p.slice(), v: [0, 0, 0] });
+  // waiting to be struck while it is moving (a truck going along at 1 m/s when the other runs into it): it goes on
+  // at its own velocity until it is hit; any other wait is at rest
+  const v0 = u.hitBy && len(st.v || [0, 0, 0]) > EPS ? st.v.slice() : null;
+  const at = v0 ? (t) => ({ p: add(st.p, mul(v0, Math.max(0, t - st.t))), v: v0.slice() }) : () => ({ p: st.p.slice(), v: [0, 0, 0] });
   return { ok: true, seg: { kind: 'wait', t0: st.t, t1: T, at }, end: fin(T) ? { t: T, p: st.p.slice(), v: [0, 0, 0] } : null, event: fin(T) ? { kind: 'time' } : null, hitBy: u.hitBy };
 }
 
@@ -446,7 +449,10 @@ export function runWorld(world) {
         const gap = dot(sub(sample(tl[o], t).p, S.cur.p), d);
         const lastSeg = tl[id].segs.at(-1);
         if (gap > 1e-6 && (!lastSeg || ['slide', 'drive', 'follow'].includes(lastSeg.kind))) {   // (a bob on a swing strikes where its swing ends)
-          const p0 = S.cur.p.slice(), t0 = t, T = gap / sp;
+          // (closing at the one's speed less the other's along the way: a moving target is caught, or never)
+          const close = sp - dot(sample(tl[o], t).v || [0, 0, 0], d);
+          if (!(close > EPS)) return fail('never-reaches', step, `It never catches “${o}”: it is not going faster than it.`);
+          const p0 = S.cur.p.slice(), t0 = t, T = gap / close;
           tl[id].segs.push({ kind: 'coast', t0, t1: t0 + T, at: (tt) => ({ p: add(p0, mul(uA, Math.max(0, tt - t0))), v: uA.slice() }) });
           t = t0 + T; S.cur = { ...S.cur, t, p: add(p0, mul(uA, T)) };
           if (oseg.t1 !== Infinity) return fail('target-not-waiting', step, `“${o}” must be at rest, waiting to be hit.`);
