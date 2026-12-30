@@ -1284,14 +1284,15 @@
         <button type="button" class="chat-btn" id="dr-play">Pause</button>
         <button type="button" class="chat-btn" id="dr-again">From the start</button>
         <button type="button" class="chat-btn" id="dr-view">Put the camera back</button>
-        <button type="button" class="chat-btn dr-gbtn" id="dr-side-btn" aria-pressed="true" aria-controls="dr-side" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M6 16c3-8 6-10 9-6s4 2 6-3"/></svg>2D and graphs</button>
+        <button type="button" class="chat-btn dr-gbtn" id="dr-2d-btn" aria-pressed="true" aria-controls="dr-side" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20"/><path d="M4 19c3-9 8-12 14-6"/><circle cx="18" cy="13" r="1.6"/></svg>2D</button>
+        <button type="button" class="chat-btn dr-gbtn" id="dr-graphs-btn" aria-pressed="true" aria-controls="dr-side" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M6 16c3-8 6-10 9-6s4 2 6-3"/></svg>Graphs</button>
         <button type="button" class="fire sm" id="dr-2d" hidden>Open the full 2D flight</button>
       </div>
     </div>
-    <!-- the studio: the scene in 3D, and beside it the same motion in 2D and every graph of it, on one clock (js/render/studio.js) -->
+    <!-- the studio: the scene in 3D, and beside it the scene in 2D and, apart, every graph of it, on one clock (js/render/studio.js) -->
     <div class="dr-body" id="dr-body" data-side="off">
       <div class="dr-stage" id="dr-stage"></div>
-      <aside class="dr-side" id="dr-side" aria-label="The motion in 2D, and its graphs"></aside>
+      <aside class="dr-side" id="dr-side" aria-label="The scene in 2D, and its graphs" data-two="on" data-graphs="on"></aside>
     </div>
   </main>
 

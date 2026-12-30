@@ -366,6 +366,8 @@
 .dr-stage { position: relative; min-height: 0; border-radius: var(--r-xl, 14px); overflow: hidden; background: #dcd8cf; }
 .dr-side { display: none; min-height: 0; overflow-y: auto; flex-direction: column; gap: var(--sp-3); }
 .dr-body[data-side='on'] .dr-side { display: flex; }
+.dr-side[data-two='off'] .st-2d, .dr-side[data-graphs='off'] .st-graphs { display: none; }
+.dr-side[data-graphs='off'] .st-2d .st-canvas { height: min(62vh, 520px); }
 .dr-gbtn svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; }
 .dr-gbtn[aria-pressed='true'] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 @media (max-width: 1000px) {

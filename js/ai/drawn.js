@@ -83,6 +83,12 @@ const value = (v, u) => {
   if (v !== 0 && (a < 1e-3 || a >= 1e6)) { try { return mathHTML(`${valueSrc(v)}${u && u !== '°' ? ` [${u}]` : u || ''}`); } catch { /* as below */ } }
   return num(+(+v).toPrecision(4), 3, { trim: true }) + (UNIT[u] ?? (u ? (() => { try { return mathHTML(` [${u}]`); } catch { return ` ${esc(u)}`; } })() : ''));
 };
+// so much times a letter the question gave ("masses m and 2m": T = 6.53m N)
+const timesValue = (v, L, u) => {
+  const unit = UNIT[u] ?? (u ? (() => { try { return mathHTML(` [${u}]`); } catch { return ` ${esc(u)}`; } })() : '');
+  let letter; try { letter = mathHTML(String(L)); } catch { letter = `<i>${esc(L)}</i>`; }
+  return `${num(+(+v).toPrecision(4), 3, { trim: true })}${letter}${unit}`;
+};
 // when an answer is taken, in words: "as it leaves the ground", "after 3 s"
 const WHEN = { lands: 'when it lands', top: 'at the top', highest: 'at the top', end: 'at the end', collision: 'when it hits', bounce: 'as it bounces', stops: 'when it stops', 'lifts off': 'as it leaves the ground', release: 'as it is let go', start: 'at the start', meet: 'when they meet' };
 const whenWords = (at) => {
@@ -128,7 +134,7 @@ function present({ restate, scene, result: res, invented = [], edited = false, t
   const say = (a) => { const w = askWords(a); return typeof w === 'string' ? esc(w) : w.html; };
   const found = (res.answers || []).map((a) => (a.value == null
     ? `<li>${say(a)}: ${esc(a.why || 'not reached')}</li>`
-    : `<li>${say(a)}: <b>${value(a.value, a.unit)}</b>${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}</li>`)).join('');
+    : `<li>${say(a)}: <b>${a.times ? timesValue(a.value, a.times, a.unit) : value(a.value, a.unit)}</b>${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}</li>`)).join('');
   // a sketch says how it was found: each law, in the order it was used
   const how = res.sketch && res.steps?.length ? `<p class="ro-note">Found with ${[...new Set(res.steps.flatMap((s) => String(s.says).split(';  ')))].map((src) => { try { return mathHTML(src); } catch { return esc(src); } }).join(', ')}.</p>` : '';
   // the values it took: those with a place in the scene as pills to change, the rest said in words
@@ -183,8 +189,17 @@ export function rerun(d, path, v) {
 export function createDrawn({ go, flight }) {
   let shown = null, on = true, opening = 0, last = null, studio = null;
   // the side panel: the same motion in 2D and every graph of it, beside the 3D (js/render/studio.js)
-  const sideOn = (v) => { $('dr-body').dataset.side = v ? 'on' : 'off'; $('dr-side-btn').setAttribute('aria-pressed', String(!!v)); window.dispatchEvent(new Event('resize')); };
-  $('dr-side-btn').addEventListener('click', () => sideOn($('dr-body').dataset.side !== 'on'));
+  // two things beside it, each on its own button: the scene in 2D, and the graphs; the panel is open while either is
+  const show = { two: true, graphs: true };
+  const sideOn = (v) => {
+    if (v != null) show.two = show.graphs = !!v;
+    const side = $('dr-side'); side.dataset.two = show.two ? 'on' : 'off'; side.dataset.graphs = show.graphs ? 'on' : 'off';
+    $('dr-2d-btn').setAttribute('aria-pressed', String(show.two)); $('dr-graphs-btn').setAttribute('aria-pressed', String(show.graphs));
+    $('dr-body').dataset.side = show.two || show.graphs ? 'on' : 'off';
+    window.dispatchEvent(new Event('resize'));
+  };
+  $('dr-2d-btn').addEventListener('click', () => { show.two = !show.two; sideOn(); });
+  $('dr-graphs-btn').addEventListener('click', () => { show.graphs = !show.graphs; sideOn(); });
   // THE SAME PROJECTILE IN 2D: the app's own flight, with its resolve and its graphs (js/scene/flight2d.js)
   $('dr-2d').addEventListener('click', () => {
     if (!last) return;
@@ -200,7 +215,7 @@ export function createDrawn({ go, flight }) {
   async function open(d) {
     const my = ++opening;
     shown?.destroy?.(); shown = null; studio?.destroy(); studio = null;
-    $('dr-side-btn').hidden = true; sideOn(false);
+    $('dr-2d-btn').hidden = $('dr-graphs-btn').hidden = true; sideOn(false);
     const stage = $('dr-stage');
     stage.replaceChildren();
     $('dr-title').textContent = d.title || '';
@@ -223,8 +238,8 @@ export function createDrawn({ go, flight }) {
         const m = main && M.motionOf(res, main.id);
         if (m && my === opening) {
           const others = list.slice(1).map((o) => M.motionOf(res, o.id)).filter(Boolean);
-          studio = createStudio($('dr-side'), m, { name: main.is, others, surfaces: res.compiled?.world?.surfaces || [], seek: (t) => { s.pause(); s.seek(t); on = false; setPlay(); } });
-          $('dr-side-btn').hidden = false; sideOn(true);
+          studio = createStudio($('dr-side'), m, { name: main.is, others, surfaces: res.compiled?.world?.surfaces || [], res: { ...res, scene: { ...(res.scene || d.scene), set: (res.scene || d.scene)?.set?.length ? (res.scene || d.scene).set : d.base?.scene?.set || defaultSet(d.scene, d.text || '') } }, seek: (t) => { s.pause(); s.seek(t); on = false; setPlay(); } });
+          $('dr-2d-btn').hidden = $('dr-graphs-btn').hidden = false; sideOn(true);
         }
       }
     }
