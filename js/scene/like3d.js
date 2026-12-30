@@ -699,7 +699,9 @@ export function sceneLike(result, { title = '' } = {}) {
       backdrop, mood: direction.mood, direction, meadow: true, hazeMix: 0.12, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, trees: false, assets: [...new Set(assets)],
       cam: { place, yaw, pitch, fov },
       // (from the air the fields melt into the haze well before their edge: height is read by how far off the land fades)
-      fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
+      // (and along a runway the air is clear: from the approach, 50 m up, the threshold, its lights and the PAPI are plain,
+      // and the far end is still there)
+      fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
       arrows: { max: 0.16, label: true },
       ink: { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
       follow: [subject],

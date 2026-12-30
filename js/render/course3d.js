@@ -569,10 +569,12 @@ export function buildCourse(c, plan) {
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
     const RW = plan.road?.kind === 'runway' ? plan.road : null;
-    if (RW) c.add(SC.treeline({ cx: RW.th + RW.rw.length / 2, cz: 0, r: RW.rw.length * 0.6 + 700, h: 22, color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
+    if (RW) c.add(SC.treeline({ cx: RW.th + RW.rw.length / 2, cz: 0, r: RW.rw.length * 0.6 + 700, h: 22, color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE, round: true }));
     else if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(240, r * 3.4), h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
     const zr = -Math.max(plan.waterLow ? 2600 : 1600, r * 18);
-    c.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
+    // (not round an airfield: it is flat country, its horizon the treeline all the way round — a ridge's end shows,
+    // looking down a runway, as a grey slab hanging in the sky)
+    if (!RW) c.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
   }
 
   /** Farmland from z0 back to the horizon: fields of a few hectares each in their crops — ploughland, stubble, a
@@ -622,13 +624,13 @@ export function buildCourse(c, plan) {
           pc.push(k2, k2, k2 * 0.97);
         }
         pg.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3));
-        const m = mesh(pg, tintPeek(std({ map: t, color: 0xffffff, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), k.tint), false);
+        const m = mesh(pg, tintPeek(std({ map: t, color: night ? 0x5e6a78 : 0xffffff, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), k.tint), false);
         m.rotation.x = -Math.PI / 2; m.position.set(fx, y + 0.01, fz); m.receiveShadow = true; c.add(m);
         hedgeLine(xs[i + 1], zn, xs[i + 1], zf);
       }
       hedgeLine(x0, zf, x1, zf);
     }
-    const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: 0xffffff, roughness: 0.95, flatShading: true }), lumps.length);
+    const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: night ? 0x5e6a78 : 0xffffff, roughness: 0.95, flatShading: true }), lumps.length);   // (the fields and their hedges as dark at night as the grass round them)
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sx = new THREE.Vector3(), C = new THREE.Color();
     lumps.forEach(([x, z, r], i) => { E.set(rf() * 3, rf() * 3, rf() * 3); hm.setMatrixAt(i, M4.compose(V.set(x, y + r * 0.7, z), Q.setFromEuler(E), Sx.set(r * 1.2, r, r))); C.setHSL(0.27 + rf() * 0.05, 0.42 + rf() * 0.15, 0.2 + rf() * 0.08); hm.setColorAt(i, C); });
     hm.receiveShadow = true; hm.userData.lod = { geo: lumpFar(THREE), at: 90 }; c.add(hm);
