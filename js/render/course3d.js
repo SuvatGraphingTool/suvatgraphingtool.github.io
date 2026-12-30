@@ -931,7 +931,7 @@ export function buildCourse(c, plan) {
     const stacks = [[78 + push, -120, 5, H * 0.4], [110 + push, -175, 6.5, H * 0.58], [140 + push, -235, 7, H * 0.46]].map(([a, b, r, hh]) => [a, b, Math.max(r, hh * 0.3), hh]);
     const rr0 = P.rng(23), cA = new THREE.Color(0xa08a6e), cB = new THREE.Color(0x6e5c4a), cT = new THREE.Color(0x6f7a46), tc = new THREE.Color();
     stacks.forEach(([dx, z, r, hh], si) => {
-      const x0 = xe + coast(z) + dx, ns = 16, nUp = Math.max(6, Math.round(hh / 2.2)), ys = [-1.5, 0.1, Math.min(2.2, hh * 0.15)];
+      const x0 = xe + coast(z) + dx, ns = 30, nUp = Math.max(6, Math.round(hh / 2.2)), ys = [-1.5, 0.1, Math.min(2.2, hh * 0.15)];
       for (let k = 1; k <= nUp; k++) ys.push(ys[2] + ((hh - ys[2]) * k) / nUp);
       const nr = ys.length, ex = 0.75 + rr0() * 0.4, ez = 0.8 + rr0() * 0.35, lx = (rr0() - 0.5) * 0.5 * r, lz = (rr0() - 0.5) * 0.3 * r, p1 = rr0() * TAU, tw = rr0() * TAU;
       const pos = [], col = [], idx = [];
@@ -941,9 +941,14 @@ export function buildCourse(c, plan) {
         if (j === 1) rad *= 0.82;                  // (the notch the sea cuts at the foot)
         if (j === nr - 1) rad *= 0.9;
         for (let i = 0; i < ns; i++) {
-          const ang = (i / ns) * TAU + tw + j * 0.03, q = rad * (1 + (rr0() - 0.5) * 0.3), y = ys[j] + (j > 2 && j < nr - 1 ? (rr0() - 0.5) * 0.35 * (hh / nUp) : 0);
+          // (its sides in buttresses and clefts that run up it — the same at one height as the next, as joints are — not
+          // ledges jittered ring by ring, which stacked it like pancakes)
+          const ang = (i / ns) * TAU + tw + j * 0.03, rib = noise2(i * 0.55 + si * 17, ys[j] * 0.035 + si) - 0.5, y = ys[j] + (j > 2 && j < nr - 1 ? (rr0() - 0.5) * 0.12 * (hh / nUp) : 0);
+          const q = rad * (1 + 0.42 * rib + (rr0() - 0.5) * 0.05);
           pos.push(lx * t + Math.cos(ang) * q * ex, y, lz * t + Math.sin(ang) * q * ez);
-          tc.copy(cA).lerp(cB, 0.5 + 0.5 * Math.sin(y * 1.3 + p1 + Math.cos(ang))).multiplyScalar(0.85 + rr0() * 0.3);
+          // (one rock in shades, like the cliff it was cut from: darker in the clefts, a joint here and there)
+          tc.copy(cA).lerp(cB, clamp(0.45 - rib * 1.1 + 0.25 * (noise2(y * 0.07 + si * 3, ang) - 0.5), 0, 1)).multiplyScalar(0.92 + rr0() * 0.12);
+          if (noise2(i * 1.3 + si * 7, Math.floor(y / 4 + noise2(i * 0.4, si) * 2) * 1.7) > 0.7) tc.multiplyScalar(0.72);
           if (j === nr - 1) tc.lerp(cT, 0.6); if (j < 2) tc.lerp(wet, 0.85); else if (j === 2) tc.lerp(wet, 0.4);
           col.push(tc.r, tc.g, tc.b);
         }
@@ -959,8 +964,9 @@ export function buildCourse(c, plan) {
       fall.push({ x: x0, y: 0, z, s: r * 1.4, stack: true });
     });
     // across the bay: a far headland, green on top, with a white lighthouse on its point; fishing boats at anchor
-    { const hx = xe + 150, hz = -560, hd = new THREE.CylinderGeometry(108, 120, 34, 28, 6), hp = hd.attributes.position, rh = P.rng(13);
-      for (let i = 0; i < hp.count; i++) { const k = 1 + (rh() - 0.5) * 0.25; hp.setX(i, hp.getX(i) * k); hp.setZ(i, hp.getZ(i) * (0.55 + 0.1 * rh())); }
+    { const hx = xe + 150, hz = -560, hd = new THREE.CylinderGeometry(108, 120, 34, 72, 3), hp = hd.attributes.position, rh = P.rng(13);
+      // (its face in buttresses and bays that run from the sea to the turf, not slabs jittered ring by ring)
+      for (let i = 0; i < hp.count; i++) { const an = Math.atan2(hp.getZ(i), hp.getX(i)), k = 1 + 0.16 * (noise2(an * 4 + 3, hp.getY(i) * 0.01) - 0.5) * 2 + (rh() - 0.5) * 0.02; hp.setX(i, hp.getX(i) * k); hp.setZ(i, hp.getZ(i) * k * 0.6); }
       hd.translate(0, 17, 0); hd.computeVertexNormals();
       c.add(at(mesh(hd, std({ map: texOf('rock', 10, 2), color: 0x8c7c68, roughness: 0.95, flatShading: true })), hx, 0, hz));
       // (its top a green down, rising gently inland, so it reads as land and not as a slab)
