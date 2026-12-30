@@ -26,6 +26,8 @@
 import { figureOf3 } from '../render/recipe3d.js';
 import { buildCourse, CREATURE } from '../render/course3d.js';
 import { T, num } from '../notation.js';
+import { normaliseSet } from './set.js';
+import { holdArrows } from '../render/util.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -62,6 +64,16 @@ export function familyOf(noun, { swings = false } = {}) {
   const n = String(noun || '').trim(), lo = n.toLowerCase();
   if (swings && BOB.test(lo)) return { family: 'bob', sprite: 'none' };
   if (VEHICLE[n] || VEHICLE[lo]) return { family: VEHICLE[n] || VEHICLE[lo], sprite: 'none' };
+  // (a vehicle named in more words — a propeller plane, a light aircraft, a red sports car, a fire engine: by its last
+  // word, then by any word in it, the longest name first, as js/scene/set.js massOf reads it)
+  { const words = lo.replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+    if (words.length > 1) {
+      const last = words[words.length - 1].replace(/s$/, '');
+      if (VEHICLE[last] || VEHICLE[words[words.length - 1]]) return { family: VEHICLE[last] || VEHICLE[words[words.length - 1]], sprite: 'none' };
+      if (/\b(fire engine|ambulance|tractor)\b/.test(lo)) return { family: /tractor/.test(lo) ? 'car' : 'lorry', sprite: 'none' };
+      const key = Object.keys(VEHICLE).filter((k) => !/[A-Z]/.test(k)).sort((a, b) => b.length - a.length).find((k) => new RegExp(`\\b${k}s?\\b`).test(lo));
+      if (key) return { family: VEHICLE[key], sprite: 'none' };
+    } }
   if (CREATURE[lo]) return { family: 'creature', sprite: 'none' };
   if (lo === 'skier' || lo === 'snowboarder') return { family: 'skier', sprite: 'none' };
   if (PEOPLE.test(lo)) return { family: 'person', sprite: 'jumper' };
@@ -279,9 +291,24 @@ export function sceneLike(result, { title = '' } = {}) {
   // a central barrier, a hard shoulder and crash barriers; a street is a town's; a road with nothing said, a country road
   const roadIs = String(shapes.find((s) => s.piece === 'ground' && s.is)?.is || '').toLowerCase();
   const roadKind = /motorway|highway|freeway|expressway|dual|carriageway|interstate|autobahn|autoroute/.test(roadIs) ? 'motorway' : /street|town|city|avenue|high street/.test(roadIs) ? 'street' : /runway|airstrip|airfield/.test(roadIs) ? 'runway' : 'country';
-  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|highway|freeway|expressway|carriageway|avenue|runway|airstrip|track/.test(String(s.is || ''))) || bodies.some((b) => b.drives && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5);
+  // the set (js/scene/set.js): what the place is, as parameters — how wide the road is, its lanes, the runway's markings,
+  // the hour. Every parameter it has is honoured as it is given; the defaults are real ones. It never changes a number.
+  const set = normaliseSet(S, title), ownSet = Array.isArray(S.set) ? S.set.filter((q) => q && q.kind) : [];
+  const piece = (k) => set.find((q) => q.kind === k);
+  const WAYS = { highway: 'motorway', runway: 'runway', street: 'street', road: 'country' };
+  const way = ['highway', 'runway', 'street', 'road'].map(piece).find(Boolean);
+  // a car, a bus or a lorry on the top of a cliff: a road along the top of it, never the bare grass
+  const topY = standsUp && (first.is || 'cliff') === 'cliff' ? first.edge[1] : null;
+  const onTop = (b) => topY != null && Math.abs(b.pos(0).y - topY) < 0.5 && b.pos(0).x <= first.edge[0] + 0.1;
+  const cliffCar = bodies.find((b) => b.drives && ['car', 'bus', 'lorry'].includes(b.family) && onTop(b)) || null;
+  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|highway|freeway|expressway|carriageway|avenue|runway|airstrip|track/.test(String(s.is || ''))) || bodies.some((b) => b.drives && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5)
+    || ownSet.some((q) => WAYS[q.kind]) || !!cliffCar;
+  const wayKind = way && (ownSet.some((q) => q.kind === way.kind) || WAYS[way.kind] !== 'country' || roadKind === 'country') ? WAYS[way.kind] : roadKind;
   const rails = shapes.some((s) => s.piece === 'ground' && /rail/.test(String(s.is || ''))) || bodies.some((b) => b.family === 'train');
-  const air = bodies.some((b) => b.family === 'plane');
+  // a plane on the ground for some of it (landing, taking off, taxiing): it is followed along the runway, at its own size;
+  // one that stays high (a drop from it) is seen from below, its whole drop in the picture
+  const grounded = bodies.find((b) => b.family === 'plane' && b.segs.length && Math.min(...[0, 0.25, 0.5, 0.75, 1].map((u) => b.pos(b.t0 + (b.tEnd - b.t0) * u).y)) < 1.5) || null;
+  const air = !grounded && bodies.some((b) => b.family === 'plane');
 
   // ── the camera's box: every path, and every piece near them
   const pts = [];
@@ -417,14 +444,14 @@ export function sceneLike(result, { title = '' } = {}) {
   const sub0 = bodies[0];
   const across = Math.max(...bodies.map((b) => { let lo = Infinity, hi = -Infinity; for (let j = 0; j <= 60; j++) { const z = b.pos((tMax * j) / 60).z; lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo; }));
   const inclines = shapes.filter((s) => s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill');
-  const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
+  const kind = hasWell ? 'well' : air ? 'air' : grounded ? 'runway' : indoor ? 'lab' : cranes.length || (cliffCar && cliffCar.vPeak < 1e-3) ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
   const sideways = carrier && across > 1;   // (thrown out of a side window: seen from a little ahead and above)
-  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [14, 9, 40, 0.8, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : carrier?.family === 'lorry' ? [30, 7, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
+  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [14, 9, 40, 0.8, 0.8], runway: [24, 5, 40, 0.86, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : carrier?.family === 'lorry' ? [30, 7, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
   // (a workshop slope is looked down on, so the floor it stands on fills the picture and the bare wall above goes out of it)
   // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
   // large, and the thing it lands on runs away from it, whole, in perspective)
   const onto = kind === 'field' && shapes.some((s) => s.piece === 'box' && s.length <= 20 && s.from[0] > sub0.pos(0).x + 0.5);
-  const [yaw, pitch, fov, fillW, fillH] = kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.94, 0.9] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
+  const [yaw, pitch, fov, fillW, fillH] = kind === 'coast' && cliffCar ? [16, 13, 46, 0.75, 0.82] : kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.94, 0.9] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
@@ -478,6 +505,21 @@ export function sceneLike(result, { title = '' } = {}) {
       // (and drawn back to where what is thrown was let go, once it is, so its whole path over the ground is in the picture — up to 26 m more)
       const rel = bodies.filter((b) => b !== carrier).flatMap((b) => b.segs.filter((s) => s.kind === 'fly' && s.t0 <= t + lead).map((s) => b.pos(s.t0).x));
       if (rel.length) B.x0 = Math.min(B.x0, Math.max(Math.min(...rel) - 1.5, B.x0 - 26)); }
+    if (kind === 'runway') {
+      // (a plane landing or taking off is followed along the runway, a little ahead of where it is, side on and a little
+      // behind: about twice its length of picture, so it is large, with the ground under it — and on the approach the
+      // ground it is coming down to, so its height reads)
+      // (a light aircraft is a fifth of an airliner's length: its frame is that much closer)
+      const kk = grounded.light ? 0.3 : 1, tl = Math.min(t, run.end), q = grounded.pos(tl), q2 = grounded.pos(Math.min(t + 0.8, run.end)), cx = (q.x + q2.x) / 2 + 8 * kk;
+      // (the ground under it in the picture only while it is low: once it has climbed past that, the frame goes up with it)
+      const hy0 = Math.max(q.y, q2.y), cap = 50 * kk + 10, hy = Math.min(hy0, cap), lo = Math.max(0, hy0 - cap);
+      B = { x0: cx - 46 * kk - hy * 0.6, x1: cx + 40 * kk + hy * 0.3, y0: lo, y1: lo + hy + 15 * kk, z0: -20 * kk, z1: 20 * kk };
+      // (high on the approach the camera comes round behind it, so the runway it is coming down to lies ahead of it in
+      // the picture; as it comes down it swings out to the side, and it rolls out side on)
+      const u = clamp(hy / cap, 0, 1);
+      B.x1 += hy * 3;   // (and what is ahead of it, down to the runway)
+      return { ...fit(B, { yaw: yaw - 62 * u, pitch: pitch + 4 * u, fov, aspect, fillW, fillH, z: 0 }), floor: () => 1.2, far: 5000 };
+    }
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
       const q = skiing.pos(Math.min(t, run.end)), q2 = skiing.pos(Math.min(t + 0.4, run.end)), cx = (q.x + q2.x) / 2, cy = (q.y + q2.y) / 2;
@@ -500,24 +542,60 @@ export function sceneLike(result, { title = '' } = {}) {
     let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
     if (wellW) r = Math.min(r, wellW * 0.3, 0.09);   // (a stone in the hand is fist-sized: no bigger than his head)
     if (kind === 'track') r = Math.min(r, 0.16);
+    if (cliffCar) r = Math.min(r, b.ballR * 2.2);   // (the frame opens close on the car: a ball by it as big as a man's head at most)
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
   // (a plane seen from far enough off to take in its drop is drawn larger than life too, up to a point: a twentieth of the width)
-  for (const b of bodies) if (b.family === 'plane') b.drawScale = clamp((frameH * 1.6 * 0.08) / 17, 2.2, 9);
+  for (const b of bodies) if (b.family === 'plane' && b !== grounded) b.drawScale = clamp((frameH * 1.6 * 0.08) / 17, 2.2, 9);
+  // (one on the runway is an airliner at its own size, 37.6 m long, its name over its fin)
+  if (grounded) { const light = /propell?er|light|cessna|prop\b|small|glider|trainer/.test(grounded.noun.toLowerCase()); grounded.size = light ? { lift: 3.2, r: 5, top: 3 } : { lift: 7, r: 19, top: 12.5 }; grounded.airliner = true; grounded.light = light; }
   const sub = bodies[0];
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
   if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.12) / sub.long.L, 1.8, 6);   // (a board drawn half as big again at least: it is thin, and seen edge on)
 
+  // the road, the motorway or the runway, as the set has it: every number its own (js/render/course3d.js builds it)
+  function roadPlan() {
+    const R = { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200, kind: wayKind };
+    if (wayKind === 'motorway') {
+      const h = piece('highway') || {};
+      R.hw = { lanes: h.lanes ?? 3, laneWidth: h.laneWidth ?? 3.65, centralBarrier: h.centralBarrier ?? true, hardShoulder: h.hardShoulder ?? true, crashBarrier: h.crashBarrier ?? true, signs: h.signs ?? true, lighting: h.lighting ?? true, traffic: h.traffic || 'light' };
+      R.z = 0;
+    } else if (wayKind === 'runway') {
+      const r = piece('runway') || {}, pl = grounded || bodies.find((b) => b.family === 'plane');
+      R.rw = { width: r.width ?? 45, length: r.length ?? 2500, markings: r.markings || 'full', lights: r.lights ?? true, taxiway: r.taxiway ?? true, terminal: r.terminal ?? true, windsock: r.windsock ?? true };
+      // the threshold: where a landing touches down is the aiming point, 300 m in (less on a short one); a take-off starts a little way in
+      const td = pl && run.events.find((e) => e.body === pl.key && e.kind === 'lands' && fin(e.t));
+      const p0 = pl?.pos(pl.t0), inn = Math.min(300, R.rw.length * 0.15);
+      R.th = td ? td.p[0] - inn : p0 && p0.y < 1.5 ? p0.x - Math.min(150, R.rw.length * 0.08) : box.xLo - 50;
+      R.z = 0; R.x0 = R.th - 1200; R.x1 = R.th + R.rw.length + 400;
+    } else {
+      const r = piece(wayKind === 'street' ? 'street' : 'road') || piece('road') || {};
+      const W = r.width ?? (wayKind === 'street' ? 6.5 : 7.3), n = Math.max(1, Math.round(r.lanes ?? (W < 5 ? 1 : 2))), w = W / n;
+      // (Britain: driven on the left — going along +x the left is −z, so the vehicle's lane, on z = 0, is the far one of
+      // the road's from the camera, and the road's middle on its near side)
+      R.W = W; R.lanes = n; R.z = n > 1 ? (W - w) / 2 : 0;
+      for (const k of ['surface', 'markings', 'kerb', 'pavement', 'verge', 'lamps']) R[k] = r[k];
+      R.surface ||= 'tarmac'; R.markings ||= 'centre'; R.verge ||= 'grass'; R.kerb ??= true; R.pavement ??= true; R.lamps ??= true;
+    }
+    // (on a cliff top: the road at its height, along its edge — a car stood still on it is parked side on to the sea)
+    if (cliffCar && wayKind !== 'runway') {
+      const p0 = cliffCar.pos(0), still = cliffCar.vPeak < 1e-3, rid = riders.find((r) => r.host === cliffCar.key), oz = rid ? rid.off[2] : 0;
+      R.cliff = { y: topY, edge: first.edge[0], still, car: cliffCar.key, cx: still ? p0.x - oz : p0.x, cz: still ? p0.z + oz : p0.z };
+      if (still) cliffCar.parked = { x: R.cliff.cx, z: R.cliff.cz, turn: Math.PI / 2 };
+    }
+    return R;
+  }
+  const sky = piece('sky');
   const plan = {
     groundY,
     land: raised && !hasWell && !indoor ? { pts: land, snow, rough: Math.min(14, span * 0.05) } : null,
     surfaces: W.surfaces || [], g,
     shapes, links, springs, riders, supports, cranes, things: bodies,
-    road: road ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200, z: roadKind === 'motorway' ? 0 : -1.75, kind: roadKind } : null,
+    road: road ? roadPlan() : null,
     rails: rails ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200 } : null,
-    snow, indoor, workshop, bench, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air,
+    snow, indoor, workshop, bench, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air, set, grounded: grounded?.key || null,
     events: run.events, landings: landing, carrier: carrier?.key,
     heard: heardAt, sound: S.given?.find((q) => fin(q.heard))?.c || 340,
   };
@@ -539,7 +617,8 @@ export function sceneLike(result, { title = '' } = {}) {
   // the hour: one sky for every scene, a clear day, high and white (snow white, its shadows blue), the coast's as well
   // as the field's; indoors the room's own light (js/render/world3d.js)
   const coastal = waterLow || standsUp || cranes.length > 0;
-  const direction = { mood: 'day', why: indoor ? 'room' : coastal ? 'coast' : snow ? 'snow' : 'open' };
+  // (the set's sky says the hour: day, morning, evening, sunset or night — js/render/world3d.js LIGHT)
+  const direction = { mood: !indoor && sky?.time && sky.time !== 'day' ? sky.time : 'day', why: indoor ? 'room' : coastal ? 'coast' : snow ? 'snow' : 'open' };
   plan.hazeMix = 0.12;
   // (a room as high as the camera sees: its back wall up past the top of the picture)
   if (indoor) { const top = ref.pos[1] + Math.max(0, ref.pos[2] + 2.6) * Math.tan(((fov / 2 - pitch + 3) * Math.PI) / 180); plan.room = { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6, Math.min(top + 0.3, 7)), back: -2.6, front: Math.max(4, ref.pos[2] + 3), ...(bench ? { y0: -0.92 } : {}) }; }
@@ -624,6 +703,42 @@ function overScene(g, t, o, plan, bodies) {
   const { at, D, P, L, flown, T, num } = o, h = D.h || 600, w = D.w || 960, ink = o.ink || '#ffffff', glow = ink === '#ffffff' ? 'rgba(0,0,0,0.55)' : 'rgba(255,251,244,0.95)';
   const line = (pts, { color = ink, width = 2, dash = null, alpha = 1 } = {}) => { const q = pts.filter((p) => p.seen); if (q.length < 2) return; g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.lineCap = 'round'; g.beginPath(); g.moveTo(q[0].x, q[0].y); for (const p of q.slice(1)) g.lineTo(p.x, p.y); g.stroke(); g.restore(); };
   const shadowed = (fn) => { g.save(); g.shadowColor = glow; g.shadowBlur = 5; fn(); g.restore(); };
+  // a point of the path resolved (js/render/scene3d.js resolveAt): there, the velocity the engine has at that instant,
+  // its horizontal part dashed and its vertical part solid, each labelled, the whole of it thinner — as the stage's own
+  // arrows are (colour the quantity, dash the direction)
+  if (plan.resolve && Number.isFinite(plan.resolve.t)) {
+    const b = bodies.find((q) => q.key === plan.resolve.id) || bodies[0], tr = Math.min(Math.max(plan.resolve.t, 0), plan.tMax), p = b.pos(tr), v = b.vel(tr);
+    // (at the stage's own scale and from the same point as its arrows — js/render/lab.js overlay3 — so where the film
+    // stands on this instant its two arrows are these, and only the whole and the time are added to them)
+    const z = D.sizeOf ? D.sizeOf(b) : { lift: 0 }, cx = p.x + (z.dx || 0), bz = p.z || 0, c = at(cx, p.y + (z.lift || 0), bz), col = P.vel || '#e8743b';
+    if (c.seen) {
+      const vmax = Math.max(...bodies.map((q) => Math.max(q.speed(q.t0 + 1e-6), q.speed(Math.min(q.tEnd, plan.tMax)), q.vPeak || 0)), 1e-6), vs = (0.24 * (D.reach || 300)) / vmax;
+      let e1 = at(cx + v.x * vs, p.y + (z.lift || 0), bz + (v.z || 0) * vs), e2 = at(cx, p.y + (z.lift || 0) + v.y * vs, bz);
+      if (D.w && D.h) [e1, e2] = holdArrows(c, e1, e2, { max: 0.16, w: D.w, h: D.h });
+      const stageDraws = b === bodies[0] && Math.abs(tr - t) < 1e-6 && flown && !o.done;
+      const across = Math.hypot(v.x, v.z || 0), l1 = Math.hypot(e1.x - c.x, e1.y - c.y), l2 = Math.hypot(e2.x - c.x, e2.y - c.y);
+      const ex = e1.x + e2.x - c.x, ey = e1.y + e2.y - c.y;
+      shadowed(() => {
+        if (!stageDraws) {
+          if (l1 > 8) o.arrow(g, c.x, c.y, e1.x, e1.y, { color: col, width: 2.6, head: 9, dash: [6, 4] });
+          if (l2 > 8) o.arrow(g, c.x, c.y, e2.x, e2.y, { color: col, width: 2.6, head: 9 });
+        }
+        // the whole velocity: the diagonal of the two parts, thinner, and the far sides of their parallelogram faint
+        if (l1 > 8 && l2 > 8) {
+          o.arrow(g, c.x, c.y, ex, ey, { color: col, width: 1.8, head: 8 });
+          line([{ x: e1.x, y: e1.y, seen: true }, { x: ex, y: ey, seen: true }, { x: e2.x, y: e2.y, seen: true }], { color: col, width: 1, dash: [3, 4], alpha: 0.5 });
+        }
+        g.save(); g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); g.arc(c.x, c.y, 9, 0, Math.PI * 2); g.stroke(); g.restore();
+      });
+      if (!stageDraws) {
+        if (l1 > 24) L.add(T`${num(across, 1)} [m s^-1]`, e1.x + (e1.x >= c.x ? 8 : -8), e1.y - 10, { color: col, size: 13, weight: 700, align: e1.x >= c.x ? 'left' : 'right', pri: 9, maxPush: 20 });
+        if (l2 > 24) L.add(T`${num(Math.abs(v.y), 1)} [m s^-1]`, e2.x + 8, e2.y + (e2.y >= c.y ? 14 : -6), { color: col, size: 13, weight: 700, align: 'left', pri: 9, maxPush: 20 });
+      }
+      if (l1 > 8 && l2 > 8) L.add(T`${num(Math.hypot(v.x, v.y, v.z || 0), 1)} [m s^-1]`, ex + (ex >= c.x ? 10 : -10), ey + (ey >= c.y ? 14 : -8), { color: col, size: 13, weight: 800, align: ex >= c.x ? 'left' : 'right', pri: 9, maxPush: 24 });
+      L.add(T`t = ${num(tr, 2)} [s]`, c.x - (e1.x >= c.x ? 16 : -16), c.y - 16, { color: ink, size: 13, weight: 800, align: e1.x >= c.x ? 'right' : 'left', pri: 9, maxPush: 30 });
+    }
+  }
+
   // the sizes the question gives, each on its thing: a short slope's length along it, the floor to a spring, a bus's
   // height and the gap to it, the height of what something leaps from (each a line with its ends ticked, and the size)
   const dim = (A, B, label, { side = 1, z = 1.2 } = {}) => {

@@ -250,7 +250,10 @@ function framing(key, like, b0) {
 // in thirds (the horizon on the upper third line); the block's ramp in a workshop
 {
   const moods = Object.fromEntries(Object.entries(likes).map(([k, { like }]) => [k, like.scene.mood]));
-  ok(Object.values(moods).every((m) => m === 'day'), `light: one sky, a clear day, for every scene — the coast's as well (${JSON.stringify(moods)})`);
+  // (unless the scene's set says the hour: then that hour, and nothing else)
+  const hourOf = (k) => (DEMOS[k].scene.set || []).find((q) => q.kind === 'sky')?.time || 'day';
+  ok(Object.entries(moods).every(([k, m]) => m === hourOf(k)), `light: one sky, a clear day, for every scene — the coast's as well — unless the set says the hour (${JSON.stringify(moods)})`);
+  ok(moods['plane-night'] === 'night', 'light: a set that says night is drawn at night');
   ok(likes.spring.like.scene.light?.amb < 0.8 && likes.skier.like.scene.light?.power > 3, 'light: a stronger key and darker shadows indoors and on the snow');
   ok(Object.values(likes).every(({ like }) => like.scene.meadow && like.scene.direction?.mood === like.scene.mood), 'light: the mood is the scene’s direction’s, and the grass a meadow’s, not a pitch’s');
   ok(Object.values(likes).every(({ like }) => !(like.scene.assets || []).some((n) => /^(oak|tree|pine|grass|rock|stone|bush|cliff)/.test(n))), 'trees: grown and painted (js/render/scenery3d.js), not the kit’s lollipops');
@@ -298,6 +301,56 @@ function framing(key, like, b0) {
     ok(Math.abs(box.min.y) < 0.02, `car: the saloon stands on the road (${box.min.y.toFixed(3)})`);
     delete like.scene.plan.got;
   }
+}
+
+// ── the set (js/scene/set.js): the road, the motorway and the runway are drawn to its numbers, every one of them
+{
+  const withSet = (key, set) => { const r = solve({ ...DEMOS[key].scene, set }); const like = sceneLike(r, { title: DEMOS[key].title }); const b = built(like); b.at(0.5); return { like, b }; };
+  const planes = (b) => { const out = []; b.scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry?.type === 'PlaneGeometry') out.push(o.geometry.parameters); }); return out; };
+  const dashes = (b, len) => { let n = 0; b.scene.traverse((o) => { if (o.isInstancedMesh && o.geometry?.type === 'PlaneGeometry' && Math.abs(o.geometry.parameters.width - len) < 1e-9 && o.geometry.parameters.height < 0.2) n++; }); return n; };
+  // a road 3 m wide, one lane: 3 m of tarmac, no centre line; the vehicle on it
+  { const { like, b } = withSet('lane-road', [{ kind: 'road', width: 3, lanes: 1 }]), R = like.scene.plan.road;
+    ok(R.kind === 'country' && R.W === 3 && R.lanes === 1, `set: the road is the set's — 3 m, one lane (${R.W} m, ${R.lanes})`);
+    ok(planes(b).some((q) => Math.abs(q.height - 3) < 1e-9 && q.width > 300), 'set: 3 m of tarmac is drawn');
+    ok(!planes(b).some((q) => Math.abs(q.height - 7.2) < 1e-9 || Math.abs(q.height - 7.3) < 1e-9), 'set: and not the 7.3 m two-lane road');
+    ok(dashes(b, 3) === 0, 'set: a single-track lane has no centre line');
+    ok(Math.abs(R.z) < 1e-9, 'set: one lane, the car down its middle'); }
+  // the same road 10 m wide in four lanes, lined: its width, a centre line between the directions and a lane line each side of it
+  { const { like, b } = withSet('lane-road', [{ kind: 'road', width: 10, lanes: 4, markings: 'lanes' }]), R = like.scene.plan.road;
+    ok(R.W === 10 && R.lanes === 4 && planes(b).some((q) => Math.abs(q.height - 10) < 1e-9), 'set: 10 m in four lanes is drawn 10 m wide');
+    ok(dashes(b, 6) === 1 && dashes(b, 1) === 2, `set: lined as four lanes — one line between the directions, one between each pair of lanes (${dashes(b, 6)}, ${dashes(b, 1)})`);
+    ok(Math.abs(R.z - (10 - 2.5) / 2) < 1e-9, 'set: Britain — the car keeps left, in the lane nearest the −z edge'); }
+  // the default road: 7.3 m, two lanes, the car on the left
+  { const { like } = likes['car-window'], R = like.scene.plan.road; ok(R.W === 7.3 && R.lanes === 2 && R.z > 0, `set: a road with nothing said is the set's default, 7.3 m in two lanes, driven on the left (${R.W}, ${R.lanes}, ${R.z})`); }
+  // a motorway of two lanes each way, 3.3 m each; of four; and one with no hard shoulder and no central barrier
+  { const two = withSet('lorry-motorway', [{ kind: 'highway', lanes: 2, laneWidth: 3.3 }]), four = withSet('lorry-motorway', [{ kind: 'highway', lanes: 4 }]);
+    ok(two.like.scene.plan.road.kind === 'motorway' && two.like.scene.plan.road.hw.lanes === 2 && two.like.scene.plan.road.hw.laneWidth === 3.3, 'set: the motorway is the set\'s — two lanes of 3.3 m');
+    ok(dashes(two.b, 2) === 2 && dashes(four.b, 2) === 6, `set: a lane line between each pair of lanes, each way (${dashes(two.b, 2)}, ${dashes(four.b, 2)})`);
+    const wide = (b) => { let lo = Infinity, hi = -Infinity; b.scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width > 300 && Math.abs(o.rotation.x + Math.PI / 2) < 1e-6) { const h = o.geometry.parameters.height; lo = Math.min(lo, o.position.z - h / 2); hi = Math.max(hi, o.position.z + h / 2); } }); return hi - lo; };
+    ok(wide(four.b) - wide(two.b) > 2 * (4 * 3.65 - 2 * 3.3) - 0.5, `set: four lanes each way make a wider road than two (${wide(two.b).toFixed(1)} m, ${wide(four.b).toFixed(1)} m)`);
+    const bare = withSet('lorry-motorway', [{ kind: 'highway', hardShoulder: false, centralBarrier: false }]); let ex = 0; bare.b.scene.traverse((o) => { if (o.geometry?.type === 'ExtrudeGeometry' && o.geometry.parameters?.options?.depth > 300 && o.geometry.parameters.shapes?.curves?.length > 6) ex++; });
+    ok(ex === 0, 'set: no central barrier when the set says none');
+    const lorry = four.like.bodies.find((q) => q.family === 'lorry'); ok(Math.abs(lorry.pos(0).z) < 1e-9, 'set: the lorry keeps to lane one'); }
+  // a runway 30 m wide at night: 30 m of it, its length the set's, its threshold keys by its width, and the night's sky
+  { const { like, b } = withSet('plane-landing', [{ kind: 'runway', width: 30, length: 2000 }, { kind: 'sky', time: 'night' }]), R = like.scene.plan.road;
+    ok(R.kind === 'runway' && R.rw.width === 30 && R.rw.length === 2000, 'set: the runway is the set\'s — 30 m by 2000 m');
+    ok(planes(b).some((q) => Math.abs(q.height - 30) < 1e-9 && Math.abs(q.width - 2000) < 1e-9), 'set: 30 m by 2000 m of runway is drawn');
+    ok(like.scene.mood === 'night', 'set: at night');
+    let keys = 0; b.scene.traverse((o) => { if (o.isInstancedMesh && o.geometry?.type === 'PlaneGeometry') for (let i = 0; i < o.count; i++) { const M = new THREE.Matrix4(); o.getMatrixAt(i, M); const sx = new THREE.Vector3().setFromMatrixColumn(M, 0).length(), sz = new THREE.Vector3().setFromMatrixColumn(M, 2).length(); if (Math.abs(sx - 30) < 1e-6 && Math.abs(sz - 1.8) < 1e-6) keys++; } });
+    ok(keys === 2 * 8, `set: 30 m wide, eight piano keys at each end (${keys / 2})`);
+    const td = like.scene.plan.landings.find((e) => e.body === 'plane') || (like.scene.plan.events || []).find((e) => e.kind === 'lands');
+    ok(td && td.p[0] > R.th && td.p[0] < R.th + R.rw.length, 'set: it touches down on the runway, past its threshold'); }
+  // the plane on the runway is an airliner at its own size; its wheels on the ground at touchdown
+  { const { like } = likes['plane-landing'], b = built(like), pl = like.bodies.find((q) => q.family === 'plane'), td = (like.scene.plan.events || []).find((e) => e.body === pl.key && e.kind === 'lands');
+    ok(pl.airliner, 'plane: one that lands is an airliner');
+    b.at(td.t + 4); const m = b.scene.children.find((o) => Math.abs(o.position.x - pl.pos(td.t + 4).x) < 1e-6 && o.children.length), bx = m && boxOf(m);
+    ok(bx && bx.max.x - bx.min.x > 36 && bx.max.x - bx.min.x < 40, `plane: 37.6 m long (${bx && (bx.max.x - bx.min.x).toFixed(1)} m)`);
+    ok(bx && Math.abs(bx.min.y) < 0.15, `plane: rolling on its wheels after touchdown (${bx && bx.min.y.toFixed(2)})`); }
+  // a car parked on a cliff top: a road along the top, the car on it, side on to the sea
+  { const { like } = likes['car-cliff'], R = like.scene.plan.road, car = like.bodies.find((q) => q.family === 'car');
+    ok(R && R.cliff && Math.abs(R.cliff.y - 100) < 1e-9, 'cliff: a car on a cliff top is on a road along the top');
+    ok(car.parked && R.cliff.cx + R.W / 2 < R.cliff.edge, 'cliff: parked on it, the road short of the edge');
+    ok(like.scene.plan.kind === 'coast', 'cliff: the camera opens on the car and follows the fall'); }
 }
 
 console.log(`${pass} passed, ${failN} failed`);
