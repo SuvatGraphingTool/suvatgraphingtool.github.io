@@ -8,6 +8,8 @@
 // so the stage's clock can be scrubbed backwards and the pose follows:
 //
 //   o.act   'throw'  wait cocked; at u = 0 the ball goes; follow through; then stand and watch
+//           'kick'   wait with the near leg drawn back over a ball on the ground; at u = 0 the foot meets it; the leg
+//                    follows through as high as the ball was sent (o.aim), the body leaning back with it, arms out
 //           'jump'   wait crouched; at u = 0 the feet leave; arms up, a tuck at the top, legs down to land;
 //                    from o.land (seconds since landing) the knees take it and it stands again
 //           'run'    a stride, by o.dist (metres gone, in body heights) so the feet do not slide
@@ -74,6 +76,14 @@ function poseOf(o, suit) {
       p = along([[0, POSE.cocked], [0.1, rel], [0.42, POSE.follow], [1.1, POSE.watch]], u);
       if (u > 1.1) p = idle(p);
     }
+  } else if (o.act === 'kick') {
+    // the near leg is the kicking one; the steeper the ball is sent, the higher the leg follows it and the further back the body leans
+    const a = clamp(o.aim ?? 0.6, 0, 1.45);
+    const back = P({ lean: 0.04, chest: 0.02, twist: -0.22, head: -0.22, sN: -0.35, aN: 0.55, eN: 0.5, sF: 0.55, aF: 0.75, eF: 0.45, hN: -0.62, kN: 1.35, fN: 0.55, hF: 0.16, kF: 0.3, fF: -0.1 });
+    const meet = P({ lean: 0.08 + a * 0.2, chest: 0.02, twist: 0.05, head: -0.1, sN: 0.35, aN: 0.85, eN: 0.4, sF: -0.25, aF: 0.9, eF: 0.4, hN: 0.32 + a * 0.12, kN: 0.22, fN: 0.65, hF: 0.12, kF: 0.32, fF: -0.12 });
+    const through = P({ lean: 0.22 + a * 0.42, chest: 0.05 + a * 0.1, twist: 0.28, head: 0.05 + a * 0.45, sN: 0.95, aN: 0.65, eN: 0.35, sF: -0.6, aF: 0.7, eF: 0.45, hN: 0.75 + a * 0.95, kN: 0.12, fN: 0.5, hF: 0.1, kF: 0.38, fF: -0.2 });
+    if (u <= 0) p = idle(back);
+    else { p = along([[0, meet], [0.05, meet], [0.34, through], [0.6, through], [1.25, POSE.watch]], u); if (u > 1.25) p = idle(p); }
   } else if (o.act === 'jump') {
     if (u <= 0) p = idle(POSE.crouch);
     else if (o.land != null && o.land >= 0) {

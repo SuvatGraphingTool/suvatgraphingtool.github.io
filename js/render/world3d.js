@@ -58,7 +58,7 @@ const TEX = {
 
 /* The hour each place is painted at (its cover's sky), so the light on the things is the light of that sky:
    a low orange sun and long shadows where the sun is setting, a hard white one in the desert. */
-const MOOD = { 'any:monkey': 'sunset', ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
+const MOOD = { 'any:monkey': 'evening', ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
 const LIGHT = {
   day: { sun: 0xfff2dc, power: 2.9, dir: [-0.16, 2, 0.62], sky: 0xdcecff, floor: 0x6a705a, amb: 0.7, exp: 1.02, top: '#3f86dc', low: '#d9ecfa', cloud: '255,255,255', disc: [-0.5, 0.8, -0.55] },
   sunset: { sun: 0xff9448, power: 4.2, dir: [1.5, 0.62, 0.3], sky: 0xb79ae0, floor: 0x5a4658, amb: 0.95, exp: 1.08, top: '#4a3f7c', low: '#ffb07a', cloud: '255,190,170', disc: [0.78, 0.075, -0.62] },
@@ -286,7 +286,16 @@ function mover(b) {
   }
   if (s === 'ship') {
     const sh = fine(() => KIT.ship?.sailingShip(THREE, tex), (v) => v.hull?.isObject3D && v.tall?.isObject3D && v.top?.isObject3D) || sailingShip(), g = new THREE.Group(); g.add(sh.hull, sh.tall, sh.top);
-    return { o: g, place(p) { const L = SIZE.ship, m = Math.max(b.mast - p.y, 0.1); sh.hull.scale.setScalar(L); sh.tall.scale.set(L, m, L); sh.top.scale.setScalar(L); sh.top.position.y = m; g.position.set(p.x, p.y, 0); } };
+    // the arm at the masthead the ball hangs from, out ahead of the mast (b.arm, the engine's), with a stay and a little cup at its end
+    const arm = new THREE.Group(), A = b.arm || 0;
+    if (A > 0) {
+      const wood = std({ color: 0x5a3a22, roughness: 0.7 }), iron = std({ color: 0x2a2a2e, roughness: 0.45, metalness: 0.6 });
+      arm.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.08, A + 0.25, 12).rotateZ(Math.PI / 2), wood), (A + 0.25) / 2 - 0.12, 0, 0));
+      const stay = mesh(new THREE.CylinderGeometry(1, 1, 1, 6), iron); span(stay, 0, 0.9, A, 0.02, 0.014); arm.add(stay);
+      arm.add(at(mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 20).rotateX(Math.PI / 2), iron), A, -0.06, 0));
+      g.add(arm);
+    }
+    return { o: g, place(p) { const L = SIZE.ship, m = Math.max(b.mast - p.y, 0.1); sh.hull.scale.setScalar(L); sh.tall.scale.set(L, m, L); sh.top.scale.setScalar(L); sh.top.position.y = m; arm.position.set(0, m + 0.08, 0); g.position.set(p.x, p.y, 0); } };
   }
   if (s === 'bead') {
     const m = mesh(new THREE.SphereGeometry(1, 28, 20), std({ color: b.second ? 0xc0407a : 0xd9a441, roughness: 0.22, metalness: 0.9 }));
@@ -478,6 +487,7 @@ function build(o, envFor, sets) {
 
   // ── what stands there
   const props = new THREE.Group(), live = []; scene.add(props);
+  let fire = null;   // (the truck's red button, where there is one: fireRig)
   const put = (m, when) => { props.add(m); if (when === 'end') live.push((t, done) => { m.visible = done; }); return m; };
   const steel = std({ color: 0x9aa3ae, roughness: 0.28, metalness: 0.95 }), brass = std({ color: 0xd9a441, roughness: 0.2, metalness: 1 }), timber = std({ map: TEX.wood(), roughness: 0.75 }), black = std({ color: 0x25262b, roughness: 0.5, metalness: 0.6 });
   for (const p of f.scene.props) {
@@ -542,14 +552,14 @@ function build(o, envFor, sets) {
       g.add(mesh(new THREE.ShapeGeometry(c), std({ color: p.when === 'end' ? (o.mark || '#2fbf71') : '#e5484d', roughness: 0.8, side: THREE.DoubleSide })));
       put(g, p.when);
     } else if (p.kind === 'person') {
-      const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
-      const mine = f.bodies.filter((b) => (BALL[b.sprite] || b.sprite === 'banana') && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5);
+      const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, p.z || 0); put(g, p.when);
+      const mine = f.bodies.filter((b) => (BALL[b.sprite] || b.sprite === 'banana') && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5 && (p.z == null || Math.abs((b.z || 0) - p.z) < 0.6));
       if (g.userData.animate && mine.length) {
         const angs = mine.map((b) => { const v = b.vel((b.t0 || 0) + 1e-4); return Math.atan2(v.y, Math.max(Math.abs(v.x), 1e-6) * Math.sign(v.x || 1)); }).sort((a, c) => a - c);
         const aim = angs[Math.floor(angs.length / 2)], t0 = Math.min(...mine.map((b) => b.t0 || 0)), eye = (p.y || 0) + 1.62;
         live.push((t, done, now) => {
           const b = mine[mine.length - 1], q = b.pos(t);
-          g.userData.animate({ act: 'throw', u: t - t0, aim, now, look: t > t0 ? Math.atan2(q.y - eye, Math.max(q.x - p.x, 0.6)) : undefined });
+          g.userData.animate({ act: p.act || 'throw', u: t - t0, aim, now, look: t > t0 + 0.4 ? Math.atan2(q.y - eye, Math.max(q.x - p.x, 0.6)) : undefined });
         });
       }
     }
@@ -561,16 +571,66 @@ function build(o, envFor, sets) {
     // the cannon on its tail, its mouth at the height the ball leaves from
     const L = SIZE.truck, R = SIZE.ball[shell.sprite] || 0.2, y0 = shell.pos(0).y + R, bed = 0.175 * L, gun = new THREE.Group();
     const piece = fine(() => KIT.truck?.cannon(THREE), (v) => v.isObject3D);
+    const truckM = movers.find((m) => m.b === truck);
     if (piece) {
       piece.scale.setScalar(R); piece.position.set(R, y0, 0); gun.add(piece);
       if (y0 - 3 * R > bed) gun.add(at(mesh(new THREE.BoxGeometry(0.12 * L, y0 - 3 * R - bed, 0.14 * L), timber), R * 5.5, bed + (y0 - 3 * R - bed) / 2, 0));
-      scene.add(gun); live.push((t) => { gun.position.x = truck.pos(t).x; });
+      scene.add(gun);
+      if (f.scene.fire) fireRig(gun, piece, truckM, R, y0, bed, L);
+      else live.push((t) => { gun.position.x = truckM.b.pos(t).x; });
     } else {
     const barrel = mesh(new THREE.CylinderGeometry(R * 1.35, R * 1.7, 0.2 * L, 24), std({ color: 0x2b2e34, roughness: 0.3, metalness: 0.95 })); barrel.rotation.z = Math.PI / 2; gun.add(at(barrel, 0.115 * L, y0, 0));
     const lip = at(mesh(new THREE.TorusGeometry(R * 1.42, R * 0.22, 10, 24), brass), 0.016 * L, y0, 0); lip.rotation.y = Math.PI / 2; gun.add(lip);
     if (y0 - R * 1.6 > bed) gun.add(at(mesh(new THREE.BoxGeometry(0.07 * L, y0 - R * 1.6 - bed, 0.12 * L), timber), 0.15 * L, bed + (y0 - R * 1.6 - bed) / 2, 0));
-    scene.add(gun); live.push((t) => { gun.position.x = truck.pos(t).x; });
+    scene.add(gun); live.push((t) => { gun.position.x = truckM.b.pos(t).x; });
     }
+  }
+  /* THE BIG RED BUTTON, and what pressing it does. The truck is already driving (the engine's run-in); the button is on
+     its bed beside the cannon, pressed on the stage (js/render/lab.js). At t = 0 the cannon goes off: the barrel kicks
+     forward on its mount and the truck jolts, a flash at the mouth, smoke left hanging in the air where it was fired, and
+     dust thrown up off the road. All of it is staging, on the wall clock from the moment it fired; the ball's path is the engine's. */
+  function fireRig(gun, piece, truckM, R, y0, bed, L) {
+    const puff = (inner, outer) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, inner); q.addColorStop(0.45, outer); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+    // the button: a yellow-and-black box on the bed, a big red cap, lit from inside
+    const btn = new THREE.Group(), cap = mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 28), std({ color: 0xe0242c, roughness: 0.3, emissive: 0x7a0000, emissiveIntensity: 0.6 }));
+    btn.add(at(mesh(new THREE.BoxGeometry(0.56, 0.36, 0.56), std({ color: 0xf2c230, roughness: 0.55 })), 0, 0.18, 0));
+    for (const dz of [-0.2, 0, 0.2]) btn.add(at(mesh(new THREE.BoxGeometry(0.58, 0.07, 0.07), std({ color: 0x1a1a1c, roughness: 0.6 })), 0, 0.2, dz));
+    btn.add(at(mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.05, 28), std({ color: 0x2a2a2e, roughness: 0.4, metalness: 0.5 })), 0, 0.385, 0));
+    btn.add(at(cap, 0, 0.47, 0));
+    btn.position.set(0.17 * L, bed, 0.32 * L * 0.55); gun.add(btn);
+    const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff('rgba(255,250,220,1)', 'rgba(255,170,60,0.85)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    flash.visible = false; scene.add(flash);
+    const smokeMat = () => new THREE.SpriteMaterial({ map: puff('rgba(235,232,226,0.95)', 'rgba(200,196,188,0.5)'), depthWrite: false, transparent: true });
+    const dustMat = () => new THREE.SpriteMaterial({ map: puff('rgba(196,160,112,0.9)', 'rgba(176,140,96,0.45)'), depthWrite: false, transparent: true });
+    const N = 9, smoke = [], dust = [];
+    for (let i = 0; i < N; i++) { const s = new THREE.Sprite(smokeMat()); s.visible = false; scene.add(s); smoke.push(s); const d = new THREE.Sprite(dustMat()); d.visible = false; scene.add(d); dust.push(d); }
+    const hsh = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    let at0 = null, x0 = 0;
+    live.push((t, done, now) => {
+      const b = truckM.b, xT = b.pos(t).x;
+      if (t > 0 && at0 == null) { at0 = now; x0 = b.pos(0).x; } else if (t <= 0) at0 = null;
+      const age = at0 == null ? -1 : Math.max(0, (now - at0) / 1000);
+      // the kick: the barrel thrown forward on its mount and run back, the truck jolted on its springs
+      const kick = age >= 0 ? Math.exp(-age / 0.16) * Math.cos(age * 22) : 0;
+      gun.position.x = xT; piece.position.x = R + 0.55 * R * Math.max(kick, -0.3);
+      truckM.o.position.x += 0.06 * kick; truckM.o.rotation.z = -0.012 * kick;
+      cap.position.y = 0.47 - (age >= 0 && age < 0.25 ? 0.05 : 0);
+      cap.material.emissiveIntensity = age >= 0 ? 0.25 : 0.45 + 0.35 * Math.sin(now / 180);
+      // the flash at the mouth
+      const fl = age >= 0 && age < 0.12 ? 1 - age / 0.12 : 0;
+      flash.visible = fl > 0; if (fl > 0) { flash.position.set(x0 - 0.2, y0, 0); flash.scale.setScalar(1.6 + 1.4 * (1 - fl)); flash.material.opacity = fl; }
+      // smoke where it was fired, and dust off the road below it
+      for (let i = 0; i < N; i++) {
+        const s = smoke[i], d = dust[i], a = age - i * 0.03, on = a > 0 && a < 2.6;
+        s.visible = d.visible = on; if (!on) continue;
+        const u = a / 2.6, h1 = hsh(i), h2 = hsh(i + 9.3);
+        s.position.set(x0 - 0.4 - (1.6 + 2.2 * h1) * (1 - Math.exp(-a * 3)), y0 + 0.1 + 0.9 * u + (h2 - 0.5) * 0.5, (h2 - 0.5) * 1.1);
+        s.scale.setScalar(0.6 + 2.4 * Math.sqrt(u) + h1 * 0.5); s.material.opacity = 0.75 * Math.pow(1 - u, 1.4);
+        d.position.set(x0 - 0.5 + (h1 - 0.5) * 3.2 * Math.sqrt(u), 0.25 + 0.7 * Math.sqrt(u) * (0.5 + h2), (h2 - 0.5) * 2.6 + 0.6);
+        d.scale.setScalar(0.5 + 2.2 * Math.sqrt(u)); d.material.opacity = 0.6 * Math.pow(1 - u, 1.8);
+      }
+    });
+    fire = { btn: () => { const v = new THREE.Vector3(); cap.getWorldPosition(v); return v; } };
   }
   // ── the dressing of this place
   let tick = null; const dresser = sets[f.scene.set || SETS[f.id]];
@@ -604,7 +664,7 @@ function build(o, envFor, sets) {
   for (const v of views) if (v.side) v.cam.layers.enable(v.side);
   // two things far apart at once (a round fired, a round dropped): a camera on each, side by side
   const each = f.scene.views === 'each' ? movers.map((m) => ({ cam: new THREE.PerspectiveCamera(), side: 0, each: true, of: [m] })) : null;
-  return { each, scene, sun, movers, live, water, wide, camX, ship, cliff, K, tick, views, domes, kind, level };
+  return { each, scene, sun, movers, live, water, wide, camX, ship, cliff, K, tick, views, domes, kind, level, fire };
 }
 
 function tidy(W) {
@@ -620,7 +680,7 @@ const sigOf = (o) => JSON.stringify([o.f.kit3 ? uid(o.f) : 0, o.f.id, o.f.scene.
    motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
 const CAM = {
   cart: { yaw: 26, pitch: 12, near: 1.35, fov: 44 },
-  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 16, pitch: 3, dist: 0.95, lookY: 0.5 },
+  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 20, pitch: 6, dist: 0.95, lookY: 0.44, fov: 46 },
   chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.6 },
   odd: { yaw: -32, pitch: 3 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
 };
@@ -650,6 +710,17 @@ export async function make(opts = {}) {
     const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, u = o.cam || {};
     // the film's five shots (js/render/shots.js) hold the camera until the student takes it: a drag, a zoom or the Wide view chip
     const film = F && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
+    // OVER THE SHOULDER (a kick down a field): the camera stands behind the player, a little above and to one side,
+    // looking down the field; once the ball is away it rises and swings to keep it in the picture, and settles on
+    // where it lands. Wide view is the side-on picture, as everywhere else.
+    if (f.scene.shoulder && !o.wide) {
+      const bs = f.bodies, n = bs.length || 1, zc = bs.reduce((s, b) => s + (b.z || 0), 0) / n, T0 = Math.max(...bs.map((b) => (isFinite(b.tEnd) ? b.tEnd : f.tMax)));
+      let bx = 0, by = 0, top = 0; for (const b of bs) { const q = b.pos(clamp(t, 0, T0)); bx += q.x / n; by += q.y / n; top = Math.max(top, b.pos(Math.min(T0 / 2, b.tEnd || T0)).y); }
+      const e = t <= 0 ? 0 : (() => { const x = clamp(t / Math.min(0.8, T0 * 0.35), 0, 1); return x * x * (3 - 2 * x); })();
+      const pos = [lerp(-2.9, -4.6, e), lerp(1.65, 2.1 + top * 0.1, e), zc + lerp(2.5, 2.9, e)];
+      const look = [lerp(7, Math.max(bx * 0.8, 5), e), lerp(1.1, clamp(by * 0.5, 1.1, 4.5), e), zc - lerp(1.3, 0.6, e)];
+      S.place = () => ({ pos, look, fov: lerp(50, 60, e) });
+    }
     if (S.place) {
       // a scene that frames itself (js/scene/like3d.js): where to stand and what to look at, for this picture's shape;
       // a drag turns round what it looks at, the wheel goes closer, as everywhere else
@@ -661,7 +732,7 @@ export async function make(opts = {}) {
       if (c.floor) Pp.y = Math.max(Pp.y, c.floor(Pp.x, Pp.z));
       cam.position.copy(Pp); cam.up.set(0, 1, 0); cam.lookAt(L);
       cam.fov = c.fov; cam.aspect = vw / vh; cam.near = c.near || 0.2; cam.far = c.far || 6000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-      wideNow = true;
+      wideNow = !f.scene.shoulder;
       return r0;
     }
     const yawD = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim), pitchD = clamp(S.pitch + (u.pitch || 0), -3, 62);
@@ -672,7 +743,7 @@ export async function make(opts = {}) {
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
     let mx = 0, my = 0, n = 0, spread = 0;
     const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
-    for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
+    for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, Math.min(t, 0))), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
     const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1);
@@ -734,9 +805,12 @@ export async function make(opts = {}) {
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
       // (a mover is where the engine says, across as well: a position's own z first, else the mover's zAt or z)
+      // (the motion may have been solved again since the place was made — a chip, a branch, the moment it was fired: the
+      //  things in it go by the motion as it is now)
+      if (W.fNow !== o.f) { W.fNow = o.f; W.movers.forEach((m, i) => { const b = o.f.bodies[i]; if (b && b.sprite === m.b.sprite) m.b = b; }); }
       for (const m of W.movers) { const p = m.b.pos(t); m.place(p, t, o.now); const z = Number.isFinite(p?.z) ? p.z : m.b.zAt ? m.b.zAt(t) : m.b.z; if (z) m.o.position.z = z; }
       for (const fn of W.live) fn(t, !!o.done, o.now);
-      if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
+      if (W.tick) { try { W.tick(t, o.now, !!o.done, o.f); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
 
       // the sun, where this place's hour has it (by day nearly overhead, so a shadow keeps under its mover)
@@ -779,6 +853,8 @@ export async function make(opts = {}) {
           v3.set(x, y, z).project(cam);
           return { v: i, x: i * vw + (v3.x * 0.5 + 0.5) * vw, y: (-v3.y * 0.5 + 0.5) * h, s: depth > 0 ? h / (2 * Math.tan(cam.fov * RAD / 2) * depth) : 0, seen: depth > 0.2 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15 };
         },
+        /** Where the truck's red button is in the picture (null where there is none). */
+        fireAt() { if (!W.fire) return null; const p = W.fire.btn(); return this.project(p.x, p.y, p.z); },
         /** And back: the point of the motion's plane under a place in the picture (null where the plane is not under it). */
         toPlane(sx, sy) {
           const i = n > 1 && sx >= vw ? 1 : 0, cam = V[i].cam;

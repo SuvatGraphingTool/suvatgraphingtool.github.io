@@ -19,6 +19,7 @@ import { objectsOf } from '../kitresolve.js';
 import { filmOf, rateAt } from './shots.js';
 import { kitLike } from './kits3d.js';
 import { dressRecipe } from './recipe3d.js';
+import { BRANCHES, TREE, nearestBranch } from './backdrops.js';
 
 const fin = (x) => typeof x === 'number' && isFinite(x);
 const PERSON = /runner|athlete|sprinter|girl|boy|man|woman|child|walker|jogger|skater|swimmer|diver|student|cyclist/i;
@@ -89,9 +90,18 @@ function pairOf(traj, second, scenario) {
   let xLo = 0, xHi = 1, yHi = 1;
   for (const b of bodies) for (let j = 0; j <= 60; j++) { const q = b.pos((tMax * j) / 60); xLo = Math.min(xLo, q.x); xHi = Math.max(xHi, q.x); yHi = Math.max(yHi, q.y); }
   const h = traj.pos(0).y, props = gun ? [{ kind: 'rifle', x: 0, h }] : [{ kind: 'person', x: -0.5 }];
-  if (!gun && second) { const q = second.pos(0); props.push({ kind: 'branch', x: q.x, y: q.y }); }
+  if (gun) return { kind: 'lab', any3: true, id: `any:${scenario.id}`, tMax, bodies, units: ['m'], title: '',
+    scene: { backdrop: 'range', views: second ? 'each' : undefined, box: { xLo: xLo - 3, xHi: xHi + 4, yLo: 0, yHi: yHi + 2 }, props } };
+  // The monkey: one tree with every branch the flat stage has (js/render/backdrops.js BRANCHES), in a frame that does
+  // not move when the monkey does. Each branch is a place to put it (a tap, or the monkey dragged); the aim is the
+  // line from the hand to the monkey, and in flight each is shown below where it would be with no gravity.
+  const q = second ? second.pos(0) : traj.pos(0), v0 = traj.vel(0), p0 = traj.pos(0);
   return { kind: 'lab', any3: true, id: `any:${scenario.id}`, tMax, bodies, units: ['m'], title: '',
-    scene: { backdrop: gun ? 'range' : 'field', views: gun && second ? 'each' : undefined, box: { xLo: xLo - 3, xHi: xHi + 4, yLo: 0, yHi: yHi + 2 }, props } };
+    scene: { backdrop: 'field', box: { xLo: -3, xHi: TREE.x + 2, yLo: 0, yHi: TREE.top + 1 }, props,
+      branches: BRANCHES, trunk: TREE.x,
+      handles: second ? BRANCHES.map((b) => ({ key: 'branch', x: b.x, y: b.y, pick: true, on: Math.hypot(b.x - q.x, b.y - q.y) < 0.05 })) : undefined,
+      drag: (key, x, y) => nearestBranch(x, y),
+      aim: second ? { x0: p0.x, y0: p0.y, x1: q.x, y1: q.y, ux: v0.x, uy: v0.y } : null } };
 }
 
 /** Which way the flight is seen: '3d' (a place to stand in) or '2d' (the flat stage, with its resolve). */
@@ -144,7 +154,11 @@ export function paint(canvas, cam, o, K, scenario) {
   return true;
 }
 
-/** The pointer in the place: the camera taken round, the chips. Nothing else is the stage's. */
+/* What a press in the place chooses (the monkey's branch), handed to the app, which solves again (rule 4). */
+let setter = null;
+export function onSet(fn) { setter = fn; }
+
+/** The pointer in the place: the camera taken round, the chips, a branch for the monkey. Nothing else is the stage's. */
 export const hand = {
   reset: () => false,
   press: () => false,
@@ -152,7 +166,7 @@ export const hand = {
   look() {},
   pointer(kind, x, y, e, ctx) {
     if (!cache.like || lab.rig.view !== 'road' || !lab.ready3()) return false;
-    return lab.hand.pointer(kind, x, y, e, { solved: { f: cache.like }, set() {}, start() {}, t: ctx?.t, playing: ctx?.playing });
+    return lab.hand.pointer(kind, x, y, e, { solved: { f: cache.like }, set: (v) => setter?.(v), start() {}, t: ctx?.t, playing: ctx?.playing });
   },
 };
 

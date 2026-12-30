@@ -30,6 +30,7 @@ import { KITS } from './kits/index.js';
 import { buildWorking, obstacleCheck, resolveAt } from './working.js';
 import { resolveKit } from './kitresolve.js';
 import * as stage3 from './render/stage3.js';
+import * as veil from './render/veil3d.js';
 import * as scene from './render/scene.js';
 import * as exhibit from './render/exhibit.js';
 import * as panes from './render/panes.js';
@@ -478,11 +479,30 @@ function gateCheck() {
   $('exp-gate-title').textContent = scenario.name || '';
   $('exp-gate-claim').textContent = scenario.claim || scenario.sub || '';
   $('exp-gate-hint').textContent = scenario.you ? `Then: ${scenario.you.toLowerCase()}` : '';
-  $('exp-gate').hidden = false;
+  $('exp-gate').hidden = false; gateBusy = null; gateAt = performance.now();
   $('exp-gate-go').focus({ preventScroll: true });
+  gateSync();
 }
+/* One screen, not two: while the 3D place is still being made behind the gate, the gate says so (its button
+   waits, a thin line fills) and the veil under it keeps out of sight (js/render/veil3d.js data-holds-veil). */
+let gateBusy = null, gateAt = 0;
+function gateSync() {
+  if ($('exp-gate').hidden) return;
+  const p = veil.done($('scene').parentElement), busy = p != null || performance.now() - gateAt < 400;   // (the veil may take a frame or two to be asked for)
+  if (busy !== gateBusy) {
+    gateBusy = busy;
+    $('exp-gate').classList.toggle('making', busy);
+    $('exp-gate-go').disabled = busy;
+    $('exp-gate-go').textContent = busy ? 'Setting up…' : 'Start experiment';
+    if (!busy) $('exp-gate-go').focus({ preventScroll: true });
+  }
+  $('exp-gate-fill').style.transform = `scaleX(${busy ? Math.max(0.06, p ?? 0) : 1})`;
+}
+setInterval(gateSync, 80);
 function gateOpen() {
   if ($('exp-gate').hidden) return;
+  gateSync();
+  if (gateBusy) return;
   $('exp-gate').hidden = true; gatePending = null;
   document.activeElement?.blur?.(); dirty = true;     // (so that Space is the stage's again, not the hidden button's)
 }
@@ -2151,6 +2171,10 @@ function launch() {
   state.rateTouched = false;
   syncRate();
   if (state.step !== 'flight') go('flight');
+  // AN EXPERIMENT HAS ONE CARD, ITS GATE. "Start experiment" was followed by "How fast should it go?" — two
+  // screens before the student could do anything. It plays at the pace its flight calls for (the bar's slider
+  // still changes it), and waits on the stage for the student's own hand.
+  if (isFun()) { monkeyWait = true; runFlight(); return; }
   openPace();
 }
 
@@ -2306,6 +2330,7 @@ function runFlight() {
   setPlayIcon(true);
   hideDone();
   if (armRange()) { go('flight'); return; }
+  if (armMonkey()) { go('flight'); return; }
   if (armHand('launch')) { go('flight'); return; }
   go('flight');
 }
@@ -2317,6 +2342,16 @@ function armRange() {
   if (scenario?.stage !== 'range') return false;
   state.t = 0; state.playing = false; state.pre = null; setPlayIcon(false);
   range.rigReset(); dirty = true;
+  return true;
+}
+
+/* THE MONKEY WAITS FOR THE THROW. Opened, it hangs on its branch and nothing has gone: the student moves it to
+   another branch if they like, then throws (Space, ▶, or a tap on the stage). */
+let monkeyWait = false;
+function armMonkey() {
+  const wait = monkeyWait; monkeyWait = false;
+  if (scenario?.id !== 'monkey' || !wait) return false;
+  state.t = 0; state.playing = false; setPlayIcon(false); dirty = true;
   return true;
 }
 
@@ -3629,6 +3664,14 @@ scene.attachControls($('scene'), cam, () => { dirty = true; },
     dirty = true;
   },
   resolveHooks);
+
+// a branch chosen in the 3D place: the same snap, the same re-solve, as the flat stage's drag
+stage3.onSet((v) => {
+  if (!v?.branch || !scenario?.branches || !state.markers?.target) return;
+  if (state.markers.target.x === v.branch.x && state.markers.target.y === v.branch.y) return;
+  state.markers.target.x = v.branch.x; state.markers.target.y = v.branch.y;
+  recompute(); dirty = true;
+});
 
 /* ── boot ───────────────────────────────────────────────────────────── */
 let guard = null;

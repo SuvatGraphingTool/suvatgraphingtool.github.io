@@ -34,6 +34,7 @@ const CSS = `
 @keyframes v3d-in{from{opacity:0}to{opacity:1}}
 @keyframes v3d-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
 :root[data-theme='dark'] .v3d{background:rgba(246,246,243,.66)}
+.v3d.quiet{opacity:0!important;-webkit-backdrop-filter:none;backdrop-filter:none;transition:none}
 @media (prefers-reduced-motion: reduce){.v3d{transition:opacity .12s linear}.v3d-run{display:none}.v3d-fill{transition:none}}
 `;
 
@@ -56,14 +57,23 @@ function mount(host) {
   v = { el, fill: el.querySelector('.v3d-fill'), holds: 0, wantAt: 0, p: 0.04, timer: 0 };
   veils.set(host, v);
   el.classList.add('on');   // (at once: the work that follows may hold the page, and the veil must be up before it)
+  quiet(host, v);
   watch(host, v);
   return v;
+}
+
+/* One screen at a time: where the stage already has a card of its own up over it (an experiment's gate,
+   marked data-holds-veil), the veil keeps out of sight and the card says that the place is being made. */
+function quiet(host, v) {
+  const card = host.querySelector('[data-holds-veil]:not([hidden])');
+  v.el.classList.toggle('quiet', !!card);
 }
 
 /* It goes when nothing is held and nobody has wanted it for a few frames. */
 function watch(host, v) {
   clearInterval(v.timer);
   v.timer = setInterval(() => {
+    quiet(host, v);
     if (v.holds > 0 || performance.now() - v.wantAt < 350) return;
     clearInterval(v.timer);
     v.fill.style.transform = 'scaleX(1)';
@@ -98,6 +108,9 @@ export function progress(host, p) {
 
 /** Is a veil up over `host`? */
 export const up = (host) => veils.has(host);
+
+/** How far the work under the veil over `host` has got, 0 to 1 (null when there is none). */
+export const done = (host) => (veils.has(host) ? veils.get(host).p : null);
 
 /** One frame for the veil to be painted in, before the next piece of heavy work. */
 export const yieldFrame = () => new Promise((res) => {
