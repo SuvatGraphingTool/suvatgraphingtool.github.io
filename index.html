@@ -71,6 +71,7 @@
 <link rel="modulepreload" href="./js/board/boards.js">
 <link rel="modulepreload" href="./js/ai/readout.js">
 <link rel="modulepreload" href="./js/ai/capture.js">
+<link rel="modulepreload" href="./js/ai/drawn.js">
 <link rel="modulepreload" href="./js/ai/gchoice.js">
 <link rel="modulepreload" href="./js/parts/parts.js">
 <link rel="modulepreload" href="./js/parts/strip.js">
@@ -184,6 +185,7 @@
 <link rel="modulepreload" href="./js/board/talk.js">
 <link rel="modulepreload" href="./js/board/voice.js">
 <link rel="modulepreload" href="./js/ai/memo.js">
+<link rel="modulepreload" href="./js/scene/reader.js">
 <link rel="modulepreload" href="./js/landing.js">
 <link rel="modulepreload" href="./js/render/landings.js">
 <link rel="modulepreload" href="./js/render/effects.js">
@@ -344,9 +346,13 @@
 <link rel="modulepreload" href="./js/core/bow.js">
 <link rel="modulepreload" href="./js/render/bow.js">
 <link rel="modulepreload" href="./js/render/warehouse.js">
+<link rel="modulepreload" href="./js/scene/ir.js">
+<link rel="modulepreload" href="./js/scene/examples.js">
+<link rel="modulepreload" href="./js/scene/invented.js">
 <link rel="modulepreload" href="./js/core/stages.js">
 <link rel="modulepreload" href="./js/core/impulse.js">
 <link rel="modulepreload" href="./js/render/cricket.js">
+<link rel="modulepreload" href="./js/scene/engine.js">
 <!-- modulepreload:end -->
 <link rel="stylesheet" href="./css/tokens.css">
 <link rel="stylesheet" href="./css/app.css">
@@ -1257,6 +1263,21 @@
       </div>
       <div class="chat-dock chat-col" id="chat-dock"></div>
     </div>
+  </main>
+  <!-- A question drawn by the draw-anything reader (js/ai/drawn.js): the whole
+       screen is the scene, in 3D, every number in it the engine's (rule 4).
+       Its answers are in the chat it came from; "Back to the chat" returns there. -->
+  <main class="screen" id="screen-drawn" aria-label="Drawn in 3D">
+    <div class="dr-bar">
+      <button type="button" class="chat-btn" id="dr-back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back to the chat</button>
+      <p class="dr-title" id="dr-title"></p>
+      <div class="dr-ctl">
+        <button type="button" class="chat-btn" id="dr-play">Pause</button>
+        <button type="button" class="chat-btn" id="dr-again">From the start</button>
+        <button type="button" class="chat-btn" id="dr-view">Put the camera back</button>
+      </div>
+    </div>
+    <div class="dr-stage" id="dr-stage"></div>
   </main>
 
   </div><!-- /.shell -->

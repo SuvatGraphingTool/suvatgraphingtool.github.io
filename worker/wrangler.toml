@@ -21,7 +21,7 @@ MODELS = "@cf/google/gemma-4-26b-a4b-it,gemini-3.5-flash-lite,gemini-3.1-flash-l
 DRAW_MODELS = "gemini-3.8-flash:high,gemini-3.6-flash:high,gemini-3.5-flash-lite:low,gemini-3.1-flash-lite:low"
 # Draw anything (POST /scene, src/scene.js): a question read into a scene description. Only from
 # these origins while it is tried out — the dev site and a local server, not the students' site.
-SCENE_ORIGINS = "https://suvat-redesign.suvatgraphingtool.workers.dev,http://localhost:4173,http://localhost:4188"
+SCENE_ORIGINS = "https://suvatgraphingtool.github.io,https://suvat-redesign.suvatgraphingtool.workers.dev,http://localhost:4173,http://localhost:4188"
 SCENE_MODELS = "gemini-3.1-flash-lite:low,gemini-3.5-flash-lite:low,@cf/openai/gpt-oss-120b,gemini-3.8-flash:low"
 
 # Dedicated native limiter: leave the existing web RATE_KV binding unchanged.

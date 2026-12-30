@@ -49,6 +49,7 @@ import { createBoard, setSceneOpener } from './board/board.js';
 import { boardStore, boardChanged, initBoards } from './board/boards.js';
 import { readoutHTML, solutionHTML, resultsHTML, esc, proseHTML, tidyProse } from './ai/readout.js';
 import { readText, READER } from './ai/capture.js';
+import { createDrawn } from './ai/drawn.js';
 import { withChosenG, gStated, loadG, saveG } from './ai/gchoice.js';
 import { walk, stepOf, labelOf, ownScene, sceneOf } from './parts/parts.js';
 import { stripHTML, ticksHTML, markGraphs, workingCardHTML, replyHTML, askHTML, answerHTML } from './parts/strip.js';
@@ -159,6 +160,7 @@ const state = {
 
 const cam = scene.createCamera();
 let board = null;                // the whiteboard, made once the page is up — see the end of this file
+let drawn = null;   // the 3D screen for a question the scene engine draws (js/ai/drawn.js), made with the chat
 /* ── the window, for the scenarios that watch themselves in one ──────────
    A parachute drop is four views of one motion rather than one view with the
    graphs in a sidebar — see js/render/panes.js. The window keeps its own
@@ -2384,6 +2386,7 @@ function go(step) {
   // (the speed card too: left open, it went on answering Enter and Escape from
   // every other screen, the chat's box included)
   if (step !== 'flight') { hideDone(); closeAskAt(); closePace(); closeIntro(); }
+  if (step !== 'drawn') drawn?.leave();
   state.step = step;
   $('app').dataset.step = step;
   // The whiteboard draws only while it is on screen.
@@ -4119,7 +4122,10 @@ function showFlight() {
     prepare(scenario.recipe, { until: showBy() }).then(() => { if (veiled !== me) return; veiled = null; if (state.step === from) launch(); });
   } else launch();
 }
+// a question the scene engine draws: a screen of its own, in 3D (js/ai/drawn.js)
+drawn = createDrawn({ go });
 const ask = createAsk({
+  drawn,
   apply: applyReading,
   run: showFlight,
   scene: (id) => (/^part:-?\d+$/.test(id) ? openPart(parseInt(id.slice(5), 10)) : showScene(id)),

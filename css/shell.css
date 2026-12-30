@@ -1621,7 +1621,8 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .lp-fig-dot { color: var(--ink-faint); }
 
 @media (min-width: 1001px) {
-  :root[data-look='meridian'] .app[data-view='home'] #screen-scenario {
+  /* (on the home step only: in the chat it is put away, never squeezed in beside it) */
+  :root[data-look='meridian'] .app[data-view='home'][data-step='scenario'] #screen-scenario {
     display: grid; align-content: start; grid-auto-rows: max-content;   /* a scroll box: rows must not shrink below what they hold */
     grid-template-columns: [full-start] minmax(clamp(20px, 4vw, 48px), 1fr) [l-start] minmax(0, 600px) [l-end] 64px [m-start] minmax(0, 528px) [m-end] minmax(clamp(20px, 4vw, 48px), 1fr) [full-end];
   }

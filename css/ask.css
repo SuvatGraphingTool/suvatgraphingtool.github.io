@@ -354,3 +354,12 @@
   .chat-end .chat-btn-t { display: none; }
   .chat-list { right: var(--sp-4); }
 }
+
+/* ── a question drawn in 3D (js/ai/drawn.js): the whole screen is the scene ── */
+.app[data-step='drawn'] #screen-drawn { display: flex; }
+#screen-drawn { flex-direction: column; overflow: hidden; background: var(--surface); }
+.dr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-2) var(--sp-4); }
+.dr-title { flex: 1 1 240px; margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-ctl { display: flex; gap: 4px; }
+.dr-stage { position: relative; flex: 1 1 auto; min-height: 0; margin: 0 var(--sp-4) var(--sp-4); border-radius: var(--r-xl, 14px); overflow: hidden; background: #dcd8cf; }
+.dr-stage .why { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 15px; color: var(--ink); }
