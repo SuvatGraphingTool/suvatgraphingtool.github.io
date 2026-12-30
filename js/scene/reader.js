@@ -303,7 +303,8 @@ export const EXAMPLES = [
   },
 ];
 
-const fence = (o) => JSON.stringify(o);
+// (what a thing looks like in 3D, js/scene/looks.js, is no part of the question: never sent back to the model)
+const fence = (o) => JSON.stringify(o, (k, v) => (k === 'look' ? undefined : v));
 
 /** the examples for one question: the car window, the bus thrown backwards and the pulley sketch every time, then the six most like it (js/scene/examples.js) */
 export function examplesFor(text) {

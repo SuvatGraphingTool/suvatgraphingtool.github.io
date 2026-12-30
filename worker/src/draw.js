@@ -69,7 +69,7 @@ Draw: pistol
 const json = (obj, status, headers) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 
 /** Who asked, kept only as a hash and only to count: the same address is the same hash today, and no other day. */
-async function who(ip, now) {
+export async function who(ip, now) {
   const day = new Date(now).toISOString().slice(0, 10);
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${day}:${ip}`));
   return [...new Uint8Array(bytes)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -133,7 +133,7 @@ export async function draw(request, env, cors, { race, ctx = null, now = Date.no
   if (seen) return json({ status: seen.status, ...(seen.status === 'ok' ? { svg: seen.svg, material: seen.material } : {}), cached: true }, 200, cors);
 
   const ip = await who(request.headers.get('CF-Connecting-IP') || 'unknown', now);
-  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM draw_log WHERE ip = ? AND at > ?').bind(ip, now - HOUR_MS).first();
+  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM draw_log WHERE ip = ? AND at > ? AND spent < 2').bind(ip, now - HOUR_MS).first();
   const overIp = (mine?.n ?? 0) >= NEW_PER_HOUR_PER_IP;
 
   if (isBlocked(name)) {

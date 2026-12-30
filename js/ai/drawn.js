@@ -27,7 +27,7 @@ const $ = (id) => document.getElementById(id);
 
 /** the model, through the Worker: the reader's turn in, its reply (as text) out */
 async function viaWorker(_prompt, ctx, signal) {
-  const res = await fetch(SCENE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ctx), signal });
+  const res = await fetch(SCENE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ctx, (k, v) => (k === 'look' ? undefined : v)), signal });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body.ok) throw new Error(body.message || `The reader said ${res.status}.`);
   return JSON.stringify(body.reply);
