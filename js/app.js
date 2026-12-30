@@ -4136,6 +4136,8 @@ drawn = createDrawn({
   flight(x) { const r = applyReading(x, { graph: true }); stage3.setView('2d'); if (r.ok && traj) showFlight(); else go('values'); },
 });
 $('to-3d').addEventListener('click', () => { drawn.resume(); });
+// (on this machine only: the drawn screen opened from the console, to test a scene without the reader)
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) globalThis.__suvat = { drawn };
 const ask = createAsk({
   drawn,
   apply: applyReading,

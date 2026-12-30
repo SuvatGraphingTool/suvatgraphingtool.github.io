@@ -1,0 +1,202 @@
+// studio.js — beside a drawn scene's 3D: the same motion in 2D, side on, and every graph of it,
+// all on the 3D's own clock (js/ai/drawn.js wires the clock).
+//
+// The 2D is the abstracted picture: the path, where it is now, and the velocity there resolved
+// into its two parts — at any point, by clicking the path. The graphs are every one a question
+// can ask for: displacement, velocity (both parts), speed, acceleration and distance against
+// time. Every value comes from js/scene/motion.js (rule 4): nothing is worked out here.
+// Colour is the quantity, dash is the direction (rule 2); no text under 13 px (rule 3);
+// every quantity set as maths (rule 1).
+
+import { drawGraph } from './graphs.js';
+import { palette, fitCanvas } from './util.js';
+import { mathText } from '../notation.js';
+import { valueSrc } from './sketch2d.js';
+
+const fin = (x) => typeof x === 'number' && Number.isFinite(x);
+const say = (src) => { try { return mathText(src); } catch { return src; } };
+// (a value the engine leaves a hair off zero — a landing at −4 × 10⁻¹⁶ m — is zero)
+const clean = (v) => (fin(v) && Math.abs(v) < 1e-9 ? 0 : v);
+const q = (sym, v, unit) => say(`${sym} = ${fin(v) ? valueSrc(+clean(v).toPrecision(4)) : '?'}${unit ? ` [${unit}]` : ''}`);
+
+/** the graphs, as drawGraph takes them: every one, for this body's motion */
+export function graphList(m, P) {
+  const T = m.tMax;
+  return [
+    { key: 's', name: 'Displacement', title: 'Displacement–time', unit: 'm', series: [
+      { label: 'vertical', tag: 'y', fn: m.sy, color: P.disp, dash: null },
+      { label: 'horizontal', tag: 'x', fn: m.sx, color: P.disp, dash: [6, 4] }] },
+    { key: 'v', name: 'Velocity', title: 'Velocity–time', unit: 'm s⁻¹', series: [
+      { label: 'vertical', tag: 'vᵧ', fn: m.vy, color: P.vel, dash: null },
+      { label: 'horizontal', tag: 'vₓ', fn: m.vx, color: P.vel, dash: [6, 4] }], shade: { index: 0, label: 'area = vertical displacement' } },
+    { key: 'speed', name: 'Speed', title: 'Speed–time', unit: 'm s⁻¹', series: [
+      { label: 'speed', tag: 'speed', fn: m.speed, color: P.vel, dash: null }], shade: { index: 0, label: 'area = distance' } },
+    { key: 'a', name: 'Acceleration', title: 'Acceleration–time', unit: 'm s⁻²', series: [
+      { label: 'vertical', tag: 'aᵧ', fn: m.ay, color: P.acc, dash: null },
+      { label: 'horizontal', tag: 'aₓ', fn: m.ax, color: P.acc, dash: [6, 4] }] },
+    { key: 'd', name: 'Distance', title: 'Distance–time', unit: 'm', series: [
+      { label: 'distance', tag: 'distance', fn: m.distance, color: P.disp, dash: null }] },
+  ].map((g) => ({ ...g, tMax: T }));
+}
+
+/**
+ * @param root     the side panel's element (it is filled here)
+ * @param m        motionOf(result, id)
+ * @param o.seek   (t) => void: the studio asks the 3D to go to a time
+ * @returns {{ setTime(t), destroy() }}
+ */
+export function createStudio(root, m, { seek, name = '', others = [], surfaces = [] } = {}) {
+  root.replaceChildren();
+  root.innerHTML = `
+    <section class="st-card st-2d" aria-label="The flight in 2D, side on">
+      <header class="st-head"><h3>In 2D, side on</h3><span class="st-hint">click the path to resolve</span></header>
+      <div class="st-canvas"><canvas class="st-c2d" role="img" aria-label="The path of the ${name}, side on"></canvas></div>
+      <dl class="st-read"></dl>
+    </section>
+    <section class="st-card st-graphs" aria-label="Graphs">
+      <header class="st-head">
+        <h3><svg class="st-gicon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M6 16c3-8 6-10 9-6s4 2 6-3"/></svg>Graphs</h3>
+        <div class="st-chips" role="tablist"></div>
+      </header>
+      <div class="st-glist"></div>
+    </section>`;
+  const c2d = root.querySelector('.st-c2d'), read = root.querySelector('.st-read');
+  const chips = root.querySelector('.st-chips'), glist = root.querySelector('.st-glist');
+  let t = 0, pinned = null, view = null, dead = false, raf = 0;
+  let P = palette(), graphs = graphList(m, P), pick = 'all';
+
+  // the chips: every graph at once, or one large
+  const renderChips = () => {
+    chips.replaceChildren(...[{ key: 'all', name: 'All' }, ...graphs].map((g) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'st-chip'; b.textContent = g.name;
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(pick === g.key));
+      b.addEventListener('click', () => { pick = g.key; renderChips(); renderGraphs(); });
+      return b;
+    }));
+  };
+  const renderGraphs = () => {
+    glist.dataset.one = String(pick !== 'all');
+    glist.replaceChildren(...graphs.filter((g) => pick === 'all' || g.key === pick).map((g) => {
+      const c = document.createElement('canvas'); c.className = 'st-graph'; c.dataset.key = g.key;
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${g.title} for the ${name}`);
+      // a graph clicked: that moment, everywhere
+      c.addEventListener('click', (e) => { const r = c.getBoundingClientRect(); const u = (e.clientX - r.left - 52) / Math.max(1, r.width - 52 - 16 - 60); if (u >= 0 && u <= 1) at(u * m.tMax); });
+      return c;
+    }));
+    draw();
+  };
+
+  // the 2D: the path fitted to its box, the ground, the point now, its velocity resolved
+  function fit(w, h) {
+    let x0 = Infinity, x1 = -Infinity, y0 = 0, y1 = -Infinity;
+    for (const p of m.path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    for (const o of others) for (const p of o.path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); }
+    const pad = 34, sx = (w - 2 * pad) / Math.max(1e-6, x1 - x0), sy = (h - 2 * pad - 20) / Math.max(1e-6, y1 - y0);
+    // one scale both ways, so a flight is never squashed — unless it is so long and low it would
+    // be a flat line: then the height is stretched, by a whole number, and the picture says so
+    const k = Math.min(sx, sy > 0 ? sy : sx);
+    const room = (h - 2 * pad - 20) / Math.max(1e-6, (y1 - y0) * k);
+    const stretch = room >= 3 ? Math.min(20, Math.floor(room / 1.2)) : 1;
+    const ky = k * stretch;
+    const ox = pad + ((w - 2 * pad) - k * (x1 - x0)) / 2, oy = h - pad - 8;
+    return { k, stretch, X: (x) => ox + (x - x0) * k, Y: (y) => oy - (y - y0) * ky, x0, x1, y0, y1 };
+  }
+  function arrow(g, x0, y0, x1, y1, color, dash) {
+    const a = Math.atan2(y1 - y0, x1 - x0), hd = 10;
+    g.save(); g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 2.6; g.lineCap = 'round';
+    if (dash) g.setLineDash(dash);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - Math.cos(a) * hd * 0.6, y1 - Math.sin(a) * hd * 0.6); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - Math.cos(a - 0.45) * hd, y1 - Math.sin(a - 0.45) * hd); g.lineTo(x1 - Math.cos(a + 0.45) * hd, y1 - Math.sin(a + 0.45) * hd); g.closePath(); g.fill();
+    g.restore();
+  }
+  function label(g, s, x, y, color, align = 'left') {
+    g.font = '700 14px Inter, system-ui, sans-serif'; g.textAlign = align; g.textBaseline = 'middle';
+    g.lineWidth = 4; g.strokeStyle = P.card; g.lineJoin = 'round'; g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y);
+  }
+  function draw2d() {
+    const { ctx: g, w, h } = fitCanvas(c2d);
+    if (w < 60 || h < 60) return;
+    g.fillStyle = P.card; g.fillRect(0, 0, w, h);
+    view = fit(w, h);
+    const { X, Y } = view;
+    // what it stands on and lands on: the engine's own surfaces (a cliff, the sea, a slope), else a ground line
+    const land = surfaces.filter((u) => !u.behind && [u.x1, u.y1, u.x2, u.y2].every(fin));
+    if (land.length) {
+      for (const u of land) {
+        const xa = Math.max(u.x1, view.x0 - 1e3), xb = Math.min(u.x2, view.x1 + 1e3);
+        if (xb <= xa) continue;
+        const ya = u.y1 + ((u.y2 - u.y1) * (xa - u.x1)) / ((u.x2 - u.x1) || 1), yb = u.y1 + ((u.y2 - u.y1) * (xb - u.x1)) / ((u.x2 - u.x1) || 1);
+        const ax = Math.max(-10, X(xa)), bx = Math.min(w + 10, X(xb));
+        g.fillStyle = u.water ? 'rgba(56,140,200,0.28)' : 'rgba(150,130,100,0.22)';
+        g.beginPath(); g.moveTo(ax, Y(ya)); g.lineTo(bx, Y(yb)); g.lineTo(bx, h); g.lineTo(ax, h); g.closePath(); g.fill();
+        g.strokeStyle = u.water ? 'rgba(90,170,230,0.9)' : P.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, Y(ya)); g.lineTo(bx, Y(yb)); g.stroke();
+      }
+    } else { g.strokeStyle = P.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(16, Y(0)); g.lineTo(w - 16, Y(0)); g.stroke(); }
+    // the others, faint (the truck, the train it was thrown from)
+    for (const o of others) { g.strokeStyle = P.faint; g.lineWidth = 2; g.setLineDash([4, 5]); g.beginPath(); o.path.forEach((p, i) => (i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y)))); g.stroke(); g.setLineDash([]); }
+    // the path, and the part already flown
+    g.strokeStyle = P.faint; g.lineWidth = 2; g.beginPath(); m.path.forEach((p, i) => (i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y)))); g.stroke();
+    g.strokeStyle = P.disp; g.lineWidth = 3; g.beginPath(); let first = true;
+    for (const p of m.path) { if (p.t > t) break; if (first) { g.moveTo(X(p.x), Y(p.y)); first = false; } else g.lineTo(X(p.x), Y(p.y)); }
+    g.stroke();
+    // now: the point, the velocity and its two parts (to one scale: a second's worth, fitted)
+    const tt = pinned ?? t, x = m.x(tt), y = m.y(tt), vx = m.vx(tt), vy = m.vy(tt);
+    if (![x, y, vx, vy].every(fin)) return;
+    const px = X(x), py = Y(y), vmax = Math.max(1e-6, ...m.path.map((p) => Math.hypot(m.vx(p.t), m.vy(p.t))));
+    // (the arrows to their own scale, a third of the panel for the fastest it goes; never off the panel)
+    let L = Math.min(w, h) * 0.32 / vmax;
+    const room = Math.min(vx >= 0 ? w - 70 - px : px - 70, vy >= 0 ? py - 30 : h - 30 - py);
+    if (Math.hypot(vx, vy) * L > room && room > 30) L = room / Math.max(Math.abs(vx), Math.abs(vy), 1e-6);
+    if (view.stretch > 1) label(g, `height drawn ×${view.stretch}`, 14, 18, P.muted);
+    arrow(g, px, py, px + vx * L, py, P.vel, [6, 4]);
+    arrow(g, px, py, px, py - vy * L, P.vel, null);
+    arrow(g, px, py, px + vx * L, py - vy * L, P.velVec || P.vel, null);
+    g.fillStyle = P.ball || '#eee'; g.strokeStyle = P.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fill(); g.stroke();
+    const keep = (x0, lo, hi) => Math.max(lo, Math.min(hi, x0));
+    // vₓ under its own arrow; vᵧ beside its own, on whichever side has room, never on top of vₓ
+    const lx = keep(px + vx * L / 2, 70, w - 70), ly = keep(py + (vy > 0 ? 16 : -14), 14, h - 14);
+    label(g, q('v_x', vx, 'm s^-1'), lx, ly, P.vel, 'center');
+    const left = px > w * 0.6, vyY = keep(py - vy * L * 0.55, 14, h - 14);
+    // (a short vertical arrow leaves no room beside it: its label goes under vₓ's, clear of the path)
+    const short = Math.abs(vy * L) < 26;
+    const vyAt = short ? keep(ly + (ly > py ? 20 : -20), 14, h - 14) : (Math.abs(vyY - ly) < 18 ? ly + (vy > 0 ? -20 : 20) : vyY);
+    label(g, q('v_y', vy, 'm s^-1'), short ? lx : left ? px - 12 : px + 12, vyAt, P.vel, short ? 'center' : left ? 'right' : 'left');
+    if (pinned != null) label(g, say(`t = ${valueSrc(+pinned.toFixed(3))} [s]`), w - 14, 18, P.muted, 'right');
+  }
+  function drawRead() {
+    const tt = pinned ?? t, s = { x: m.x(tt), y: m.y(tt), vx: m.vx(tt), vy: m.vy(tt), sp: m.speed(tt), d: m.distance(tt) };
+    const ang = Math.atan2(s.vy, s.vx) * 180 / Math.PI;
+    const rows = [['time', q('t', tt, 's')], ['height', q('h', s.y, 'm')], ['across', q('x', m.sx(tt), 'm')], ['speed', q('v', s.sp, 'm s^-1')],
+      ['direction', say(`${valueSrc(+Math.abs(ang).toFixed(1))}° ${ang < -0.05 ? 'below' : 'above'} the horizontal`)], ['distance gone', q('d', s.d, 'm')]];
+    read.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+  function drawGraphs() {
+    for (const c of glist.querySelectorAll('canvas')) {
+      const g = graphs.find((x) => x.key === c.dataset.key);
+      if (g) drawGraph(c, { ...g, t: pinned ?? t });
+    }
+  }
+  function draw() { if (dead) return; draw2d(); drawRead(); drawGraphs(); }
+  /** a moment chosen here: pinned in 2D and the graphs, and the 3D taken to it */
+  function at(tt) { pinned = Math.max(0, Math.min(m.tMax, tt)); seek?.(pinned); draw(); }
+
+  // clicking the path: the nearest point on it
+  c2d.addEventListener('click', (e) => {
+    if (!view) return;
+    const r = c2d.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    let best = null, bd = Infinity;
+    for (const p of m.path) { const d = Math.hypot(view.X(p.x) - mx, view.Y(p.y) - my); if (d < bd) { bd = d; best = p; } }
+    if (best && bd < 40) at(best.t); else { pinned = null; draw(); }
+  });
+  const ro = new ResizeObserver(() => draw()); ro.observe(root);
+  renderChips(); renderGraphs();
+  // the theme can change under it
+  const theme = new MutationObserver(() => { P = palette(); graphs = graphList(m, P); draw(); });
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'data-look'] });
+  return {
+    /** the 3D's clock: followed unless a moment is pinned */
+    setTime(tt) { if (!fin(tt)) return; const nt = Math.min(m.tMax, Math.max(0, tt)); if (Math.abs(nt - t) < 1e-4) return; t = nt; if (pinned != null && Math.abs(t - pinned) > 1e-3) pinned = null; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); },
+    unpin() { pinned = null; draw(); },
+    destroy() { dead = true; ro.disconnect(); theme.disconnect(); cancelAnimationFrame(raf); root.replaceChildren(); },
+  };
+}

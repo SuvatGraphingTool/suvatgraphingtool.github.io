@@ -640,5 +640,24 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   }
 }
 
+
+// ── the studio's motion: every graph read off the engine, at any time ──
+{
+  const { movers, motionOf, resolveAt } = await import('../js/scene/motion.js');
+  const r = solve({ course: [{ piece: 'cliff', height: 30 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.start' }, moves: { speed: 15 } }, { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' }, launch: { speed: 8, angle: 40 } }], asks: [{ q: 'time', thing: 'ball' }] });
+  ok(movers(r)[0].id === 'ball', 'motion: the thing asked about is the one the studio shows');
+  const m = motionOf(r, 'ball'), uy = 8 * Math.sin(40 * Math.PI / 180), ux = 15 + 8 * Math.cos(40 * Math.PI / 180);
+  ok(near(m.vy(0), uy, 1e-9) && near(m.vx(0), ux, 1e-9), 'motion: at the release it is flying, at its own speed and the car’s');
+  ok([0, 0.5, 1.5, m.tMax].every((t) => near(m.ay(t), -9.8, 1e-6) && Math.abs(m.ax(t)) < 1e-6), 'motion: its acceleration is −g all the way, with no spike at the release');
+  ok(near(m.speed(1), Math.hypot(ux, uy - 9.8), 1e-9), 'motion: the speed is the size of the velocity');
+  const straight = Math.hypot(m.x(m.tMax) - m.x(0), m.y(m.tMax) - m.y(0));
+  ok(m.distance(m.tMax) > straight && m.distance(m.tMax) < straight * 1.2, 'motion: the distance gone is along the curve, a little more than straight there');
+  const at = resolveAt(m, 0.5);
+  ok(near(at.vx, ux, 1e-9) && near(at.vy, uy - 4.9, 1e-9), 'motion: resolved at 0.5 s, the two parts of its velocity');
+  const b = solve({ course: [{ piece: 'ground', e: 0.7 }], things: [{ id: 'ball', is: 'tennis ball', start: { at: 'ground.start', height: 2 } }], asks: [{ q: 'max height', thing: 'ball', afterBounce: 2 }] });
+  const mb = motionOf(b, 'ball'), tb = b.run.bodies.ball.segs[0].t1;
+  ok(mb.vy(tb) > 0 && mb.vy(tb - 1e-3) < 0 && near(mb.ay(tb), -9.8, 1e-6), 'motion: a bounce flips the velocity, and the acceleration stays −g');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
