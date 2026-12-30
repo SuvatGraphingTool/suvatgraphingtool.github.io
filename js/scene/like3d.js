@@ -328,6 +328,8 @@ export function sceneLike(result, { title = '' } = {}) {
     // (on horseback: the horse, and whoever rides it)
     if (fam.family === 'creature' && noun === 'horse' && !/^horse$/i.test(told)) { b.mounted = /knight|joust|cavalry/i.test(`${told} ${title}`) ? 'knight rider' : 'horse rider'; b.size = { ...b.size, lift: 1.6, top: 2.75 }; }
     if (fam.family === 'creature' && /\b(roller|ice|in[- ]?line) ?-?(skate|blade)s?\b|\brollerblades?\b/i.test(`${told} ${title}`)) b.skates = /\bice[- ]?skate/i.test(title) ? 'blade' : 'wheels';
+    // (a parachutist, coming down through the air: a harness and a canopy — js/render/course3d.js skydiver)
+    if (fam.family === 'person' && !b.swims && !rides && /parachut|sky ?div/i.test(`${told} ${ids.length < 3 ? title : ''}`) && pos(0).y > 15) { b.family = 'skydiver'; b.sprite = 'none'; b.size = { lift: 1, r: 0.6, top: 2 }; }
     if (rides) { b.board = rides; b.rider = !!ridden(said); }
     if (fam.family === 'object') { b.obj = fam.obj; b.breaks = fam.obj.breaks || null; }
     if (fam.family === 'bob') b.radius = o.r;
@@ -731,6 +733,8 @@ export function sceneLike(result, { title = '' } = {}) {
   if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * 0.062) / sub.side, 1, 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
   for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt && !b.flight) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
+  // (someone under a parachute, seen from far enough off to take in the whole way down: larger than life, the canopy with them)
+  for (const b of bodies) if (b.family === 'skydiver') { const k = clamp((frameH * 0.2) / 8.2, 1, 9); b.vscale = k; b.vscaleAt = () => k; b.size = { lift: k, r: 0.6 * k, top: (b.segs.some((q) => q.kind === 'drive') ? 8.6 : 2) * k }; }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
   if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.12) / sub.long.L, 1.8, 6);   // (a board drawn half as big again at least: it is thin, and seen edge on)
 

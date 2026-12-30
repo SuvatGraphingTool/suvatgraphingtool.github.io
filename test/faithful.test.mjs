@@ -45,3 +45,22 @@ let n = 0; const ok = (v, what) => { assert.ok(v, what); n += 1; };
   ok(familyOf('rover').family === 'object' && familyOf('vending machine').family === 'object', 'a rover and a vending machine have shapes of their own');
 }
 console.log(`faithful: ${n} of ${n}`);
+// what an engine gives: its force, resistance and all, and the power and the work of it
+{
+  const car = (m, asks, mass = 1000, g = 9.8) => solve({ g, course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'car', is: 'car', mass, moves: m }], asks: asks.map((q) => ({ q, thing: 'car' })) }).answers.map((q) => q.value), near = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-4 * Math.max(1, Math.abs(b[i])));
+  assert.ok(near(car({ speed: 25, accel: 0, resistance: 600 }, ['power', 'driving force']), [15000, 600]), 'a car at a steady 25 m/s against 600 N: 15 kW');
+  assert.ok(near(car({ speed: 0, force: 2000, resistance: 500, until: 10 }, ['driving force', 'power', 'work', 'acceleration']), [2000, 30000, 150000, 1.5]), 'a 2000 N engine for 10 s');
+  assert.ok(near(car({ speed: 20, accel: -4, resistance: 300, until: 'stops' }, ['braking force']), [3700]), 'brakes: what the road does not do');
+  assert.ok(near(car({ speed: 2, accel: 0, until: 10, dir: 'up' }, ['power', 'work', 'tension'], 60, 10), [1200, 12000, 600]), 'lifted at a steady 2 m/s');
+  console.log('faithful: an engine’s force, power and work, 4 of 4');
+}
+// a parachutist: falls free, opens the canopy, comes down steadily and stops when they are down
+{
+  const title = 'A parachutist falls freely from 300 m for 4 s, then opens the parachute and comes down at a steady 6 m/s.';
+  const { r, plan } = like(title, { g: 10, course: [{ piece: 'ground' }], things: [{ id: 'parachutist', is: 'parachutist', mass: 80, start: { air: 300 }, story: [{ do: 'fall', until: 4 }, { do: 'descend', speed: 6, until: 'lands' }] }], asks: [{ q: 'time', thing: 'parachutist', at: 'lands' }] });
+  assert.ok(Math.abs(r.answers[0].value - (4 + 220 / 6)) < 1e-6, `parachutist lands: ${r.answers[0].value}`);
+  assert.equal(plan.things[0].family, 'skydiver');
+  const s = solve({ course: [{ piece: 'ground' }], things: [{ id: 'p', is: 'parachutist', start: { air: 40 }, moves: { speed: 5, accel: 0, dir: 'down' } }], asks: [{ q: 'time', thing: 'p', at: 'lands' }] });
+  assert.ok(Math.abs(s.answers[0].value - 8) < 1e-6, 'a steady descent ends on the ground');
+  console.log('faithful: a parachutist, 3 of 3');
+}

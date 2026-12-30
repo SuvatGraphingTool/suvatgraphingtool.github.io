@@ -34,6 +34,7 @@ import { makeBuildings } from './buildings3d.js';
 import { ANIMALS, animal, animalFor } from './models3d/animals.js';
 import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
+import { parachute } from './models3d/parachute.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -374,6 +375,7 @@ export function buildCourse(c, plan) {
     else if (f === 'plane') { if (b.airliner) airlinerMover(b); else plane(b); }
     else if (f === 'creature') creature(b);
     else if (f === 'skier') skier(b);
+    else if (f === 'skydiver') skydiver(b);
     else if (f === 'boat') boatMover(b);
     else if (f === 'motorbike') bikeMover(b);
     else if (f === 'lift') liftMover(b);
@@ -2311,6 +2313,18 @@ export function buildCourse(c, plan) {
         else legs.forEach((l, i) => { const w = Math.sin(k + (two ? 0 : run > 0.5 ? (l.front ? 0 : Math.PI * 0.8) : (l.front ? 0 : Math.PI / 2)) + (i % 2 ? (two ? Math.PI : Math.PI * (1 - 0.75 * run)) : 0)); l.hip.rotation.z = big * w; l.knee.rotation.z = -0.55 * big * Math.max(0, Math.cos(k + (i % 2 ? Math.PI : 0))) * (l.front ? 1.6 : -0.6); });
         if (!two && !hops) { pivot.rotation.z = 0.05 * run * Math.sin(k); outer.position.y += 0.05 * C.H * run * Math.abs(Math.sin(k / 2)); }
       }
+    });
+  }
+
+  /** Someone under a parachute: flat out in the free fall, then the canopy breaks out over them and they hang from it. */
+  function skydiver(b) {
+    const g = group(), fig = c.person(), k = b.vscale || 1, ch = parachute(THREE), body = group(); fig.scale.setScalar(1.76); body.add(fig); body.add(at(rbox(0.2, 0.42, 0.34, 0.06, matt(0x2c4a7c)), -0.17, 1.2, 0)); ch.o.position.y = 1.42; g.add(body, ch.o); g.scale.setScalar(k); c.add(g);
+    const open = b.segs.find((q) => q.kind === 'drive')?.t0 ?? Infinity, down = b.tEnd;
+    c.live((t, done, now) => {
+      const p = b.pos(t), u = smooth(0, 0.7, t - open + (open < 1e-6 ? 1 : 0)), landed = t >= down - 1e-6 && p.y < 1; g.position.set(p.x, p.y, p.z);
+      ch.o.visible = u > 0.02; ch.o.scale.set(0.12 + 0.88 * u, 0.55 + 0.45 * u, 0.12 + 0.88 * u); ch.o.rotation.z = 0.05 * Math.sin((now || 0) / 900);
+      const flat = open === Infinity || t < open ? smooth(0, 1.1, t - b.t0) : 1 - u; body.rotation.z = -1.25 * flat * (landed ? 0 : 1); body.position.y = 0.5 * flat;   // (falling free: face down, arms and legs out)
+      fig.userData.animate?.({ act: 'stand', now, pose: { lean: 0.02, head: 0.1 + 0.5 * flat, sN: lerp(2.75, 1.9, flat), sF: lerp(2.75, 2.2, flat), eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: lerp(0.22, -0.35, flat), hF: lerp(0.05, -0.2, flat), kN: lerp(0.35, 0.7, flat), kF: lerp(0.3, 0.7, flat) } });
     });
   }
 
