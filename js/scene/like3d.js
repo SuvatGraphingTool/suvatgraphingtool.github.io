@@ -539,7 +539,22 @@ export function sceneLike(result, { title = '' } = {}) {
       // the picture; as it comes down it swings out to the side, and it rolls out side on)
       const u = clamp(hy / cap, 0, 1);
       B.x1 += hy * 3;   // (and what is ahead of it, down to the runway)
-      return { ...fit(B, { yaw: yaw - 62 * u, pitch: pitch + 4 * u, fov, aspect, fillW, fillH, z: 0 }), floor: () => 1.2, far: 5000 };
+      const side = fit(B, { yaw: yaw - 62 * u, pitch: pitch + 4 * u, fov, aspect, fillW, fillH, z: 0 });
+      // (high on a landing approach: from behind and above it, over its shoulder, looking on down the approach — the plane
+      // large in front, the runway and its lights ahead of it; it eases into the side-on view as it comes down)
+      const v = grounded.vel(tl), landing = v.y < -0.05 && !grounded.light, w = landing ? clamp((u - 0.04) / 0.4, 0, 1) : 0;
+      if (w > 0) {
+        // (blended about the plane, not across the airfield: the offsets from it are eased, so it stays in the picture throughout)
+        const Q = [q.x, q.y, q.z], pos = [-75, 16, 30], look = [240, Math.max(0, q.y - 40) - q.y, -4], k = w * w * (3 - 2 * w);
+        const P2 = side.pos.map((a, i) => Q[i] + (a - Q[i]) + (pos[i] - (a - Q[i])) * k), L2 = side.look.map((a, i) => Q[i] + (a - Q[i]) + (look[i] - (a - Q[i])) * k);
+        // (and never looking so far ahead that the plane leaves the picture: the look is drawn towards it until it is
+        // within 16° of the middle)
+        const at = [q.x, q.y + 2, q.z], off = (L) => { const d = L.map((a, i) => a - P2[i]), e = at.map((a, i) => a - P2[i]); return Math.acos(clamp(d.reduce((m, a, i) => m + a * e[i], 0) / Math.hypot(...d) / Math.hypot(...e), -1, 1)) / RAD; };
+        let L3 = L2;
+        if (off(L2) > 16) { let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (off(L2.map((a, j) => a + (at[j] - a) * m)) > 16) lo = m; else hi = m; } L3 = L2.map((a, j) => a + (at[j] - a) * hi); }
+        return { ...side, pos: P2, look: L3, r: Math.hypot(P2[0] - L3[0], P2[1] - L3[1], P2[2] - L3[2]), floor: () => 1.2, far: 5000 };
+      }
+      return { ...side, floor: () => 1.2, far: 5000 };
     }
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
