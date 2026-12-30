@@ -361,8 +361,9 @@ export function compile(S0) {
 
 /** one stage of a story, as the engine has it */
 function stageOf(st, t, byId, links, host, vel) {
-  const until = (u) => u == null ? undefined : (u?.height === 'max' || u?.height === 'top') ? { top: true } : u === 'lands' ? { hit: 'any' } : u === 'top' ? { top: true } : u === 'bottom' ? { bottom: true } : u === 'turn' ? { turn: true } : u === 'end' ? { end: true } : u === 'stops' ? { stop: true }
-    : typeof u === 'object' ? { ...(fin(u.height) ? { y: u.height, dir: u.dir } : {}), ...(fin(u.time) ? { t: u.time } : {}), ...(fin(u.distance) ? { dist: u.distance } : {}), ...(fin(u.angle) ? { angle: u.angle } : {}), ...(u.lands ? { hit: [].concat(u.lands) } : {}) } : undefined;
+  // (a stage's seconds are counted from when that stage begins: "drive until 3" is a 3 s burn)
+  const until = (u) => u == null ? undefined : fin(u) ? { dt: u } : (u?.height === 'max' || u?.height === 'top') ? { top: true } : u === 'lands' ? { hit: 'any' } : u === 'top' ? { top: true } : u === 'bottom' ? { bottom: true } : u === 'turn' ? { turn: true } : u === 'end' ? { end: true } : u === 'stops' ? { stop: true }
+    : typeof u === 'object' ? { ...(fin(u.height) ? { y: u.height, dir: u.dir } : {}), ...(fin(u.time) ? { dt: u.time } : {}), ...(fin(u.distance) ? { dist: u.distance } : {}), ...(fin(u.angle) ? { angle: u.angle } : {}), ...(u.lands ? { hit: [].concat(u.lands) } : {}) } : undefined;
   switch (st.do) {
     case 'ride': return { kind: 'ride', on: st.on || host?.id, until: fin(st.until) ? { t: st.until } : until(st.until) || { t: 0 } };
     case 'release': case 'throw': case 'let go': {

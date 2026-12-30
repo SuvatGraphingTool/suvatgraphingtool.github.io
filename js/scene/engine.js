@@ -87,6 +87,7 @@ function fly(st, step, W, tl) {
   const u = step.until || { hit: 'any' };
   let T = null, ev = null, surf = null;
   if (fin(u.t)) { T = u.t - st.t; ev = 'time'; }
+  else if (fin(u.dt)) { T = u.dt; ev = 'time'; }   // (for so long, from when this stage begins)
   else if (u.top) {
     if (!(v[1] > EPS)) return fail('no-top', step, 'It is not moving upwards, so it has no top to reach.');
     T = v[1] / g; ev = 'top';
@@ -146,6 +147,7 @@ function drive(st, step) {
   const u = step.until || {};
   let T = Infinity, ev = null;
   if (fin(u.t)) { T = u.t - st.t; ev = 'time'; }
+  else if (fin(u.dt)) { T = u.dt; ev = 'time'; }   // (for so long, from when this stage begins)
   else if (u.stop) {
     const s = len(v), along = s ? -dot(a, v) / s : 0;
     if (!(along > EPS)) return fail('never-stops', step, 'It is not slowing down, so it never stops.');
