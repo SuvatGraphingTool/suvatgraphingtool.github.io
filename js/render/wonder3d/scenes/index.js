@@ -4,6 +4,8 @@ import { spin } from './spin.js';
 import { rope } from './rope.js';
 import { egg } from './egg.js';
 import { walk } from './walk.js';
-export const SCENES = { nose, spin, rope, egg, walk };
+import { drum } from './drum.js';
+import { pail } from './pail.js';
+export const SCENES = { nose, spin, rope, egg, walk, drum, pail };
 /** The modelled things each asks for (assets/3d/wonders/props), fetched when it is first opened. */
-export const PROPS = { rope: ['piano', 'post', 'lever', 'lever_arm'], walk: ['trolley', 'wheel', 'bell'] };
+export const PROPS = { rope: ['piano', 'post', 'lever', 'lever_arm'], walk: ['trolley', 'wheel', 'bell'], drum: ['drum'], pail: ['bucket'] };

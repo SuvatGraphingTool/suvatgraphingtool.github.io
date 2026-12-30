@@ -28,7 +28,7 @@ def lathe(c, prof, m, n=28, axis='z'):
     k = len(prof)
     for j in range(k - 1):
         for i in range(n): a, b = j * n + i, j * n + (i + 1) % n; F.append((a, b, b + n, a + n))
-    F += [tuple(reversed(range(n))), tuple((k - 1) * n + i for i in range(n))]
+    if tuple(prof[0]) != tuple(prof[-1]): F += [tuple(reversed(range(n))), tuple((k - 1) * n + i for i in range(n))]     # (a ring has no ends to close)
     o = obj(V, F, m, True); e = o.modifiers.new('s', 'EDGE_SPLIT'); e.split_angle = math.radians(40); return o
 def tube(P, r, m, n=12, closed=False):
     P = [Vector(p) for p in P]; V, F = [], []; k = len(P); up = Vector((0, 0, 1)); u = None

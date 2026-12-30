@@ -1,0 +1,31 @@
+import { TAU, clamp, smooth, hall, person2d } from './parts.js';
+
+/* ── a bucket of water over your head ──────────────────────────────────── */
+const at0 = (f, r) => ({ x: r * Math.sin(-f.back), y: f.y0 - r * Math.cos(f.back) });
+export const box = () => ({ x0: -2.1, x1: 2.1, y0: -0.05, y1: 2.62 });
+export const grip = (f) => { const h = at0(f, f.arm); return { x: h.x, y: h.y - 0.33, z: 0 }; };
+/** How far back it is drawn says how fast it goes. */
+export const drag = (p, f) => { const b = (Math.atan2(-p.x, Math.max(f.y0 - (p.y + 0.33), 0.05)) * 180) / Math.PI; return Math.round((0.3 + clamp((b - 15) / 45, 0, 1)) * 20) / 20; };
+export function flat(g, f, t, S) {
+  hall(g, S); const { X, Y, k, armed } = S, go = armed ? 0 : t, a = f.th(go), hang = smooth(go, f.start, f.start + 0.3), h = { x: f.arm * Math.sin(a), y: f.y0 - f.arm * Math.cos(a) }, c = a * hang, wet = f.soaked && go > f.land ? 1 : 0;
+  person2d(g, S, { hip: [-0.02, 0.88], neck: [0, 1.46], head: [0.04 + 0.02 * wet, 1.64 - 0.03 * wet], handF: [0.34, 1.02 + 0.4 * wet], handN: [h.x, h.y], footN: [0.2, 0], footF: [-0.22, 0] }, {});
+  g.save(); g.translate(X(h.x), Y(h.y)); g.rotate(-c); const q = (v) => v * k; g.strokeStyle = '#8d959c'; g.lineWidth = 3; g.beginPath(); g.moveTo(q(-0.14), q(0.21)); g.quadraticCurveTo(q(-0.13), q(0.0), 0, 0); g.quadraticCurveTo(q(0.13), q(0.0), q(0.14), q(0.21)); g.stroke();
+  g.fillStyle = '#b3bcc3'; g.beginPath(); g.moveTo(q(-0.15), q(0.20)); g.lineTo(q(0.15), q(0.20)); g.lineTo(q(0.105), q(0.47)); g.lineTo(q(-0.105), q(0.47)); g.fill(); if (go <= f.out) { g.fillStyle = '#4fb4d8'; g.beginPath(); g.moveTo(q(-0.128), q(0.27)); g.lineTo(q(0.128), q(0.27)); g.lineTo(q(0.098), q(0.455)); g.lineTo(q(-0.098), q(0.455)); g.fill(); } g.fillStyle = '#8d959c'; g.fillRect(q(-0.158), q(0.19), q(0.316), q(0.02)); g.restore();
+  if (go > f.out) { const s = go - f.out, p = f.pos(Math.min(go, f.land)), o = 0.08 + 0.3 * Math.min(s, 1.2), af = Math.max(0, go - f.land); g.fillStyle = '#4fb4d8'; for (let i = 0; i < 70; i++) { const u = (i * 0.618) % 1, b = i * 2.4, r = o * Math.sqrt(u) * (1 + af * 2), y = p.y + r * Math.sin(b) - 4.9 * af * af; if (y < 0.01 && af > 0.5) continue; g.beginPath(); g.arc(X(p.x + r * Math.cos(b)), Y(Math.max(y, 0.01)), k * (0.012 + 0.022 * ((i * 0.37) % 1)), 0, TAU); g.fill(); } const w = smooth(go, f.land, f.land + 0.9); g.globalAlpha = 0.6; g.beginPath(); g.ellipse(X(f.soaked ? 0 : p.x), Y(0) + 4, k * 0.55 * w, 5 * w, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+}
+export function over(g, f, t, S) {
+  const { at, w, phone, P, L, num, T, armed } = S, go = armed ? 0 : t, z = S.flat ? 0 : 0.38, gold = '#ffe08a', p = f.pos(Math.min(go, f.land)), q = at(p.x, p.y, z), u = at(p.x, p.y + 0.1, z), one = Math.hypot(u.x - q.x, u.y - q.y) * 10;
+  // the circle, and the slowest throw off it
+  if (go <= f.t3) { g.save(); g.setLineDash([3, 8]); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 60; i++) { const c = f.on((i / 60) * TAU), a = at(c.x, c.y, z); i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y); } g.stroke(); g.restore(); }
+  if (go > f.out) { g.save(); g.strokeStyle = P.disp; g.lineWidth = 2.6; g.beginPath(); const e = Math.min(go, f.land); for (let i = 0; i <= 30; i++) { const c = f.pos(f.out + ((e - f.out) * i) / 30), a = at(c.x, c.y, z); i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y); } g.stroke(); g.restore(); }
+  if (go > f.start && go < Math.min(f.land, f.t3)) {
+    S.noteMover(g, q.x, q.y, 0.12 * one, { strong: true });
+    const v = f.vel(go), s = 0.085, e = at(p.x + v.x * s, p.y + v.y * s, z); if (Math.hypot(e.x - q.x, e.y - q.y) > 14) S.arrow(g, q.x, q.y, e.x, e.y, { color: P.vel, width: 4, head: 13 });
+    const F = 0.0062, W = at(p.x, p.y - 9.81 * f.vol * F, z); S.arrow(g, q.x - 4, q.y, W.x - 4, W.y, { color: '#ffffff', width: 4, head: 13 }); L.add('weight', W.x - 12, W.y + 4, { color: '#ffffff', size: 13, weight: 700, align: 'right', pri: 6, maxPush: 30 });
+    const N = f.push(go), a = f.th(go), M = at(p.x - Math.sin(a) * N * F, p.y + Math.cos(a) * N * F, z); if (N > 6) { S.arrow(g, q.x + 4, q.y, M.x + 4, M.y, { color: gold, width: 5, head: 15 }); L.add('the bucket’s push', M.x + 14, M.y, { color: gold, size: 13, weight: 700, align: 'left', pri: 7, maxPush: 34 }); }
+  }
+  // what the circle takes, against what gravity has to give, at the top
+  const W = phone ? 184 : 246, H = 132, x0 = phone ? w - W - 10 : 16, y0 = phone ? S.h - H - 48 : 92, m = Math.max(f.need, 9.81) * 1.05, full = W - 28, row = (y, name, v, c) => { g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = `600 13px ${S.FONT}`; g.fillText(name, x0 + 14, y); g.textAlign = 'right'; g.font = `800 13px ${S.FONT}`; g.fillText(T`${num(v, 1)} [m s^-2]`, x0 + W - 14, y); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x0 + 14, y + 11, full, 8); g.fillStyle = c; g.fillRect(x0 + 14, y + 11, (full * v) / m, 8); };
+  g.save(); g.fillStyle = 'rgba(10,12,18,0.82)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x0, y0, W, H, 12); g.fill(); g.stroke(); g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = `700 14px ${S.FONT}`; g.textAlign = 'left'; g.fillText('At the top', x0 + 14, y0 + 20); g.textAlign = 'right'; g.font = `700 13px ${S.FONT}`; g.fillStyle = f.stays ? '#7fe3cf' : '#ff9a80'; g.fillText(f.stays ? 'stays in' : 'falls out', x0 + W - 14, y0 + 20);
+  row(y0 + 48, 'the circle takes', f.need, f.stays ? '#5edcc8' : '#ff7d5e'); row(y0 + 94, 'gravity gives', f.g || 9.81, '#e9e9ee'); g.restore(); L.reserve({ x: x0, y: y0, w: W, h: H });
+}

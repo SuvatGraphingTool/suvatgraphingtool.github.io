@@ -1,16 +1,13 @@
 // rope.js — one hand holds a piano: it hangs from the roof on a rope that comes down, goes round an oak post, and ends in a hand.
 import { clamp, smooth, mix } from '../stage.js';
+import { cord } from './cord.js';
 
 export function rope(K) {
   const { THREE, M, mesh, at, span } = K, group = new THREE.Group(), who = K.person({ look: 'a' }); group.add(who.group);
   const PX = -1.75, DX = 0.92, DY = 1.15, RAD = 0.142 + 0.012, UP = 6.35, MAT = 0.31, r = 0.012;
   const piano = K.prop('piano'), post = K.prop('post'), stand = K.prop('lever'), arm = K.prop('lever_arm'); piano.position.x = PX; post.position.set(DX, DY, 0); group.add(piano, post, stand, arm);
   const LV = [1.62, 0.56]; stand.position.set(LV[0], 0, LV[1]); arm.position.set(LV[0], 0.32, LV[1]);
-  // the rope: laid in three strands, painted once; its picture runs along it as it slips
-  const N = 64, px = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = ((x + y) / N) * 3 % 1, k = Math.sin(Math.PI * u) ** 0.7, f = 0.9 + 0.1 * Math.sin(x * 7.3 + y * 3.1), i = (y * N + x) * 4; px[i] = 40 + 188 * k * f; px[i + 1] = 30 + 160 * k * f; px[i + 2] = 16 + 112 * k * f; px[i + 3] = 255; }
-  const tx = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true;
-  const lay = (len) => { const t = tx.clone(); t.repeat.set(1, len / 0.075); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
-  const tail = [], seg = () => { const m = mesh(new THREE.CylinderGeometry(r, r, 1, 12, 1, true), lay(1)); group.add(m); return m; }, parts = [seg(), seg(), seg(), seg()]; for (let i = 0; i < 9; i++) tail.push(seg()); const put = (m, a, b) => { span(m, a, b); m.material.map.repeat.y = m.scale.y / 0.075; };
+  const { lay, seg, put, hang, coil } = cord(K, group, r), parts = [seg(), seg(), seg(), seg()], tail = hang(9);
   let wound = null, turns = -1; const wind = (n) => {
     if (n === turns) return; turns = n; if (wound) { group.remove(wound); wound.geometry.dispose(); }
     // on at the left going down, round underneath, and off at the bottom towards the hand: whole turns and a quarter
@@ -22,7 +19,7 @@ export function rope(K) {
   // the catch: a steel stay from the roof, hooked in the ring until the lever is pulled; the crash mat; the slack at her feet
   const stay = mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 10), M.steel), hook = mesh(new THREE.TorusGeometry(0.034, 0.010, 10, 24, 4.6), M.red); group.add(stay, hook);
   const mat = mesh(roundBox(THREE, 2.05, MAT, 1.35, 0.07), new THREE.MeshStandardMaterial({ color: 0x23508f, roughness: 0.72 })); mat.position.set(PX, MAT / 2, 0); group.add(mat); for (const z of [-0.45, 0.45]) { const b = mesh(new THREE.BoxGeometry(2.062, MAT * 0.86, 0.06), new THREE.MeshStandardMaterial({ color: 0xf0ead8, roughness: 0.8 })); b.position.set(PX, MAT / 2 + 0.004, z); b.scale.y = 1.17; group.add(b); }
-  const C = []; for (let i = 0; i <= 150; i++) { const a = i * 0.29, q = 0.10 + 0.0011 * i; C.push(new THREE.Vector3(2.32 + q * Math.cos(a), 0.013 + 0.0004 * i, 0.10 + q * Math.sin(a))); } const slack = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(C), 420, r, 8), lay(1)); slack.material.map.repeat.set(170, 1); group.add(slack);
+  coil(2.32, 0.10);
 
   let grab = [1.52, 1.02, 0];
   function update(f, t, o) {
@@ -40,7 +37,7 @@ export function rope(K) {
     // the rope, end to end
     const loose = lost * (fast ? 1 : 0.6), hand = mix(G, [1.32, 0.05, 0.10], loose), zIn = 0.014 * f.turns, zOut = zIn - 0.028 * (f.turns + 0.25);
     put(parts[0], ring, [PX, UP, 0]); put(parts[1], [PX + 0.12, UP + 0.117, 0], [DX - RAD - 0.12, UP + 0.117, zIn]); put(parts[2], [DX - RAD, UP, zIn], [DX - RAD, DY, zIn]); put(parts[3], [DX, DY - RAD, zOut], hand);
-    { const e = [2.28, 0.03, 0.18], b = [mix(hand[0], e[0], 0.35), 0.08, -0.12], q = (u) => [0, 1, 2].map((i) => (1 - u) ** 2 * hand[i] + 2 * u * (1 - u) * b[i] + u * u * e[i]); tail.forEach((m, i) => put(m, q(i / 9), q((i + 1) / 9))); }
+    tail(hand, [mix(hand[0], 2.28, 0.35), 0.08, -0.12], [2.28, 0.03, 0.18]);
     parts[0].material.map.offset.y = run; parts[1].material.map.offset.y = -run; parts[2].material.map.offset.y = run; parts[3].material.map.offset.y = -run; wound.material.map.offset.x = -run; pa.children[1].rotation.z = -slip / 0.117; pb.children[1].rotation.z = -slip / 0.117;
     const gone = smooth(go, 0.22, 0.75); hook.position.set(ring[0] + 0.10 * gone, 3.66 + MAT + 0.02 - 0.02 + gone * 3, 0.03); hook.position.y = MAT + f.drop + 2.075 + 0.10 + gone * 3; hook.rotation.z = -0.9 - gone * 1.4; span(stay, [hook.position.x, hook.position.y + 0.03, 0.03], [PX + 0.02, 7.4, 0.03]); stay.visible = hook.visible = gone < 0.98;
   }

@@ -77,6 +77,27 @@ def bell():
     p = [(.112, 0), (.116, .006), (.104, .022), (.086, .05), (.074, .09), (.068, .125), (.054, .150), (.030, .164), (.018, .168), (.018, .185), (0, .188)]; q = [(r - .007, z) for r, z in reversed(p[:-3])]
     o.append(lathe((0, 0, 1.62), p, 'brass', 48)); o.append(lathe((0, 0, 1.618), [(.0, .15), (.103, .001), (.109, .0)], 'brass', 48)); o.append(lathe((0, 0, 1.60), [(0, 0), (.016, .006), (.018, .018), (.012, .032), (.005, .04), (.005, .15), (0, .15)], 'iron', 16)); o.append(tube([(0, 0, 1.60), (0, 0, 1.44)], .005, 'red', 8)); o.append(lathe((0, 0, 1.40), [(0, 0), (.014, .005), (.017, .018), (.012, .034), (0, .04)], 'red', 16)); return o
 
-for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell')]:
+def drum():
+    """A wooden cable drum's two ends, its axle along x, its middle at the origin: boards cut round, a steel tyre, a red batten."""
+    o = []
+    for s in (-1, 1):
+        for i in range(8):
+            y0, y1 = -.484 + i * .121 + .001, -.484 + (i + 1) * .121 - .001; ys = np.linspace(y0, y1, 9); h = lambda y: math.sqrt(max(.485 ** 2 - y * y, .0006)); o.append(prism([(y, h(y)) for y in ys] + [(y, -h(y)) for y in ys[::-1]], *sorted((s * .172, s * .206)), 'oak', .003))
+        o.append(lathe((min(s * .168, s * .210), 0, 0), [(.482, 0), (.500, 0), (.500, .042), (.482, .042), (.482, 0)], 'iron', 96, 'x'))
+        o.append(box(*sorted((s * .206, s * .230)), -.052, .052, -.445, .445, 'red', .006))
+        o.append(lathe((min(s * .230, s * .240), 0, 0), [(.045, 0), (.092, 0), (.092, .010), (.045, .010), (.045, 0)], 'iron', 40, 'x')); o.append(lathe((min(s * .15, s * .238), 0, 0), [(0, 0), (.044, 0), (.044, .088), (0, .088)], 'ebony', 32, 'x'))
+        for a in range(6): t = math.pi / 6 + a * math.pi / 3; o.append(lathe((min(s * .206, s * .218), .27 * math.cos(t), .27 * math.sin(t)), [(0, 0), (.020, 0), (.020, .012), (0, .012)], 'steel', 6, 'x'))
+        for z in (-.39, -.27, .27, .39):
+            for y in (-.026, .026): o.append(lathe((min(s * .229, s * .235), y, z), [(0, 0), (.009, 0), (.009, .006), (0, .006)], 'steel', 14, 'x'))
+    return o
+
+def bucket():
+    """A galvanised bucket hanging from its handle: the hand is at the origin, the rim .20 m below it, the bottom at −.47 m."""
+    o = [lathe((0, 0, 0), [(0, -.455), (.100, -.455), (.103, -.472), (.108, -.472), (.111, -.452), (.123, -.375), (.127, -.374), (.129, -.368), (.127, -.362), (.125, -.360), (.146, -.215), (.152, -.212), (.155, -.205), (.152, -.198), (.146, -.200), (.142, -.206), (.106, -.445), (0, -.445)], 'steel', 64)]
+    P = [(0, .147 * math.cos(a), -.205 + .197 * math.sin(a) ** .8) for a in np.linspace(.02, math.pi - .02, 30)]; o.append(tube(P, .0042, 'iron', 10)); o.append(tube([(0, y, -.0085 - 2.2 * y * y) for y in np.linspace(-.052, .052, 9)], .0135, 'red', 16))
+    for s in (-1, 1): o.append(box(-.018, .018, *sorted((s * .140, s * .156)), -.245, -.190, 'steel', .004)); o.append(lathe((0, s * .150 if s < 0 else .150, -.212), [(0, -.012), (.010, -.012), (.010, .012), (0, .012)], 'iron', 16, 'y'))
+    return o
+
+for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket')]:
     bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); ob = finish(n, globals()[n]()); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{n}.glb', export_format='GLB', use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_animations=False, export_texcoords=False); print('PROP', n, len(ob.data.vertices), 'v')

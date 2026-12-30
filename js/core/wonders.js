@@ -172,9 +172,9 @@ function egg(k) {
     cols: ['Time', 'Momentum', 'Force on the egg'], units: ['kg m s^-1', 'N'], dp: [2, 0], hot: [1],
     vals: (t) => [kg * speed(t), force(t)],
     beats: [
-      { t: wind, h: 'Thrown', say: `The egg leaves your hand at ${ms(v, 0)}. All that matters now is its momentum, which something has to take away.`, eq: M`p = mv = ${n(kg, 3)} × ${n(v, 1)} = ${num(kg * v, 2)} [kg m s^-1]` },
+      { t: 0, h: 'Thrown', say: `The egg leaves your hand at ${ms(v, 0)}. All that matters now is its momentum, which something has to take away.`, eq: M`p = mv = ${n(kg, 3)} × ${n(v, 1)} = ${num(kg * v, 2)} [kg m s^-1]` },
       { t: t1, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
-      { t: t2, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, 2)}/${num(stop, stop < 0.01 ? 5 : 3)} = ${num(F, 0)} [N]` },
+      { t: tMax, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, 2)}/${num(stop, stop < 0.01 ? 5 : 3)} = ${num(F, 0)} [N]` },
     ],
     work: [{ f: M`t = 2s/v`, s: M`2 × ${n(s, 3)}/${num(hit, 1)}`, r: M`${num(stop, stop < 0.01 ? 5 : 3)} [s]` }, { f: M`Ft = mv`, s: M`F × ${num(stop, stop < 0.01 ? 5 : 3)} = ${n(kg, 3)} × ${num(hit, 1)}`, r: M`F = ${num(F, 0)} [N]` }] });
   Object.assign(res.f, { wonder: 'egg', sheet: into === 'sheet', whole, F, Fo, stop, stopo: p / Fo, p, hit, t1, t2, wind, give: s, given, force, real, slow, clock: real, breaks, from, D, at, dir: th,
@@ -213,4 +213,73 @@ function walk(k) {
   return r;
 }
 
-export const WONDER_SOLVERS = { nose, spin, rope, egg, walk };
+/* ── the drum that won't come: moments ────────────────────────────────────
+   A cable drum stands on the floor and the rope comes off the underneath of its middle. It can only turn about the
+   point where it touches the floor, so what matters is which side of that point the rope's line passes. */
+const DRUM = { m: 12, F: 20, R: 0.5, r: 0.3, o: -0.3, start: 0.45, room: 0.75, most: 5, after: 0.9, low: 0.95, far: 2 };
+function drum(k) {
+  const { F, R, o, start, room } = DRUM, kg = pick(k.kg, DRUM.m), deg = pick(k.ang, 70), r = pick(k.r, DRUM.r), th = deg * RAD, c = Math.cos(th), s = Math.sin(th);
+  if (!(deg >= 5 && deg <= 85)) return fail('Give the rope an angle from 5° to 85° above the floor.');
+  if (!(r >= 0.05 && r < R)) return fail(`The middle has to be thinner than the ends: from 0.05 m to just under ${n(R)} m.`);
+  if (!(kg >= 5 && kg <= 200)) return fail('Give the drum’s mass in kilograms, from 5 to 200.');
+  const arm = R * c - r, stuck = Math.abs(arm) < 0.005, way = stuck ? 0 : Math.sign(arm), moment = stuck ? 0 : F * arm, a = stuck ? 0 : (2 * F * arm) / (3 * kg * R), crit = Math.acos(r / R) / RAD;
+  const T = stuck ? 2.4 : Math.min(Math.sqrt((2 * room) / Math.abs(a)), DRUM.most), end = start + T, tMax = end + DRUM.after, q = (t) => clamp(t - start, 0, T), x = (t) => 0.5 * a * q(t) ** 2, v = (t) => (t > start && t < end ? a * q(t) : 0), hits = !stuck && T < DRUM.most;
+  // where the rope leaves the middle, and the hand on the end of it, for any angle it is held at
+  const off = (h) => [r * Math.sin(h), R - r * Math.cos(h)], len = (h) => Math.min(DRUM.far, (DRUM.low - off(h)[1]) / Math.sin(h)), handFor = (d) => { const h = d * RAD, p = off(h), l = len(h); return [o + p[0] + l * Math.cos(h), p[1] + l * Math.sin(h)]; };
+  const cx = (t) => o + x(t), [px, py] = off(th), leaves = (t) => [cx(t) + px, py], hand = (t) => { const l = len(th) - (x(t) * r) / R; return [cx(t) + px + l * c, py + l * s]; }, meets = (t) => cx(t) + px - py / Math.tan(th);
+  const res = lab({ id: 'drum', g: 9.81, tMax, bodies: [{ key: 'drum', name: 'Drum', sprite: 'none', ax: a, t0: start, tEnd: end, pos: (t) => ({ x: x(t), y: 0 }), vel: (t) => ({ x: v(t), y: 0 }), speed: (t) => Math.abs(v(t)) }], ang: deg, r, kg,
+    scene: { backdrop: 'lab', box: { xLo: -1.6, xHi: 2.4, yLo: 0, yHi: 2 }, props: [] },
+    title: stuck ? 'Dead on: it will not go either way.' : way < 0 ? 'You pull it closer, and it rolls away.' : 'Held lower, it comes to you.',
+    cols: ['Time', 'It has rolled', 'Speed'], units: ['m', 'm s^-1'], dp: [2, 2], hot: [0],
+    vals: (t) => [x(t), v(t)],
+    beats: [
+      { t: 0, h: 'The rope is tight', say: `The rope comes off the underneath of the drum’s middle, and you hold it at ${M`${n(deg)}°`} to the floor. The drum touches the floor at one point, and it can only roll by turning about that point.` },
+      { t: start, h: 'You pull', say: stuck ? 'Carry the rope’s line on down and it goes straight through the point the drum stands on. A pull through that point cannot turn it.' : way < 0 ? 'Carry the rope’s line on down and it meets the floor on your side of the point the drum stands on. So your pull turns the drum backwards, away from you.' : 'Carry the rope’s line on down and it meets the floor behind the point the drum stands on. So your pull turns the drum forwards, towards you.', eq: M`F(R cos(theta) - r) = ${n(F)}(${n(R)} × ${num(c, 3)} - ${n(r)}) = ${num(moment, 2)} [N m]` },
+      { t: tMax, h: stuck ? 'Going nowhere' : way < 0 ? 'Away it went' : 'Here it is', say: `${stuck ? 'Pull harder and it only skids.' : `It rolled ${m(Math.abs(x(tMax)))} ${way < 0 ? 'away from you' : 'towards you'}${way > 0 ? ', and wound the rope up as it came' : ', and let out more rope as it went'}.`} The changeover is at ${M`${num(crit, 0)}°`}: hold the rope lower than that and it comes, higher and it goes.`, eq: M`cos(theta) = r/R = ${n(r)}/${n(R)}` },
+    ],
+    work: [{ f: M`F(R cos(theta) - r)`, s: M`${n(F)}(${n(R)} × ${num(c, 3)} - ${n(r)})`, r: M`${num(moment, 2)} [N m]` }, { f: M`F(R cos(theta) - r) = 3/2 mRa`, s: M`${num(moment, 2)} = 3/2 × ${n(kg)} × ${n(R)}a`, r: M`a = ${num(a, 2)} [m s^-2]` }] });
+  Object.assign(res.f, { wonder: 'drum', R, F, o, th, crit, arm, way, stuck, moment, a, start, end, hits, room, x, v, cx, leaves, hand, handFor, meets, pull: (t) => (t > 0.2 && t < end ? F * clamp((t - 0.2) / 0.25, 0, 1) : 0),
+    graph: { s: [{ label: 'How far it has rolled towards you', fn: x }], v: [{ label: 'Velocity towards you', fn: v }], a: [{ label: 'Acceleration towards you', fn: (t) => (t > start && t < end ? a : 0) }] }, graphUnits: ['m', 'm s⁻¹', 'm s⁻²'], graphNames: ['Displacement–time', 'Velocity–time', 'Acceleration–time'],
+    control: { key: 'ang', letGo: true, r: 0.07, hint: 'walk in or out to tilt the rope', say: (z) => `The rope is at ${num(z.ang, 0)}° to the floor` } });
+  return res;
+}
+
+/* ── a bucket of water overhead: circular motion ──────────────────────────
+   A bucket swung in a circle at a steady speed. Turning takes an acceleration of rω² towards the middle. At the top
+   gravity is ready to give g of it; if the circle takes more than that, the bucket has to push the water down as well,
+   and the water stays pressed into it. If it takes less, the water leaves the circle and is a projectile. */
+const PAIL = { R: 0.9, arm: 0.52, y0: 1.42, m: 3, start: 0.45, slow: 1.2, head: 1.7 };
+function pail(k) {
+  const g = have(k.g) ? k.g : 9.81, rate = pick(k.rate, 0.8), { R, y0, m: kg, start, slow } = PAIL;
+  if (!(g > 0)) return fail('With no gravity the water has no reason to fall: give a value for g.');
+  if (!(rate >= 0.2 && rate <= 2)) return fail('Swing it round from 0.2 to 2 times a second.');
+  const w = 2 * Math.PI * rate, need = w * w * R, stays = need >= g, back = (15 + 45 * clamp(rate - 0.3, 0, 1)) * RAD, crit = Math.sqrt(g / R) / (2 * Math.PI), full = (stays ? 2 : 1) * 2 * Math.PI;
+  // drawn back, brought up to speed by the bottom, round and round, and brought to rest at the bottom
+  const t1 = start + (2 * back) / w, t2 = t1 + (full - slow) / w, t3 = t2 + (2 * slow) / w;
+  const th = (t) => (t <= start ? -back : t <= t1 ? -back + 0.5 * ((w * w) / (2 * back)) * (t - start) ** 2 : t <= t2 ? w * (t - t1) : t <= t3 ? full - slow + w * (t - t2) - 0.5 * ((w * w) / (2 * slow)) * (t - t2) ** 2 : full);
+  const om = (t) => (t <= start || t >= t3 ? 0 : t <= t1 ? ((w * w) / (2 * back)) * (t - start) : t <= t2 ? w : w - ((w * w) / (2 * slow)) * (t - t2)), on = (a, r = R) => ({ x: r * Math.sin(a), y: y0 - r * Math.cos(a) });
+  // where the bucket's push on the water runs out, and the throw from there
+  const a0 = stays ? null : Math.acos(-need / g), out = stays ? Infinity : t1 + a0 / w, P = stays ? null : on(a0), u = stays ? null : { x: w * R * Math.cos(a0), y: w * R * Math.sin(a0) }, fallTo = (h) => (u.y + Math.sqrt(u.y * u.y + 2 * g * (P.y - h))) / g;
+  const atHead = stays ? null : P.x + u.x * fallTo(PAIL.head), soaked = !stays && Math.abs(atHead) < 0.22, land = stays ? Infinity : out + fallTo(soaked ? PAIL.head : 0.02), tMax = stays ? t3 + 0.9 : Math.max(land, t3) + 1.1;
+  const pos = (t) => { if (t <= out) return on(th(t)); const q = Math.min(t, land) - out; return { x: P.x + u.x * q, y: P.y + u.y * q - 0.5 * g * q * q }; }, vel = (t) => { if (t <= out) { const a = th(t), s = om(t) * R; return { x: s * Math.cos(a), y: s * Math.sin(a) }; } return t >= land ? { x: 0, y: 0 } : { x: u.x, y: u.y - g * (t - out) }; }, speed = (t) => { const v = vel(t); return Math.hypot(v.x, v.y); };
+  const push = (t) => (t > out ? 0 : Math.max(0, kg * (om(t) ** 2 * R + g * Math.cos(th(t))))), top = kg * (need - g), topAt = t1 + (full - Math.PI) / w;
+  const r = lab({ id: 'pail', g, tMax, bodies: [{ key: 'pail', name: 'Water', sprite: 'none', t0: start, tEnd: Math.min(tMax, stays ? t3 : land), pos, vel, speed }], rate,
+    scene: { backdrop: 'lab', box: { xLo: -1.6, xHi: 1.6, yLo: 0, yHi: 2.6 }, props: [] },
+    title: stays ? 'Upside down, and not a drop.' : soaked ? 'Too slow: all of it, on your head.' : 'Too slow: down it all comes.',
+    cols: ['Time', 'Speed', 'The bucket’s push on the water'], units: ['m s^-1', 'N'], dp: [2, 0], hot: [1],
+    vals: (t) => [speed(t), push(t)],
+    beats: [
+      { t: 0, h: 'Drawn back', say: `${M`${n(kg)} [kg]`} of water in a bucket, at the end of your arm. You are going to swing it right round, over your own head.` },
+      { t: t1, h: 'Up to speed', say: `Round it goes, ${n(rate)} times a second. To keep turning, the water needs an acceleration of ${M`${num(need, 1)} [m s^-2]`} towards the middle of the circle the whole way.`, eq: M`a = r omega^2 = ${n(R)} × ${num(w, 2)}^2 = ${num(need, 1)} [m s^-2]` },
+      stays ? { t: topAt, h: 'Over your head', say: `Upside down, gravity pulls the water towards the middle too, but only gives it ${M`${n(g)} [m s^-2]`}. That is not enough to turn it this sharply, so the bucket’s bottom has to push it down as well. The water is pressed into the bucket, not falling out of it.`, eq: M`N = m(r omega^2 - g) = ${n(kg)}(${num(need, 1)} - ${n(g)}) = ${num(top, 0)} [N]` }
+        : { t: out, h: 'The push runs out', say: `Near the top gravity alone pulls it in harder than this circle needs. The bucket has nothing left to push with, so the water leaves the circle and is simply a projectile.`, eq: M`r omega^2 = ${num(need, 1)} < ${n(g)}` },
+      { t: tMax, h: stays ? 'Dry' : soaked ? 'Wet' : 'On the floor', say: `${stays ? 'Not a drop out of place.' : soaked ? 'And the throw comes down exactly where you are standing.' : 'It comes down behind you.'} The slowest that would do is ${M`${num(crit, 2)}`} turns a second, whatever the bucket holds: the mass cancels.`, eq: M`r omega^2 = g` },
+    ],
+    work: [{ f: M`a = r omega^2`, s: M`${n(R)} × ${num(w, 2)}^2`, r: M`${num(need, 1)} [m s^-2]` }, { f: M`omega = sqrt(g/r)`, s: M`sqrt(${n(g)}/${n(R)})`, r: M`${num(Math.sqrt(g / R), 2)} [rad s^-1]` }] });
+  Object.assign(r.f, { wonder: 'pail', R, y0, arm: PAIL.arm, w, need, stays, back, crit, start, t1, t2, t3, out, land, soaked, th, om, on, topAt, push, vol: kg, u, P,
+    graph: { s: [{ label: 'Height of the water', fn: (t) => pos(t).y }], v: [{ label: 'Speed', fn: speed }], a: [{ label: 'The bucket’s push', fn: push }] }, graphUnits: ['m', 'm s⁻¹', 'N'], graphNames: ['Height–time', 'Speed–time', 'Push–time'],
+    control: { key: 'rate', letGo: true, r: 0.15, hint: 'draw it further back to swing faster', say: (z) => `${num(z.rate, 2, { trim: true })} turns a second` } });
+  return r;
+}
+
+export const WONDER_SOLVERS = { nose, spin, rope, egg, walk, drum, pail };

@@ -4,4 +4,6 @@ import * as spin from './spin.js';
 import * as rope from './rope.js';
 import * as egg from './egg.js';
 import * as walk from './walk.js';
-export const VIEW = { nose, spin, rope, egg, walk };
+import * as drum from './drum.js';
+import * as pail from './pail.js';
+export const VIEW = { nose, spin, rope, egg, walk, drum, pail };
