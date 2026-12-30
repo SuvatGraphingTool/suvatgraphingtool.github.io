@@ -83,7 +83,8 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
   "fly" {"until"?: "lands" | "top" | {"height": h, "dir": "up|down"}}
   "drive" {"accel", "dir"?, "angle"?, "until": {"time"|"distance"|"height"} | "stops"}   (braking: a negative accel, until "stops"; a plane gliding down to the runway: angle -3, until {"height": 0}, then a level drive with "dir": "forward" braking until "stops")
   "land" {"angle"?, "decel"?}        a plane coming in to land: down its glide path to the runway, then braking to a stop (leave out what is not given: the engine takes the usual 3°, 70 m/s, 2 m/s² and says so)
-  "take off" {"accel"?, "speed"?, "angle"?, "height"?}   a plane speeding up along the runway to lift-off speed, then climbing away
+  "take off" {"accel"?, "thrust"?, "speed"?, "angle"?, "height"?}   a plane speeding up along the runway to lift-off speed, then climbing away
+ FORCES ON SOMETHING MOVING ALONG THE COURSE go in the scene, never a sketch beside it: "force" (a driving force, an engine's force, a push or pull along the way, N), "thrust" (N), "resistance" (N, against the motion) on its "moves" or on a "drive" / "take off" stage, and its "mass" on the thing if given. The engine finds the acceleration by F = ma; a mass not given is left out (the engine takes a typical one and says so). "A plane taking off with 3000 N from its engine" = story [{"do":"take off","thrust":3000}]. "A 1200 kg car, driving force 3000 N, resistance 600 N, from rest for 10 s" = mass 1200, moves {"speed":0,"force":3000,"resistance":600,"until":10}.
   "slide" {"on": piece id, "mu"?, "until"?: "end"|"stops"|{"distance"}}
   "swing" {"on": link id, "until": "bottom"|"top"|"turn"|{"angle"}}
   "spring" {"on": spring id, "until"?: "leaves"}   into a spring until it is most compressed; with until "leaves", back out again (the speed it bounces back with)
@@ -101,7 +102,7 @@ ${setLines()}
  Anything not in the list: {"kind":"assembly","name":"goalpost","parts":[{"shape":"box|cylinder|sphere|cone|wedge|torus|capsule|plane","size":[length,height,width],"at":[along,up,across],"colour":"#rrggbb"}]} at real sizes in metres.
  Pick the kind the words mean, with common sense: a car or truck goes on a "road" (a "highway" for a motorway or dual carriageway), a plane on a "runway", a train on a "railway"; never a park for a car.
 
-ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
+ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
  — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}.
  — "when it is 1.8 m above the ground" = at {"height": 1.8} (on the way down; add "dir":"up" for the way up).
@@ -134,9 +135,9 @@ RULES
 - A pendulum, a swing, a bob on a string, a crane swinging a load: a scene (a string link; "angle" is from the vertical, 90 = released from horizontal). A full circle at steady speed is a sketch.
 - Slopes and inclines may be given by "height" instead of "length".
 - Something thrown, dropped or jumping in or off a moving car, train, boat, lift or board is a scene, even when the question says "relative motion", "prove" or "explain": draw it, and the engine shows where it comes down. "Relative velocity" is a sketch only for crossing rivers, headings and closest approach.
-- A question about energy or work done is still a scene when something moves along a course: "a cart at 3 m/s climbs a 5 m high smooth incline, its speed at the top" = a ramp with height 5 and the cart launched along it; the engine finds the speed. When a force in newtons must be used, it is a sketch.
+- A question about energy or work done is still a scene when something moves along a course: "a cart at 3 m/s climbs a 5 m high smooth incline, its speed at the top" = a ramp with height 5 and the cart launched along it; the engine finds the speed. A driving force, thrust or resistance in newtons on a vehicle, a plane, a boat or a box moving along a course is a scene too (see FORCES above): a car, a train, a plane taking off, a box pushed along the floor.
 - A number the question does not give is left out (the engine takes a sensible one and says so). A question with no numbers at all is still drawn, never refused.
-- When it is not a motion along a course, reply with a "sketch", NOT a forced scene: pulleys and connected particles; motion in a circle (loops, bends, humpback bridges, conical pendulums); a force pulling or pushing (tension, thrust, a driving force, a resistance in newtons) that the question wants you to use; equilibrium and moments; v or a given as a function of t (calculus); vectors in i and j; rolling without slipping; air resistance; relative velocity of ships or rivers; impulse and momentum with no motion to draw; and anything else at all, beyond mechanics too (electric and magnetic fields, gravitation, pressure). Never refuse.
+- When it is not a motion along a course, reply with a "sketch", NOT a forced scene: pulleys and connected particles; motion in a circle (loops, bends, humpback bridges, conical pendulums); tension in strings between particles, a force at an angle on a body that stays put, forces with nothing moving along a course; equilibrium and moments; v or a given as a function of t (calculus); vectors in i and j; rolling without slipping; air resistance; relative velocity of ships or rivers; impulse and momentum with no motion to draw; and anything else at all, beyond mechanics too (electric and magnetic fields, gravitation, pressure). Never refuse.
 - A follow-up that changes the drawing ("make the road 3 m wide", "put it at night", "two lanes, not three") changes only that: see EDITS.
 - Words, not physics, decide the pieces: "off a cliff into the sea" = cliff + water; "off a table" = cliff with is "table"; "lands on a slope" = slope after the edge; "down a well" = well.
 
@@ -176,6 +177,11 @@ export const EXAMPLES = [
     text: 'A plane comes in to land on a 45 m wide runway at night, touching down at 75 m/s. How far does it roll before it stops?',
     reply: { restate: 'A plane glides down to a runway 45 m wide, at night. It touches down at 75 m/s and brakes to a stop; how far it rolls is asked. Its braking and its glide path are not given.',
       scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway', width: 45 }, { kind: 'sky', time: 'night' }], things: [{ id: 'plane', is: 'plane', moves: { speed: 75 }, story: [{ do: 'land' }] }], asks: [{ q: 'distance', thing: 'plane', at: 'stops', fromLanding: 1, along: 'ground' }, { q: 'time', thing: 'plane', at: 'stops' }] } },
+  },
+  {
+    text: 'plane taking off from the runway, it has a force of 3000 N from the engine, its a propeller plane',
+    reply: { restate: 'A propeller plane takes off from a runway, pushed along it by a 3000 N force from its engine. Its mass, lift-off speed and climb are not given.',
+      scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway' }], things: [{ id: 'plane', is: 'propeller plane', story: [{ do: 'take off', thrust: 3000 }] }], asks: [{ q: 'acceleration', thing: 'plane' }, { q: 'distance', thing: 'plane', at: { height: 0.01, dir: 'up' }, along: 'ground' }, { q: 'time', thing: 'plane', at: { height: 0.01, dir: 'up' } }] } },
   },
   {
     text: 'A jet accelerates from rest along a runway and takes off. How long a runway does it need?',

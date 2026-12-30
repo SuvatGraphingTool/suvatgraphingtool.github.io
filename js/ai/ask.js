@@ -307,6 +307,17 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
       reply(`<p>${esc(back)}</p>`);
       return;
     }
+    // "USE YOUR OWN" after a question that was not drawn: THAT question, drawn with the engine's own sensible
+    // values, said as assumed — never a past paper's numbers in its place (a plane with 3000 N of thrust became
+    // the library's Take-off card, its runway and speeds the paper's, on 30 Dec)
+    if (!a && !modes.search && drawn && !chat?.last?.ran && !saysNumber(words) && words.length < 80 && wantsOwn(words)) {
+      const prev = history.filter((h) => h.role === 'user' && !isGreeting(h.text) && !wantsOwn(h.text)).at(-1)?.text;
+      if (prev && !prev.startsWith('[sent ')) {
+        const my0 = gen;
+        if (await drawScene(prev.slice(0, 2000), null, my0)) return;
+        if (gen !== my0) return;
+      }
+    }
     // A CHANGE TO THE SCENE DRAWN NOW ("the road is 3 m wide", "make it night"): that scene, edited — not a new reading
     if (!a && !modes.search && drawn && chat?.drawn?.scene && looksLikeEdit(words)) {
       const my0 = gen;
@@ -388,6 +399,13 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     const wantsNumbers = r.chat && /\b(need|give me|tell me|provide|share|specific|numbers?|values?|speed|distance|acceleration|height|angle|motion question)\b/i.test(String(r.error || ''));
     if (drawn && asWords && (!r.chat || wantsNumbers || wantsScene(asWords)) && (!r.ok || !r.runnable || wantsScene(asWords) || wantsNumbers)) {
       if (await drawScene(asWords, null, my)) return;
+      if (gen !== my) return;
+      // a reply that wants numbers is never the answer: once more (another model, another reading), then say so plainly
+      if (wantsNumbers || !r.ok) {
+        if (await drawScene(asWords, null, my)) return;
+        if (gen !== my) return;
+        if (wantsNumbers) { reply('<p class="ro-bad">I could not draw that one yet. Say it another way — what moves, and what it does — and I will draw it.</p>'); return; }
+      }
       // the scene engine could not either: what the app's own pieces made of it, below
     }
     if (!r.ok) { reply(`<p${r.chat ? '' : ' class="ro-bad"'}>${esc(r.error)}</p>`); return; }

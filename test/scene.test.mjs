@@ -705,5 +705,17 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(!solve({ course: [{ piece: 'ground' }], things: [{ id: 'c', is: 'car', moves: { speed: 5, angle: 95 } }], asks: [] }).ok, 'heading: past straight up is an error');
 }
 
+
+// ── forces along the way: F = ma inside the scene, never a force diagram beside it ──
+{
+  const { massOf } = await import('../js/scene/set.js');
+  ok(massOf('propeller plane') === 1100 && massOf('a propellor plane') === 1100 && massOf('plane') === 70000 && massOf('red sports car') === 1500 && massOf('widget') === null, 'mass: a typical mass by what it is, a propeller plane before a plane');
+  const car = solve({ course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'car', is: 'car', mass: 1200, moves: { speed: 0, force: 2400, resistance: 400, until: 8 } }], asks: [{ q: 'speed', thing: 'car', at: 'end' }, { q: 'acceleration', thing: 'car' }, { q: 'force', thing: 'car' }] });
+  ok(car.ok && near(car.answers[0].value, (2000 / 1200) * 8, 1e-9) && near(car.answers[1].value, 2000 / 1200, 1e-6) && near(car.answers[2].value, 2000, 1e-3), 'force: 2400 N against 400 N on 1200 kg from rest for 8 s is (2000 ÷ 1200) × 8 m/s; its acceleration and resultant force are asked and found');
+  const plane = solve({ course: [{ piece: 'ground', is: 'runway' }], things: [{ id: 'plane', is: 'propeller plane', story: [{ do: 'take off', thrust: 3000 }] }], asks: [{ q: 'acceleration', thing: 'plane' }, { q: 'distance', thing: 'plane', at: { height: 0.01, dir: 'up' }, along: 'ground' }] });
+  ok(plane.ok && near(plane.answers[0].value, 3000 / 1100, 1e-6) && plane.assumed.some((a) => /1100 kg/.test(a)) && plane.assumed.some((a) => /30 m\/s/.test(a)), 'thrust: a propeller plane with 3000 N, mass not given, takes 1100 kg and a light aircraft\'s 30 m/s lift-off, both said');
+  ok(near(plane.answers[1].value, 30 * 30 / (2 * 3000 / 1100), 0.2), 'thrust: and leaves the ground after v² ÷ 2a along the runway');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

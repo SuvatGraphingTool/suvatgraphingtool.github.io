@@ -419,7 +419,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const inclines = shapes.filter((s) => s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill');
   const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
   const sideways = carrier && across > 1;   // (thrown out of a side window: seen from a little ahead and above)
-  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [14, 9, 40, 0.8, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
+  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [14, 9, 40, 0.8, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : carrier?.family === 'lorry' ? [30, 7, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
   // (a workshop slope is looked down on, so the floor it stands on fills the picture and the bare wall above goes out of it)
   // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
   // large, and the thing it lands on runs away from it, whole, in perspective)
@@ -428,7 +428,8 @@ export function sceneLike(result, { title = '' } = {}) {
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
-  const thirds = { field: [0.34, 0.7], track: sideways ? [0.33, 0.7] : [0.34, 0.68], 'three-quarter': [0.33, 0.72] }[kind];
+  // (a throw out sideways is looked down on more: it lands on the road or its verge, and a crash barrier would hide it from low)
+  const thirds = { field: [0.34, 0.7], track: sideways ? [0.2, 0.72] : [0.34, 0.68], 'three-quarter': [0.33, 0.72] }[kind];
   if (kind === 'lab') { F.z0 = Math.max(F.z0, -0.3); F.z1 = Math.min(F.z1, 0.3); }   // (a rig on a bench is thin: framed by its own depth)
   const floor = (x) => (indoor ? 0.3 : raised && !hasWell && !(cranes.length && waterLow) ? groundY(x) + Math.min(14, span * 0.05) * 0.5 + 1.6 : hasWell ? -Infinity : (waterLow ? 3 : 1.2));
   const zMid = (F.z0 + F.z1) / 2;
@@ -507,7 +508,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
-  if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.08) / sub.long.L, 1, 6);
+  if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.12) / sub.long.L, 1.8, 6);   // (a board drawn half as big again at least: it is thin, and seen edge on)
 
   const plan = {
     groundY,
@@ -627,7 +628,7 @@ function overScene(g, t, o, plan, bodies) {
   // height and the gap to it, the height of what something leaps from (each a line with its ends ticked, and the size)
   const dim = (A, B, label, { side = 1, z = 1.2 } = {}) => {
     const a = at(A[0], A[1], z), b = at(B[0], B[1], z); if (!a.seen || !b.seen) return;
-    const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy); if (ul < 18) return;
+    const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy); if (ul < 34) return;   // (too short to read with its label beside it: left out)
     const nx = (-uy / ul) * side, ny = (ux / ul) * side;
     shadowed(() => {
       line([a, b], { width: 1.6, alpha: 0.9 });
@@ -645,7 +646,7 @@ function overScene(g, t, o, plan, bodies) {
       if (fin(s.mu)) { const m = at((s.from[0] + s.to[0]) / 2 + uy * 0.5, (s.from[1] + s.to[1]) / 2 - ux * 0.5, 0.62); if (m.seen) L.add(s.mu > 0 ? `rough, ${T`mu = ${num(s.mu, 2, { trim: true })}`}` : 'smooth', m.x, m.y + 14, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 18 }); }
     }
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3) dim([prev.to[0], s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - prev.to[0]), { side: 1, z: 0.62 });
-    if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3 && fin(prev.mu) && prev.mu > 0 && !(s.mu > 0)) { const m = at((prev.to[0] + s.from[0]) / 2, s.from[1], 0.62); if (m.seen) L.add('smooth floor', m.x, m.y + 22, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 18 }); }
+    if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3 && fin(prev.mu) && prev.mu > 0 && !(s.mu > 0)) { const m = at((prev.to[0] + s.from[0]) / 2, s.from[1], 0.62); if (m.seen) L.add('smooth floor', m.x, m.y + 44, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 30 }); }
     if (s.piece === 'box' && fin(s.height)) {
       dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
       const back = prev ? (prev.to ? prev.to[0] : prev.from[0] + (prev.length || prev.width || 0)) : null;
@@ -653,6 +654,14 @@ function overScene(g, t, o, plan, bodies) {
       if (fin(x0) && s.from[0] - x0 > 0.5) dim([x0, s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - x0), { side: 1, z: 1.6 });
     }
   });
+  // a spring squashed: how far, as a size under it from where its free end was to where it is now
+  for (const sp of plan.springs || []) {
+    const x = sp.compression(t); if (!(x > 0.02)) continue;
+    const y = sp.contact[1] - 0.06, a = at(sp.contact[0], y, 0.62), b = at(sp.contact[0] + x, y, 0.62);
+    if (!a.seen || !b.seen || Math.abs(b.x - a.x) < 10) continue;
+    shadowed(() => { line([a, b], { width: 2 }); for (const q of [a, b]) line([{ x: q.x, y: q.y - 6, seen: true }, { x: q.x, y: q.y + 6, seen: true }], { width: 2 }); });
+    L.add(`compressed ${T`${num(x, 2)} [m]`}`, (a.x + b.x) / 2, a.y + 22, { color: ink, size: 13, weight: 800, align: 'center', pri: 7, maxPush: 24 });
+  }
   for (const q of plan.supports || []) if ((q.kind === 'rock' || q.kind === 'wall') && fin(q.top) && q.top - q.y > 0.3) dim([q.x - (q.len || 0.9) * 0.8, q.y], [q.x - (q.len || 0.9) * 0.8, q.top], metres(q.top - q.y), { side: -1, z: 1.2 });
 
   // the angles of the slopes and ramps, as an arc from the level with the size in degrees: a short slope's at its foot,
