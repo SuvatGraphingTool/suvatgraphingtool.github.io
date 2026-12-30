@@ -64,6 +64,8 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
       <div class="st-glist"></div>
     </section>`;
   const c2d = root.querySelector('.st-c2d'), read = root.querySelector('.st-read');
+  // each canvas's size, kept as it changes, so a frame reads it without forcing a layout (fitCanvas)
+  const sized = new ResizeObserver((es) => { for (const e of es) e.target._size = { width: e.contentRect.width, height: e.contentRect.height }; });
   const chips = root.querySelector('.st-chips'), glist = root.querySelector('.st-glist');
   let t = 0, pinned = null, view = null, dead = false, raf = 0;
   let P = palette(), graphs = graphList(m, P), pick = 'all';
@@ -80,7 +82,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
   const renderGraphs = () => {
     glist.dataset.one = String(pick !== 'all');
     glist.replaceChildren(...graphs.filter((g) => pick === 'all' || g.key === pick).map((g) => {
-      const c = document.createElement('canvas'); c.className = 'st-graph'; c.dataset.key = g.key;
+      const c = document.createElement('canvas'); c.className = 'st-graph'; c.dataset.key = g.key; sized.observe(c);
       c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${g.title} for the ${name}`);
       // a graph clicked: that moment, everywhere
       c.addEventListener('click', (e) => { const r = c.getBoundingClientRect(); const u = (e.clientX - r.left - 52) / Math.max(1, r.width - 52 - 16 - 60); if (u >= 0 && u <= 1) at(u * m.tMax); });
@@ -201,6 +203,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     if (best && bd < 40) at(best.t); else { pinned = null; draw(); }
   });
   const ro = new ResizeObserver(() => draw()); ro.observe(root);
+  sized.observe(c2d);
   renderChips(); renderGraphs();
   // the theme can change under it
   const theme = new MutationObserver(() => { P = palette(); graphs = graphList(m, P); draw(); });
@@ -209,6 +212,6 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     /** the 3D's clock: followed unless a moment is pinned */
     setTime(tt) { if (!fin(tt)) return; const nt = Math.min(m.tMax, Math.max(0, tt)); if (Math.abs(nt - t) < 1e-4) return; t = nt; if (pinned != null && Math.abs(t - pinned) > 1e-3) pinned = null; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); },
     unpin() { pinned = null; draw(); },
-    destroy() { dead = true; ro.disconnect(); theme.disconnect(); cancelAnimationFrame(raf); root.replaceChildren(); },
+    destroy() { dead = true; ro.disconnect(); sized.disconnect(); theme.disconnect(); cancelAnimationFrame(raf); root.replaceChildren(); },
   };
 }

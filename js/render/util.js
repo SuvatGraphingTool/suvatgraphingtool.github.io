@@ -51,7 +51,8 @@ export function markMover(canvas, q) {
 
 export function fitCanvas(canvas) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const r = canvas.getBoundingClientRect();
+  // (a canvas whose size is kept by a ResizeObserver says it, and no layout is forced each frame: js/render/studio.js)
+  const r = canvas._size || canvas.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width));
   const h = Math.max(1, Math.round(r.height));
   if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
