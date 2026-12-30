@@ -20,6 +20,7 @@
 // }
 // dir: 'right|left|up|down|into|out' or degrees anticlockwise from the right.
 
+import { massOf } from './set.js';
 import { LAWS, solveLaws, keyOf } from './laws.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -90,7 +91,17 @@ export function solveSketch(sk) {
   });
   const errs = answers.filter((a) => !a.ok).map((a) => ({ code: 'unfixed', path: `asks ${a.ask.sym}${a.ask.thing ? `@${a.ask.thing}` : ''}`,
     hint: `Nothing fixes ${a.ask.sym}${a.ask.thing ? ` of ${a.ask.thing}` : ''}: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with "assumed": "why".` }));
-  if (errs.length) return { ok: false, errors: errs, partial: { answers, steps: solved.steps } };
+  if (errs.length) {
+    // NEVER ASK FOR A NUMBER: a mass the question leaves out takes a typical one for what the thing is, said as
+    // assumed (a 5 kg box, a 1500 kg car, a particle 1 kg), and the laws run again — once
+    if (!sk._filled) {
+      const has = (id) => qs.some((q) => q?.of === id && /^m\d*$/.test(q.sym || ''));
+      const add = (sk.things || []).filter((t) => t?.id && !has(t.id) && (sk.laws || []).some((L) => L?.of === t.id && LAWS[L.law]?.vars.includes('m')))
+        .map((t) => { const m = massOf(t.is) ?? massOf(t.id) ?? 1; return { sym: 'm', of: t.id, value: m, unit: 'kg', say: 'mass', assumed: `typical for ${/^[aeiou]/i.test(t.is || '') ? 'an' : 'a'} ${t.is || 'thing like it'} (not given)` }; });
+      if (add.length) { const again = solveSketch({ ...sk, quantities: [...qs, ...add], _filled: true }); if (again.ok) return again; }
+    }
+    return { ok: false, errors: errs, partial: { answers, steps: solved.steps } };
+  }
   const nameOf = (id) => { const t = (sk.things || []).find((x) => x.id === id); return t?.is || id; };
   const assumed = qs.filter((q) => q.assumed && fin(q.value)).map((q) => `${q.say || q.sym}${q.of ? ` of the ${nameOf(q.of)}` : ''} = ${q.value}${unitOf(q.sym, q.unit) ? ` ${unitOf(q.sym, q.unit).replace('^-1', '⁻¹').replace('^-2', '⁻²')}` : ''}: ${q.assumed}`);
   if ((sk.laws || []).some((L) => LAWS[L.law]?.vars.includes('g')) && !fin(sk.g) && !qs.some((q) => q.sym === 'g')) assumed.push('g = 9.8 m s⁻²');

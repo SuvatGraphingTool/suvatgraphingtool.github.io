@@ -744,5 +744,21 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(near(r3.speed, 5, 1e-9) && near(r3.vx, 5, 1e-9), 'resolve: the horizontal part is along and sideways together');
 }
 
+// ── a pulley's numbered masses; a mass the question leaves out; a reply that runs but cannot answer every ask ──
+{
+  const { solveSketch: sketchOf } = await import('../js/scene/sketch.js');
+  // (as the reader writes it: each mass its own weight and its own F = ma, the letters numbered by the mass)
+  const pul = sketchOf({ things: [{ id: 'A', is: 'mass' }, { id: 'B', is: 'mass' }], quantities: [{ sym: 'm1', of: 'A', value: 5 }, { sym: 'm2', of: 'B', value: 10 }, { sym: 'a', value: '?' }, { sym: 'T', value: '?' }],
+    laws: [{ law: 'weight', of: 'A' }, { law: 'weight', of: 'B' }, { law: 'newton2', of: 'A', bind: { F: 'F1' } }, { law: 'newton2', of: 'B', bind: { F: 'F2' } },
+      { law: 'resultant', bind: { R: 'F1', P: 'T', Q: 'W1' } }, { law: 'resultant', bind: { R: 'F2', P: 'W2', Q: 'T' } }] });
+  ok(pul.ok && near(pul.answers.find((a) => a.ask.sym === 'a').value, 9.8 * 5 / 15, 1e-3) && near(pul.answers.find((a) => a.ask.sym === 'T').value, 2 * 5 * 10 * 9.8 / 15, 1e-2), 'pulley: 5 kg and 10 kg, a = g/3 and T = 65.3 N');
+  const box = sketchOf({ things: [{ id: 'box', is: 'box' }], quantities: [{ sym: 'F', of: 'box', value: 40 }, { sym: 'a', of: 'box', value: '?' }], laws: [{ law: 'newton2', of: 'box' }] });
+  ok(box.ok && box.answers[0].value === 8 && box.assumed.some((a) => /5 kg: typical for a box/.test(a)), 'no mass given: a box is taken as a typical 5 kg, said so, and pushed with 40 N it accelerates at 8');
+  const { read: readQ } = await import('../js/scene/reader.js');
+  const one = JSON.stringify({ restate: 'a ball dropped from 20 m', scene: { course: [{ piece: 'cliff', height: 20 }, { piece: 'ground' }], things: [{ id: 'ball', is: 'ball', start: { at: 'cliff.edge' }, launch: { speed: 0, angle: 0 } }], asks: [{ q: 'time', thing: 'ball' }, { q: 'colour', thing: 'ball' }] } });
+  const rp = await readQ('a ball is dropped off a 20 m cliff, how long does it take and what colour is it', async () => one, { repairs: 1 });
+  ok(rp.ok && rp.partial && rp.result.answers.some((a) => a.ok), 'a reply that runs but cannot answer one ask is still drawn, with what it found');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

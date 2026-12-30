@@ -160,6 +160,16 @@ export function solveLaws(quantities = [], laws = [], { g = 9.8 } = {}) {
   }
   // each law with its letters bound to quantities
   const declared = new Set(quantities.filter((q) => q && typeof q.sym === 'string').map((q) => keyOf(q.sym, q.of)));
+  // every name a law is bound to (an in-between quantity such as W1 or F2, never declared), and a thing's number
+  const named = new Set(laws.flatMap((L) => Object.values(L?.bind || {}).filter((x) => typeof x === 'string')));
+  const things = [...new Set([...quantities.map((q) => q?.of), ...laws.map((L) => L?.of)].filter(Boolean))];
+  const suffixOf = (of) => {
+    if (!of) return null;
+    const d = /(\d+)$/.exec(of)?.[1]; if (d) return d;
+    // (the digits on its own mass, "m1 of A"; else its place among the things, A → 1, B → 2)
+    const q = quantities.find((x) => x?.of === of && /^m\d+$/.test(x.sym || '')); if (q) return q.sym.slice(1);
+    const i = things.indexOf(of); return i >= 0 && things.length > 1 ? String(i + 1) : null;
+  };
   const bound = [];
   laws.forEach((L, i) => {
     const def = LAWS[L?.law];
@@ -175,7 +185,10 @@ export function solveLaws(quantities = [], laws = [], { g = 9.8 } = {}) {
       if (!declared.has(map[v])) {
         const sym = map[v].split('@')[0], own = keyOf(sym, L.of), bare = keyOf(sym);
         const all = [...declared].filter((k) => k.split('@')[0] === sym);
-        map[v] = declared.has(own) ? own : declared.has(bare) ? bare : all.length === 1 ? all[0] : map[v];
+        // (a thing's numbered letters, as small models write them: the m1 of thing "m1" or "A1" is its m; W1 its weight)
+        const k = suffixOf(L.of);
+        const numbered = k && !/\d$/.test(sym) ? [keyOf(`${sym}${k}`, L.of), keyOf(`${sym}${k}`), `${sym}${k}`].find((n) => declared.has(n) || named.has(n)) : null;
+        map[v] = declared.has(own) ? own : declared.has(bare) ? bare : numbered || (all.length === 1 ? all[0] : map[v]);
       }
       // g, when no quantity is g: the planet's, or Earth's
       if (v === 'g' && !values.has(map[v])) values.set(map[v], { value: g, std: true });

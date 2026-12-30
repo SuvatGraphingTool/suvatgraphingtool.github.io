@@ -1,0 +1,1573 @@
+[
+ {
+  "id": "p0130",
+  "source": "gpt-oss",
+  "text": "A skateboarder approaches a ramp travelling at 4 m s⁻¹, rides up a 15 m long ramp inclined at 12°, leaves the ramp and lands back on the ground 5 m away horizontally. What is the speed just before leaving the ramp?",
+  "ms": 4248,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A skateboarder travels at 4 m/s towards a 15 m long ramp inclined at 12°. They ride up the ramp, leave the lip, and land on the ground 5 m away horizontally. The speed at the lip is asked.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "id": "start_ground"
+    },
+    {
+     "piece": "ramp",
+     "id": "my_ramp",
+     "angle": 12,
+     "length": 15
+    },
+    {
+     "piece": "ground",
+     "id": "landing_ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "skateboarder",
+     "is": "skateboarder",
+     "start": {
+      "at": "start_ground.start"
+     },
+     "moves": {
+      "speed": 4
+     },
+     "story": [
+      {
+       "do": "ride",
+       "on": "my_ramp",
+       "until": "end"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "skateboarder",
+     "at": "release"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unknown-body",
+    "path": "things.undefined.stage undefined",
+    "hint": "There is nothing called “my_ramp” to ride on."
+   }
+  ]
+ },
+ {
+  "id": "p0090",
+  "source": "gemma",
+  "text": "A ball is thrown into a well. The well is 10m deep. The ball reaches a max height of 2m above the well edge. Find initial speed.",
+  "ms": 4409,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A ball is thrown upwards from the edge of a 10 m deep well. It reaches a maximum height of 2 m above the edge before falling down to the bottom of the well. Find the initial launch speed.",
+  "answers": [
+   {
+    "q": "initial speed",
+    "thing": null,
+    "value": 6.26099033699941,
+    "unit": "m s^-1"
+   },
+   {
+    "q": "u",
+    "thing": "ball",
+    "value": 6.26099033699941,
+    "unit": "m s^-1"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0004",
+  "source": "gemini-lite",
+  "text": "A 50kg fridge slides from rest down a roof inclined at 30 degrees to the horizontal, length 4m, with friction coefficient 0.2. Once it hits the gutter it becomes a projectile landing in a skip 2m away horizontally. Find the vertical drop into the skip.",
+  "ms": 4615,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 50 kg fridge slides from rest down a 4 m roof inclined at 30 degrees with mu = 0.2. It leaves the gutter (the edge) as a projectile, landing in a skip 2 m away horizontally. The vertical drop from the gutter to the skip is unknown.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 30,
+     "length": 4,
+     "mu": 0.2
+    },
+    {
+     "piece": "drop",
+     "height": "?"
+    },
+    {
+     "piece": "ground",
+     "is": "skip"
+    }
+   ],
+   "things": [
+    {
+     "id": "fridge",
+     "is": "fridge",
+     "mass": 50,
+     "start": {
+      "at": "slope.top"
+     },
+     "moves": {
+      "speed": 0
+     }
+    }
+   ],
+   "given": [
+    {
+     "thing": "fridge",
+     "at": "lands",
+     "distance": 2
+    }
+   ],
+   "asks": [
+    {
+     "q": "height",
+     "thing": "fridge",
+     "at": "lands"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "no-solution",
+    "path": "course.1.height",
+    "hint": "No value of it makes the given fact true: check the numbers."
+   }
+  ]
+ },
+ {
+  "id": "f004",
+  "source": "forum",
+  "text": "A cart rolls along a frictionless track at 2 m/s and shoots a ball straight upward at 4 m/s. Where does the ball come down compared to the cart?",
+  "ms": 1308,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A cart moves along a frictionless track at 2 m/s. It launches a ball straight up at 4 m/s relative to the cart. The ball moves forward with the cart's speed while in the air and lands back on the cart.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "cart",
+     "is": "cart",
+     "moves": {
+      "speed": 2
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "in": "cart",
+      "spot": "floor"
+     },
+     "launch": {
+      "speed": 4,
+      "dir": "up"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "from": "cart",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "at": "lands",
+    "thing": "ball",
+    "value": 0,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it starts 0.3 m above the road in the cart (not given)"
+  ]
+ },
+ {
+  "id": "p0092",
+  "source": "gpt-oss-20b",
+  "text": "An 80 kg ski rider lifts a 1.5 m pole behind him and drops it onto a downhill slope at 5 m s⁻¹ relative to the slope. What distance does it travel before stopping?",
+  "ms": 4825,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "An 80 kg skier is on a slope. A 1.5 kg pole is dropped onto the slope at 5 m/s relative to the slope, directed along it. The pole slides down the slope, experiencing friction, and we need to find the distance it travels before it stops.",
+  "errors": [
+   {
+    "code": "unfixed",
+    "path": "asks mu",
+    "hint": "Nothing fixes mu: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   },
+   {
+    "code": "unfixed",
+    "path": "asks s",
+    "hint": "Nothing fixes s: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   }
+  ]
+ },
+ {
+  "id": "p0141",
+  "source": "gpt-oss",
+  "text": "A 10 kg crate is pulled up a 5 m high frictionless ramp (incline 25°) by a constant horizontal force of 120 N. After reaching the top, it slides onto a horizontal surface and comes to rest after traveling 3 m due to a constant kinetic friction of 0.2. What is the speed at the ramp's top?",
+  "ms": 61125,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 10 kg crate is pushed up a 25° ramp (5 m high) by a constant horizontal force of 120 N. It reaches the top, then slides onto a horizontal surface with mu = 0.2, coming to rest after 3 m. The speed at the top of the ramp is asked.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "ramp",
+     "angle": 25,
+     "height": 5
+    },
+    {
+     "piece": "ground",
+     "mu": 0.2
+    }
+   ],
+   "things": [
+    {
+     "id": "crate",
+     "is": "crate",
+     "mass": 10,
+     "start": {
+      "at": "ramp.bottom"
+     },
+     "story": [
+      {
+       "do": "drive",
+       "accel": 0,
+       "force": 120,
+       "until": {
+        "height": 5
+       }
+      },
+      {
+       "do": "slide",
+       "on": "ground",
+       "until": {
+        "distance": 3
+       }
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "crate",
+     "at": "ramp.lip"
+    }
+   ],
+   "given": [
+    {
+     "thing": "crate",
+     "at": "stops",
+     "distance": 3
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "never-reaches",
+    "path": "things.crate.stage 0",
+    "hint": "It never reaches a height of 5 m."
+   }
+  ]
+ },
+ {
+  "id": "p0048",
+  "source": "gemini35",
+  "text": "A block P of mass 3 kg lies on a rough plane inclined at 30° to the horizontal. Coefficient of friction is 1/sqrt(3). P is connected by a light inextensible string passing over a smooth pulley at the top of the plane to a block Q of mass M kg hanging freely. Find the range of values of M for which the system remains in equilibrium. Take g = 9.8 m s^-2.",
+  "ms": 63002,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 3 kg block P is on a 30° rough incline (mu = 1/sqrt(3)). It is connected by a string over a pulley to a hanging block Q of mass M. Equilibrium is maintained by friction acting either up or down the slope. We need the range of values for M.",
+  "errors": [
+   {
+    "code": "unfixed",
+    "path": "asks M",
+    "hint": "Nothing fixes M: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   },
+   {
+    "code": "unfixed",
+    "path": "asks T",
+    "hint": "Nothing fixes T: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   }
+  ]
+ },
+ {
+  "id": "p0211",
+  "source": "llama4",
+  "text": "yo so i'm on a bus and I throw a phone up in the air, it lands in my hand 2s later, what was the bus's acceleration?",
+  "ms": 60697,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A person on a bus throws a phone straight up relative to the bus. The phone lands back in their hand 2 seconds later. The bus is accelerating. The acceleration of the bus is the unknown.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "bus",
+     "is": "bus",
+     "moves": {
+      "speed": 0,
+      "accel": "?"
+     }
+    },
+    {
+     "id": "phone",
+     "is": "phone",
+     "start": {
+      "in": "bus",
+      "spot": "hand"
+     },
+     "launch": {
+      "dir": "up"
+     },
+     "story": [
+      {
+       "do": "fly",
+       "until": {
+        "height": 0,
+        "dir": "down"
+       }
+      }
+     ]
+    }
+   ],
+   "given": [
+    {
+     "thing": "phone",
+     "at": "hand",
+     "time": 2
+    }
+   ],
+   "asks": [
+    {
+     "q": "acceleration",
+     "thing": "bus"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "no-solution",
+    "path": "things.0.moves.accel",
+    "hint": "No value of it makes the given fact true: check the numbers."
+   }
+  ]
+ },
+ {
+  "id": "p0014",
+  "source": "gemini-lite",
+  "text": "A ball is thrown straight up inside an open-top sports car driving through a tunnel at a constant 60 km/h. Does the ball land back in the driver's hand? Prove it using relative motion equations.",
+  "ms": 4618,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A car moves at 60 km/h = 16.67 m/s (÷ 3.6) through a tunnel. A ball is thrown straight up from the driver's hand inside the car. The ball's motion relative to the car is purely vertical, and relative to the ground it has both vertical and horizontal velocity components. The question asks if it lands back in the hand.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "road"
+    }
+   ],
+   "set": [
+    {
+     "kind": "road"
+    }
+   ],
+   "things": [
+    {
+     "id": "car",
+     "is": "car",
+     "moves": {
+      "speed": 16.6667
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "in": "car",
+      "spot": "hand"
+     },
+     "launch": {
+      "speed": 5,
+      "dir": "up"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "from": "car",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "at": "lands",
+    "thing": "ball",
+    "value": 0,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it starts 1.6 m above the road in the car (not given)"
+  ]
+ },
+ {
+  "id": "p0044",
+  "source": "gemini35",
+  "text": "A puck A of mass 0.3 kg moving with velocity (4i + 2j) m/s collides with puck B of mass 0.5 kg moving with velocity (-1i + 3j) m/s. After the collision, puck A moves with velocity (1i + 4j) m/s. Find the magnitude of the final velocity of puck B.",
+  "ms": 5052,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "Two pucks collide on a horizontal plane. Puck A (0.3 kg) has initial velocity (4, 2) m/s and final velocity (1, 4) m/s. Puck B (0.5 kg) has initial velocity (-1, 3) m/s. Momentum is conserved in both x and y directions. The magnitude of the final velocity of B is the square root of the sum of the squares of its final velocity components (vBx^2 + vBy^2).",
+  "errors": [
+   {
+    "code": "no-solution",
+    "path": "sketch.laws[2]",
+    "hint": "R = P - Q: no vB@B fits the other values — check them."
+   },
+   {
+    "code": "no-solution",
+    "path": "sketch.laws[2]",
+    "hint": "R = P - Q: no vB@B fits the other values — check them."
+   }
+  ]
+ },
+ {
+  "id": "p0138",
+  "source": "gpt-oss",
+  "text": "A 60 kg skier starts from rest at the top of a 30 m high frictionless slope, then hits a spring‑loaded ramp that launches her at 10 m s⁻¹ at 30° above the horizontal. How far does she travel horizontally before landing on level ground?",
+  "ms": 5109,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 60 kg skier starts from rest at the top of a 30 m high frictionless slope. She slides down, hits a spring-loaded ramp (which launches her at 10 m/s at 30° above the horizontal), and then travels through the air to land on level ground at the base of the ramp.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "slope",
+     "height": 30
+    },
+    {
+     "piece": "ramp",
+     "angle": 30,
+     "height": 0
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "skier",
+     "is": "skier",
+     "mass": 60,
+     "start": {
+      "at": "slope.top"
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "slope",
+       "until": "end"
+      },
+      {
+       "do": "release",
+       "speed": 10,
+       "angle": 30
+      },
+      {
+       "do": "fly",
+       "until": "lands"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "skier",
+     "at": "lands",
+     "along": "ground"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "never-lands",
+    "path": "things.skier.stage 2",
+    "hint": "Its path never meets a surface: give the ground, or what it lands on."
+   }
+  ]
+ },
+ {
+  "id": "c061",
+  "source": "claude",
+  "text": "A ball is thrown horizontally from a window and hits the ground 2 s later 30 m away. Find the speed it was thrown at and the height of the window.",
+  "ms": 60623,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A ball is thrown horizontally from a window at an unknown speed and height. It hits the ground 30 m away after 2 s. The speed and height are unknown.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "cliff",
+     "height": "?",
+     "is": "window"
+    },
+    {
+     "piece": "ground",
+     "length": 30
+    }
+   ],
+   "things": [
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "at": "cliff.edge"
+     },
+     "launch": {
+      "speed": "?",
+      "angle": 0
+     }
+    }
+   ],
+   "given": [
+    {
+     "thing": "ball",
+     "at": "lands",
+     "time": 2,
+     "distance": 30
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "ball"
+    },
+    {
+     "q": "height",
+     "thing": "ball",
+     "at": "start"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unknown-without-fact",
+    "path": "things.0.launch.speed",
+    "hint": "“things.0.launch.speed” is \"?\" but no fact fixes it: add one to given, or give the number."
+   }
+  ]
+ },
+ {
+  "id": "p0058",
+  "source": "gemini35",
+  "text": "A conveyor belt moves horizontally at a constant speed of 2 m/s. Packages are dropped vertically onto the belt with zero horizontal velocity. If the coefficient of friction between package and belt is 0.5, how far does a package slide relative to the belt before it stops slipping?",
+  "ms": 60345,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A package is dropped vertically onto a horizontal conveyor belt moving at 2 m/s. The package has no initial horizontal velocity. Friction (mu = 0.5) acts between the package and the belt until the package reaches the belt's speed of 2 m/s.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "id": "belt_surface",
+     "is": "conveyor belt",
+     "mu": 0.5
+    }
+   ],
+   "things": [
+    {
+     "id": "belt",
+     "is": "conveyor belt",
+     "moves": {
+      "speed": 2
+     }
+    },
+    {
+     "id": "package",
+     "is": "package",
+     "start": {
+      "at": "belt_surface.start"
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "belt_surface",
+       "until": "stops"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "package",
+     "from": "belt"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unanswered",
+    "path": "asks {\"q\":\"distance\",\"thing\":\"package\",\"from\":\"belt\"}",
+    "hint": "it never lands"
+   }
+  ]
+ },
+ {
+  "id": "p0220",
+  "source": "llama4",
+  "text": "a pulley has two masses, one 5kg and one 10kg, what's the acceleration?",
+  "ms": 58712,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A 5 kg mass and a 10 kg mass are connected by a light string over a smooth pulley. The 10 kg mass is heavier, so it accelerates downwards, pulling the 5 kg mass upwards with the same acceleration.",
+  "answers": [
+   {
+    "q": "the acceleration",
+    "thing": null,
+    "value": 3.2666666666666666,
+    "unit": "m s^-2"
+   },
+   {
+    "q": "the tension",
+    "thing": null,
+    "value": 65.33333333333333,
+    "unit": "N"
+   }
+  ],
+  "assumed": [
+   "g = 9.8 m s⁻²"
+  ]
+ },
+ {
+  "id": "p0144",
+  "source": "gpt-oss",
+  "text": "A 12‑m long rope is used to pull a 50 kg sled up a 30° incline. The rope makes an angle of 20° above the incline. Find the tension needed to pull the sled up at constant speed.",
+  "ms": 5268,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 50 kg sled is pulled up a 30° incline at a constant speed by a rope. The rope is at an angle of 20° to the incline. Find the tension needed.",
+  "errors": [
+   {
+    "code": "unfixed",
+    "path": "asks T",
+    "hint": "Nothing fixes T: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   }
+  ]
+ },
+ {
+  "id": "p0023",
+  "source": "gemini-lite",
+  "text": "Particles A and B, of masses m and 2m respectively, are connected by a light inextensible string. A rests on a smooth horizontal table, string passes over a smooth edge, and B hangs vertically. B is 1m above the floor. Find the speed of B just before it hits the floor.",
+  "ms": 4692,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "Particle A (mass m) is on a smooth horizontal table. A light inextensible string connects it to particle B (mass 2m) which hangs 1 m above the floor. B falls, pulling A along the table until B hits the floor.",
+  "errors": [
+   {
+    "code": "bad-value",
+    "path": "sketch.quantities[0].value",
+    "hint": "A value is a number, or \"?\" for one the question asks for."
+   },
+   {
+    "code": "bad-value",
+    "path": "sketch.quantities[1].value",
+    "hint": "A value is a number, or \"?\" for one the question asks for."
+   }
+  ]
+ },
+ {
+  "id": "p0115",
+  "source": "gpt-oss-20b",
+  "text": "\"Find the time it takes for a 0.2‑kg toy car to travel from a 10‑m high sealed gate to the ground after slanting down a 45° ramp of 15 m and then pushing off with an impulse of 3 N⋅s.\"",
+  "ms": 1735,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A 0.2 kg toy car starts at the top of a 10 m high gate, travels down a 15 m long ramp at 45 degrees, and is then given an impulse of 3 Ns along the ground.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 10,
+     "is": "gate"
+    },
+    {
+     "piece": "ramp",
+     "angle": 45,
+     "length": 15
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "car",
+     "is": "toy car",
+     "mass": 0.2,
+     "start": {
+      "at": "cliff.edge"
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "ramp"
+      },
+      {
+       "do": "release",
+       "speed": 15
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "car",
+     "at": "end"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "end",
+    "thing": "car",
+    "value": 0,
+    "unit": "s"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0079",
+  "source": "gemma",
+  "text": "A pendulum bob of 0.5kg is released from 30 deg. It swings through the bottom and hits a spring.",
+  "ms": 4620,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 0.5 kg pendulum bob is released from rest at an angle of 30 degrees to the vertical. It swings down to the lowest point and hits a spring.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "ground",
+     "id": "floor"
+    },
+    {
+     "piece": "spring",
+     "id": "spring",
+     "k": 100,
+     "gap": 0
+    }
+   ],
+   "things": [
+    {
+     "id": "bob",
+     "is": "bob",
+     "mass": 0.5,
+     "start": {
+      "hangs": "cable"
+     }
+    }
+   ],
+   "links": [
+    {
+     "id": "cable",
+     "is": "rod",
+     "length": 1,
+     "angle": 30,
+     "holds": "bob"
+    }
+   ],
+   "asks": [
+    "speed"
+   ]
+  },
+  "errors": [
+   {
+    "code": "unanswered",
+    "path": "asks \"speed\"",
+    "hint": "it never function at() { [native code] }"
+   }
+  ]
+ },
+ {
+  "id": "p0206",
+  "source": "llama4",
+  "text": "a piano is pushed up a ramp with initial velocity 2m/s, it comes to rest 4m up, what's the coeff of friction?",
+  "ms": 4955,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "errors": [
+   {
+    "code": "unfixed",
+    "path": "asks mu@piano",
+    "hint": "Nothing fixes mu of piano: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   }
+  ]
+ },
+ {
+  "id": "p0162",
+  "source": "gpt-oss",
+  "text": "A 70 kg person walks up a 3 m high moving walkway that ascends at 0.5 m s⁻¹ while the person walks forward at 1.2 m s⁻¹ relative to the walkway. How long does it take to reach the top?",
+  "ms": 61389,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 70 kg person walks up a moving walkway that rises to a height of 3 m. The walkway moves at 0.5 m/s, and the person walks at 1.2 m/s relative to the walkway. Find the time taken to reach the top.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "hill",
+     "angle": 30,
+     "height": 3
+    }
+   ],
+   "things": [
+    {
+     "id": "person",
+     "is": "person",
+     "mass": 70,
+     "start": {
+      "at": "hill.bottom"
+     },
+     "moves": {
+      "speed": 1.7,
+      "angle": 30,
+      "until": "top"
+     }
+    }
+   ],
+   "asks": [
+    "time"
+   ]
+  },
+  "errors": [
+   {
+    "code": "unanswered",
+    "path": "asks \"time\"",
+    "hint": "it never function at() { [native code] }"
+   }
+  ]
+ },
+ {
+  "id": "p0036",
+  "source": "gemini35",
+  "text": "A rogue golf ball fired at 45 degrees above horizontal clears a 4m tall hedge located 20m away and lands exactly in a hole 35m away on level ground. Was the hedge cleared on the way up or down?",
+  "ms": 64063,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A golf ball is fired from ground level at 45 degrees. It must pass over a 4 m high hedge located 20 m away and land in a hole 35 m away. Since the launch angle is fixed at 45 degrees, the engine will determine the launch speed that allows the ball to land at 35 m, and then check the height of the ball at the 20 m mark to see if it clears the hedge and whether it is on the way up or down.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "ground",
+     "length": 20
+    },
+    {
+     "piece": "box",
+     "id": "hedge",
+     "is": "hedge",
+     "gap": 0,
+     "length": 0.1,
+     "height": 4
+    },
+    {
+     "piece": "ground",
+     "length": 15
+    }
+   ],
+   "things": [
+    {
+     "id": "ball",
+     "is": "golf ball",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": "?",
+      "angle": 45
+     }
+    }
+   ],
+   "given": [
+    {
+     "thing": "ball",
+     "at": {
+      "distance": 35
+     },
+     "height": 0
+    }
+   ],
+   "asks": [
+    {
+     "q": "height",
+     "thing": "ball",
+     "at": {
+      "distance": 20
+     }
+    },
+    {
+     "q": "speed",
+     "thing": "ball"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "no-solution",
+    "path": "things.0.launch.speed",
+    "hint": "No value of it makes the given fact true: check the numbers."
+   }
+  ]
+ },
+ {
+  "id": "p0117",
+  "source": "gpt-oss-20b",
+  "text": "A 24‑year-old falls from a 4‑storey building into a 10‑m well with a 400‑kg boat inside moving 3 m s⁻¹ sideways. The person and boat have stabilised. How long before the falling person hits the boat?",
+  "ms": 4091,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A person falls from rest from the edge of a 12 m high building into a 10 m deep well. At the bottom of the well, a 400 kg boat is moving horizontally at 3 m/s. The person falls vertically into the well. Find the time until the person hits the boat.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 12,
+     "is": "building"
+    },
+    {
+     "piece": "well",
+     "depth": 10,
+     "is": "well"
+    }
+   ],
+   "things": [
+    {
+     "id": "person",
+     "is": "person",
+     "start": {
+      "at": "cliff.edge"
+     }
+    },
+    {
+     "id": "boat",
+     "is": "boat",
+     "mass": 400,
+     "start": {
+      "at": "well.bottom"
+     },
+     "moves": {
+      "speed": 3,
+      "dir": "forward"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "person",
+     "at": "collision",
+     "with": "boat"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unanswered",
+    "path": "asks {\"q\":\"time\",\"thing\":\"person\",\"at\":\"collision\",\"with\":\"boat\"}",
+    "hint": "it never hits anything"
+   }
+  ]
+ },
+ {
+  "id": "p0050",
+  "source": "gemini35",
+  "text": "An escalator moves downwards at an angle of 30 degrees to the horizontal at a constant speed of 1.2 m/s. A commuter walks DOWN the escalator at 1.5 m/s relative to the steps. If the escalator is 20m long horizontally, how many seconds does it take the commuter to reach the bottom?",
+  "ms": 4037,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A commuter walks down an escalator that is 20 m long horizontally. The escalator moves downwards at 30 degrees to the horizontal at 1.2 m/s. The commuter walks at 1.5 m/s relative to the escalator steps.",
+  "scene": {
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 30,
+     "length": 23.094
+    }
+   ],
+   "things": [
+    {
+     "id": "escalator",
+     "is": "escalator",
+     "moves": {
+      "speed": 1.2,
+      "angle": -30,
+      "until": "stops"
+     }
+    },
+    {
+     "id": "commuter",
+     "is": "commuter",
+     "start": {
+      "at": "slope.top"
+     },
+     "story": [
+      {
+       "do": "drive",
+       "accel": 0,
+       "speed": 2.7,
+       "angle": -30,
+       "until": {
+        "distance": 23.094
+       }
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "commuter",
+     "at": "bottom"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "never-stops",
+    "path": "things.escalator.stage 0",
+    "hint": "It is not slowing down, so it never stops."
+   },
+   {
+    "code": "invented",
+    "path": "course[0].length",
+    "hint": "23.094 is not in the question. Leave it out: the engine takes a standard value and says so. Never work a number out yourself either (a time, a height, a speed): say the moment instead (\"until\": \"stops\", \"at\": \"top\")."
+   },
+   {
+    "code": "invented",
+    "path": "things[1].story[0].until.distance",
+    "hint": "23.094 is not in the question. Leave it out: the engine takes a standard value and says so. Never work a number out yourself either (a time, a height, a speed): say the moment instead (\"until\": \"stops\", \"at\": \"top\")."
+   }
+  ]
+ },
+ {
+  "id": "p0051",
+  "source": "gemini35",
+  "text": "A particle of mass 0.5 kg is attached to one end of a light elastic string of natural length 1 m and modulus of elasticity 20 N. The other end is fixed to a point O. The particle is pulled down to 2 m below O and released from rest. Find its speed when the string first becomes slack.",
+  "ms": 3299,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A 0.5 kg particle is attached to a 1 m elastic string (modulus 20 N) fixed at O. It is pulled to 2 m below O and released from rest. Find its speed when the string reaches its natural length (becomes slack).",
+  "answers": [
+   {
+    "q": "speed at natural length",
+    "thing": null,
+    "value": 7.72010362624751,
+    "unit": "m s^-1"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0155",
+  "source": "gpt-oss",
+  "text": "A 1 kg sack of sand is placed on a cart moving at 3 m s⁻¹. The cart then climbs a 5 m high frictionless incline. What is the cart's speed at the top?",
+  "ms": 24113,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 1 kg sack is on a cart moving at 3 m/s. The cart climbs a 5 m high frictionless hill. The speed of the cart at the top is asked.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    },
+    {
+     "piece": "hill",
+     "height": 5
+    }
+   ],
+   "things": [
+    {
+     "id": "cart",
+     "is": "cart",
+     "mass": 1,
+     "start": {
+      "at": "ground.start"
+     },
+     "moves": {
+      "speed": 3,
+      "until": "stops"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "cart",
+     "at": {
+      "height": 5
+     }
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "never-stops",
+    "path": "things.cart.stage 0",
+    "hint": "It is not slowing down, so it never stops."
+   }
+  ]
+ },
+ {
+  "id": "p0015",
+  "source": "gemini-lite",
+  "text": "Two trains are heading towards each other on the same track, currently 5 km apart. Train A is doing 72 km/h, Train B is doing 108 km/h. A hyperactive housefly starts on the front of Train A and flies back and forth between them at 150 km/h until they crash. Total distance the fly travels?",
+  "ms": 4051,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "errors": [
+   {
+    "code": "unfixed",
+    "path": "asks t",
+    "hint": "Nothing fixes t: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   },
+   {
+    "code": "unfixed",
+    "path": "asks D",
+    "hint": "Nothing fixes D: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   }
+  ]
+ },
+ {
+  "id": "c058",
+  "source": "claude",
+  "text": "تنزلق كتلة من السكون على مستوى خشن يميل بزاوية 30° وطوله 5 m ومعامل الاحتكاك 0.2. أوجد سرعتها في أسفل المستوى.",
+  "ms": 1196,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A 5 m long rough slope inclined at 30° with a coefficient of friction of 0.2. A mass slides from rest at the top to the bottom. Its speed at the bottom is asked.",
+  "scene": {
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 30,
+     "length": 5,
+     "mu": 0.2
+    }
+   ],
+   "things": [
+    {
+     "id": "mass",
+     "is": "block",
+     "start": {
+      "at": "slope.top"
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "slope",
+       "until": "stops"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "mass",
+     "at": "bottom"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "speed",
+    "at": "bottom",
+    "thing": "mass",
+    "value": 5.659143228954805,
+    "unit": "m s^-1"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0221",
+  "source": "llama4",
+  "text": "a ball is thrown up a slope with initial velocity 15m/s at 30 degrees to the slope, how far up does it travel?",
+  "ms": 28385,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A ball is projected at 15 m/s at an angle of 30 degrees to an inclined plane. The ball travels up the slope until it lands back on it. The slope angle is unknown, so it is assumed to be 20 degrees.",
+  "scene": {
+   "course": [
+    {
+     "piece": "hill",
+     "angle": 20,
+     "length": 50
+    }
+   ],
+   "things": [
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "at": "hill.bottom"
+     },
+     "launch": {
+      "speed": 15,
+      "angle": 30,
+      "dir": "forward"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "at": "lands",
+     "along": "hill"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "at": "lands",
+    "thing": "ball",
+    "value": 7.820160506252942,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0195",
+  "source": "llama",
+  "text": "a crane lifts a 500 kg load 15 m into the air, then drops it, which falls and hits a conveyor belt moving at 2 m/s, find the speed of the load after hitting the conveyor belt",
+  "ms": 3502,
+  "ok": true,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 500 kg load is lifted 15 m, then dropped from rest. It hits a conveyor belt moving at 2 m/s. Find the speed of the load after the collision.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "id": "conveyor"
+    }
+   ],
+   "things": [
+    {
+     "id": "load",
+     "is": "load",
+     "mass": 500,
+     "start": {
+      "air": 15
+     },
+     "story": [
+      {
+       "do": "hit",
+       "thing": "conveyor"
+      }
+     ]
+    },
+    {
+     "id": "belt_motor",
+     "is": "conveyor belt",
+     "moves": {
+      "speed": 2,
+      "dir": "forward"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "load",
+     "at": "collision"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "speed",
+    "at": "collision",
+    "thing": "load",
+    "value": 17.146428199482248,
+    "unit": "m s^-1"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0080",
+  "source": "gemma",
+  "text": "(a) A block is on a 45 deg slope. Find accel if mu=0.1. (b) Find tension if attached to a string. (c) Find time to reach bottom.",
+  "ms": 5372,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A block of mass 2 kg on a 45 degree slope of length 5 m. (a) Find acceleration with mu=0.1. (b) Find tension if attached to a string parallel to the slope holding it in equilibrium. (c) Find time to reach the bottom from rest.",
+  "errors": [
+   {
+    "code": "unfixed",
+    "path": "asks a",
+    "hint": "Nothing fixes a: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   },
+   {
+    "code": "unfixed",
+    "path": "asks T",
+    "hint": "Nothing fixes T: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   },
+   {
+    "code": "unfixed",
+    "path": "asks t",
+    "hint": "Nothing fixes t: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with \"assumed\": \"why\"."
+   }
+  ]
+ },
+ {
+  "id": "p0212",
+  "source": "llama4",
+  "text": "a zip line has a slope of 30 degrees, a person starts at rest and accelerates to 10m/s, what's the coeff of friction?",
+  "ms": 109024,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A person starts from rest at the top of a 30° slope and reaches 10 m/s at the bottom. The slope's length is not given, so the engine assumes a standard length. The coefficient of friction μ is unknown; the final speed of 10 m/s fixes it.",
+  "scene": {
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 30,
+     "mu": "?"
+    }
+   ],
+   "things": [
+    {
+     "id": "person",
+     "is": "person",
+     "start": {
+      "at": "slope.top"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "person",
+     "at": "bottom"
+    }
+   ],
+   "given": [
+    {
+     "thing": "person",
+     "at": "bottom",
+     "speed": 10
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "speed",
+    "at": "bottom",
+    "thing": "person",
+    "value": 9.999999999993214,
+    "unit": "m s^-1"
+   },
+   {
+    "q": "found",
+    "value": 0.5577125049315017,
+    "unit": ""
+   }
+  ],
+  "assumed": [
+   null
+  ]
+ },
+ {
+  "id": "p0190",
+  "source": "llama",
+  "text": "Take g = 9.8 m/s^2. A 5 kg block is placed on a frictionless surface and given an initial speed of 10 m/s, it then slides 20 m and hits a crane, which lifts it 10 m into the air, find the speed of the block when it is lifted. (a) if the block is released from rest, (b) if the block is given an initial speed of 5 m/s",
+  "ms": 59739,
+  "ok": false,
+  "outside": null,
+  "errors": [
+   {
+    "code": "model-error",
+    "hint": "503 This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+   }
+  ]
+ },
+ {
+  "id": "c019",
+  "source": "claude",
+  "text": "A car on a level road brakes from 25 m/s and skids to a stop over 40 m. It then hits a wall? no it stops. What was the deceleration and the coefficient of friction?",
+  "ms": 266493,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A car on a level road brakes from 25 m/s and comes to a stop over 40 m. The deceleration and the coefficient of friction are unknown.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "road",
+     "mu": "?"
+    }
+   ],
+   "things": [
+    {
+     "id": "car",
+     "is": "car",
+     "moves": {
+      "speed": 25,
+      "accel": "?",
+      "until": "stops"
+     }
+    }
+   ],
+   "given": [
+    {
+     "thing": "car",
+     "at": "stops",
+     "distance": 40
+    }
+   ],
+   "asks": [
+    {
+     "q": "acceleration",
+     "thing": "car"
+    },
+    {
+     "q": "force",
+     "thing": "car",
+     "at": "stops"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unknown-without-fact",
+    "path": "things.0.moves.accel",
+    "hint": "“things.0.moves.accel” is \"?\" but no fact fixes it: add one to given, or give the number."
+   }
+  ]
+ },
+ {
+  "id": "p0056",
+  "source": "gemini35",
+  "text": "A marble is dropped from rest from a height of 2 m onto a hard smooth plane inclined at 30 degrees to the horizontal. If the bounce is perfectly elastic (e = 1), what is the distance down the incline to the marble's second impact?",
+  "ms": 271890,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A marble is dropped from rest 2 m vertically above a smooth plane inclined at 30 degrees. It hits the plane, bounces perfectly elastically (e = 1), and hits the plane again. Find the distance along the incline between the first and second impact.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 30,
+     "e": 1
+    }
+   ],
+   "things": [
+    {
+     "id": "marble",
+     "is": "marble",
+     "start": {
+      "air": 2
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "marble",
+     "from": "slope.top",
+     "at": {
+      "afterBounce": 1
+     }
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unanswered",
+    "path": "asks {\"q\":\"distance\",\"thing\":\"marble\",\"from\":\"slope.top\",\"at\":{\"afterBounce\":1}}",
+    "hint": "it never gets there"
+   }
+  ]
+ }
+]
