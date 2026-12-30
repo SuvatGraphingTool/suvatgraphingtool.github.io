@@ -446,7 +446,13 @@ export function sceneLike(result, { title = '' } = {}) {
   for (const e of landing) part(e.p[0] - 2, e.p[0] + 2, e.p[1], e.p[1] + 1);
   for (const s of supports) part(s.x - 1, s.x + 0.6, s.y, Math.max(s.top ?? s.y, s.y + (s.kind === 'thrower' ? 1.9 : 0)));
   for (const c of cranes) part(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
-  for (const l of links) if (l.pivot && l.L <= 5) part(l.pivot[0] - l.L * 0.9, l.pivot[0] + l.L * 0.9, groundY(l.pivot[0]), l.pivot[1] + 0.12, -0.3, 0.3);
+  // (a pendulum is framed by the swing it makes — where its bob goes, as the engine has it — and its pivot, not by
+  // everywhere a bob on that string could reach: so a 5 cm bob on a metre of string is a ball in the picture, not a dot)
+  for (const l of links) if (l.pivot && l.L <= 5) {
+    const held = bodies.filter((b) => (l.holds || []).includes(b.key));
+    if (held.length) { let a = l.pivot[0], z = l.pivot[0], lo = l.pivot[1]; for (const b of held) for (let j = 0; j <= 120; j++) { const q = b.pos((tMax * j) / 120); a = Math.min(a, q.x); z = Math.max(z, q.x); lo = Math.min(lo, q.y); } const m = Math.max(0.05, l.L * 0.05); part(a - m, z + m, Math.max(groundY(l.pivot[0]), lo - m), l.pivot[1] + 0.12, -0.3, 0.3); }
+    else part(l.pivot[0] - l.L * 0.9, l.pivot[0] + l.L * 0.9, groundY(l.pivot[0]), l.pivot[1] + 0.12, -0.3, 0.3);
+  }
   const F = { x0: Math.min(...parts.map((q) => q.x0)), x1: Math.max(...parts.map((q) => q.x1)), y0: Math.min(...parts.map((q) => q.y0)), y1: Math.max(...parts.map((q) => q.y1)), z0: Math.min(...parts.map((q) => q.z0)), z1: Math.max(...parts.map((q) => q.z1)) };
   // (padded 15% every way)
   const fw = F.x1 - F.x0, fh = F.y1 - F.y0;
@@ -466,7 +472,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
   // large, and the thing it lands on runs away from it, whole, in perspective)
   const onto = kind === 'field' && shapes.some((s) => s.piece === 'box' && s.length <= 20 && s.from[0] > sub0.pos(0).x + 0.5);
-  const [yaw, pitch, fov, fillW, fillH] = kind === 'coast' && cliffCar ? [16, 13, 46, 0.75, 0.82] : kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.94, 0.9] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
+  const [yaw, pitch, fov, fillW, fillH] = kind === 'coast' && cliffCar ? [16, 13, 46, 0.75, 0.82] : kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.98, 0.94] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky

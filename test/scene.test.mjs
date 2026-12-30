@@ -809,5 +809,23 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(calculusFrom('x = 4t - t^2 metres, find the max displacement')?.boxes.kind === 's' && calculusFrom('a ball is thrown up at 20 m/s') === null && calculusFrom('a = 2 - 0.5v, from rest') === null, 'formula: x = 4t − t² is a displacement; a speed with no t, or a in terms of v, is not a formula in t');
 }
 
+// ── circles and a bungee: handed to the vertical-circle, conical-pendulum and elastic kits ──
+{
+  const { kitFor } = await import('../js/scene/tokit.js');
+  const { KITS } = await import('../js/kits/index.js');
+  const { byId } = await import('../js/scenarios.js');
+  const runOf = (k) => { const K = KITS[byId(k.library).kit]; return K.solve(K.read({ g: 9.8, ...k.boxes })); };
+  const as = (text, sk) => kitFor({ ok: true, sketch: true, values: sk.quantities.filter((q) => typeof q.value === 'number').map((q) => ({ ...q, given: !q.assumed })), motion: sk.motion || [], things: sk.things }, { text });
+  const v = as('a ball on a string whirled in a vertical circle of radius 0.8 m, speed 7 m/s at the bottom, find the tension at the top',
+    { things: [{ id: 'ball', is: 'ball', on: 'string' }], quantities: [{ sym: 'r', value: 0.8 }, { sym: 'v', value: 7 }, { sym: 'm', value: 0.5, assumed: 'a ball' }, { sym: 'T', value: '?' }], motion: [{ of: 'ball', kind: 'circle' }] });
+  ok(v?.library === 'round-a-vertical-circle' && v.boxes.from === 'down' && near(runOf(v).Tmin, 6.125, 1e-9), 'to a kit: a vertical circle on a string, 7 m/s at the bottom — 6.125 N at the top');
+  const c = as('conical pendulum: a 0.5 kg bob on a 1.2 m string moves in a horizontal circle with the string at 30 degrees to the vertical. find the speed',
+    { things: [{ id: 'bob', is: 'bob', on: 'string' }], quantities: [{ sym: 'm', value: 0.5 }, { sym: 'L', value: 1.2 }, { sym: 'theta', value: 30 }, { sym: 'v', value: '?' }], motion: [{ of: 'bob', kind: 'circle' }] });
+  ok(c?.library === 'round-a-horizontal-circle' && near(runOf(c).v, Math.sqrt(0.6 * 9.8 * Math.tan(Math.PI / 6)), 1e-9), 'to a kit: a conical pendulum at 30° on 1.2 m — 1.84 m/s');
+  const b = as('bungee jumper 70 kg, rope natural length 20 m, lambda 1400 N, how far does he fall', { things: [{ id: 'j', is: 'bungee jumper' }], quantities: [{ sym: 'm', value: 70 }, { sym: 'l', value: 20 }, { sym: 'lambda', value: 1400 }, { sym: 'x', value: '?' }] });
+  ok(b?.library === 'on-an-elastic-string' && near(runOf(b).lowest, 20 + (686 + Math.sqrt(686 ** 2 + 4 * 35 * 13720)) / 70, 1e-9), 'to a kit: a bungee jump (70 kg, 20 m, λ 1400 N) falls 51.9 m');
+  ok(as('a car goes round a bend of radius 50 m at 15 m/s, friction needed', { things: [{ id: 'car', is: 'car' }], quantities: [{ sym: 'r', value: 50 }, { sym: 'v', value: 15 }], motion: [{ of: 'car', kind: 'circle' }] }) === null, 'to a kit: a car round a bend is no pendulum: it stays a sketch');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

@@ -71,7 +71,52 @@ function power(res) {
   return { library: 'driven-at-a-power', boxes };
 }
 
-const TRY = [pulley, collision, power];
+/** a value the question gave (not one a law found) */
+function givenOf(res, ...syms) {
+  for (const sym of syms) { const v = (res.values || []).find((q) => q.sym === sym && q.given && fin(q.value)); if (v) return v.value; }
+  return undefined;
+}
+const circles = (res) => (res.motion || []).some((m) => m.kind === 'circle') || /\bcircle|\bloop\b|\bround\b|\bwhirl|\bswing/.test(res.text);
+
+/** round a vertical circle: on a string or a rod, a bead on a wire, inside a loop or on top of a sphere */
+function vcircle(res) {
+  const t = res.text;
+  if (!circles(res) || !/vertical circle|\bloop|\btop\b|\bbottom\b|highest|lowest|sphere|hemisphere|bead|leaves? the surface|loop-the-loop/.test(t) || /horizontal circle|conical|banked|\bbend\b|turntable/.test(t)) return null;
+  const a = givenOf(res, 'r', 'a', 'L', 'l'), u = givenOf(res, 'v', 'u'), m = givenOf(res, 'm') ?? valueOf(res, 'm');
+  if (!fin(a) || !(a > 0) || !fin(u)) return null;
+  const hold = /\bbead|\bwire\b/.test(t) ? 'bead' : /\brod\b/.test(t) ? 'rod' : /on top of|outside|hemisphere|leaves? the surface/.test(t) ? 'outside' : /inside|\bloop|track|roller ?coaster|bowl/.test(t) ? 'inside' : 'string';
+  const atTop = /(?:at|from) the top|highest/.test(t) && !/(?:at|from) the bottom|lowest/.test(t);
+  return { library: 'round-a-vertical-circle', boxes: { a, m: fin(m) ? m : 1, hold, th0: 0, from: atTop || hold === 'outside' ? 'up' : 'down', u0: u, g: gOf(res) } };
+}
+
+/** a conical pendulum: a particle on a string, round a horizontal circle */
+function conical(res) {
+  const t = res.text;
+  if (!circles(res) || !/conical|horizontal circle|\bstring\b|\bcord\b/.test(t) || /vertical circle|banked|\bbend\b|turntable|\bloop/.test(t)) return null;
+  const L = givenOf(res, 'L', 'l'), m = givenOf(res, 'm') ?? valueOf(res, 'm');
+  if (!fin(L) || !(L > 0)) return null;
+  const boxes = { m: fin(m) ? m : 1, L, g: gOf(res) };
+  // one more fact fixes it: the angle, else the radius, the depth, the speed, the angular speed or the tension
+  for (const [k, syms] of [['theta', ['theta', 'alpha']], ['r', ['r']], ['h', ['h']], ['v', ['v']], ['omega', ['omega']], ['T', ['T']]]) {
+    const v = givenOf(res, ...syms);
+    if (fin(v)) { boxes[k] = v; return { library: 'round-a-horizontal-circle', boxes }; }
+  }
+  return null;
+}
+
+/** a bungee jump, or anything let fall on an elastic rope from where it is tied */
+function bungee(res) {
+  const t = res.text;
+  if (!/bungee|elastic (?:rope|string|cord)|elastic\b.*\b(?:jump|falls?|dropped|released)/.test(t)) return null;
+  const l = givenOf(res, 'l', 'l0', 'L'), m = givenOf(res, 'm');
+  let lam = givenOf(res, 'lambda', 'lam');
+  const k = givenOf(res, 'k');
+  if (!fin(lam) && fin(k) && fin(l)) lam = k * l;
+  if (!fin(l) || !fin(lam) || !fin(m)) return null;
+  return { library: 'on-an-elastic-string', boxes: { m, l, lam, alpha: 90, d0: 0, u0: 0, dir: 'down', g: gOf(res) } };
+}
+
+const TRY = [pulley, collision, power, vcircle, conical, bungee];
 
 /**
  * The library scenario and its boxes for a solved sketch, or null. `runs(id, boxes)` says whether
