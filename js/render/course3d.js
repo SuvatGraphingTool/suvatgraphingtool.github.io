@@ -25,7 +25,7 @@
 
 import { makeScenery, paintTarmac, paintDash, paintPlanks, paintStoneWall, fracture } from './scenery3d.js';
 import { put, one } from './assets3d.js';
-import { sedan, coach, quadruped, locomotive, riverBoat } from './models3d/roadsters.js';
+import { sedan, coach, quadruped, locomotive, riverBoat, motorbike } from './models3d/roadsters.js';
 import { airliner, lightPlane } from './models3d/airliner.js';
 import { chunkFields, lumpFar, stillOf, mergeStill } from './chunk3d.js';
 import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
@@ -351,6 +351,7 @@ export function buildCourse(c, plan) {
     else if (f === 'creature') creature(b);
     else if (f === 'skier') skier(b);
     else if (f === 'boat') boatMover(b);
+    else if (f === 'motorbike') bikeMover(b);
     else if (f === 'block') blockMover(b);
     else if (f === 'parcel') parcelMover(b);
     else if (f === 'plank') plankMover(b);
@@ -2107,6 +2108,14 @@ export function buildCourse(c, plan) {
 
   /** A skier: the stage's own person, on skis, leaning into the air; the skis come round to the slope she lands on. */
   const SKI_AIR = { lean: -0.42, chest: 0.05, head: 0.35, hN: 0.95, hF: 0.95, kN: 1.15, kF: 1.15, fN: -0.25, fF: -0.25, sN: 0.55, sF: 0.55, aN: 0.18, aF: 0.18, eN: 0.55, eF: 0.55 };
+  /** A motorcycle and its rider: pitched along the way it is going, its wheels turning at its speed. */
+  function bikeMover(b) {
+    const M = motorbike(THREE, { color: 0xc8302c }), o = group(M.o), pitch = group(o); c.add(pitch);
+    o.position.y = 0;
+    c.live((t) => { const p = b.pos(t), v = b.vel ? b.vel(t) : { x: 1, y: 0 }, sp = Math.hypot(v.x, v.y), a = sp > 0.3 ? Math.atan2(v.y, Math.abs(v.x)) : 0;
+      pitch.position.set(p.x, p.y, p.z); pitch.rotation.set(0, v.x < 0 ? Math.PI : 0, clamp(a, -0.6, 0.6) * 0.8);
+      for (const w of M.wheels) w.rotation.z = -(p.x / 0.32); });
+  }
   /** A boat on the water: a river launch, its bow the way it goes, a wake spreading behind it. */
   function boatMover(b) {
     const B = riverBoat(THREE, { color: 0x1f4f7a }), o = group(B.o); c.add(o);

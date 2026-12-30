@@ -445,3 +445,44 @@ export function riverBoat(THREE, { color = 0x1f4f7a } = {}) {
   g.add(at(mesh(new THREE.BoxGeometry(0.45, 0.28, 0.01), std({ color: 0xc8302c, roughness: 0.7, side: THREE.DoubleSide })), -L / 2 + 0.03, Fb + 1.2, 0));
   return { o: g, L };
 }
+
+/**
+ * A motorcycle with its rider, about 2.1 m long: two spoked wheels on their tyres, the fork raked forward, the frame, the
+ * tank and seat, the exhaust, a rider in leathers and a helmet crouched over the bars, feet on the pegs. Its wheels' feet
+ * at y = 0, nose along +x. @returns { o, wheels (turning about z), L }
+ */
+export function motorbike(THREE, { color = 0xc8302c } = {}) {
+  const { std, phys, mesh, at, bar } = kit(THREE);
+  const g = new THREE.Group(), R = 0.32, wb = 1.42, black = std({ color: 0x1a1b1e, roughness: 0.7 }), chrome = std({ color: 0xd8dce0, metalness: 0.95, roughness: 0.18 });
+  const paint = phys({ color, roughness: 0.3, clearcoat: 1 }), leather = std({ color: 0x24262b, roughness: 0.55 }), helmetM = phys({ color: 0xf2f2f0, roughness: 0.25, clearcoat: 1 });
+  const wheels = [];
+  for (const x of [-wb / 2, wb / 2]) {
+    const w = new THREE.Group(); w.position.set(x, R, 0);
+    w.add(mesh(new THREE.TorusGeometry(R - 0.05, 0.065, 10, 28), black));
+    w.add(mesh(new THREE.TorusGeometry(R - 0.12, 0.018, 6, 24), chrome));
+    for (let i = 0; i < 5; i++) { const sp = mesh(new THREE.BoxGeometry(0.03, R - 0.13, 0.02), chrome, false); sp.position.set(Math.cos((i * 2 * Math.PI) / 5) * (R - 0.13) / 2, Math.sin((i * 2 * Math.PI) / 5) * (R - 0.13) / 2, 0); sp.rotation.z = (i * 2 * Math.PI) / 5 - Math.PI / 2; w.add(sp); }
+    w.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12).rotateX(Math.PI / 2), chrome));
+    g.add(w); wheels.push(w);
+  }
+  // the fork, raked, and the bars; the swingarm to the back wheel
+  for (const z of [-0.07, 0.07]) g.add(bar([wb / 2, R, z], [wb / 2 - 0.28, R + 0.72, z], 0.045, chrome));
+  g.add(bar([wb / 2 - 0.3, R + 0.78, -0.33], [wb / 2 - 0.3, R + 0.78, 0.33], 0.03, black));
+  g.add(bar([-wb / 2, R, 0], [0.05, R + 0.12, 0], 0.07, black));
+  // the frame, the engine under the tank, the tank, the seat, the tail, the exhaust
+  g.add(at(mesh(new THREE.BoxGeometry(0.5, 0.36, 0.26), std({ color: 0x5a5e64, metalness: 0.6, roughness: 0.4 })), 0.08, R + 0.1, 0));
+  const tank = mesh(new THREE.SphereGeometry(0.26, 18, 12), paint); tank.scale.set(1.35, 0.62, 0.78); tank.position.set(0.2, R + 0.48, 0); g.add(tank);
+  g.add(at(mesh(new THREE.BoxGeometry(0.55, 0.08, 0.26), leather), -0.3, R + 0.44, 0));
+  { const tail = mesh(new THREE.BoxGeometry(0.4, 0.16, 0.2), paint); tail.position.set(-0.66, R + 0.5, 0); tail.rotation.z = 0.25; g.add(tail); }
+  { const fair = mesh(new THREE.SphereGeometry(0.22, 16, 10), paint); fair.scale.set(0.7, 1, 0.9); fair.position.set(wb / 2 - 0.24, R + 0.66, 0); g.add(fair); }
+  g.add(at(mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.04, 14).rotateZ(Math.PI / 2), std({ color: 0xfff6dc, emissive: 0xfff1c4, emissiveIntensity: 0.5 })), wb / 2 - 0.09, R + 0.66, 0));
+  g.add(bar([0.1, R - 0.05, 0.16], [-0.75, R + 0.15, 0.2], 0.08, chrome));
+  // the rider, crouched: legs to the pegs, the back along the tank, the arms to the bars, the helmet with its visor
+  const hip = [-0.32, R + 0.56, 0];
+  for (const z of [-0.17, 0.17]) { const knee = [0.12, R + 0.5, z * 1.3], foot = [-0.12, R + 0.08, z * 1.25]; g.add(bar([hip[0], hip[1], z * 0.7], knee, 0.13, leather), bar(knee, foot, 0.11, leather)); g.add(at(mesh(new THREE.BoxGeometry(0.22, 0.08, 0.1), black), foot[0] + 0.05, foot[1] - 0.02, foot[2])); }
+  const chest = [0.12, R + 0.92, 0];
+  { const torso = bar(hip, chest, 0.36, leather, 0.3); g.add(torso); g.add(bar([hip[0] + 0.05, hip[1] + 0.12, 0], [chest[0] - 0.05, chest[1] + 0.03, 0], 0.1, paint, 0.31)); }
+  for (const z of [-0.2, 0.2]) { const el = [0.28, R + 0.78, z * 1.25]; g.add(bar([chest[0] - 0.02, chest[1], z], el, 0.09, leather), bar(el, [wb / 2 - 0.3, R + 0.78, z * 1.5], 0.08, leather)); }
+  const helmet = mesh(new THREE.SphereGeometry(0.15, 18, 14), helmetM); helmet.position.set(chest[0] + 0.16, chest[1] + 0.16, 0); g.add(helmet);
+  { const visor = mesh(new THREE.SphereGeometry(0.152, 16, 10, -0.9, 1.8, 1.0, 0.75), phys({ color: 0x15181c, roughness: 0.05, clearcoat: 1 })); visor.position.copy(helmet.position); visor.rotation.y = Math.PI / 2; g.add(visor); }
+  return { o: g, wheels, L: wb + 2 * R };
+}
