@@ -110,27 +110,22 @@ function paintStrata(g, w, h, bands, H) {
       if (k === 4) for (let n = 0; n < area * 0.6; n++) { const x = r() * w, y = y0 + r() * th, L = 20 + r() * 40; g.strokeStyle = 'rgba(90,70,45,0.3)'; g.lineWidth = 1; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(x + q * 6, y); g.lineTo(x + q * 6 + L, y + L * 0.3); g.stroke(); } }
       // the rock at the bottom: in beds, fractured, stained by the water in it
       if (k >= 6) {
-        // (rock in a cut is not blocks: it is beds of uneven thickness whose planes wander and die out, its tone changing
-        // in broad patches, broken here and there by fractures that run through a bed or two at a slant — a wall is
-        // blocks in courses, and that is what this read as before)
-        for (let n = 0; n < (w * (y1 - y0)) / 2500; n++) {
-          const x = r() * w, y = y0 + r() * (y1 - y0), rx = 40 + r() * 160, ry = 12 + r() * 50, lt = r() < 0.5;
-          const gr = g.createRadialGradient(x, y, 0, x, y, rx); gr.addColorStop(0, lt ? 'rgba(235,228,214,0.16)' : 'rgba(10,9,8,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = gr; g.fillRect(x - rx, y - rx, rx * 2, rx * 2); g.restore();
-        }
-        const beds = []; for (let y = y0 + r() * 0.5 * ppm; y < y1; y += (0.5 + 1.6 * r() * r()) * ppm) beds.push(y);
-        beds.forEach((y, row) => {
-          const bx = r() < 0.5 ? 0 : r() * w * 0.4, bx1 = r() < 0.55 ? w : bx + w * (0.3 + r() * 0.6), amp = 2 + r() * 5, ph = r() * 9;
-          const yAt = (x2) => y + Math.sin(x2 * 0.021 + ph) * amp + Math.sin(x2 * 0.07 + ph * 2) * amp * 0.3;
-          g.strokeStyle = 'rgba(16,14,12,0.55)'; g.lineWidth = 1.2 + r() * 1.4; g.beginPath(); g.moveTo(bx, yAt(bx)); for (let x2 = bx; x2 <= bx1; x2 += 8) g.lineTo(x2, yAt(x2) + (r() - 0.5) * 1.2); g.stroke();
-          g.strokeStyle = 'rgba(210,204,194,0.16)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, yAt(bx) + 2.5); for (let x2 = bx; x2 <= bx1; x2 += 8) g.lineTo(x2, yAt(x2) + 2.5); g.stroke();
-          // a few fractures through this bed (and sometimes the next), slanting, ragged, not lined up with the bed above's
-          const nf = Math.round(w / 140 * (0.4 + r())), yb = beds[row + (r() < 0.3 ? 2 : 1)] ?? y1;
-          for (let q = 0; q < nf; q++) {
-            const fx = r() * w, sl = (r() - 0.5) * 0.7; let jx = fx; g.strokeStyle = 'rgba(14,12,10,0.5)'; g.lineWidth = 1 + r(); g.beginPath(); g.moveTo(fx, y);
-            const steps = 5; for (let k2 = 1; k2 <= steps; k2++) { jx += sl * ((yb - y) / steps) + (r() - 0.5) * 3; g.lineTo(jx, y + ((yb - y) * k2) / steps); } g.stroke();
+        // (jointed rock: angular blocks of every size, their corners shared like a cracked plate — no courses, no running
+        // bond, so not a wall — each a little different in tone, lit along its upper edges and dark in the joint below)
+        { const cw = 34 + r() * 10, rows = [], cols = Math.ceil(w / cw) + 2;
+          for (let y = y0 - 10; y < y1 + 60; y += (0.3 + 0.9 * r()) * ppm) rows.push(y);
+          const P2 = rows.map((y) => { const row = []; for (let i = 0; i < cols; i++) row.push([(i - 1) * cw + (r() - 0.5) * cw * 0.8, y + (r() - 0.5) * 14]); return row; });
+          for (let j = 0; j < P2.length - 1; j++) for (let i = 0; i < cols - 1; i++) {
+            if (r() < 0.45 && i < cols - 2) { // (a long block: two cells as one)
+              const q = [P2[j][i], P2[j][i + 2], P2[j + 1][i + 2], P2[j + 1][i]]; blockP(q); i++; continue; }
+            blockP([P2[j][i], P2[j][i + 1], P2[j + 1][i + 1], P2[j + 1][i]]);
           }
-        });
+          function blockP(q) {
+            g.fillStyle = `rgba(${r() < 0.5 ? '255,250,240' : '0,0,0'},${0.04 + r() * 0.14})`; g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (const pt of q.slice(1)) g.lineTo(pt[0], pt[1]); g.closePath(); g.fill();
+            g.strokeStyle = 'rgba(12,11,10,0.6)'; g.lineWidth = 1.6; g.stroke();
+            g.strokeStyle = 'rgba(225,220,210,0.22)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q[0][0] + 1, q[0][1] + 2); g.lineTo(q[1][0] - 1, q[1][1] + 2); g.stroke();
+            if (r() < 0.25) { g.strokeStyle = 'rgba(12,11,10,0.35)'; g.lineWidth = 1; const fx = q[0][0] + (q[1][0] - q[0][0]) * r(); g.beginPath(); g.moveTo(fx, q[0][1]); g.lineTo(fx + (r() - 0.5) * 18, q[3][1]); g.stroke(); }
+          } }
         // what water does to a rock face: rust-brown iron stains spreading from the joints, dark wet patches, and streaks
         // running down it — so it is a face of rock in the ground and not a wall built of grey blocks
         for (let n = 0; n < (w * (y1 - y0)) / 9000; n++) {
@@ -1048,9 +1043,9 @@ export function buildCourse(c, plan) {
     if (s.mu > 0) {
       // rough: a sheet of coarse abrasive glued along the board, dark and gritty, its edges taped, so it reads as rough
       // (coarse enough to see from the back of the room: grains a centimetre or two, light on dark, and raised by a bump map)
-      const gritT = painted('scene3d-grit2', 128, 128, (g, w, h) => { g.fillStyle = '#3b3631'; g.fillRect(0, 0, w, h); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 1500; i++) { const k = r(); g.fillStyle = k < 0.45 ? '#b5a993' : k < 0.7 ? '#151210' : '#7c705f'; const z = 1.5 + r() * 2.5; g.beginPath(); g.ellipse(r() * w, r() * h, z, z * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill(); } });
-      const gm = gritT ? tiled(gritT, len / 0.7, (W * 0.7) / 0.7) : null;
-      const grit = rbox(len * 0.97, 0.006, W * 0.7, 0.002, std({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.1, map: gm, bumpMap: gm, bumpScale: 3, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const gritT = painted('scene3d-grit3', 128, 128, (g, w, h) => { g.fillStyle = '#34302b'; g.fillRect(0, 0, w, h); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) { const k = r(); g.fillStyle = k < 0.4 ? '#5a534b' : k < 0.7 ? '#1a1714' : '#463f37'; const z = 0.8 + r() * 1.6;   /* (fine dark grains, low in contrast: far off it is a dark gritty strip, not a lace of pale dots) */ g.beginPath(); g.ellipse(r() * w, r() * h, z, z * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill(); } });
+      const gm = gritT ? tiled(gritT, len / 0.35, (W * 0.7) / 0.35) : null;
+      const grit = rbox(len * 0.97, 0.006, W * 0.7, 0.002, std({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.1, map: gm, bumpMap: gm, bumpScale: 1.2, polygonOffset: true, polygonOffsetFactor: -2 }));
       grit.rotation.z = dir * a; grit.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.004, 0); c.add(grit);
       for (const sz of [-1, 1]) { const tp = rbox(len * 0.97, 0.008, 0.05, 0.002, matt(0xe0b92a)); tp.rotation.z = dir * a; tp.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.005, sz * (W * 0.35 + 0.025)); c.add(tp); }
     }
@@ -1665,12 +1660,12 @@ export function buildCourse(c, plan) {
       // at night the apron under its floodlights: tall masts, each head a glow, and under each a warm pool of sodium light
       // on the concrete (a lit decal, not a light: the hall, the planes at the gates and the apron read as lit from them)
       if (night) {
-        const poolT = painted('scene3d-pool', 128, 128, (q, w, h) => { const gr = q.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,196,120,0.95)'); gr.addColorStop(0.45, 'rgba(255,170,90,0.45)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
+        const poolT = painted('scene3d-pool', 128, 128, (q, w, h) => { const gr = q.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,150,40,0.95)'); gr.addColorStop(0.45, 'rgba(240,120,30,0.45)'); gr.addColorStop(1, 'rgba(220,100,20,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
         const masts = []; for (let k = 0; k < 6; k++) masts.push([ax0 + 20 + k * 76, za - 18]);
         const mastM = std({ color: 0x6d7378, metalness: 0.5, roughness: 0.5 });
         for (const [x, z] of masts) {
           g.add(at(mesh(new THREE.CylinderGeometry(0.25, 0.4, 30, 8), mastM), x, 15, z));
-          if (poolT) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolT, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); pl.position.set(x, 0.08, z - 20); pl.raycast = () => {}; g.add(pl); }
+          if (poolT) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolT, color: 0xffa040, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); pl.position.set(x, 0.08, z - 20); pl.raycast = () => {}; g.add(pl); }
         }
         glows(masts.map(([x, z]) => [x, 30.5, z]), 0xffc27a, 9);
       }

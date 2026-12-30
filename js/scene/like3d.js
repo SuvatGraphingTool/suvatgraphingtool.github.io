@@ -115,7 +115,7 @@ function sizeFor(family, o) {
 }
 
 // a vehicle's nose, from its middle, and the height of its body and of its roof there (js/render/course3d.js models)
-const NOSE = { car: { dx: 2.25, lift: 0.75, top: 1.5 }, bus: { dx: 6.05, lift: 1.5, top: 3.15 }, lorry: { dx: 5.05, lift: 1.6, top: 3.6 }, train: { dx: 10.6, lift: 1.8, top: 4.1 } };
+const NOSE = { car: { dx: 2.25, lift: 0.75, top: 1.5 }, bus: { dx: 6.05, lift: 1.5, top: 3.15 }, lorry: { dx: 5.05, lift: 1.6, top: 3.6 }, train: { dx: 10.6, lift: 1.8, top: 3.3 } };   // (train: the bonnet's top at its nose)
 
 /** A block's side, from its mass (wood, drawn a little larger than life so that it reads across the scene). */
 const blockSide = (m) => clamp(0.16 * Math.cbrt(fin(m) ? m : 2) * 1.6, 0.2, 0.7);

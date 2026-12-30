@@ -291,7 +291,7 @@ export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
   // the frame and running plate, the fuel tank and battery boxes under it
   g.add(at(mesh(new THREE.BoxGeometry(L - 0.2, 0.32, W - 0.5), black), 0, F - 0.2, 0));
   g.add(at(mesh(new THREE.BoxGeometry(L, 0.06, W), grime), 0, F, 0));
-  g.add(at(mesh(new THREE.BoxGeometry(2.4, 0.55, W - 0.7), black), 0.6, F - 0.55, 0));
+  g.add(at(mesh(new THREE.BoxGeometry(2.4, 0.55, 1.2), black), 0.6, F - 0.55, 0));   // (between the wheels, not over them: from the side the three wheelsets and their rods show)
   // the bonnet: a rounded profile, narrower than the plate, with louvred doors along each side
   const hood = new THREE.Shape(); const hx0 = -1.2, hx1 = L / 2 - 0.35, hy1 = F + 2.05;
   hood.moveTo(hx0, F); hood.lineTo(hx1, F); hood.lineTo(hx1, hy1 - 0.25); hood.quadraticCurveTo(hx1, hy1, hx1 - 0.25, hy1); hood.lineTo(hx0, hy1); hood.lineTo(hx0, F);
