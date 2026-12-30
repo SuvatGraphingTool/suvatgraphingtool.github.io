@@ -68,6 +68,11 @@ export const BANK = [
       scene: { course: [{ piece: 'ground' }], things: [{ id: 'one', is: 'ball', start: { at: 'ground.start' }, launch: { speed: 20, dir: 'up' } }, { id: 'two', is: 'ball', start: { at: 'ground.start', when: 1 }, launch: { speed: 25, dir: 'up' } }], asks: [{ q: 'time', thing: 'two', at: 'meet', with: 'one', from: 'start' }, { q: 'height', thing: 'two', at: 'meet', with: 'one' }] } },
   },
   {
+    text: 'A motorbike leaves a ramp at 25° with a speed of 18 m/s to jump a river 20 m wide. The far bank is 3 m lower than the lip of the ramp. How far past the lip does it land?',
+    reply: { restate: 'The bike leaves the lip at 18 m/s, 25° up, crosses the 20 m river and comes down on the far bank, 3 m below the lip.',
+      scene: { course: [{ piece: 'ramp', angle: 25 }, { piece: 'gap', is: 'river', length: 20 }, { piece: 'drop', height: 3 }, { piece: 'ground', is: 'bank' }], things: [{ id: 'bike', is: 'motorbike', start: { at: 'ramp.lip' }, launch: { speed: 18, angle: 25 } }], asks: [{ q: 'distance', thing: 'bike', at: 'lands' }] } },
+  },
+  {
     text: 'A drone flying horizontally at 12 m/s, 50 m above the ground, drops a package. How far ahead of the drop point does it land?',
     reply: { restate: 'The drone flies level at 12 m/s, 50 m up. The package is let go with the drone’s 12 m/s forward and falls to the ground.',
       scene: { course: [{ piece: 'ground' }], things: [{ id: 'drone', is: 'drone', start: { air: 50 }, moves: { speed: 12 } }, { id: 'pkg', is: 'package', start: { in: 'drone', spot: 'window' } }], asks: [{ q: 'distance', thing: 'pkg', at: 'lands', along: 'ground' }] } },
@@ -96,6 +101,7 @@ const IDEAS = {
   height: /\b(head height|above the ground|metres? up|at a height)\b/i,
   brake: /\b(brake|brakes|braking|decelerat|stops|comes to rest)\b/i,
   units: /\b(mph|km\/h|kmh|ft|feet|cm|km)\b/i,
+  gap: /\b(jump|jumps|gap|gorge|ravine|river|canyon|chasm|far (bank|side)|lower than|below the)\b/i,
   outside: /\b(pulley|tension|connected|friction force|moment|torque|power|work done|impulse)\b/i,
 };
 const STOP = new Set('the a an and of to at in on is it its from with by for as how what when find far long does do are was be into off that this then has have after each up down'.split(' '));

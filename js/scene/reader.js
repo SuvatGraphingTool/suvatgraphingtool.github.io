@@ -47,7 +47,7 @@ ${pieceLines}
 Each piece may have "id" and "is" (what it really is: "tower", "building", "table", "bridge", "bus", "wall", "river", "road", "snow", "ice"...), and "e" (coefficient of restitution, if things bounce on it).
 A ramp RISES to its lip; a slope FALLS away. Something sliding DOWN is on a slope; something going UP and off is on a ramp.
 Heights, lengths and depths in metres; angles in degrees from the horizontal; "mu" = coefficient of friction (omit = smooth).
-The ground before a cliff's edge is its top; after a drop the next piece is at the bottom. A thing that lands on water or ground stops there.
+The ground before a cliff's edge is its top; after a drop the next piece is at the bottom. A far bank lower than the near one ("lands 5 m lower", "the far side is 2 m below") is the gap, then {"piece":"drop","height":5}, then the ground: a gap's own depth is only how deep the river or ravine is. A thing that lands on water or ground stops there.
 
 ANCHORS (a point on a piece: "<id>.<point>"):
 ${ANCHORS}

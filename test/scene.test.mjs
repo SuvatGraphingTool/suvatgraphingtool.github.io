@@ -504,6 +504,15 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(r.ok && calls === 2 && r.invented?.[0]?.path === 'course[1].k', `invented: sent back once, and the first answer kept when the repair is worse (${calls} calls, ${JSON.stringify(r.invented || r.errors)})`);
 }
 
+// a far bank lower than the near one: the gap, then a drop
+{
+  const r = solve({ course: [{ piece: 'ramp', angle: 30 }, { piece: 'gap', length: 15 }, { piece: 'drop', height: 5 }, { piece: 'ground' }], things: [{ id: 'j', is: 'jet ski', start: { at: 'ramp.lip' }, launch: { speed: 20, angle: 30 } }], asks: [{ q: 'distance', thing: 'j', at: 'lands' }] });
+  const t = (10 + Math.sqrt(100 + 10 * g)) / g;
+  ok(r.ok && near(r.answers[0].value, 20 * Math.cos(30 * rad) * t, 1e-6), `far bank 5 m lower: lands ${(20 * Math.cos(30 * rad) * t).toFixed(2)} m past the lip (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+  const { examplesFor } = await import('../js/scene/reader.js');
+  ok(examplesFor('A jet ski jumps a 15 m gorge and lands 5 m lower. Will it clear it?').some((e) => /far bank is 3 m lower/.test(e.text)), 'the picker hands a jump to a lower bank its worked example');
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');
