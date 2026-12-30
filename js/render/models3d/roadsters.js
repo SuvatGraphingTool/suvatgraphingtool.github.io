@@ -397,3 +397,51 @@ export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
   const spin = (d) => { const a = -d / R; for (const w of wheels) w.rotation.z = a; for (const r of rods) { r.position.y = yC + Math.sin(a) * 0.22; r.position.x = (xs[0] + xs[2]) / 2 + Math.cos(a) * 0.22; } };
   return { o: g, wheels, spin, r: R, L };
 }
+
+/**
+ * A river launch, about 8 m long: a white hull lofted from its sections — a fine bow, a flat run aft, a sheer that rises
+ * to the stem — with a coloured boot-top at the waterline, a varnished deck, a cabin forward with its windows and a
+ * canopy over the cockpit aft, a helmsman at the wheel, fenders along the side. Its waterline at y = 0, bow along +x.
+ * @returns { o, L }
+ */
+export function riverBoat(THREE, { color = 0x1f4f7a } = {}) {
+  const { std, phys, mesh, at } = kit(THREE);
+  const g = new THREE.Group(), L = 8, W = 2.5, D = 0.55, Fb = 0.75;
+  const white = phys({ color: 0xf3f1ea, roughness: 0.35, clearcoat: 0.6 }), hullC = phys({ color, roughness: 0.4, clearcoat: 0.5 });
+  const deckM = std({ color: 0xb98c5a, roughness: 0.6 }), glass = phys({ color: 0x1d2a36, roughness: 0.05, clearcoat: 1 }), dark = std({ color: 0x23262b, roughness: 0.6 });
+  // the hull: sections along x, each from the deck edge down to the keel and up the other side
+  const N = 28, ring = 7, pos = [], idx = [];
+  const half = (u) => { const x = u * L - L / 2; return x > L / 2 - 2.6 ? (W / 2) * Math.sqrt(Math.max(0, (L / 2 - x) / 2.6)) : x < -L / 2 + 0.6 ? W / 2 * (0.86 + 0.14 * (x + L / 2) / 0.6) : W / 2; };
+  const sheer = (u) => Fb + 0.28 * Math.pow(u, 3);
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, x = u * L - L / 2, hw = Math.max(half(u), 0.02), top = sheer(u), keel = -D * (u > 0.9 ? 1 - (u - 0.9) * 6 : 1);
+    for (let j = 0; j < ring; j++) {
+      const a = (j / (ring - 1)) * Math.PI, s = Math.cos(a), c = Math.sin(a);
+      pos.push(x, top - (top - keel) * Math.pow(c, 0.6) * (c > 0.98 ? 1 : 0.92 + 0.08 * c), s * hw * (0.55 + 0.45 * Math.pow(1 - c, 0.3)));
+    }
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < ring - 1; j++) { const a = i * ring + j, b = a + ring; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setIndex(idx); hg.computeVertexNormals();
+  const hull = mesh(hg, white); hull.material.side = THREE.DoubleSide; g.add(hull);
+  // the boot-top: the hull below the waterline band in its colour (the same hull, clipped short and a hair larger)
+  { const bp = pos.slice(); for (let k = 1; k < bp.length; k += 3) bp[k] = Math.min(bp[k], 0.12); for (let k = 2; k < bp.length; k += 3) bp[k] *= 1.004;
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bg.setIndex(idx); bg.computeVertexNormals(); const bt = mesh(bg, hullC, false); bt.material.side = THREE.DoubleSide; g.add(bt); }
+  // the deck, the cabin forward, the canopy aft, the wheel and the one at it
+  { const sh = new THREE.Shape(); for (let i = 0; i <= N; i++) { const u = i / N; sh[i ? 'lineTo' : 'moveTo'](u * L - L / 2, half(u) * 0.97); } for (let i = N; i >= 0; i--) { const u = i / N; sh.lineTo(u * L - L / 2, -half(u) * 0.97); }
+    const dg = new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2); const dk = mesh(dg, deckM, false); dk.position.y = Fb + 0.02; dk.material.side = THREE.DoubleSide; g.add(dk); }
+  const cab = mesh(new THREE.BoxGeometry(2.8, 0.95, W - 0.5), white); cab.position.set(0.9, Fb + 0.5, 0); g.add(cab);
+  g.add(at(mesh(new THREE.BoxGeometry(3.0, 0.08, W - 0.36), hullC), 0.9, Fb + 1.0, 0));
+  for (const sz of [-1, 1]) for (const x of [-0.2, 0.6, 1.4]) g.add(at(mesh(new THREE.BoxGeometry(0.6, 0.38, 0.02), glass, false), x, Fb + 0.6, sz * ((W - 0.5) / 2 + 0.005)));
+  g.add(at(mesh(new THREE.BoxGeometry(0.02, 0.4, W - 0.8), glass, false), 2.31, Fb + 0.62, 0));
+  for (const [x, z] of [[-1.0, -0.95], [-1.0, 0.95], [-3.4, -0.95], [-3.4, 0.95]]) g.add(at(mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 8), std({ color: 0xc8ccd0, metalness: 0.8, roughness: 0.3 })), x, Fb + 0.7, z));
+  g.add(at(mesh(new THREE.BoxGeometry(2.7, 0.06, W - 0.2), std({ color: 0x2f5a46, roughness: 0.8 })), -2.2, Fb + 1.42, 0));
+  const wheel = mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 18), dark); wheel.position.set(-1.3, Fb + 0.95, 0.4); wheel.rotation.y = Math.PI / 2; g.add(wheel);
+  { const man = new THREE.Group(), jacket = std({ color: 0xd8462c, roughness: 0.8 }), skin = std({ color: 0xd9a37f, roughness: 0.7 });
+    man.add(at(mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.62, 12), jacket), 0, 0.31, 0), at(mesh(new THREE.SphereGeometry(0.12, 14, 10), skin), 0, 0.76, 0), at(mesh(new THREE.SphereGeometry(0.125, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark), 0, 0.79, 0));
+    man.position.set(-1.65, Fb + 0.25, 0.4); g.add(man); }
+  // fenders along the side, a rail at the bow, a flag at the stern
+  for (const sz of [-1, 1]) for (const x of [-2.4, -0.6, 1.2]) g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.42, 10), dark), x, Fb - 0.3, sz * (W / 2 + 0.07)));
+  g.add(at(mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.1, 6), dark), -L / 2 + 0.25, Fb + 0.8, 0));
+  g.add(at(mesh(new THREE.BoxGeometry(0.45, 0.28, 0.01), std({ color: 0xc8302c, roughness: 0.7, side: THREE.DoubleSide })), -L / 2 + 0.03, Fb + 1.2, 0));
+  return { o: g, L };
+}
