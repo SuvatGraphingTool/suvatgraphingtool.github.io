@@ -693,6 +693,8 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   const r2 = await read('make it 2 lanes', async () => JSON.stringify({ edit: [{ op: 'remove', path: 'set[7]' }] }), { repairs: 0, base: { text: 'q', scene: base } });
   ok(!r2.ok && r2.errors?.[0]?.code === 'bad-edit', 'edit: one that cannot be made is mended, not drawn as if it were');
   const { looksLikeEdit } = await import('../js/ai/drawn.js').catch(() => ({}));
+  const { wantsScene: ws } = await import('../js/ai/drawn.js');
+  ok(['a plane is landing on a runway', 'a jet takes off from rest', 'the aircraft touches down at 70 m/s'].every(ws) && !ws('a plane flies at 200 m/s for 3 s'), 'route: a plane landing or taking off goes to the scene engine');
   if (looksLikeEdit) ok(['make the road 3 m wide', 'the road is 3 metres wide', 'at night', 'two lanes', 'now make it faster'].every(looksLikeEdit) && !['a ball is dropped from a 20 m tower', 'yo', 'a crane swings a car off a cliff'].some(looksLikeEdit), 'edit: a change is told from a new question');
   // the engine: a vehicle at a heading — a plane on its glide path, down to the runway and braking to a stop
   const plane = solve({ course: [{ piece: 'ground', is: 'runway' }], things: [{ id: 'plane', is: 'plane', start: { height: 50 }, moves: { speed: 70, angle: -3 }, story: [{ do: 'drive', angle: -3, until: { height: 0 } }, { do: 'drive', dir: 'forward', accel: -2.5, until: 'stops' }] }], asks: [{ q: 'time', thing: 'plane', at: 'lands' }, { q: 'time', thing: 'plane', at: 'stops' }, { q: 'distance', thing: 'plane', at: 'stops', along: 'ground' }] });

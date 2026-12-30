@@ -444,7 +444,8 @@ function overlay3(g, f, t, D, P, L, o) {
     });
     if (rig.phase === 'armed' && !rig.drag) { const b0 = at(ring.cx, 0); L.add('drag the end of a wire round the hoop', b0.x, b0.y + 34, { color: '#e6e6ea', size: 13, weight: 600, align: 'center', pri: 5 }); }
   }
-  const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = (0.24 * D.reach) / vmax;
+  // (a body may say how fast it ever goes: a swing is at rest at both ends, and the arrows' scale went to nothing)
+  const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)), b.vPeak || 0)), 1e-6), vs = (0.24 * D.reach) / vmax;
   // (a scene can hold its arrows to a share of the picture's height, each kept whole inside it with its number at the tip)
   const AR = f.scene.arrows, fw = D.w || 0, fh = D.h || 0;
   for (const b of f.bodies) {

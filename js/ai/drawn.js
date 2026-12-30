@@ -35,8 +35,10 @@ const LEAVES = /\b(throw|throws|thrown|threw|toss|tossed|lob|lobs|lobbed|drop|dr
 export function wantsScene(words) {
   const w = String(words || '');
   // (a vehicle on its own — a car braking, a train accelerating — is the app's own road card, with its graphs)
-  return VEHICLE.test(w) && LEAVES.test(w);
+  return (VEHICLE.test(w) && LEAVES.test(w)) || FLIES.test(w);
 }
+// (a plane landing or taking off: a glide path and a runway, which only the scene engine has)
+const FLIES = /\b(plane|aeroplane|airplane|jet|aircraft|airliner|glider)s?\b[^.?!]*\b(lands?|landing|landed|touch(es|ed)? down|takes? off|taking off|took off|lift(s|ed)? off|approach(es|ing)?)\b|\b(landing|take-?off)\b[^.?!]*\b(plane|aeroplane|airplane|jet|aircraft)\b/i;
 
 /* WHAT IS BEING ASKED NOW. A chat is many messages; the reader is shown the last one
    alone, unless it plainly leans on what came before ("now make it 30 m/s", "same
