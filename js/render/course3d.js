@@ -614,7 +614,7 @@ export function buildCourse(c, plan) {
         if (t) { t.center.set(0.5, 0.5); t.rotation = (i + j) % 2 ? Math.PI / 2 : 0; }
         // (a field is not one flat colour seen from the road: broad patches across it — wetter, richer, grazed, thin —
         // and its headland darker and rougher along the hedges, where the machines turn)
-        const pg = new THREE.PlaneGeometry(w, d, Math.max(2, Math.round(w / 2.5)), Math.max(2, Math.round(d / 2.5))), pp = pg.attributes.position, pc = [], fx = (xs[i] + xs[i + 1]) / 2, fz = (zn + zf) / 2;
+        const st = j === 0 ? 2.5 : j === 1 ? 6 : 16, pg = new THREE.PlaneGeometry(w, d, Math.max(2, Math.round(w / st)), Math.max(2, Math.round(d / st))),   /* (fine only in the near row: further back a field is a few pixels deep) */ pp = pg.attributes.position, pc = [], fx = (xs[i] + xs[i + 1]) / 2, fz = (zn + zf) / 2;
         for (let v = 0; v < pp.count; v++) {
           const X = fx + pp.getX(v), Z = fz - pp.getY(v), edge = Math.min(X - xs[i], xs[i + 1] - X, zn - Z, Z - zf);
           const stripe = k.rx === 3 ? 1 + 0.08 * Math.sign(Math.sin(((i + j) % 2 ? X : Z) * 0.55)) : 1;   // (pasture cut for hay: the mower's stripes)
@@ -722,17 +722,20 @@ export function buildCourse(c, plan) {
     };
     if (bus) {
       // a lay-by: the road behind, the bay the bus stands in, its kerb, the footway and the stop
-      const zr = -5.6, bx0 = bus.from[0] - 2, bx1 = bus.from[0] + bus.length + 2.5;
+      // (with something standing on the verge behind the bus — a goat on its rock — the bay starts just behind it, and
+      // steeply: the rock stands on the grass, not on the bay's tarmac)
+      const behind = things.some((b) => b.family === 'creature' && b.pos(b.t0).x < bus.from[0]), rr = behind ? 0.8 : 3;
+      const zr = -5.6, bx0 = bus.from[0] - (behind ? 0.5 : 2), bx1 = bus.from[0] + bus.length + 2.5;
       c.add(road(xa, xb, zr)); bare.push([zr - 4.2, zr + 3.6]);
       const tm = tintPeek(std({ map: tiledP(PT.tarmac(), (bx1 - bx0) / 24, 1), color: 0xffffff, roughness: 0.86, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), [0.06, 0.065, 0.07]);
-      const bay = new THREE.Shape(); bay.moveTo(bx0 - 3, -2); bay.lineTo(bx1 + 3, -2); bay.lineTo(bx1, 1.7); bay.lineTo(bx0, 1.7); bay.closePath();
+      const bay = new THREE.Shape(); bay.moveTo(bx0 - rr, -2); bay.lineTo(bx1 + 3, -2); bay.lineTo(bx1, 1.7); bay.lineTo(bx0, 1.7); bay.closePath();
       // (seen from both sides: its face was turned down, the bay went unseen and the bus stood on grass)
       const bg = new THREE.ShapeGeometry(bay); bg.rotateX(Math.PI / 2);
       const bm = mesh(bg, tm, false); bm.position.y = 0.03; c.add(bm); bare.push([-2, 1.7]);
       kerb(1.78, bx0, bx1);
       footway(1.86, 3.4, bx0 - 6, bx1 + 6); kerb(3.45, bx0 - 6, bx1 + 6);
       // (the verge either side of the bay, never under it: the bus stands on the tarmac)
-      mown(-1.95, 1.8, xa, bx0 - 3); mown(-1.95, 1.8, bx1 + 3, xb); mown(3.4, 5.2); mown(zr - 3.6 - 3.2, zr - 3.6);
+      mown(-1.95, 1.8, xa, bx0 - rr); mown(-1.95, 1.8, bx1 + 3, xb); mown(3.4, 5.2); mown(zr - 3.6 - 3.2, zr - 3.6);
       hedge(zr - 7.4, xa, xb, [bx0 + 4, bx0 + 8]); bare.farm = zr - 8.4;
       // the stop: a pole and its flag (a white plate, a bus drawn on it), a bin
       const pole = std({ color: 0x3d4248, metalness: 0.5, roughness: 0.5 }), sx = bx1 - 0.6;
