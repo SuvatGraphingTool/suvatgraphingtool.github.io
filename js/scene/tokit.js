@@ -116,7 +116,40 @@ function bungee(res) {
   return { library: 'on-an-elastic-string', boxes: { m, l, lam, alpha: 90, d0: 0, u0: 0, dir: 'down', g: gOf(res) } };
 }
 
-const TRY = [pulley, collision, power, vcircle, conical, bungee];
+/** a ladder against a wall (smooth wall, rough ground), or a rod hinged to a wall */
+function ladder(res) {
+  const t = res.text;
+  if (!/\bladder\b|\brod\b.*\bhinged\b|\bhinged\b.*\brod\b/.test(t)) return null;
+  const L = givenOf(res, 'L', 'l'), m = givenOf(res, 'm') ?? valueOf(res, 'm'), W = givenOf(res, 'W');
+  if (!fin(L) || !(fin(m) || fin(W))) return null;
+  const boxes = { setup: /hinged/.test(t) ? 'hinge' : 'ladder', L, g: gOf(res) };
+  if (fin(m)) boxes.m = m; else boxes.W = W;
+  // its angle: with the wall where the question says so, else with the ground
+  const ang = givenOf(res, 'theta', 'alpha', 'angle');
+  if (fin(ang)) { if (/(?:to|with) the (?:wall|vertical)/.test(t)) boxes.alpha = ang; else boxes.theta = ang; }
+  const mu = givenOf(res, 'mu');
+  if (fin(mu)) boxes.mu = mu;
+  const muW = givenOf(res, 'muW', 'mu2');
+  if (fin(muW)) boxes.muW = muW;
+  if (!fin(ang) && !fin(mu)) return null;
+  boxes.find = fin(ang) && fin(mu) ? 'check' : fin(ang) ? 'mu' : 'theta';
+  return { library: 'ladder-against-a-wall', boxes };
+}
+
+/** a particle held still by two strings */
+function strings(res) {
+  const t = res.text;
+  if (!/\b(?:two|2) (?:strings|ropes|cables|wires)|strings?\b.*\bequilibrium|hangs? (?:from|by) (?:two|2)|suspended by (?:two|2)/.test(t)) return null;
+  const m = givenOf(res, 'm'), W = givenOf(res, 'W');
+  const angles = (res.values || []).filter((q) => q.given && fin(q.value) && /^(theta|alpha|beta|phi|angle)\d?$|^(theta|alpha|beta)_?[12AB]$/i.test(q.sym)).map((q) => q.value);
+  if (angles.length !== 2 || !(fin(m) || fin(W))) return null;
+  const boxes = { mode: 'strings', a1: angles[0], a2: angles[1], g: gOf(res) };
+  if (fin(W)) boxes.W = W; else boxes.m = m;
+  if (/to the vertical/.test(t)) boxes.fromVertical = 'yes';
+  return { library: 'held-in-equilibrium', boxes };
+}
+
+const TRY = [pulley, collision, power, vcircle, conical, bungee, ladder, strings];
 
 /**
  * The library scenario and its boxes for a solved sketch, or null. `runs(id, boxes)` says whether
