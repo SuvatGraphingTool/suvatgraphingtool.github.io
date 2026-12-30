@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Draw anything — a scene description in 3D</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/math.css">
+<link rel="stylesheet" href="./scene3d.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Draw anything <span>a scene description, run on the step-by-step engine, in 3D</span></h1>
+  <nav id="demos" aria-label="The demonstrations"></nav>
+</header>
+<main>
+  <section class="stage" id="stage" aria-live="polite"></section>
+  <aside class="side">
+    <p class="prompt" id="prompt"></p>
+    <div class="controls">
+      <button type="button" id="play">Pause</button>
+      <button type="button" id="again">From the start</button>
+      <button type="button" id="view">Put the camera back</button>
+    </div>
+    <h2>What the engine found</h2>
+    <ul id="answers"></ul>
+    <h2>What it took, not given</h2>
+    <ul id="assumed"></ul>
+    <h2>The scene description</h2>
+    <pre id="source"></pre>
+  </aside>
+</main>
+<script type="module" src="./scene3d.js"></script>
+</body>
+</html>

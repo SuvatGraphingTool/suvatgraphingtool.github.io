@@ -1,0 +1,74 @@
+// invented.js — numbers in a scene that the question never gave.
+//
+// The reader is told to leave out what the question does not say (the engine then takes a
+// sensible value and says so). The bench showed it often does not: a spring of 500 N/m in a
+// question with no stiffness, a throw of 10 m/s in one with no speed. Those answers run, and they
+// are wrong. So every number in a scene must be traceable to the question: as written, in another
+// unit, as the sum or difference of two of its numbers, or as an angle from a ratio of two.
+
+const KEYS = new Set(['speed', 'accel', 'height', 'length', 'depth', 'angle', 'mass', 'k', 'e', 'mu', 'air', 'compressed', 'along', 'value', 'time', 'distance', 'heard', 'when', 'above', 'clear', 'gap', 'g']);
+const UNITS = [1, 0.44704, 1 / 3.6, 0.3048, 0.0254, 0.01, 0.001, 1000, 1609.344, 0.9144, 60, 1 / 60, 3600, 0.45359237];
+// numbers a question may use without saying them — each only for its own quantity (10 is g, never a throw's speed)
+const FREE = [0, 1];
+const FREE_FOR = { g: [9.8, 9.81, 10, 1.6, 1.62, 3.71, 3.7, 24.8], angle: [90, 180, -90], e: [1], c: [340, 343, 330] };
+const words = { half: 0.5, quarter: 0.25, third: 1 / 3, once: 1, twice: 2, double: 2, triple: 3, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
+
+/** the numbers a question gives (with fractions like 3/4, and a few written as words) */
+export function numbersIn(text) {
+  const t = String(text).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, ' ').replace(/(\d),(\d{3})/g, '$1$2');
+  const out = [];
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g)) out.push(Number(m[1]) / Number(m[2]));
+  for (const m of t.matchAll(/\d*\.?\d+(?:e-?\d+)?/gi)) out.push(Number(m[0]));
+  for (const [w, v] of Object.entries(words)) if (new RegExp(`\\b${w}`, 'i').test(t)) out.push(v);   // (halfway, thirty-five)
+  // Arabic-Indic digits
+  for (const m of t.matchAll(/[٠-٩]+(?:[٫.][٠-٩]+)?/g)) out.push(Number(m[0].replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.')));
+  return [...new Set(out.filter(Number.isFinite))];
+}
+
+/** every number the question allows, in any of its forms */
+function allowed(text) {
+  const base = numbersIn(text), C = new Set(FREE);
+  if (/\bg\s*=\s*10\b|\bg = 10\b/i.test(text)) C.add(10);
+  const add = (x) => { if (Number.isFinite(x)) { C.add(x); C.add(-x); } };
+  for (const n of base) for (const u of UNITS) add(n * u);
+  for (const a of base) for (const b of base) {
+    add(a + b); add(a - b); add(a * b);
+    if (b) { add(a / b); const r = a / b; if (Math.abs(r) <= 1) { add(Math.asin(r) * 180 / Math.PI); add(Math.acos(r) * 180 / Math.PI); } add(Math.atan(r) * 180 / Math.PI); }
+  }
+  for (const n of base) { add(90 - n); add(Math.sqrt(Math.abs(n))); add(n / 100); }   // (an angle from the vertical; a percentage)
+  return [...C];
+}
+
+// sizes that only set the picture, never the answer: how high a pivot hangs, how thick a wall or a post is, how far the ground runs
+const SCENERY = (path, k, o) =>
+  (/^links/.test(path) && (k === 'above' || k === 'clear')) ||
+  (o.piece === 'box' && (k === 'length' || (k === 'height' && /wall|post|pole|tree|fence/i.test(o.is || '')))) ||
+  (o.piece === 'ground' && k === 'length');
+
+/** a repair note for each invented number */
+export const inventedErrors = (list) => list.map((x) => ({
+  code: 'invented', path: x.path,
+  hint: `${x.value} is not in the question. Leave it out: the engine takes a standard value and says so. Never work a number out yourself either (a time, a height, a speed): say the moment instead ("until": "stops", "at": "top").`,
+}));
+
+/**
+ * The numbers in a scene that cannot be traced to the question, each with its path.
+ * @returns {{ path: string, value: number }[]}
+ */
+export function invented(text, scene) {
+  const C = allowed(text), out = [];
+  const close = (a, b) => Math.abs(a - b) <= Math.max(0.006 * Math.abs(b), 0.006);
+  const near = (x, k) => C.some((c) => close(c, x)) || (FREE_FOR[k] || []).some((c) => close(c, x));
+  const walk = (o, path) => {
+    if (Array.isArray(o)) { o.forEach((v, i) => walk(v, `${path}[${i}]`)); return; }
+    if (!o || typeof o !== 'object') return;
+    for (const [k, v] of Object.entries(o)) {
+      const p = path ? `${path}.${k}` : k;
+      if (typeof v === 'number' && KEYS.has(k)) { if (!near(v, k) && !SCENERY(p, k, o)) out.push({ path: p, value: v }); }
+      else if (k === 'until' && typeof v === 'number') { if (!near(v, k)) out.push({ path: p, value: v }); }
+      else if (typeof v === 'object') walk(v, p);
+    }
+  };
+  walk({ course: scene?.course, things: scene?.things, links: scene?.links, given: scene?.given, g: scene?.g }, '');
+  return out;
+}

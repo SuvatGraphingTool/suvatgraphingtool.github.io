@@ -14,6 +14,7 @@ import { toComposed, toFigure, namedPlace, answered, fromRest, ownWord } from '.
 import { SYSTEM_PROMPT, SEARCH_PROMPT, EXPLAIN_PROMPT, BOARD_PROMPT, systemPrompt, inLang } from './schema.js';
 import { focusFor, libraryIdsIn, idsInHistory } from './focus.js';
 import { draw } from './draw.js';
+import { scene, MAX_SCENE_BYTES } from './scene.js';
 import { misfit, feedback, strip, plainThrow } from './fit.js';
 import { readJson, webLimit } from './guard.js';
 
@@ -61,7 +62,8 @@ export default {
       if (Number(request.headers.get('Content-Length')) > MAX_DRAW_BYTES) return json({ error: 'Too big.' }, 413, cors);
       return draw(request, env, cors, { race, ctx });
     }
-    if (url.pathname !== '/extract') return json({ error: 'Not found' }, 404, cors);
+    if (url.pathname !== '/extract' && url.pathname !== '/scene') return json({ error: 'Not found' }, 404, cors);
+    if (url.pathname === '/scene' && Number(request.headers.get('Content-Length')) > MAX_SCENE_BYTES) return json({ error: 'Too big.' }, 413, cors);
 
     // ── rate limit ────────────────────────────────────────────────────────
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -75,6 +77,17 @@ export default {
         message: limited.message,
         retryAfter: limited.retryAfter,
       }, 429, cors);
+    }
+
+    // DRAW ANYTHING: a question into a scene description (scene.js), counted as a reading
+    if (url.pathname === '/scene') {
+      // (only where SCENE_ORIGINS lets it: the dev site while it is tried out, never the students' site unasked)
+      const where = (env.SCENE_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
+      if (!where.includes(origin)) return json({ error: 'Not found' }, 404, cors);
+      if (!env.GEMINI_API_KEY && !env.AI) return json({ error: 'Server is not configured.' }, 500, cors);
+      const models = (env.SCENE_MODELS || env.MODELS || MODELS_DEFAULT).split(',').map((m) => m.trim()).filter(Boolean)
+        .map((m) => { const [name, level] = m.split(':'); return { name, level: level || env.THINKING || 'minimal' }; });
+      return scene(request, env, cors, { race, models, json });
     }
 
     // ── body ──────────────────────────────────────────────────────────────

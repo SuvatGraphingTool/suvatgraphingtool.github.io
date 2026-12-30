@@ -366,7 +366,7 @@ function build(o, envFor, sets) {
   const airless = mood === 'moon';   // (no air: no haze, the black sky comes down to the ground)
   const haze = airless ? new THREE.Color(K.low) : new THREE.Color(K.low).lerp(far, 0.35);
   // the air between here and the horizon: the haze the sky meets the ground in, so the far things soften (aerial perspective)
-  if (open && !airless) scene.fog = new THREE.Fog(haze, wide * 1.2 + 30, wide * 8 + 230);
+  if (open && !airless) scene.fog = f.scene.fog ? new THREE.Fog(haze, f.scene.fog.near, f.scene.fog.far) : new THREE.Fog(haze, wide * 1.2 + 30, wide * 8 + 230);   // (a scene that frames itself says how far its haze begins)
   scene.add(new THREE.HemisphereLight(K.sky, K.floor, open || indoor ? K.amb : 0.6));
   const sun = new THREE.DirectionalLight(K.sun, K.power); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0005; sun.shadow.normalBias = indoor ? 0.004 : 0.02;
   scene.add(sun, sun.target);
@@ -447,7 +447,7 @@ function build(o, envFor, sets) {
         for (const sd of [-1, 1]) if (r() < 0.8) { const ay = hh * (0.35 + r() * 0.3), arm = at(mesh(new THREE.CapsuleGeometry(0.17, 0.5, 6, 10), green), sd * 0.42, ay, 0); arm.rotation.z = Math.PI / 2; c.add(arm, at(mesh(new THREE.CapsuleGeometry(0.17, hh * 0.3, 6, 10), green), sd * 0.74, ay + hh * 0.17, 0)); }
         scene.add(c);
       }
-    } else if (!bare) {
+    } else if (!bare && f.scene.trees !== false) {
     // trees behind the motion, on the low ground: well back, so they frame it and do not crowd it
     const n = 26, trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.24, 1, 7).translate(0, 0.5, 0), std({ color: 0x6a4a30, roughness: 1 }), n);
     const crowns = new THREE.InstancedMesh(crownGeo(), std({ color: 0xffffff, roughness: 1, envMapIntensity: 0.3, vertexColors: true }), n * 2);
@@ -568,7 +568,7 @@ function build(o, envFor, sets) {
   // ── a setting built from the kit of parts (js/render/kits3d.js): it adds its things and says what moves
   if (f.scene.build) {
     const P = parts();
-    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K }); } catch (e) { console.error('kits3d build', f.id, e); }
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
   }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.
@@ -586,7 +586,9 @@ function build(o, envFor, sets) {
       if (side) q.layers.set(side);
     });
   }
-  const views = split ? [{ cam: new THREE.PerspectiveCamera(), side: 1, of: movers.filter((m) => m.b.pos(0).x < 0) }, { cam: new THREE.PerspectiveCamera(), side: 2, of: movers.filter((m) => m.b.pos(0).x >= 0) }] : [{ cam: new THREE.PerspectiveCamera(), side: 0, of: movers }];
+  // (a scene may say which of its movers the camera goes with: the parcel, not the plane it fell from)
+  const followed = f.scene.follow ? movers.filter((m) => f.scene.follow.includes(m.b.key)) : movers;
+  const views = split ? [{ cam: new THREE.PerspectiveCamera(), side: 1, of: movers.filter((m) => m.b.pos(0).x < 0) }, { cam: new THREE.PerspectiveCamera(), side: 2, of: movers.filter((m) => m.b.pos(0).x >= 0) }] : [{ cam: new THREE.PerspectiveCamera(), side: 0, of: followed.length ? followed : movers }];
   for (const v of views) if (v.side) v.cam.layers.enable(v.side);
   // two things far apart at once (a round fired, a round dropped): a camera on each, side by side
   const each = f.scene.views === 'each' ? movers.map((m) => ({ cam: new THREE.PerspectiveCamera(), side: 0, each: true, of: [m] })) : null;
@@ -612,15 +614,16 @@ const CAM = {
 };
 const RAD = Math.PI / 180, lerp = (a, b, u) => a + (b - a) * u;
 
-/** Hand back something that draws a frame. Rejects where there is no WebGL. */
-export async function make() {
-  const probe = document.createElement('canvas');
-  if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no WebGL');
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+/** Hand back something that draws a frame. Rejects where there is no WebGL.
+    opts.renderer: a stand-in for the WebGL renderer (tools/peek3d.mjs: the same scene and camera, drawn in node with no browser). */
+export async function make(opts = {}) {
+  const probe = opts.renderer ? null : document.createElement('canvas');
+  if (probe && !(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no WebGL');
+  const renderer = opts.renderer || new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   tier = tierOf(renderer); Q = TIERS[tier];
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = tier === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const slow = { n: 0, sum: 0, last: 0 };   // how long frames are taking, to step the quality down if it cannot keep up
-  const envs = {}, envFor = (m) => (envs[m] ||= mirror(renderer, m, LIGHT[m]));
+  const envs = {}, envFor = (m) => (opts.renderer ? null : (envs[m] ||= mirror(renderer, m, LIGHT[m])));
   const sets = {}, kit = {};
   await Promise.all(Object.entries(MODELS).map(([name, get]) => get().then((m) => { kit[name] = m; }).catch((e) => console.error('models3d', name, e))));
   KIT = kit;
@@ -635,6 +638,20 @@ export async function make() {
     const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, u = o.cam || {};
     // the film's five shots (js/render/shots.js) hold the camera until the student takes it: a drag, a zoom or the Wide view chip
     const film = F && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
+    if (S.place) {
+      // a scene that frames itself (js/scene/like3d.js): where to stand and what to look at, for this picture's shape;
+      // a drag turns round what it looks at, the wheel goes closer, as everywhere else
+      const c = S.place({ aspect: vw / vh, t, film, wide: o.wide });
+      const cam = view.cam, L = new THREE.Vector3(...c.look), Pp = new THREE.Vector3(...c.pos), off = Pp.clone().sub(L);
+      const r0 = off.length() / clamp(u.zoom || 1, 0.35, 3), yaw0 = Math.atan2(off.x, off.z), pit0 = Math.asin(clamp(off.y / (off.length() || 1), -1, 1));
+      const yw = yaw0 + (u.yaw || 0) * RAD, pt = clamp(pit0 + (u.pitch || 0) * RAD, -0.2, 1.3);
+      Pp.set(L.x + r0 * Math.sin(yw) * Math.cos(pt), L.y + r0 * Math.sin(pt), L.z + r0 * Math.cos(yw) * Math.cos(pt));
+      if (c.floor) Pp.y = Math.max(Pp.y, c.floor(Pp.x, Pp.z));
+      cam.position.copy(Pp); cam.up.set(0, 1, 0); cam.lookAt(L);
+      cam.fov = c.fov; cam.aspect = vw / vh; cam.near = c.near || 0.2; cam.far = c.far || 6000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      wideNow = true;
+      return r0;
+    }
     const yawD = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim), pitchD = clamp(S.pitch + (u.pitch || 0), -3, 62);
     // the film's slow arc round the motion as it goes, and the crane down onto it as it starts (js/render/shots.js)
     const yaw = (film ? lerp(yawD + (film.drift || 0) * (S.drift ?? 7), 0, film.flat) : yawD) * RAD, pitch = (film ? lerp(pitchD + (film.crane || 0) * (S.crane ?? 6), 3, film.flat) : pitchD) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3) * (film ? (S.frame ? 1 + (film.zoom - 1) * 0.35 : film.zoom) : 1);   // (a rig framed whole leans in only a little at its moment)
@@ -656,6 +673,7 @@ export async function make() {
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
+    if (f.scene.under) py = Math.max(py, f.scene.under(px, pz) + 1.6);              // (nor inside a hillside a scene description built)
     if (W.kind === 'lab') { px = clamp(px, W.camX - 14.5, W.camX + 14.5); pz = Math.min(pz, 9); py = Math.min(py, 9.5); }
     if (W.kind === 'room') { const R = f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }; px = clamp(px, R.x0 - 1.6, R.x1 + 1.6); pz = Math.min(pz, 4.6); py = clamp(py, 0.35, 2.85); }
     cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(Fx, Fy, 0);
@@ -703,7 +721,8 @@ export async function make() {
       const dpr = Math.min(globalThis.devicePixelRatio || 1, Q.dpr), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
-      for (const m of W.movers) { m.place(m.b.pos(t), t, o.now); const z = m.b.zAt ? m.b.zAt(t) : m.b.z; if (z) m.o.position.z = z; }
+      // (a mover is where the engine says, across as well: a position's own z first, else the mover's zAt or z)
+      for (const m of W.movers) { const p = m.b.pos(t); m.place(p, t, o.now); const z = Number.isFinite(p?.z) ? p.z : m.b.zAt ? m.b.zAt(t) : m.b.z; if (z) m.o.position.z = z; }
       for (const fn of W.live) fn(t, !!o.done, o.now);
       if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
@@ -729,7 +748,7 @@ export async function make() {
       });
       last = { n, vw, w, h, dist };
       return {
-        canvas: renderer.domElement, reach: dist, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
+        canvas: renderer.domElement, reach: dist, w, h, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
         /** Where a point of the motion's plane is in the picture: { x, y, s (pixels to a metre there), seen }. */
         project(x, y, z = 0) {
           let i = n > 1 && x >= 0 ? 1 : 0;

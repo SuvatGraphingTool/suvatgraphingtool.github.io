@@ -1,0 +1,76 @@
+// scene/demos.js — the nine prompts of the draw-anything research, written as
+// scene descriptions (js/scene/ir.js), the way the reader is to write them.
+//
+// They are what the 3D drawing of a scene (js/scene/like3d.js) is checked on:
+// the dev page dev/scene3d.html opens any of them by ?demo=…, and
+// test/scene3d.test.mjs builds each one. The physics of each is held to a hand
+// calculation in test/scene.test.mjs; nothing here is a number the engine does
+// not work out from them.
+
+export const DEMOS = {
+  'car-window': {
+    title: 'A ball thrown sideways out of a car window',
+    prompt: 'A car drives along a road at 20 m/s. After 1 s a passenger throws a ball sideways out of the window at 5 m/s. Where does it land?',
+    scene: { course: [{ piece: 'ground', surface: 'road' }], things: [
+      { id: 'car', is: 'car', moves: { speed: 20 } },
+      { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window', when: 1 }, launch: { speed: 5, dir: 'sideways' } }],
+      asks: [{ q: 'time', thing: 'ball' }, { q: 'distance', thing: 'ball', along: 'ground' }] },
+  },
+  train: {
+    title: 'A ball thrown straight up on a moving train',
+    prompt: 'A man standing on an open wagon of a train moving at 15 m/s throws a ball straight up at 8 m/s and catches it at the height he threw it from.',
+    scene: { course: [{ piece: 'ground', surface: 'rails' }], things: [
+      { id: 'train', is: 'train', moves: { speed: 15 } },
+      { id: 'ball', is: 'ball', start: { in: 'train', spot: 'hand' }, launch: { speed: 8, dir: 'up' }, story: [{ do: 'ride', on: 'train', until: 0 }, { do: 'release', speed: 8, dir: 'up' }, { do: 'fly', until: { height: 2.8, dir: 'down' } }] }],
+      asks: [{ q: 'time', thing: 'ball', at: 'height' }, { q: 'distance', thing: 'ball', at: 'height', from: 'train', along: 'ground' }] },
+  },
+  well: {
+    title: 'A stone dropped down a well',
+    prompt: 'A stone is dropped down a well and the splash is heard 3 s later. The speed of sound is 340 m/s. How deep is the well?',
+    scene: { g: 9.81, course: [{ piece: 'well', depth: '?' }], things: [{ id: 'stone', is: 'stone', start: { at: 'well.top' } }],
+      given: [{ thing: 'stone', at: 'lands', heard: 3, c: 340 }], asks: [{ q: 'time', thing: 'stone' }] },
+  },
+  plane: {
+    title: 'A parcel dropped from a plane',
+    prompt: 'A plane flying horizontally at 80 m/s, 500 m up, drops a parcel. How long does it fall, and how far ahead does it land?',
+    scene: { course: [{ piece: 'ground' }], things: [{ id: 'plane', is: 'plane', start: { air: 500 }, moves: { speed: 80 } }, { id: 'parcel', is: 'parcel', start: { in: 'plane', height: 0 } }],
+      asks: [{ q: 'time', thing: 'parcel' }, { q: 'distance', thing: 'parcel', along: 'ground' }] },
+  },
+  skier: {
+    title: 'A skier off a ramp onto a slope',
+    prompt: 'A skier leaves a 20° ramp at 15 m/s and lands on a slope falling away at 30° below the lip. How far down the slope does she land?',
+    scene: { course: [{ piece: 'ramp', angle: 20, length: 4 }, { piece: 'slope', angle: 30 }], things: [{ id: 'skier', is: 'skier', start: { at: 'ramp.lip' }, launch: { speed: 15, angle: 20 } }],
+      asks: [{ q: 'distance', thing: 'skier', along: 'ground' }, { q: 'time', thing: 'skier' }] },
+  },
+  spring: {
+    title: 'A block down a rough slope into a spring',
+    prompt: 'A 2 kg block slides from rest down a 5 m rough slope at 30° (μ = 0.2), along 2 m of smooth floor and into a spring of stiffness 500 N/m. Find the greatest compression.',
+    scene: { course: [{ piece: 'slope', angle: 30, length: 5, mu: 0.2 }, { piece: 'spring', k: 500, gap: 2 }], things: [{ id: 'block', is: 'block', mass: 2, start: { at: 'slope.top' },
+      story: [{ do: 'slide', on: 'slope' }, { do: 'slide', on: 'spring.floor', until: { distance: 2 } }, { do: 'spring', on: 'spring' }] }],
+      links: [{ id: 'spring', is: 'spring', k: 500 }], asks: [{ q: 'compression', thing: 'block', at: 'compressed' }] },
+  },
+  pendulum: {
+    title: 'A pendulum bob strikes another',
+    prompt: 'A bob of mass 0.5 kg on a 1 m string is let go with the string at 60° to the vertical. At the bottom it strikes an equal bob hanging at rest; e = 0.8. How high does each rise?',
+    // two strings side by side on a stand 1.3 m high, a bob's width (6 cm) apart, so the bobs just touch where they hang (a Newton's cradle)
+    scene: { course: [{ piece: 'ground', length: 0.06 }, { piece: 'ground' }], things: [
+      { id: 'A', is: 'bob', mass: 0.5, start: { hangs: 'sA' }, story: [{ do: 'swing', on: 'sA', until: 'bottom' }, { do: 'hit', thing: 'B', e: 0.8 }, { do: 'swing', on: 'sA', until: 'turn' }] },
+      { id: 'B', is: 'bob', mass: 0.5, start: { hangs: 'sB' }, story: [{ do: 'wait', until: 'hit', by: 'A' }, { do: 'swing', on: 'sB', until: 'turn' }] }],
+      links: [{ id: 'sA', is: 'string', length: 1, angle: -60, holds: 'A', pivot: 'ground.start', above: 1.3 }, { id: 'sB', is: 'string', length: 1, angle: 0, holds: 'B', pivot: 'ground2.start', above: 1.3 }],
+      asks: [{ q: 'height', thing: 'B' }] },
+  },
+  'goat-bus': {
+    title: 'A goat jumps onto a bus',
+    prompt: 'A goat leaps from a rock 0.8 m high at 9 m/s at 60° above the horizontal. A bus 3 m high and 12 m long stands 4 m away. Does it land on the roof?',
+    scene: { course: [{ piece: 'ground', length: 0.001 }, { piece: 'box', is: 'bus', gap: 4, length: 12, height: 3 }, { piece: 'ground' }], things: [{ id: 'goat', is: 'goat', start: { at: 'ground.start', height: 0.8 }, launch: { speed: 9, angle: 60 } }],
+      asks: [{ q: 'time', thing: 'goat' }] },
+  },
+  crane: {
+    title: 'A crane lets go of a car over a cliff',
+    prompt: 'A crane on a 40 m cliff swings a 1200 kg car on a 12 m cable from 40° and lets go at the top of the swing, out over the sea. How long does it fall?',
+    scene: { course: [{ piece: 'cliff', height: 40 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', mass: 1200, start: { hangs: 'cable' },
+      story: [{ do: 'swing', on: 'cable', until: 'turn' }, { do: 'release' }, { do: 'fly' }] }],
+      links: [{ id: 'cable', is: 'string', length: 12, angle: -40, holds: 'car', pivot: 'cliff.edge' }],
+      asks: [{ q: 'time', thing: 'car', at: 'lands' }] },
+  },
+};

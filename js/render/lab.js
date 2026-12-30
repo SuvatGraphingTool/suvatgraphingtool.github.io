@@ -18,7 +18,7 @@ import { labWall, table } from './bench.js';
 import { drawFigure, phaseFor, thrower } from './figures.js';
 import { drawProp } from './props.js';
 import { pulse } from './effects.js';
-import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, hudBoxes, cssVar, noteMover } from './util.js';
+import { fitCanvas, palette, clamp, labels, arrow, stroke, withAlpha, unview, hudBoxes, cssVar, noteMover, holdArrows } from './util.js';
 import { T, num } from '../notation.js';
 import { LAB_BACK } from './labcovers.js';
 import * as veil from './veil3d.js';
@@ -386,14 +386,16 @@ function drawBody(g, b, F, t, P, n, f) {
    ground, the paths, where each was at equal times, the velocity in its two parts: across dashed, up or down solid),
    each set where the camera sees that point of the motion's plane (D.project). Nothing is worked out here. */
 function overlay3(g, f, t, D, P, L, o) {
-  const { flown, done } = o, box = f.scene.box, at = (x, y, z = 0) => D.project(x, y, z), ink = '#ffffff', mid = (box.xLo + box.xHi) / 2;
+  const { flown, done } = o, box = f.scene.box, at = (x, y, z = 0) => D.project(x, y, z), ink = f.scene.ink?.text || '#ffffff', mid = (box.xLo + box.xHi) / 2;
+  // (a scene in daylight sets its words dark on a pale halo: white on a golden sky does not read)
+  if (f.scene.ink) { const L0 = L; L = { ...L0, add: (text, x, y, q = {}) => L0.add(text, x, y, { halo: f.scene.ink.halo, ...q }) }; }
   const hue = (b) => (b.second ? P.second : P.disp);
   const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen && (!part.length || part[part.length - 1].v === q.v)) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = q.seen ? [q] : []; } } if (part.length > 1) stroke(g, part, opt); };
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (box.xHi - box.xLo) / s <= 10) || 200;
-  const ry = f.scene.ruler ?? 0;   // (a setting on a bench has its scale along the bench, not on the floor)
-  if (box.xHi - box.xLo > 3 * stepM && !f.scene.forces) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
-    const q = at(xm, ry); if (!q.seen || q.s < 3) continue;
-    g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(q.x - 1, q.y - 5, 2, 10);
+  const ry = f.scene.ruler ?? 0, rz = f.scene.rulerZ ?? 0;   // (a setting on a bench has its scale along the bench, not on the floor; a scene can set it out in front of what stands on it)
+  if (box.xHi - box.xLo > 3 * stepM && !f.scene.forces && f.scene.ruler !== false) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
+    const q = at(xm, ry, rz); if (!q.seen || q.s < 3) continue;
+    g.fillStyle = f.scene.ink ? ink : 'rgba(255,255,255,0.9)'; g.fillRect(q.x - 1, q.y - 5, 2, 10);
     L.add(T`${num(xm, 1, { trim: true })} [m]`, q.x, q.y + 20, { color: ink, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
   }
   for (const p of f.scene.props) {
@@ -443,6 +445,8 @@ function overlay3(g, f, t, D, P, L, o) {
     if (rig.phase === 'armed' && !rig.drag) { const b0 = at(ring.cx, 0); L.add('drag the end of a wire round the hoop', b0.x, b0.y + 34, { color: '#e6e6ea', size: 13, weight: 600, align: 'center', pri: 5 }); }
   }
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = (0.24 * D.reach) / vmax;
+  // (a scene can hold its arrows to a share of the picture's height, each kept whole inside it with its number at the tip)
+  const AR = f.scene.arrows, fw = D.w || 0, fh = D.h || 0;
   for (const b of f.bodies) {
     const p = b.pos(t), z = D.sizeOf(b), cx = p.x + (z.dx || 0), bz = zOf(b, t), c = at(cx, p.y + z.lift, bz), top = at(cx, p.y + z.top, bz);
     if (!c.seen) continue;
@@ -451,16 +455,26 @@ function overlay3(g, f, t, D, P, L, o) {
     const v = b.vel(t);
     if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
       // across dashed (in the plane, or round a circle out of it), up or down solid (rule 2)
-      const e1 = at(cx + v.x * vs, p.y + z.lift, bz + (v.z || 0) * vs), e2 = at(cx, p.y + z.lift + v.y * vs, bz);
-      if (Math.hypot(e1.x - c.x, e1.y - c.y) > 8) arrow(g, c.x, c.y, e1.x, e1.y, { color: P.vel, width: 2.6, head: 9, dash: [6, 4] });
-      if (Math.hypot(e2.x - c.x, e2.y - c.y) > 8) arrow(g, c.x, c.y, e2.x, e2.y, { color: P.vel, width: 2.6, head: 9 });
+      let e1 = at(cx + v.x * vs, p.y + z.lift, bz + (v.z || 0) * vs), e2 = at(cx, p.y + z.lift + v.y * vs, bz);
+      if (AR && fh) {
+        [e1, e2] = holdArrows(c, e1, e2, { max: AR.max, w: fw, h: fh });
+      }
+      const across = Math.hypot(v.x, v.z || 0), l1 = Math.hypot(e1.x - c.x, e1.y - c.y), l2 = Math.hypot(e2.x - c.x, e2.y - c.y);
+      if (l1 > 8) arrow(g, c.x, c.y, e1.x, e1.y, { color: P.vel, width: 2.6, head: 9, dash: [6, 4] });
+      if (l2 > 8) arrow(g, c.x, c.y, e2.x, e2.y, { color: P.vel, width: 2.6, head: 9 });
+      if (AR?.label && b === f.bodies[0]) {
+        if (l1 > 24) L.add(T`${num(across, 1)} [m s^-1]`, e1.x + (e1.x >= c.x ? 8 : -8), e1.y - 10, { color: P.vel, size: 13, weight: 700, align: e1.x >= c.x ? 'left' : 'right', pri: 5, maxPush: 20 });
+        if (l2 > 24) L.add(T`${num(Math.abs(v.y), 1)} [m s^-1]`, e2.x + 8, e2.y + (e2.y >= c.y ? 14 : -6), { color: P.vel, size: 13, weight: 700, align: 'left', pri: 5, maxPush: 20 });
+      }
       noteMover(g, c.x, c.y, Math.max(14, z.r * c.s + 6), { strong: true });
     }
   }
   if (done) {
-    const e = f.bodies[0].pos(f.tMax), q = at(e.x, e.y), age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.5;
+    const e = f.bodies[0].pos(f.tMax), q = at(e.x, e.y, zOf(f.bodies[0], f.tMax) || 0), age = rig.phase === 'done' ? (now() - rig.at) / 1000 : 0.5;
     if (q.seen) pulse(g, q.x, q.y - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
   }
+  // what a scene says about itself on top (js/scene/like3d.js: its angles, its arcs, a height bar, a ring round a small subject)
+  if (f.scene.over) try { f.scene.over(g, t, { at, D, P, L, flown, done, arrow, stroke, pulse, T, num, withAlpha, ink }); } catch (e) { console.error('overlay3 scene', e); }
 }
 
 /* ── for a stage of its own (the cart, the hammer and the feather, the apple): the same place to stand in.

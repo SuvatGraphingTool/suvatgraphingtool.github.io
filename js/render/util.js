@@ -612,7 +612,7 @@ export function labels() {
           // the label now gets a halo in the surface colour instead: it lifts
           // the text off whatever is behind it without erasing it.
           ctx.save();
-          ctx.strokeStyle = cssVar('--surface', '#131210');
+          ctx.strokeStyle = o.halo || cssVar('--surface', '#131210');
           ctx.globalAlpha = 0.92; ctx.lineWidth = 4.5;
           ctx.lineJoin = 'round'; ctx.miterLimit = 2;
           ctx.strokeText(it.text, ax, y);
@@ -627,6 +627,19 @@ export function labels() {
       q.length = 0;
     },
   };
+}
+
+/** A velocity's two arrows from c (tips e1, e2, in pixels) held to a share of the picture's height, both scaled
+    alike so their sizes still compare, and each tip kept `margin` inside a w × h picture. */
+export function holdArrows(c, e1, e2, { max = 0.16, w = 0, h = 0, margin = 18 } = {}) {
+  const l1 = Math.hypot(e1.x - c.x, e1.y - c.y), l2 = Math.hypot(e2.x - c.x, e2.y - c.y), k = h ? Math.min(1, (max * h) / Math.max(l1, l2, 1e-9)) : 1;
+  const fit = (e) => {
+    const ux = (e.x - c.x) * k, uy = (e.y - c.y) * k, x = c.x + ux, y = c.y + uy; let u = 1;
+    if (w && x > w - margin) u = Math.min(u, (w - margin - c.x) / ux); if (w && x < margin) u = Math.min(u, (margin - c.x) / ux);
+    if (h && y > h - margin) u = Math.min(u, (h - margin - c.y) / uy); if (h && y < margin) u = Math.min(u, (margin - c.y) / uy);
+    u = Math.max(0, Math.min(1, u)); return { x: c.x + ux * u, y: c.y + uy * u };
+  };
+  return [fit(e1), fit(e2)];
 }
 
 /** A measured length or speed for a ruler or a tag: three significant

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Draw anything — type a question</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/math.css">
+<link rel="stylesheet" href="./scene3d.css">
+<style>
+  .ask{display:flex;gap:8px;flex:1 1 520px}
+  .ask textarea{flex:1;font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.16);resize:vertical;min-height:44px}
+  .ask button{font:inherit;font-size:14px;font-weight:600;padding:0 18px;border-radius:10px;border:0;background:#17181b;color:#fff;cursor:pointer}
+  .ask button[disabled]{opacity:.5;cursor:progress}
+  .restate{font-style:italic;color:rgba(23,24,27,.75)}
+  .log li{font-size:13px;color:rgba(23,24,27,.7)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Draw anything <span>type any mechanics question</span></h1>
+  <form class="ask" id="ask">
+    <textarea id="q" rows="1" placeholder="A ball is thrown out of the window of a car doing 20 m/s…" aria-label="The question"></textarea>
+    <button type="submit" id="go">Draw it</button>
+  </form>
+</header>
+<main>
+  <section class="stage" id="stage" aria-live="polite"></section>
+  <aside class="side">
+    <p class="prompt" id="prompt">Type a question above. A scene description pasted as JSON is drawn as it is, with no model asked.</p>
+    <p class="restate" id="restate"></p>
+    <div class="controls" id="controls" hidden>
+      <button type="button" id="play">Pause</button>
+      <button type="button" id="again">From the start</button>
+      <button type="button" id="view">Put the camera back</button>
+    </div>
+    <h2>What the engine found</h2>
+    <ul id="answers"></ul>
+    <h2>What it took, not given</h2>
+    <ul id="assumed"></ul>
+    <h2>How it was read</h2>
+    <ul class="log" id="log"></ul>
+    <h2>The scene description</h2>
+    <pre id="source"></pre>
+  </aside>
+</main>
+<script type="module" src="./draw.js"></script>
+</body>
+</html>

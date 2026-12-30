@@ -1,0 +1,440 @@
+[
+ {
+  "text": "yo so my mate lobs a phone out the bus window lol how far does it go if the bus is doing 40 mph and he throws it at 5 m/s backwards?",
+  "tags": [
+   "moving-reference-frame",
+   "casual-texting",
+   "imperial-units"
+  ],
+  "stages": [
+   "Bus motion",
+   "Throw relative to bus",
+   "Projectile motion to ground"
+  ],
+  "trap": "Mixing imperial (mph) and metric, and confusing relative velocity with ground velocity.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A small smooth sphere A of mass 2 kg is moving with speed 6 m s^-1 on a smooth horizontal table when it collides directly with another sphere B of mass 3 kg at rest. If the coefficient of restitution is 0.5, find the velocity of B after impact and the impulse exerted on A. Take g = 9.8 m s^-2.",
+  "tags": [
+   "exam-style",
+   "collision",
+   "restitution"
+  ],
+  "stages": [
+   "Initial approach",
+   "Direct impact with restitution",
+   "Rebound and separation"
+  ],
+  "trap": "Treating the collision as perfectly elastic or inelastic instead of using Newton's law of restitution.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A monkey drops a coconut from a hot air balloon that is rising steadily at 3 m s^-1 when the balloon is 50 m above a sleeping crocodile. How long until the coconut hits the water, and what's the sound of it splashing back up if the wind is ignored?",
+  "tags": [
+   "moving-reference-frame",
+   "strange-objects",
+   "multi-stage"
+  ],
+  "stages": [
+   "Upward release from moving frame",
+   "Free fall with initial upward velocity",
+   "Impact"
+  ],
+  "trap": "Assuming initial velocity of the coconut is zero because it was 'dropped'.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A 50kg fridge slides from rest down a roof inclined at 30 degrees to the horizontal, length 4m, with friction coefficient 0.2. Once it hits the gutter it becomes a projectile landing in a skip 2m away horizontally. Find the vertical drop into the skip.",
+  "tags": [
+   "friction-on-slopes",
+   "strange-objects",
+   "multi-stage"
+  ],
+  "stages": [
+   "Accelerated motion down rough slope",
+   "Projectile launch from roof edge",
+   "Free fall landing"
+  ],
+  "trap": "Failing to account for energy loss due to friction on the slope before calculating projectile launch speed.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "Two particles P and Q of masses 4kg and 6kg are connected by a light inextensible string passing over a smooth fixed pulley. P is on a rough plane inclined at 20 degrees with mu=0.3, pulling Q upwards. Find the acceleration.",
+  "tags": [
+   "pulleys",
+   "inclined-plane",
+   "friction"
+  ],
+  "stages": [
+   "Connected particle dynamics",
+   "Resolution of forces on slope and hanging mass"
+  ],
+  "trap": "Getting the direction of friction wrong or mixing up which way the system accelerates.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A stunt cyclist rides off the edge of a ramp tilted up at 15 degrees at 12 m/s. The landing ramp is a slope at 45 degrees. Where does he touch down?",
+  "tags": [
+   "projectiles",
+   "landing-on-slope",
+   "vehicles"
+  ],
+  "stages": [
+   "Projectile launch from inclined ramp",
+   "Intersection of parabola with inclined plane"
+  ],
+  "trap": "Solving for a flat ground landing instead of intersecting a parametric parabola with a linear slope equation.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A particle is projected up a line of greatest slope of a rough plane inclined at alpha to the horizontal, where tan(alpha) = 3/4. The coefficient of friction is 0.5. If it travels 2.5m up before stopping, find its initial speed. Take g = 9.8 m s^-2.",
+  "tags": [
+   "exam-style",
+   "trig-slopes",
+   "friction"
+  ],
+  "stages": [
+   "Upward motion under gravity and friction",
+   "Instantaneous rest"
+  ],
+  "trap": "Using sin and cos incorrectly when only tan(alpha) is given without drawing the triangle.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A light elastic string of natural length 1.5m and modulus of elasticity 40N has one end fixed. A mass of 2kg is attached to the other and dropped from the fixed point. How far does it fall before momentarily coming to rest?",
+  "tags": [
+   "springs-and-strings",
+   "energy-conservation",
+   "vertical-oscillation"
+  ],
+  "stages": [
+   "Free fall until string becomes taut",
+   "Deceleration under gravity and elastic tension"
+  ],
+  "trap": "Forgetting that gravitational potential energy is lost over the entire distance including the stretched part.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A elevator of mass 500kg descends with an acceleration of 1.2 m s^-2. A man of mass 80kg stands on a scale inside. What does the scale read in Newtons? What if the cable snaps?",
+  "tags": [
+   "lifts",
+   "moving-reference-frame",
+   "apparent-weight"
+  ],
+  "stages": [
+   "Accelerating elevator dynamics",
+   "Normal reaction calculation",
+   "Hypothetical free fall"
+  ],
+  "trap": "Confusing actual weight (mg) with apparent weight (normal reaction from the scale).",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A uniform ladder AB of mass 15 kg and length 4 m rests with end A on rough horizontal ground and end B against a smooth vertical wall. The ladder makes an angle of 60 degrees with the ground. A builder of mass 70 kg stands three-quarters of the way up. Find the minimum coefficient of friction at A to prevent slipping. Take g = 9.8 m s^-2.",
+  "tags": [
+   "exam-style",
+   "moments",
+   "equilibrium"
+  ],
+  "stages": [
+   "Identify all forces",
+   "Take moments about A",
+   "Resolve horizontally and vertically"
+  ],
+  "trap": "Forgetting that the wall is smooth, meaning it only exerts a normal reaction with no vertical friction.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A drone flies horizontally at 10 m/s and drops a water balloon onto a pedestrian walking at 1.5 m/s in the same direction. If the drone is 20m up, how far behind or ahead of the pedestrian should it release the balloon?",
+  "tags": [
+   "relative-velocity",
+   "strange-objects",
+   "moving-reference-frame"
+  ],
+  "stages": [
+   "Drone horizontal motion",
+   "Free fall projectile",
+   "Pedestrian constant velocity motion"
+  ],
+  "trap": "Ignoring the initial horizontal velocity of the balloon inherited from the drone.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A particle moves in a vertical circle of radius 0.8m inside a smooth cylinder. If its speed at the lowest point is 7 m/s, find the tension in the track at the highest point. Take g = 9.8.",
+  "tags": [
+   "circular-motion",
+   "vertical-circle",
+   "energy"
+  ],
+  "stages": [
+   "Energy conservation from bottom to top",
+   "Centripetal force equation at top"
+  ],
+  "trap": "Assuming speed is constant in a vertical circle or missing the interplay between gravity and normal reaction.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A car accelerates uniformly from rest to 25 m/s in 10 seconds, travels at that speed for 1 km, then applies brakes providing a deceleration of 5 m/s^2 until it stops. Draw the velocity-time graph and find total time.",
+  "tags": [
+   "constant-acceleration",
+   "multi-stage",
+   "graphs"
+  ],
+  "stages": [
+   "Constant acceleration phase",
+   "Constant velocity phase",
+   "Constant deceleration phase"
+  ],
+  "trap": "Mismatching distance units (meters vs kilometers) or miscalculating braking time from distance.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A ball is thrown straight up inside an open-top sports car driving through a tunnel at a constant 60 km/h. Does the ball land back in the driver's hand? Prove it using relative motion equations.",
+  "tags": [
+   "moving-reference-frame",
+   "traps",
+   "conceptual"
+  ],
+  "stages": [
+   "Inertial frame analysis",
+   "Vertical motion relative to car",
+   "Air resistance zero model"
+  ],
+  "trap": "Thinking the car leaves the ball behind because the car is moving forward.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "Two trains are heading towards each other on the same track, currently 5 km apart. Train A is doing 72 km/h, Train B is doing 108 km/h. A hyperactive housefly starts on the front of Train A and flies back and forth between them at 150 km/h until they crash. Total distance the fly travels?",
+  "tags": [
+   "relative-velocity",
+   "infinite-series",
+   "strange-objects"
+  ],
+  "stages": [
+   "Closing speed calculation",
+   "Crash time determination",
+   "Fly constant speed integration"
+  ],
+  "trap": "Attempting to sum an infinite geometric series of fly legs instead of just multiplying fly speed by total crash time.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A uniform beam AB of mass 20 kg and length 5 m is pivoted at a point C where AC = 2 m. A weight of 50 kg hangs from A, and a varying weight W hangs from B. Find W when the beam is in horizontal equilibrium, and find the reaction at the pivot.",
+  "tags": [
+   "exam-style",
+   "moments",
+   "equilibrium"
+  ],
+  "stages": [
+   "Identify pivot",
+   "Calculate clockwise and anticlockwise moments",
+   "Vertical force balance"
+  ],
+  "trap": "Placing the weight at the wrong end or measuring lever arms from the wrong point.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A particle P is projected from origin with velocity (3i + 4j) m/s under gravity (g=-9.8j). Another particle Q is projected simultaneously from (10, 0) with velocity (-2i + 2j). Do they collide in mid-air?",
+  "tags": [
+   "vectors",
+   "projectiles",
+   "collision-detection"
+  ],
+  "stages": [
+   "Parametric equations for P",
+   "Parametric equations for Q",
+   "Equating position vectors for simultaneous collision"
+  ],
+  "trap": "Checking if their paths cross spatially without checking if they are there at the exact same time.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A block of mass 4 kg is pulled up a rough 30-degree incline by a parallel rope with tension 30 N. If mu = 0.25, what is its velocity after 2 seconds starting from rest?",
+  "tags": [
+   "friction-on-slopes",
+   "forces",
+   "suvat"
+  ],
+  "stages": [
+   "Resolve forces parallel to slope",
+   "Find resultant acceleration",
+   "Apply SUVAT"
+  ],
+  "trap": "Forgetting to include the component of weight pulling it down the slope along with friction.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A ball bounces off a concrete floor with coefficient of restitution 0.8. If it was dropped from 5 meters, find the total vertical distance it travels before coming to rest.",
+  "tags": [
+   "bouncing-ball",
+   "geometric-series",
+   "restitution"
+  ],
+  "stages": [
+   "Initial fall",
+   "Series of bounces with diminishing heights",
+   "Summation of infinite series"
+  ],
+  "trap": "Stopping at the first bounce or incorrectly calculating rebound height as just multiplying drop height by e instead of e^2.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A jet ski makes a jump off a ramp built into a waterfall. It leaves the ramp at 20 m/s at 30 degrees above the horizontal, clearing a 15m wide gorge and landing 5m lower than launch height. Will it clear the gap?",
+  "tags": [
+   "projectiles",
+   "strange-places",
+   "clearance-check"
+  ],
+  "stages": [
+   "Projectile equations",
+   "Solve for y at x = 15m",
+   "Compare y to gorge depth"
+  ],
+  "trap": "Checking only max height instead of checking height specifically at the distance x = 15m.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A heavy steel wrecking ball of mass 200 kg is suspended by a 10 m cable. It is pulled back until the cable makes an angle of 45 degrees with the vertical and released from rest. Find its speed at the lowest point.",
+  "tags": [
+   "energy-conservation",
+   "pendulum",
+   "strange-objects"
+  ],
+  "stages": [
+   "Calculate vertical drop from angle and length",
+   "Use conservation of energy (mgh = 0.5mv^2)"
+  ],
+  "trap": "Using the length of the arc instead of the vertical displacement (h = L(1 - cos theta)) for potential energy.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A conveyor belt moves horizontally at 1.5 m/s. A lazy cat steps onto it and slides, with a friction coefficient of 0.4 between its paws and the belt. How far does the cat slide relative to the belt before sticking?",
+  "tags": [
+   "friction",
+   "moving-reference-frame",
+   "strange-objects"
+  ],
+  "stages": [
+   "Deceleration relative to belt",
+   "Velocity matching",
+   "Integration for relative distance"
+  ],
+  "trap": "Calculating distance relative to the ground instead of relative to the moving belt.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "Particles A and B, of masses m and 2m respectively, are connected by a light inextensible string. A rests on a smooth horizontal table, string passes over a smooth edge, and B hangs vertically. B is 1m above the floor. Find the speed of B just before it hits the floor.",
+  "tags": [
+   "exam-style",
+   "connected-particles",
+   "pulley-variant"
+  ],
+  "stages": [
+   "System acceleration equation",
+   "SUVAT for 1m fall"
+  ],
+  "trap": "Including the mass of both particles for gravity acting on B, or missing that the table is smooth.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A skier goes down a ski jump modeled as a smooth quarter-circle of radius 20m. At the bottom, the track flattens out. What is the normal reaction of the snow on the skier at the lowest point if their mass is 60kg and they started from rest at the very top of the curve?",
+  "tags": [
+   "circular-motion",
+   "energy",
+   "normal-reaction"
+  ],
+  "stages": [
+   "Energy conservation to find speed at bottom",
+   "Centripetal force equation combining weight and normal reaction"
+  ],
+  "trap": "Forgetting that normal reaction at the bottom of a loop must support both weight and provide centripetal acceleration (R - mg = mv^2/r).",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A sniper fires horizontally from a stationary helicopter hovering 300m up. A target is running at 8 m/s directly away. If bullet muzzle velocity is 400 m/s, where does the target need to be when the trigger is pulled?",
+  "tags": [
+   "projectiles",
+   "relative-motion",
+   "intercept-problem"
+  ],
+  "stages": [
+   "Bullet fall time calculation",
+   "Target distance covered in that time",
+   "Bullet horizontal distance calculation"
+  ],
+  "trap": "Treating the bullet as moving only horizontally without factoring in gravity's effect on flight time.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A uniform rod AB of length 3m and weight 40N has a load of 20N at A and 30N at B. Where must a single support be placed so the rod balances horizontally?",
+  "tags": [
+   "moments",
+   "exam-style",
+   "uniform-rod"
+  ],
+  "stages": [
+   "Sum of downward forces",
+   "Taking moments about one end to find pivot position"
+  ],
+  "trap": "Placing the support at the geometric center instead of the center of mass of the combined system.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A ball is dropped onto a wedge inclined at 45 degrees. The ball hits the wedge normally with a speed of 10 m/s. If the coefficient of restitution between ball and wedge is 0.6, find the rebound velocity vector relative to the incline.",
+  "tags": [
+   "collisions",
+   "restitution",
+   "slopes"
+  ],
+  "stages": [
+   "Decompose incoming velocity into normal and parallel components to the wedge",
+   "Apply restitution to normal component",
+   "Reconstruct rebound vector"
+  ],
+  "trap": "Applying restitution along the horizontal/vertical axes instead of perpendicular to the inclined plane.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "An escalator moves upwards at 0.5 m/s. A person walks up it at 1.0 m/s relative to the escalator steps. If the escalator is 15m long at an angle of 30 degrees, how long does the trip take?",
+  "tags": [
+   "relative-velocity",
+   "escalator",
+   "kinematics"
+  ],
+  "stages": [
+   "Combine velocities (ground-frame speed = escalator speed + walking speed)",
+   "Divide length by total speed"
+  ],
+  "trap": "Trying to use trig angles when the person is walking along the exact path of the escalator length.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A small block slides down a smooth spherical dome of radius R from the very top. At what angle theta from the vertical does it lose contact with the dome?",
+  "tags": [
+   "circular-motion",
+   "exam-style",
+   "smooth-dome"
+  ],
+  "stages": [
+   "Energy conservation for speed as function of theta",
+   "Normal reaction equation setting R = 0"
+  ],
+  "trap": "Confusing the angle where speed is max with the angle where normal reaction drops to zero.",
+  "source": "gemini-lite"
+ },
+ {
+  "text": "A water rocket is launched vertically. For the first 2 seconds it has a constant upward acceleration of 15 m/s^2 due to water pressure, then it runs out of fuel and acts as a standard projectile under gravity. Find its maximum height.",
+  "tags": [
+   "multi-stage",
+   "constant-acceleration",
+   "projectiles"
+  ],
+  "stages": [
+   "Stage 1: Accelerated upward motion",
+   "Stage 2: Free fall deceleration under gravity until velocity is zero"
+  ],
+  "trap": "Using gravity equations during the powered phase or failing to carry over velocity and height to the second stage.",
+  "source": "gemini-lite"
+ }
+]

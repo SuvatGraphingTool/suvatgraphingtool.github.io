@@ -13,7 +13,9 @@
 //     numbers, or with `values` in their place (all of them: they are not laid over the example's); any scenario with a kit, the ten mechanics kits included;
 //   - { scenario, kit, values } — a scenario already made;
 //   - { scenario, traj, second, kit? } — a motion already solved (the whiteboard's: js/board/blueprint.js solveObject
-//     gives { scenario, traj, second }), the twelve included.
+//     gives { scenario, traj, second }), the twelve included;
+//   - { scene, title? } — a scene description (js/scene/ir.js: a course, the things on it, their story). It is
+//     checked and run on the step-by-step engine (js/scene/engine.js), and drawn as js/scene/like3d.js lays it out.
 //
 // The AI's only job stays writing the recipe. Nothing is generated here: the engine solves it (rule 4), the
 // 3D stage builds the place from the kit of parts (js/render/parts3d.js, js/render/kits3d.js,
@@ -51,6 +53,21 @@ function resolve(input) {
   return { ok: true, scenario: c.scenario, kit: c.kit, values: c.boxes };
 }
 
+/** A scene description, solved on the step-by-step engine and laid out for the stage (loaded only when one is asked for). */
+async function described(input) {
+  const [{ solve }, { sceneLike }] = await Promise.all([import('../scene/ir.js'), import('../scene/like3d.js')]);
+  let res;
+  try { res = solve(input.scene); } catch { return { ok: false, reason: 'That scene could not be laid out.' }; }
+  if (!res?.ok) {
+    const e = (res?.errors || [])[0];
+    return { ok: false, reason: e?.hint || res?.reason || 'That scene could not be laid out.', errors: res?.errors || [] };
+  }
+  const title = String(input.title || input.scene.title || '').slice(0, 120);
+  const like = sceneLike(res, { title });
+  if (!like) return { ok: false, reason: 'There is nothing in that scene to draw.' };
+  return { ok: true, scenario: { id: 'scene', name: title || 'A scene', direction: {} }, kit: null, like, solved: res };
+}
+
 /**
  * Build the 3D scene of a question in `container` (any element with a size) and play it.
  * @param input      a recipe, { library, values }, or { scenario, kit, values }
@@ -60,21 +77,27 @@ function resolve(input) {
  * @returns {Promise<{ ok: true, scenario, kit, solved, play, pause, seek, destroy } | { ok: false, reason }>}
  */
 export async function openScene(input, container, opts = {}) {
-  const r = resolve(input);
+  const r = input?.scene && typeof input.scene === 'object' ? await described(input) : resolve(input);
   if (!r.ok) return r;
   const { scenario, kit: K } = r;
   let solved;
-  if (r.traj) solved = { ok: true, f: r.traj };   // (a motion already solved: the whiteboard's own, js/board/blueprint.js solveObject)
+  if (r.like) solved = { ok: true, f: r.like, scene: r.solved };   // (a scene description: solved and laid out already)
+  else if (r.traj) solved = { ok: true, f: r.traj };   // (a motion already solved: the whiteboard's own, js/board/blueprint.js solveObject)
   else {
     try { solved = K.solve(K.read(r.values)); } catch (e) { return { ok: false, reason: 'The numbers do not make a motion the engine can run.' }; }
     if (!solved?.ok) return { ok: false, reason: solved?.reason || 'The numbers do not make a motion the engine can run.' };
   }
-  const like = buildLike(K, solved.f, scenario, r.second || null);
+  const like = r.like || buildLike(K, solved.f, scenario, r.second || null);
   if (!like) return { ok: false, reason: 'This one is drawn side on only, for now.' };
   // the veil over the box while the place is made (js/render/veil3d.js); the world is kept between boxes, so the next is quicker
   veil.label(scenario.name || '');
   let world, made;
-  const work = (async () => { world = spare || await (await import('./world3d.js')).make(); spare = null; })();
+  const work = (async () => {
+    // (a described scene's made models, fetched while the place is made: js/render/assets3d.js; what fails is drawn in code)
+    const kit = like.scene?.assets?.length && like.scene.plan ? Promise.all([import('./assets3d.js'), import('../../vendor/three/three.module.min.js')]).then(([A, THREE]) => A.load(THREE, like.scene.assets, { url: (p) => new URL(`../../${p}`, import.meta.url).href })).then((got) => { like.scene.plan.got = got; }).catch((e) => console.warn('assets3d', e)) : null;
+    world = spare || await (await import('./world3d.js')).make(); spare = null;
+    await kit;
+  })();
   veil.hold(work, container);
   try { await work; } catch { return { ok: false, reason: 'This browser cannot draw in 3D (no WebGL).' }; }
 
