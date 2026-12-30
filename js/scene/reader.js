@@ -177,16 +177,29 @@ export const EXAMPLES = [
 
 const fence = (o) => JSON.stringify(o);
 
-/** the whole prompt for one question */
-export function readerPrompt(text, { examples = EXAMPLES } = {}) {
+/** the instructions and the worked examples: the same for every question (a system prompt, where a model takes one) */
+export function readerSystem({ examples = EXAMPLES } = {}) {
   const shots = examples.map((e) => `QUESTION: ${e.text}\nREPLY: ${fence(e.reply)}`).join('\n\n');
-  return `${SYSTEM}\n\nEXAMPLES\n\n${shots}\n\nQUESTION: ${String(text).trim()}\nREPLY:`;
+  return `${SYSTEM}\n\nEXAMPLES\n\n${shots}`;
 }
 
-/** the prompt that sends a reply back with what the engine found wrong */
+/** what is said about this one question */
+export function readerTurn(text) { return `QUESTION: ${String(text).trim()}\nREPLY:`; }
+
+/** the same, sent back with what the engine found wrong */
+export function repairTurn(text, reply, errors) {
+  const list = errors.slice(0, 12).map((e) => `- ${e.code} at ${e.path || '(scene)'}: ${e.hint}`).join('\n');
+  return `QUESTION: ${String(text).trim()}\n\nYOUR LAST REPLY:\n${fence(reply)}\n\nTHE ENGINE COULD NOT RUN IT:\n${list}\n\nMend the scene (or reply "outside" if it is truly not a scene). Reply with the whole corrected JSON object only.\nREPLY:`;
+}
+
+/** the whole prompt for one question, as one text */
+export function readerPrompt(text, { examples = EXAMPLES } = {}) {
+  return `${readerSystem({ examples })}\n\n${readerTurn(text)}`;
+}
+
+/** the prompt that sends a reply back with what the engine found wrong, as one text */
 export function repairPrompt(text, reply, errors) {
-  const list = errors.map((e) => `- ${e.code} at ${e.path || '(scene)'}: ${e.hint}`).join('\n');
-  return `${SYSTEM}\n\nQUESTION: ${String(text).trim()}\n\nYOUR LAST REPLY:\n${fence(reply)}\n\nTHE ENGINE COULD NOT RUN IT:\n${list}\n\nMend the scene (or reply "outside" if it is truly not a scene). Reply with the whole corrected JSON object only.\nREPLY:`;
+  return `${SYSTEM}\n\n${repairTurn(text, reply, errors)}`;
 }
 
 /** the first JSON object in a model's text */
@@ -208,7 +221,8 @@ export function parseReply(text) {
  */
 export async function read(text, ask, { repairs = 2, examples } = {}) {
   const log = [];
-  let reply = parseReply(await ask(readerPrompt(text, { examples })));
+  // (the model is told the prompt as one text; a caller that builds its own, as the reader's Worker does, has the parts)
+  let reply = parseReply(await ask(readerPrompt(text, { examples }), { text }));
   log.push({ reply });
   for (let round = 0; ; round++) {
     if (!reply) return { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
@@ -222,7 +236,7 @@ export async function read(text, ask, { repairs = 2, examples } = {}) {
     }
     log.push({ errors: result.errors });
     if (round >= repairs) return { ok: false, reply, errors: result.errors, rounds: round, log };
-    reply = parseReply(await ask(repairPrompt(text, reply, result.errors)));
+    reply = parseReply(await ask(repairPrompt(text, reply, result.errors), { text, reply, errors: result.errors }));
     log.push({ reply });
   }
 }
