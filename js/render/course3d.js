@@ -612,8 +612,18 @@ export function buildCourse(c, plan) {
         const k = kinds[pick[(i * 7 + j * 5 + 3) % pick.length]], w = xs[i + 1] - xs[i], d = zn - zf;
         const t = k.t ? tiled(k.t, k.rx * w / 8, k.rx * d / 8) : null;
         if (t) { t.center.set(0.5, 0.5); t.rotation = (i + j) % 2 ? Math.PI / 2 : 0; }
-        const m = mesh(new THREE.PlaneGeometry(w, d), tintPeek(std({ map: t, color: 0xffffff, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), k.tint), false);
-        m.rotation.x = -Math.PI / 2; m.position.set((xs[i] + xs[i + 1]) / 2, y + 0.01, (zn + zf) / 2); m.receiveShadow = true; c.add(m);
+        // (a field is not one flat colour seen from the road: broad patches across it — wetter, richer, grazed, thin —
+        // and its headland darker and rougher along the hedges, where the machines turn)
+        const pg = new THREE.PlaneGeometry(w, d, Math.max(2, Math.round(w / 2.5)), Math.max(2, Math.round(d / 2.5))), pp = pg.attributes.position, pc = [], fx = (xs[i] + xs[i + 1]) / 2, fz = (zn + zf) / 2;
+        for (let v = 0; v < pp.count; v++) {
+          const X = fx + pp.getX(v), Z = fz - pp.getY(v), edge = Math.min(X - xs[i], xs[i + 1] - X, zn - Z, Z - zf);
+          const stripe = k.rx === 3 ? 1 + 0.08 * Math.sign(Math.sin(((i + j) % 2 ? X : Z) * 0.55)) : 1;   // (pasture cut for hay: the mower's stripes)
+          const k2 = (0.7 + 0.55 * noise2(X * 0.03 + j * 5, Z * 0.03 + i * 3)) * (0.9 + 0.2 * noise2(X * 0.12, Z * 0.12)) * stripe * (1 - 0.22 * (1 - smooth(1, 6, edge)));
+          pc.push(k2, k2, k2 * 0.97);
+        }
+        pg.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3));
+        const m = mesh(pg, tintPeek(std({ map: t, color: 0xffffff, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), k.tint), false);
+        m.rotation.x = -Math.PI / 2; m.position.set(fx, y + 0.01, fz); m.receiveShadow = true; c.add(m);
         hedgeLine(xs[i + 1], zn, xs[i + 1], zf);
       }
       hedgeLine(x0, zf, x1, zf);
