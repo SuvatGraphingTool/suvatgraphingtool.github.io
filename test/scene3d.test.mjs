@@ -132,11 +132,13 @@ function framing(key, like, b0) {
   for (const t of ts) {
     const { project } = cameraAt(like, t, W, H), sb = like.bodies[0], p = sb.pos(t), sz = sb.size || { r: 0.3, lift: 0 }, c = project(p.x, p.y + (sz.lift || 0), p.z);
     const thin = ['skier', 'person', 'creature'].includes(sb.family) ? 0.5 : 1, px = (sz.r || 0.3) * thin * c.s;
-    const arcs = [], rects = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'arc' ? (x, y, r) => arcs.push({ x, y, r }) : k === 'rect' ? (x, y, w, h) => rects.push({ x: x + w / 2, y: y + h / 2, w }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    const arcs = [], rects = [], outline = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'arc' ? (x, y, r) => arcs.push({ x, y, r }) : k === 'rect' ? (x, y, w, h) => rects.push({ x: x + w / 2, y: y + h / 2, w }) : k === 'lineTo' || k === 'moveTo' ? (x, y) => outline.push({ x, y }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
     like.scene.over(g, t, { at: project, D: { w: W, h: H }, P: {}, L: { add() {} }, flown: true, done: false, T, num, ink: '#1f1a14' });
     // (where it is smaller than that, it is drawn at 7 px over itself, solid: a stand-in arc of that size at its middle)
     // (a parcel's stand-in is a box of that size)
-    const stand = arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r >= 6.5 && a.r <= 12) || rects.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 6 && a.w >= 13);
+    const stand = arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r >= 6.5 && a.r <= 12) || rects.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 6 && a.w >= 13)
+      // (a stone's is a lump of that size: an outline round its middle at least 13 px across)
+      || (() => { const q = outline.filter((a) => Math.hypot(a.x - c.x, a.y - c.y) < 16); return q.length >= 6 && Math.max(...q.map((a) => a.x)) - Math.min(...q.map((a) => a.x)) >= 13; })();
     if (px * (sb.vscale || 1) < 6.5 && !stand && !(sb.rides && t < sb.t0)) small.push(`${t.toFixed(2)}: ${px.toFixed(1)} px`);
     if (arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r > 12 && a.r < 0.05 * H)) ringed.push(t.toFixed(2));
   }
@@ -257,7 +259,7 @@ function framing(key, like, b0) {
   const sp = likes.spring.like;
   ok(sp.scene.backdrop === 'room' && sp.scene.plan.indoor && !sp.scene.plan.land && sp.scene.room?.h > 3, 'spring: the block’s slope is a ramp on trestles in a workshop, its walls up past the picture');
   const gb = likes['goat-bus'].like, F = gb.scene.plan.frame;
-  ok(F.x0 <= 4 && F.x1 >= 16 && F.x1 - F.x0 < 24, `goat-bus: the whole bus in the frame with the goat's leap (${(F.x1 - F.x0).toFixed(1)} m across)`);
+  ok(F.x0 <= 4 && F.x1 >= 8 && F.x1 < 16 && F.x1 - F.x0 < 14, `goat-bus: the bus's near end in the frame with the goat's leap, the rest of it running on out of the picture (${(F.x1 - F.x0).toFixed(1)} m across)`);
   ok(likes.pendulum.like.bodies.every((b) => Math.abs(b.radius - 0.0245) < 1e-3), 'pendulum: the bobs drawn their real size, 0.5 kg of brass about 5 cm across (a stand-in when that is too small to see)');
 }
 

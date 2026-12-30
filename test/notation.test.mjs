@@ -1840,6 +1840,15 @@ if (ARABIC_RUN) {
   if (process.env.SWEEP_OUT) (await import('node:fs')).writeFileSync(process.env.SWEEP_OUT, [...(globalThis.__i18nMissed || latinLeft)].join('\n'));
   process.exit(fail ? 1 : 0);
 }
+// a look-alike is not a letter: ᵧ (U+1D67) is a Greek subscript gamma, not a y, and a γ is a different
+// quantity. Unicode has no subscript y, so a canvas says "vertical" (design/notation.md). Nowhere in js/.
+if (!process.env.SUVAT_LANG) {
+  const fsx = await import('node:fs'), px = await import('node:path');
+  const root = new URL('../js/', import.meta.url).pathname, hits = [];
+  const walkJs = (d) => { for (const e of fsx.readdirSync(d, { withFileTypes: true })) { const f = px.join(d, e.name); if (e.isDirectory()) walkJs(f); else if (f.endsWith('.js') && fsx.readFileSync(f, 'utf8').includes('\u1D67')) hits.push(px.relative(root, f)); } };
+  walkJs(root);
+  ok(!hits.length, `no Greek subscript gamma standing in for a subscript y${hits.length ? `: ${hits.join(', ')}` : ''}`);
+}
 // and the whole sweep again, in Arabic
 const { spawnSync } = await import('node:child_process');
 const again = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, SUVAT_LANG: 'ar' }, encoding: 'utf8', maxBuffer: 1 << 28 });

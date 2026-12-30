@@ -394,7 +394,9 @@ export function sceneLike(result, { title = '' } = {}) {
   for (const b of bodies) for (let j = 0; j <= 60; j++) { const q = b.pos(b.t0 + ((b.tEnd - b.t0) * j) / 60), r = b.size?.r || 0.3; px0 = Math.min(px0, q.x - r); px1 = Math.max(px1, q.x + r); }
   for (const s of shapes) {
     // (what is landed on is framed whole when it is a thing — a bus, a lorry, a wall — so it reads; a long platform only where the motion meets it)
-    if (s.piece === 'box') { const whole = s.length <= 20, a = whole ? s.from[0] : Math.max(s.from[0], px0 - 3), z = whole ? s.from[0] + s.length : Math.min(s.from[0] + s.length, px1 + 3); if (z > a) part(a, z, s.from[1], s.from[1] + s.height, -1.3, 1.3); }
+    // (but a leap onto it from in front frames the near part of it, to a few metres past where it is landed on: the one
+    // who leaps is then large, and the rest of it runs on out of the picture)
+    if (s.piece === 'box') { const leapt = bodies[0].pos(bodies[0].t0).x < s.from[0] - 0.5 && px1 < s.from[0] + s.length - 4, whole = s.length <= 20, a = whole ? s.from[0] : Math.max(s.from[0], px0 - 3), z = whole && !leapt ? s.from[0] + s.length : Math.min(s.from[0] + s.length, px1 + (leapt ? 3.5 : 3)); if (z > a) part(a, z, s.from[1], s.from[1] + s.height, -1.3, 1.3); }
     else if (s.piece === 'ramp' || ((s.piece === 'slope' || s.piece === 'hill') && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT)) part(s.from[0], s.to[0], s.from[1], s.to[1], -1.5, 1.5);
     else if (s.piece === 'well') part(s.from[0] - 2.8, s.from[0] + s.width + 2.8, s.from[1] - s.depth - 1.2, s.from[1] + 3.3, -1, 1);
     else if (s.piece === 'spring') part(s.from[0], s.from[0] + 1.4, s.from[1], s.from[1] + 1.2);
@@ -471,11 +473,17 @@ export function sceneLike(result, { title = '' } = {}) {
     }
     // (a train is framed whole from the near end of the wagon its rider is on to the locomotive's nose — js/render/course3d.js
     // kitTrain: the wagon 5.3 m, the shunter 7.6 m ahead of it — with the wagon behind running out of the picture)
-    if (kind === 'track') { const px = carrier.pos(Math.min(t, run.end)).x, cx = px + (carrier.family === 'train' ? 0.5 : 2); B = carrier.family === 'train' ? { ...F, x0: px - 3.6, x1: px + 11.2 } : { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
+    if (kind === 'track') { const px = carrier.pos(Math.min(t, run.end)).x, cx = px + (carrier.family === 'train' ? 0.5 : 2); B = carrier.family === 'train' ? { ...F, x0: px - 3.6, x1: px + 11.2 } : { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 };
+      // (and drawn back to where what is thrown was let go, once it is, so its whole path over the ground is in the picture — up to 26 m more)
+      const rel = bodies.filter((b) => b !== carrier).flatMap((b) => b.segs.filter((s) => s.kind === 'fly' && s.t0 <= t + lead).map((s) => b.pos(s.t0).x));
+      if (rel.length) B.x0 = Math.min(B.x0, Math.max(Math.min(...rel) - 1.5, B.x0 - 26)); }
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
       const q = skiing.pos(Math.min(t, run.end)), q2 = skiing.pos(Math.min(t + 0.4, run.end)), cx = (q.x + q2.x) / 2, cy = (q.y + q2.y) / 2;
       B = { ...F, x0: cx - 8.5, x1: cx + 8.5, y0: cy - 3.4, y1: cy + 5.6 };   // (the run low in the picture: the forest and the peaks over it, not an empty slope under it)
+      // (and drawn back as she flies, so the lip she left stays in the picture with her, and the landing joins them)
+      const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0);
+      if (!fs || t >= fs.t0) { B.x0 = Math.min(B.x0, lip.x - 3); B.x1 = Math.max(B.x1, q2.x + 4); B.y0 = Math.min(B.y0, q2.y - 3); B.y1 = Math.max(B.y1, lip.y + 4); }
     }
     const c = thirds && !raised ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: groundY((B.x0 + B.x1) / 2) }) : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
@@ -494,8 +502,10 @@ export function sceneLike(result, { title = '' } = {}) {
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
   // (a plane seen from far enough off to take in its drop is drawn larger than life too, up to a point: a twentieth of the width)
-  for (const b of bodies) if (b.family === 'plane') b.drawScale = clamp((frameH * 1.6 * 0.05) / 17, 2.2, 6);
+  for (const b of bodies) if (b.family === 'plane') b.drawScale = clamp((frameH * 1.6 * 0.08) / 17, 2.2, 9);
   const sub = bodies[0];
+  // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
+  if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
   if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.08) / sub.long.L, 1, 6);
 
@@ -631,8 +641,11 @@ function overScene(g, t, o, plan, bodies) {
     if ((s.piece === 'slope' || s.piece === 'hill' || s.piece === 'ramp') && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT) {
       const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]), d = 0.32, ux = (s.to[0] - s.from[0]) / len, uy = (s.to[1] - s.from[1]) / len;
       dim([s.from[0] - uy * d, s.from[1] + ux * d], [s.to[0] - uy * d, s.to[1] + ux * d], metres(len), { side: -Math.sign(ux) || 1, z: 0.62 });
+      // rough or smooth, said on the slope itself, below it (the length is above): what the question says of its surface
+      if (fin(s.mu)) { const m = at((s.from[0] + s.to[0]) / 2 + uy * 0.5, (s.from[1] + s.to[1]) / 2 - ux * 0.5, 0.62); if (m.seen) L.add(s.mu > 0 ? `rough, ${T`mu = ${num(s.mu, 2, { trim: true })}`}` : 'smooth', m.x, m.y + 14, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 18 }); }
     }
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3) dim([prev.to[0], s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - prev.to[0]), { side: 1, z: 0.62 });
+    if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3 && fin(prev.mu) && prev.mu > 0 && !(s.mu > 0)) { const m = at((prev.to[0] + s.from[0]) / 2, s.from[1], 0.62); if (m.seen) L.add('smooth floor', m.x, m.y + 22, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 18 }); }
     if (s.piece === 'box' && fin(s.height)) {
       dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
       const back = prev ? (prev.to ? prev.to[0] : prev.from[0] + (prev.length || prev.width || 0)) : null;
@@ -683,11 +696,12 @@ function overScene(g, t, o, plan, bodies) {
     const ys = []; for (let i = 0; i <= 80; i++) ys.push(bar.y0 + ((bar.y1 - bar.y0) * i) / 80);
     const vis = ys.map((y) => ({ y, q: at(bar.x, y, bar.z || 0) })).filter(({ q }) => q.seen && q.y > -2 && q.y < h + 2);
     if (vis.length < 2) continue;
-    const a = vis[0].q, b = vis[vis.length - 1].q;
+    // (upright on the screen, at its foot's x: a height is drawn plumb, never leaning with the perspective)
+    const a = vis[0].q, b = { ...vis[vis.length - 1].q, x: a.x };
     shadowed(() => {
       line([a, b], { width: 2.2 });
-      for (const y of [bar.y0, bar.y1]) { const q = at(bar.x, y, bar.z || 0); if (q.seen && q.y > 0 && q.y < h) line([{ ...q, x: q.x - 7 }, { ...q, x: q.x + 7 }], { width: 2.2 }); }
-      if (bar.step) for (let y = bar.y0 + bar.step; y < bar.y1 - bar.step * 0.3; y += bar.step) { const q = at(bar.x, y, bar.z || 0); if (q.seen && q.y > 0 && q.y < h) line([{ ...q, x: q.x - 4 }, { ...q, x: q.x + 4 }], { width: 1.6 }); }
+      for (const y of [bar.y0, bar.y1]) { const q = at(bar.x, y, bar.z || 0); if (q.seen && q.y > 0 && q.y < h) line([{ ...q, x: a.x - 7 }, { ...q, x: a.x + 7 }], { width: 2.2 }); }
+      if (bar.step) for (let y = bar.y0 + bar.step; y < bar.y1 - bar.step * 0.3; y += bar.step) { const q = at(bar.x, y, bar.z || 0); if (q.seen && q.y > 0 && q.y < h) line([{ ...q, x: a.x - 4 }, { ...q, x: a.x + 4 }], { width: 1.6 }); }
     });
     L.add(bar.label, (a.x + b.x) / 2 - 12, Math.max(20, Math.min(h - 20, (a.y + b.y) / 2)), { color: ink, size: 14, weight: 800, align: 'right', pri: 8, maxPush: 20 });
   }
@@ -715,6 +729,15 @@ function overScene(g, t, o, plan, bodies) {
         g.beginPath(); g.rect(sc.x - a, sc.y - b + d * 0.5, 2 * a, 2 * b - d * 0.5); g.fill(); g.stroke();
         g.fillStyle = '#e2bf86'; g.beginPath(); g.moveTo(sc.x - a, sc.y - b + d * 0.5); g.lineTo(sc.x - a + d, sc.y - b - d * 0.5); g.lineTo(sc.x + a + d, sc.y - b - d * 0.5); g.lineTo(sc.x + a, sc.y - b + d * 0.5); g.closePath(); g.fill(); g.stroke();
         g.shadowBlur = 0; g.fillStyle = 'rgba(120,80,30,0.55)'; g.fillRect(sc.x - 1.5, sc.y - b + d * 0.5, 3, 2 * b - d * 0.5);
+        g.restore();
+      } else if (sb.sprite === 'stone') {
+        // (a stone as a stone: a grey lump, lit from above, never a white ball)
+        const lump = [1, 0.82, 0.95, 0.78, 1.05, 0.86, 0.92, 0.8];
+        g.fillStyle = '#9a958c'; g.beginPath();
+        lump.forEach((k, i) => { const a = (i / lump.length) * Math.PI * 2 + 0.3, x = sc.x + Math.cos(a) * R0 * k * 1.08, y = sc.y + Math.sin(a) * R0 * k * 0.9; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+        g.closePath(); g.fill(); g.stroke(); g.shadowBlur = 0;
+        g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.ellipse(sc.x - R0 * 0.25, sc.y - R0 * 0.3, R0 * 0.45, R0 * 0.25, -0.3, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(sc.x + R0 * 0.3, sc.y + R0 * 0.35, R0 * 0.5, R0 * 0.22, -0.2, 0, Math.PI * 2); g.fill();
         g.restore();
       } else {
       g.beginPath(); g.arc(sc.x, sc.y, R0, 0, Math.PI * 2); g.fill(); g.stroke(); g.shadowBlur = 0;
@@ -749,7 +772,7 @@ function overScene(g, t, o, plan, bodies) {
     if (gq.seen) {
       shadowed(() => line([sc, gq], { width: 1.6, dash: [5, 5], alpha: 0.85 }));
       g.save(); g.fillStyle = 'rgba(31,26,20,0.55)'; g.beginPath(); g.ellipse(gq.x, gq.y, 9, 3.5, 0, 0, Math.PI * 2); g.fill(); g.restore();
-      if (sp.y > 15) L.add(T`${num(sp.y, 0)} [m]`, (sc.x + gq.x) / 2 + 10, (sc.y + gq.y) / 2, { color: ink, size: 13, weight: 800, align: 'left', pri: 6, maxPush: 24 });
+      if (sp.y > 15) L.add(`height ${T`${num(sp.y, 0)} [m]`}`, (sc.x + gq.x) / 2 + 10, (sc.y + gq.y) / 2, { color: ink, size: 13, weight: 800, align: 'left', pri: 6, maxPush: 24 });
     }
   }
   // a splash heard: the sound going back up the shaft from the water at its own speed, and the time it took the stone
@@ -766,8 +789,13 @@ function overScene(g, t, o, plan, bodies) {
         g.save(); g.globalAlpha = (1 - k * 0.3) * (up >= lip ? Math.max(0, 1 - (t - splash.t - (lip - yW) / plan.sound) * 2) : 1); g.strokeStyle = '#ffd166'; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(b.x, b.y, c2.x, c2.y); g.stroke(); g.restore();
       }
     });
-    const q = at(xc + wellS.width * 0.6, Math.min(up, lip - 0.5), 0);
-    if (q.seen && up < lip) L.add(`the splash’s sound, rising at ${T`${num(plan.sound, 0)} [m s^-1]`}`, q.x + 10, q.y, { color: ink, size: 13, weight: 700, align: 'left', pri: 6, maxPush: 30 });
+    // (its way up the shaft, kept: a dashed line from the water, an arrowhead where the sound has got to — it is over in
+    // a tenth of a second, so the line stays to say where it went)
+    const xs = xc + wellS.width * 0.28, way = []; for (let i = 0; i <= 40; i++) way.push(at(xs, yW + 0.15 + ((up - yW - 0.15) * i) / 40, 0));
+    const s1 = way[40], inView = way.filter((q) => q.seen && q.y > -4 && q.y < h + 4);
+    if (inView.length > 1) shadowed(() => { line(inView, { color: '#ffd166', width: 3, dash: [9, 6] }); if (s1.seen && s1.y > 4 && s1.y < h) { g.save(); g.fillStyle = '#ffd166'; g.beginPath(); g.moveTo(s1.x, s1.y - 4); g.lineTo(s1.x - 7, s1.y + 10); g.lineTo(s1.x + 7, s1.y + 10); g.closePath(); g.fill(); g.restore(); } });
+    const q = at(xc + wellS.width * 0.6, up < lip ? Math.min(up, lip - 0.5) : yW + 2.2, 0);
+    if (q.seen) L.add(`the splash’s sound, rising at ${T`${num(plan.sound, 0)} [m s^-1]`}`, q.x + 10, q.y, { color: ink, size: 13, weight: 700, align: 'left', pri: 6, maxPush: 30 });
     if (fin(tSound) && tSound > 0) L.add(`falling ${T`${num(splash.t, 2)} [s]`} + sound rising ${T`${num(tSound, 2)} [s]`} = ${T`${num(plan.heard, 2, { trim: true })} [s]`}`, w / 2, h - 28, { color: ink, size: 15, weight: 800, align: 'center', pri: 9, maxPush: 0 });
   }
   // a pulse where it is let go, a ring where it lands
