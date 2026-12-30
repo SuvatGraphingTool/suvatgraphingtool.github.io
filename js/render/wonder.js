@@ -25,7 +25,7 @@ function stage3() {
 /** Give the stage its 3D (tools/wonder-shot.mjs, which draws it with no browser). */
 export function useStage(s) { three = s; asked = true; }
 /** Is the place still on its way? (The veil an experiment opens behind says so.) */
-export const coming = () => rig.view === '3d' && !three && !failed && asked;
+export const coming = () => rig.view === '3d' && !failed && asked && (!three || (!!rig.now && !three.has(rig.now)));
 export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
 const busy = () => rig.phase === 'running' || rig.phase === 'auto';
 const inRect = (r, x, y) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -98,7 +98,8 @@ export function render(canvas, cam, o) {
   const HUD = hudBoxes(w, phone ? 2 : Math.min(3, f.units.length)); for (const b of HUD) L.reserve(b);
   let D = null;
   if (typeof window !== 'undefined' && window.__cam3d) { Object.assign(rig.cam, window.__cam3d.cam || {}); if ('wide' in window.__cam3d) rig.wide = window.__cam3d.wide; }
-  if (rig.view === '3d') { try { D = stage3()?.draw({ f, t, now: now(), w: Math.round(w), h: Math.round(h), armed, held: !!rig.drag, done, since, cam: rig.cam, wide: rig.wide }) || null; } catch (e) { console.error('wonder3d', e); three = null; failed = true; } }
+  rig.now = f.wonder; if (rig.view === '3d' && stage3() && !three.has(f.wonder)) three.ready(f.wonder).then(() => window.dispatchEvent(new Event('resize'))).catch((e) => { failed = true; console.error('wonder3d', e); });
+  if (rig.view === '3d' && three?.has(f.wonder)) { try { D = three.draw({ f, t, now: now(), w: Math.round(w), h: Math.round(h), armed, held: !!rig.drag, done, since, cam: rig.cam, wide: rig.wide }); } catch (e) { console.error('wonder3d', e); three = null; failed = true; } }
   let at, inv, dark = true;
   if (D) {
     g.drawImage(D.canvas, 0, 0, w, h);
@@ -144,7 +145,7 @@ export function render(canvas, cam, o) {
   const cy = phone ? h - 26 : h - 40; rig.hits.view = failed ? null : chip(g, 14, cy, rig.view === '3d' ? '2D' : '3D', false);
   rig.hits.wide = D && !phone ? chip(g, rig.hits.view.x + rig.hits.view.w + 8, cy, rig.wide === true ? 'Follow' : 'Wide view', false) : null;
   for (const r of [rig.hits.view, rig.hits.wide]) if (r) L.reserve(r);
-  const mid = w / 2, y0 = Math.max(phone ? 206 : 84, lowest + 30), dy = phone ? 22 : 25, say = (s, y, size, wt, c = '#ffffff', pri = 10) => L.add(s, mid, y, { color: c, size, weight: wt, align: 'center', pri });
+  const mid = w / 2, y0 = Math.max(phone ? 206 : 84, lowest + 30), dy = phone ? 22 : 25, say = (s, y, size, wt, c = '#ffffff', pri = 10) => L.add(s, mid, y, { color: c, size, weight: wt, align: 'center', pri, maxPush: 60 });
   if (rig.phase === 'armed' && !rig.drag) {
     say(f.ui?.prompt || 'Start it', y0, phone ? 16 : 19, 800);
     say(`${C ? `${C.hint}, ` : ''}${C?.letGo ? 'and let go' : phone ? 'then tap to start' : 'then click to start'}`, y0 + dy, 14, 600, '#e6e6ea', 9);

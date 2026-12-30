@@ -36,6 +36,7 @@ const io = {
 const wonder = PAGE ? await import(`${ROOT}/js/render/wonder.js`) : null, { KITS } = PAGE ? await import(`${ROOT}/js/kits/index.js`) : {};
 const t0 = performance.now(), st = await make({ renderer, io, half: false, pixelRatio: SS }), set = Object.fromEntries((arg('set', '') || '').split(',').filter(Boolean).map((x) => { const [k, v] = x.split('='); return [k, +v]; }));
 const r = PAGE ? KITS[`wonder-${id}`].solve({ g: 9.81, ...set }) : WONDER_SOLVERS[id](set); if (wonder) { wonder.useStage(st); wonder.rig.view = has('flat') ? '2d' : '3d'; Object.assign(wonder.rig.cam, { yaw: +arg('yaw', 0), pitch: +arg('pitch', 0), zoom: +arg('zoom', 1) }); wonder.rig.wide = has('wide') ? true : null; } if (!r.ok) { console.error(r.reason); process.exit(1); }
+await st.ready(id);
 const f = r.f, ats = arg('at', 'armed').split(','), cols = Math.min(+arg('cols', 2), ats.length), rows = Math.ceil(ats.length / cols), sheet = new PNG({ width: W * cols, height: H * rows });
 for (const [i, a] of ats.entries()) {
   const armed = a === 'armed', t = armed ? 0 : a === 'end' ? f.tMax : a.endsWith('%') ? (parseFloat(a) / 100) * f.tMax : parseFloat(a);
@@ -43,7 +44,7 @@ for (const [i, a] of ats.entries()) {
   if (PAGE) {
     const cv = dom.makeCanvas(W, H), rig = wonder.rig; rig.phase = armed ? 'armed' : a === 'end' ? 'done' : 'running'; rig.at = performance.now() - 2000; rig.drag = armed && has('hold') ? { x: 0, y: 0, moved: true } : null;
     KITS[`wonder-${id}`].render(cv, null, { traj: f, t, fired: true, playing: !armed });
-    const tmp = path.join(HOME, 'raw', `${id}-${i}`); fs.mkdirSync(path.dirname(tmp), { recursive: true }); fs.writeFileSync(`${tmp}.svg`, has('flat') ? cv.svg() : cv.svg().replace(/<rect x="0" y="0" width="\d+" height="\d+" fill="#[0-9A-Fa-f]{6}"[^>]*\/>/, ''));   /* (the page's own first wash of colour would hide the 3D) */
+    const tmp = path.join(HOME, 'raw', `${process.pid}-${id}-${i}`); fs.mkdirSync(path.dirname(tmp), { recursive: true }); fs.writeFileSync(`${tmp}.svg`, has('flat') ? cv.svg() : cv.svg().replace(/<rect x="0" y="0" width="\d+" height="\d+" fill="#[0-9A-Fa-f]{6}"[^>]*\/>/, ''));   /* (the page's own first wash of colour would hide the 3D) */
     execFileSync('python3', [`${ROOT}/tools/stageshot/svg2png.py`, `${tmp}.svg`, `${tmp}.png`]); over = PNG.sync.read(fs.readFileSync(`${tmp}.png`));
   } else st.draw({ f, t, now: 1000 + t * 1000, w: W, h: H, armed, done: a === 'end', since: a === 'end' ? 1 : 0, cam: { yaw: +arg('yaw', 0), pitch: +arg('pitch', 0), zoom: +arg('zoom', 1) }, wide: has('wide') ? true : has('close') ? false : null });
   const px = new Uint8Array(W * SS * H * SS * 4); gl.readPixels(0, 0, W * SS, H * SS, gl.RGBA, gl.UNSIGNED_BYTE, px);

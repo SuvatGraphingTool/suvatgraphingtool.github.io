@@ -25,4 +25,16 @@ export const WONDERS = [
       ['Where the energy comes from', 'the spin has more energy with the arms in. Your muscles gave it, pulling the weights towards the middle while they tried to go straight on.'],
     ],
     caveat: 'The engine keeps the angular momentum exactly the same throughout, and works out the spin from the spread at every instant.' },
+  { id: 'hold-a-piano', wonder: 'rope', about: 'Friction', name: 'Hold up a piano with one hand', sub: 'a rope taken round a post', you: 'Pull the lever',
+    claim: 'Three turns, and one hand holds a piano.',
+    note: 'A piano hangs from the roof by a rope. The rope comes down, goes round an oak post a few times, and the end is in your hand. You pull a lever and the piano is yours to hold. With three turns it pulls on you no harder than a few apples would. It is how one sailor holds a ship against a quay.',
+    place: 'A physics hall, a piano on a rope, and a post to take it round',
+    fields: [{ key: 'turns', label: 'Whole turns round the post' }, { key: 'kg', label: 'The piano’s mass (kg)' }, { key: 'mu', label: 'Friction between rope and post, μ', optional: true, placeholder: '0.3' }], example: { turns: 3, kg: 230, mu: 0.3, g: 9.81 },
+    chips: [{ key: 'turns', name: 'Turns round the post', values: [0, 1, 2, 3, 4], words: ['None', '1', '2', '3', '4'] }],
+    why: [
+      ['Why each turn does the same', 'how hard the rope presses on the wood depends on how hard it is pulled there. So each turn takes the same share of whatever reaches it, not the same amount.'],
+      ['A thicker post', 'makes no difference. Only the angle the rope goes through matters, and how rough the two are.'],
+      ['A stiff, heavy rope', 'the engine takes the rope as light and easily bent. A real one needs a little extra pull to bend it round.'],
+    ],
+    caveat: 'The engine takes the same friction, μ = 0.3, whether the rope is still or slipping, and a hand that can hold 200 N.' },
 ];

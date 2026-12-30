@@ -7,7 +7,7 @@ import * as THREE from '../../../vendor/three/three.module.min.js';
 import { unzip, readPack } from './pack.js';
 import { makeHall, PICTURES } from './hall.js';
 import { makePerson } from './person.js';
-import { SCENES } from './scenes/index.js';
+import { SCENES, PROPS } from './scenes/index.js';
 
 const DIR = 'assets/3d/wonders/', RAD = Math.PI / 180;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -54,11 +54,19 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
     /** A rod between two points (its mesh one unit long, up y). */
     span(m, a, b, r = null) { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); m.position.copy(A).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.scale.set(r ?? 1, l, r ?? 1); },
     rod: (r, m, n = 14) => mesh(new THREE.CylinderGeometry(r, r, 1, n), m), at: (m, x, y, z) => { m.position.set(x, y, z); return m; } };
+  // the modelled things: one material for each name, the shading they were given in Blender in their corners
+  const vc = (o) => new (o.clearcoat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ vertexColors: true, ...o });
+  const PM = { black: vc({ color: 0x0a0a0c, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.03 }), ivory: vc({ color: 0xf4efe2, roughness: 0.28 }), ebony: vc({ color: 0x0c0b0b, roughness: 0.3 }), brass: vc({ color: 0xd7a44c, roughness: 0.22, metalness: 1 }), steel: vc({ color: 0xc6ccd2, roughness: 0.26, metalness: 1 }),
+    red: vc({ color: 0xb92e22, roughness: 0.45 }), web: vc({ color: 0xe8a92c, roughness: 0.85 }), oak: vc({ color: 0xa8713e, roughness: 0.48 }), iron: vc({ color: 0x2a3036, roughness: 0.5, metalness: 0.5 }), rubber: vc({ color: 0x1b1c1f, roughness: 0.85 }), white: vc({ color: 0xf2efe8, roughness: 0.5 }), blue: vc({ color: 0x24508c, roughness: 0.6 }), green: vc({ color: 0x2f6b4a, roughness: 0.6 }), cream: vc({ color: 0xe9ddc2, roughness: 0.7 }), slate: vc({ color: 0x3c444c, roughness: 0.6 }) };
+  const packs = {}, opening = {};
+  K.prop = (name) => { const o = new THREE.Group(); for (const p of packs[name].parts) o.add(mesh(p.geometry, PM[p.material] || PM.white)); return o; }; K.PM = PM;
+  const has = (id) => (PROPS[id] || []).every((n) => packs[n]);
+  const ready = (id) => (opening[id] ||= Promise.all((PROPS[id] || []).filter((n) => !packs[n]).map(async (n) => { packs[n] = await open(`props/${n}.pack`); })));
   const made = {}; let size = '', last = null;
   const get = (id) => { if (!made[id]) { const s = SCENES[id](K); scene.add(s.group); made[id] = s; } for (const [k, s] of Object.entries(made)) s.group.visible = k === id; return made[id]; };
 
   return {
-    R, scene,
+    R, scene, has, ready,
     /** One frame. o: { f, t, now, w, h, armed, held, done, since, cam: { yaw, pitch, zoom }, wide }. */
     draw(o) {
       const s = get(o.f.wonder), { w, h } = o, dpr = pixelRatio || Math.min(globalThis.devicePixelRatio || 1, 1.6), k = `${w}x${h}@${dpr}`;

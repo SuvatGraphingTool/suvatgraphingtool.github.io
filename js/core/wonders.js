@@ -106,4 +106,43 @@ function spin(k) {
   return res;
 }
 
-export const WONDER_SOLVERS = { nose, spin };
+/* ── one hand holds a piano: friction round a post ────────────────────────
+   A rope from a hanging piano goes round an oak post and into someone's hand. Each bit of rope pressed on the post
+   takes a share of the pull, so every whole turn divides it by the same number, e^(2πμ). What is left for the hand is
+   next to nothing, or, with too few turns, more than a hand can hold. */
+const ROPE = { mu: 0.3, W: 2256, m: 230, grip: 200, drop: 1.24, free: 0.55, hold: 5.5 };
+function rope(k) {
+  const g = have(k.g) ? k.g : 9.81, N = pick(k.turns, 3), mu = pick(k.mu, ROPE.mu), kg = pick(k.kg, ROPE.m), W = kg * g, { grip, drop, free } = ROPE;
+  if (!(g > 0)) return fail('With no gravity there is nothing to hold: give a value for g.');
+  if (!(N >= 0 && N <= 8 && Number.isInteger(N))) return fail('Give a whole number of turns, from 0 to 8.');
+  if (!(mu > 0 && mu <= 1.2)) return fail('Give the friction between the rope and the post, μ, from 0 to 1.2.');
+  if (!(kg > 0 && kg <= 5000)) return fail('Give the piano’s mass in kilograms, up to 5000 kg.');
+  // it comes down on to the post, and leaves it a quarter of a turn further round, whole turns between
+  const angle = 2 * Math.PI * N + Math.PI / 2, share = Math.exp(2 * Math.PI * mu), left = W * Math.exp(-mu * angle), holds = left <= grip, a = holds ? 0 : (W - grip * Math.exp(mu * angle)) / kg;
+  const land = holds ? Infinity : free + Math.sqrt((2 * drop) / a), tMax = holds ? ROPE.hold : land + 1.2, q = (t) => Math.min(Math.max(t - free, 0), land - free);
+  const y = (t) => drop - 0.5 * a * q(t) ** 2, v = (t) => (t >= land ? 0 : -a * q(t)), on = (t) => clamp((t - 0.25) / (free - 0.25), 0, 1), done = (t) => t >= land, held = holds ? W : grip * Math.exp(mu * angle), pull = (t) => (done(t) ? 0 : on(t) * held), handN = (t) => (done(t) ? 0 : on(t) * Math.min(left, grip));
+  const N1 = (x) => (x < 10 ? num(x, 1) : num(x, 0));
+  const body = { key: 'piano', name: 'Piano', sprite: 'none', ay: -a, t0: free, tEnd: Math.min(land, tMax), pos: (t) => ({ x: 0, y: y(t) }), vel: (t) => ({ x: 0, y: v(t) }), speed: (t) => Math.abs(v(t)) };
+  const words = N === 0 ? 'No turns' : N === 1 ? 'One turn' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][N]} turns`;
+  const r = lab({ id: 'rope', g, tMax, bodies: [body], turns: N, mu, kg,
+    scene: { backdrop: 'lab', box: { xLo: -2.6, xHi: 2.4, yLo: 0, yHi: 3.6 }, props: [] },
+    title: holds ? `${words}: one hand holds a piano.` : `${words}: ${a > 3 ? 'down it comes.' : 'it slips through your hand.'}`,
+    cols: ['Time', 'Pull at the piano', 'Pull at your hand'], units: ['N', 'N'], dp: [0, 1], hot: [1],
+    vals: (t) => [pull(t), handN(t)],
+    beats: [
+      { t: 0, h: 'The catch is on', say: `A steel catch holds the piano. The rope is round the post${N ? `, ${words.toLowerCase()} of it,` : ' once over, with no full turns,'} and its end is in your hand.` },
+      { t: free, h: 'Set free', say: `You pull the lever and the piano’s whole weight comes on to the rope.`, eq: M`W = mg = ${n(kg)} × ${n(g)} = ${num(W, 0)} [N]` },
+      ...(holds ? [{ t: (free + tMax) / 2, h: 'Round the post', say: `The rope presses on the wood and the wood grips it. Every whole turn leaves only one part in ${num(share, 1)} of the pull that came in, and then the next turn does the same to that.` },
+        { t: tMax, h: 'In your hand', say: `${words} and a bit take ${M`${num(W, 0)} [N]`} down to ${M`${N1(left)} [N]`}${left < 12 ? `, about the weight of ${left < 1.6 ? 'an apple' : `${num(left, 0)} apples`}` : ''}. The post is doing the rest.`, eq: M`${num(W, 0)}/${num(share, 1)}^${n(N + 0.25)} = ${N1(left)} [N]` }]
+        : [{ t: Math.min(land, tMax), h: 'Too much to hold', say: `To hold it you would have to pull with ${M`${num(left, 0)} [N]`}, and a hand can manage about ${M`${n(grip)} [N]`}. So the rope runs, and the piano is on the mat after ${sec(land - free)}.` }]),
+    ],
+    work: [{ f: 'What one whole turn divides the pull by', s: M`mu = ${n(mu)}`, r: M`k = ${num(share, 2)}` }, { f: M`T = W/k^n`, s: M`${num(W, 0)}/${num(share, 2)}^${n(N + 0.25)}`, r: M`${N1(left)} [N]` }, ...(holds ? [] : [{ f: M`W - F k^n = ma`, s: M`${num(W, 0)} - ${n(grip)} × ${num(Math.exp(mu * angle), 2)} = ${n(kg)}a`, r: M`a = ${num(a, 2)} [m s^-2]` }])] });
+  // the pull as it goes round: the piano's, after each whole turn, and what is left for the hand
+  const steps = [{ name: 'the piano', v: W }, ...Array.from({ length: N }, (_, i) => ({ name: i ? `after ${i + 1} turns` : 'after 1 turn', v: W * Math.exp(-mu * 2 * Math.PI * (i + 1)) })), { name: 'your hand', v: left, hand: true }];
+  Object.assign(r.f, { wonder: 'rope', W, left, holds, land, free, drop, y, v, a, share, angle, steps, slip: (t) => drop - y(t), pull, handN,
+    graph: { s: [{ label: 'Height of the piano above the mat', fn: y }], v: [{ label: 'Speed downwards', fn: (t) => -v(t) }], a: [{ label: 'Your hand’s pull', fn: handN }] }, graphUnits: ['m', 'm s⁻¹', 'N'], graphNames: ['Height–time', 'Speed–time', 'Pull–time'],
+    control: { key: 'turns', letGo: false, r: 0.07, hint: 'take the rope round for more turns', say: (z) => (z.turns === 1 ? '1 turn round the post' : `${z.turns} turns round the post`) } });
+  return r;
+}
+
+export const WONDER_SOLVERS = { nose, spin, rope };
