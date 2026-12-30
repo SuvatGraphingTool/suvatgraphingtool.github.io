@@ -544,14 +544,16 @@ export function sceneLike(result, { title = '' } = {}) {
       // behind: about twice its length of picture, so it is large, with the ground under it — and on the approach the
       // ground it is coming down to, so its height reads)
       // (a light aircraft is a fifth of an airliner's length: its frame is that much closer)
-      const kk = grounded.light ? 0.3 : 1, tl = Math.min(t, run.end), q = grounded.pos(tl), q2 = grounded.pos(Math.min(t + 0.8, run.end)), cx = (q.x + q2.x) / 2 + 8 * kk;
+      const kk = grounded.light ? 0.3 : 1, tl = Math.min(t, run.end), q = grounded.pos(tl), q2 = grounded.pos(Math.min(t + (grounded.light ? 0.2 : 0.8), run.end)), cx = (q.x + q2.x) / 2 + 8 * kk;   // (a light aircraft's frame is small: led less, or it runs off the side of it)
       // (the ground under it in the picture only while it is low: once it has climbed past that, the frame goes up with it)
       const hy0 = Math.max(q.y, q2.y), cap = 50 * kk + 10, hy = Math.min(hy0, cap), lo = Math.max(0, hy0 - cap);
       B = { x0: cx - 46 * kk - hy * 0.6, x1: cx + 40 * kk + hy * 0.3, y0: lo, y1: lo + hy + 15 * kk, z0: -20 * kk, z1: 20 * kk };
       // (high on the approach the camera comes round behind it, so the runway it is coming down to lies ahead of it in
       // the picture; as it comes down it swings out to the side, and it rolls out side on)
       const u = clamp(hy / cap, 0, 1);
-      B.x1 += hy * 3;   // (and what is ahead of it, down to the runway)
+      // (and what is ahead of it, down to the runway — on the way down; one climbing away is kept close, ahead of it a little)
+      const vy0 = grounded.vel(tl).y; B.x1 += hy * (vy0 < -0.05 ? 3 : 0.4);
+      if (vy0 >= -0.05 && grounded.light && hy0 > 6) { B.x0 += hy * 0.4; B.y0 = hy0 - 10; B.y1 = hy0 + 8; }   // (climbing: the plane in the middle, the ground going away under it)
       const side = fit(B, { yaw: yaw - 62 * u, pitch: pitch + 4 * u, fov, aspect, fillW, fillH, z: 0 });
       // (high on a landing approach: from behind and above it, over its shoulder, looking on down the approach — the plane
       // large in front, the runway and its lights ahead of it; it eases into the side-on view as it comes down)
