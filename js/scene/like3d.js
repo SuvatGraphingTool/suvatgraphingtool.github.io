@@ -610,8 +610,11 @@ export function sceneLike(result, { title = '' } = {}) {
     // (on a cliff top: the road at its height, along its edge — a car stood still on it is parked side on to the sea)
     if (cliffCar && wayKind !== 'runway') {
       const p0 = cliffCar.pos(0), still = cliffCar.vPeak < 1e-3, rid = riders.find((r) => r.host === cliffCar.key), oz = rid ? rid.off[2] : 0;
-      R.cliff = { y: topY, edge: first.edge[0], still, car: cliffCar.key, cx: still ? p0.x - oz : p0.x, cz: still ? p0.z + oz : p0.z };
-      if (still) cliffCar.parked = { x: R.cliff.cx, z: R.cliff.cz, turn: -Math.PI / 2 };   // (facing the camera, along the road: in its left-hand lane, the sea on its nearside, Britain)
+      // (parked side on, facing the camera in its left-hand lane, the sea on its nearside, Britain: its window — on its
+      // left, the passenger's — is then seaward, |oz| out from its middle, and the car stands so that window is where
+      // the engine starts the throw)
+      R.cliff = { y: topY, edge: first.edge[0], still, car: cliffCar.key, cx: still ? p0.x - Math.abs(oz) : p0.x, cz: still ? p0.z + oz : p0.z };
+      if (still) cliffCar.parked = { x: R.cliff.cx, z: R.cliff.cz, turn: -Math.PI / 2 };
     }
     return R;
   }

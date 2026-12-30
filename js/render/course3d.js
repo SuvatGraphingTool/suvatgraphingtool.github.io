@@ -846,11 +846,11 @@ export function buildCourse(c, plan) {
   /** Layered rock: a sandstone cliff of bedded strata, recessed and jutting a little, dark and wet at its foot, a lip of
       turf over its top; boulders fallen to the foot, sea stacks standing off, the surf breaking white along it all. */
   function cliff(s) {
-    const H = s.edge[1], xe = s.edge[0], zB = -260, zF = 70, nz = 110, ny = Math.max(28, Math.round(H * 1.4));
-    const bands = [0xb59a76, 0x9c7e5c, 0xc6ad86, 0x8a7258, 0xab8f6a, 0x7d6c5a, 0xc0a37a, 0x948068].map((h) => new THREE.Color(h));
+    const H = s.edge[1], xe = s.edge[0], zB = -260, zF = 70, nz = 240, ny = Math.max(28, Math.round(H * 1.4));
+    const bands = [0xb59a76, 0x9c7e5c, 0xc6ad86, 0x8a7258, 0xab8f6a, 0x7d6c5a, 0xc0a37a, 0x948068].map((h) => new THREE.Color(h).lerp(new THREE.Color(0xa38a6a), 0.45));   // (beds of one rock, told apart by a shade, not stripes)
     const wet = new THREE.Color(0x3b322b), moss = new THREE.Color(0x4c5a2a), soil = new THREE.Color(0x3e3022);
     // (the strata dip gently along the coast, as real beds do — level bands all round a curve read as the layers of a cake)
-    const bandOf = (y, z = 0) => Math.floor(((y + z * 0.07 + 6 * noise2(z * 0.012, 13)) / H) * 11 + noise2(y * 0.2, 3) * 0.7);
+    const bandOf = (y, z = 0) => Math.floor(((y + z * 0.12 + 9 * noise2(z * 0.014, 13)) / H) * 11 + noise2(y * 0.2, 3) * 0.7);
     // the coast bends back towards the land on the near side, so the face is seen as a headland
     const coast = coastBend;
     const off = (y, z) => {
@@ -875,6 +875,9 @@ export function buildCourse(c, plan) {
       if (y > sd - 0.8) b.lerp(soil, smooth(sd - 0.8, sd + 0.2, y) * (0.88 + 0.1 * noise2(z * 0.7, y)));
       if (y > H - 0.6) b.lerp(moss, smooth(H - 0.6, H, y) * 0.75);
       b.multiplyScalar(1 - 0.18 * smooth(0.3, 0.8, noise2(y * 0.15 + 9, z * 0.05)));         // (streaks where the water runs down)
+      // (the joints: dark vertical cracks through each bed, stepping sideways from one bed to the next, as real jointing does)
+      b.multiplyScalar(1 - 0.38 * smooth(0.74, 0.9, noise2(z * 0.55, bandOf(y, z) * 1.7 + 0.3)));
+      b.multiplyScalar(0.85 + 0.3 * noise2(z * 0.035 + 4, y * 0.03));   // (broad changes of tone across the face)
       col.push(b.r, b.g, b.b);
     }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nz; i++) { const a = j * (nz + 1) + i, b2 = a + 1, cc = a + nz + 1, d = cc + 1; idx.push(a, cc, b2, b2, cc, d); }
@@ -901,7 +904,8 @@ export function buildCourse(c, plan) {
     c.add(SC.undergrowth(edge));
     // boulders fallen to the foot, sea stacks standing off behind, and the surf breaking on all of it
     const fall = [];
-    for (let i = 0; i < 60; i++) { const z = SC.R(zB * 0.4, zF * 0.8), x = xe + coast(z) + SC.R(-0.5, 7); if (Math.abs(z) < 5 && x > xe - 0.5) continue; fall.push({ x, y: 0, z, s: SC.R(0.6, 2.6), sink: 0.4 }); }
+    const downs = things.map((b) => b.pos(plan.tMax ?? 10)).filter((q) => q.x > xe - 2);   // (where things come down: open water there, not a boulder)
+    for (let i = 0; i < 60; i++) { const z = SC.R(zB * 0.4, zF * 0.8), x = xe + coast(z) + SC.R(-0.5, 7); if ((Math.abs(z) < 5 && x > xe - 0.5) || downs.some((q) => Math.abs(q.z - z) < 10)) continue; fall.push({ x, y: 0, z, s: SC.R(0.6, 2.6), sink: 0.4 }); }
     c.add(SC.rocks(fall, 0x9a8468));
     // sea stacks: rock left standing as the cliff went back — eroded columns, ragged in plan and leaning, notched by the
     // sea at their foot, a cap of green; one flat-shaded mesh each, its rings jittered (as js/render/sets3d/coast.js)
