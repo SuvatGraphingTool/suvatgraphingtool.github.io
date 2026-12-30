@@ -7,6 +7,7 @@
 
 import { read, parseReply } from '../js/scene/reader.js';
 import { openScene } from '../js/render/scene3d.js';
+import { openSketch } from '../js/render/sketch2d.js';
 import { M, num } from '../js/notation.js';
 
 const SCENE_URL = 'https://suvat-reader.suvatgraphingtool.workers.dev/scene';
@@ -37,19 +38,18 @@ async function draw(text) {
   try {
     // pasted JSON is drawn as it is; words go to the reader
     const pasted = /^\s*\{/.test(text) ? parseReply(text) : null;
-    const reply = pasted ? (pasted.scene ? pasted : { scene: pasted }) : null;
+    const reply = pasted ? (pasted.scene || pasted.sketch ? pasted : { scene: pasted }) : null;
     let r;
     if (reply) { log('drawn as pasted, no model asked'); r = await read(text, async () => JSON.stringify(reply), { repairs: 0 }); }
     else { log('asking the reader…'); r = await read(text, viaWorker, { repairs: 2 }); }
     if (r.rounds) log(`mended ${r.rounds} time${r.rounds > 1 ? 's' : ''} after the engine said no`);
     const last = r.reply || {};
     $('restate').textContent = last.restate || '';
-    $('source').textContent = JSON.stringify(last.scene ?? last, null, 1);
-    if (r.outside) { why(`Not a scene this draws: ${r.outside.reason || r.outside.topic || JSON.stringify(r.outside)}`); return; }
+    $('source').textContent = JSON.stringify(last.scene ?? last.sketch ?? last, null, 1);
     if (!r.ok) { why(`The engine could not run it: ${(r.errors || []).map((e) => e.hint).join(' ')}`); return; }
     const res = r.result;
     for (const a of res.answers) {
-      const q = a.ask.q === 'found' ? `${a.ask.path} (found from what was given)` : `${a.ask.q}${a.ask.thing ? ` of the ${a.ask.thing}` : ''}${a.ask.at ? `, ${typeof a.ask.at === 'string' ? a.ask.at : JSON.stringify(a.ask.at)}` : ''}`;
+      const q = a.ask.sym ? `${a.ask.q}${a.ask.thing ? ` of the ${a.ask.thing}` : ''}` : a.ask.q === 'found' ? `${a.ask.path} (found from what was given)` : `${a.ask.q}${a.ask.thing ? ` of the ${a.ask.thing}` : ''}${a.ask.at ? `, ${typeof a.ask.at === 'string' ? a.ask.at : JSON.stringify(a.ask.at)}` : ''}`;
       if (a.value == null && a.why) { li($('answers'), `${esc(q)}: ${esc(a.why)}`); continue; }
       li($('answers'), `${esc(q)}: ${value(a.value, a.unit)}${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}`);
     }
@@ -58,7 +58,8 @@ async function draw(text) {
     for (const x of r.invented || []) li($('assumed'), `${esc(x.path)} = ${esc(String(x.value))}: the reader put this in, the question does not give it`);
     if (!$('answers').children.length) li($('answers'), 'Nothing asked.');
     if (!$('assumed').children.length) li($('assumed'), 'Nothing: every number was given.');
-    const s = await openScene({ scene: last.scene, title: last.restate || text }, $('stage'));
+    if (res.sketch) for (const st of res.steps || []) log(`${st.law}: ${st.says}`);
+    const s = res.sketch ? openSketch(res, $('stage'), { title: last.restate || text }) : await openScene({ scene: last.scene, title: last.restate || text }, $('stage'));
     if (!s.ok) { why(s.reason); return; }
     shown = s; $('controls').hidden = false;
   } catch (e) {

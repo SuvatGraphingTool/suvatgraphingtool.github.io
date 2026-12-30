@@ -15,8 +15,14 @@ const words = { half: 0.5, quarter: 0.25, third: 1 / 3, once: 1, twice: 2, doubl
 
 /** the numbers a question gives (with fractions like 3/4, and a few written as words) */
 export function numbersIn(text) {
-  const t = String(text).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, ' ').replace(/(\d),(\d{3})/g, '$1$2');
+  // (powers of ten as a student types them: 1.6 × 10⁻¹⁹, 1.6x10^-19, 1.6 * 10^(-19))
+  const sup = (x) => x.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]);
   const out = [];
+  for (const m of String(text).matchAll(/(\d+(?:\.\d+)?)\s*(?:[x×*]|times)\s*10\s*(?:\^\s*\(?\s*([−-]?\d+)\s*\)?|([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+))/gi)) {
+    const e = Number(sup(m[2] ?? m[3]).replace('−', '-'));
+    if (Number.isFinite(e)) out.push(Number(m[1]) * 10 ** e);
+  }
+  const t = String(text).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, ' ').replace(/(\d),(\d{3})/g, '$1$2');
   for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g)) out.push(Number(m[1]) / Number(m[2]));
   for (const m of t.matchAll(/\d*\.?\d+(?:e-?\d+)?/gi)) out.push(Number(m[0]));
   for (const [w, v] of Object.entries(words)) if (new RegExp(`\\b${w}`, 'i').test(t)) out.push(v);   // (halfway, thirty-five)
@@ -70,5 +76,21 @@ export function invented(text, scene) {
     }
   };
   walk({ course: scene?.course, things: scene?.things, links: scene?.links, given: scene?.given, g: scene?.g }, '');
+  return out;
+}
+
+/**
+ * The numbers in a sketch (js/scene/sketch.js) the question does not give and the sketch
+ * does not say it assumed: an assumed value carries its reason, and is shown as assumed.
+ */
+export function inventedInSketch(text, sk) {
+  const C = allowed(text), out = [];
+  const close = (a, b) => Math.abs(a - b) <= Math.max(0.006 * Math.abs(b), 1e-300) || Math.abs(a - b) <= 0.006 && Math.abs(b) > 1e-3;
+  const near = (x, k) => C.some((c) => close(c, x)) || (FREE_FOR[k] || []).some((c) => close(c, x));
+  (sk?.quantities || []).forEach((q, i) => {
+    if (!q || typeof q.value !== 'number' || q.assumed) return;
+    if (!near(q.value, q.sym === 'g' ? 'g' : q.sym === 'theta' ? 'angle' : q.sym)) out.push({ path: `sketch.quantities[${i}]`, value: q.value });
+  });
+  if (typeof sk?.g === 'number' && !near(sk.g, 'g')) out.push({ path: 'sketch.g', value: sk.g });
   return out;
 }

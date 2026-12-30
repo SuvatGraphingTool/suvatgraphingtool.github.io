@@ -388,7 +388,10 @@ export function sceneLike(result, { title = '' } = {}) {
   const sideways = carrier && across > 1;   // (thrown out of a side window: seen from a little ahead and above)
   const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [26, 15, 40, 0.8, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
   // (a workshop slope is looked down on, so the floor it stands on fills the picture and the bare wall above goes out of it)
-  const [yaw, pitch, fov, fillW, fillH] = kind === 'lab' && workshop ? [12, 21, 35, 0.9, 0.88] : look0;
+  // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
+  // large, and the thing it lands on runs away from it, whole, in perspective)
+  const onto = kind === 'field' && shapes.some((s) => s.piece === 'box' && s.length <= 20 && s.from[0] > sub0.pos(0).x + 0.5);
+  const [yaw, pitch, fov, fillW, fillH] = kind === 'lab' && workshop ? [12, 21, 35, 0.9, 0.88] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
@@ -435,7 +438,9 @@ export function sceneLike(result, { title = '' } = {}) {
       if (y0 < yW - 1.2) { y0 = yW - 1.2; y1 = y0 + Hf; }
       B = { x0: xc - 3.2, x1: xc + 3.2, y0, y1, z0: -1, z1: 1 };
     }
-    if (kind === 'track') { const cx = carrier.pos(Math.min(t, run.end)).x + (carrier.family === 'train' ? 0.5 : 2); B = { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
+    // (a train is framed whole from the near end of the wagon its rider is on to the locomotive's nose — js/render/course3d.js
+    // kitTrain: the wagon 5.3 m, the shunter 7.6 m ahead of it — with the wagon behind running out of the picture)
+    if (kind === 'track') { const px = carrier.pos(Math.min(t, run.end)).x, cx = px + (carrier.family === 'train' ? 0.5 : 2); B = carrier.family === 'train' ? { ...F, x0: px - 3.6, x1: px + 11.2 } : { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
       const q = skiing.pos(Math.min(t, run.end)), q2 = skiing.pos(Math.min(t + 0.4, run.end)), cx = (q.x + q2.x) / 2, cy = (q.y + q2.y) / 2;
@@ -451,7 +456,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // life up to a point, and a ring round it beyond that (scene.over)
   const wellW = shapes.find((s) => s.piece === 'well')?.width;
   for (const b of bodies) if (b.ballR) {
-    const want = frameH * 0.02;
+    const want = frameH * (wellW ? 0.03 : 0.02);   // (a stone down a well a little larger: it is seen against the shaft)
     let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
     if (wellW) r = Math.min(r, wellW * 0.3);
     if (kind === 'track') r = Math.min(r, 0.16);
@@ -502,7 +507,8 @@ export function sceneLike(result, { title = '' } = {}) {
     kind: 'lab', any3: true, kit3: 'scene', id: `scene:${title || order.join('+')}`, tMax, bodies, units: ['m'], title, moments,
     scene: {
       // (indoors and on the snow the even light flattens everything: more of the sun, less of the sky's, darker shadows)
-      ...(indoor ? { light: { amb: 0.62, power: 3.7, fill: 0.28 } } : snow ? { light: { amb: 0.55, power: 3.4, fill: 0.26, skyTint: 0x7fa6e0, floorTint: 0xb8c4d6 } } : {}),
+      // (a bench rig: the room dim and the sun through the window doing the work, a pool of it on the bench and the shadows thrown forward)
+      ...(indoor && bench ? { light: { amb: 0.36, power: 2.2, fill: 0.14, exp: 0.9 } } : indoor ? { light: { amb: 0.62, power: 3.7, fill: 0.28 } } : snow ? { light: { amb: 0.6, power: 3.1, fill: 0.22, skyTint: 0x6f98d8, floorTint: 0xaab8cc, dir: [-1.35, 1.1, -0.3], exp: 0.94 } } : {}),
       backdrop, mood: direction.mood, direction, meadow: true, hazeMix: 0.12, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, trees: false, assets: [...new Set(assets)],
       cam: { place, yaw, pitch, fov },
       // (from the air the fields melt into the haze well before their edge: height is read by how far off the land fades)
@@ -628,8 +634,10 @@ function overScene(g, t, o, plan, bodies) {
   if (sc.seen) {
     const rpx = (sz.r || 0.3) * (sb.vscale || 1) * sc.s, held = !!sb.rides && t < sb.t0;
     const hidden = held || (o.visible ? !o.visible(sp.x, sp.y + (sz.lift || 0), sp.z || 0, (sz.r || 0.3) * (sb.vscale || 1)) : false);
-    if (rpx < MIN || hidden) {
-      const R0 = Math.max(MIN, Math.min(rpx, MIN * 1.6));
+    // (a stone falling down a well's shaft is grey on the shaft's dark stone: once it is below the lip, its marker goes with it)
+    const wellP = (plan.shapes || []).find((q) => q.piece === 'well'), inShaft = !!wellP && sp.y < wellP.from[1] - 0.25;
+    if (rpx < MIN || hidden || inShaft) {
+      const R0 = inShaft ? Math.max(MIN * 1.3, Math.min(rpx, MIN * 1.7)) : Math.max(MIN, Math.min(rpx, MIN * 1.6));
       g.save(); g.lineWidth = 1.6; g.strokeStyle = '#1f1a14'; g.shadowColor = 'rgba(255,251,244,0.9)'; g.shadowBlur = 3;
       const fam = sb.family === 'bob' || sb.family === 'ball' ? 'ball' : sb.family;
       g.fillStyle = fam === 'ball' ? '#f2efe8' : fam === 'parcel' ? '#c89a5a' : fam === 'block' ? '#b07a48' : '#e0a33a';

@@ -240,7 +240,8 @@ export function quadruped(THREE, C) {
   const head = new THREE.Group(); head.position.set(L * 0.56, legH + H * 0.58, 0); body.add(head);
   const skull = mesh(new THREE.SphereGeometry(1, 20, 14), coat); skull.scale.set(L * 0.095, L * 0.085, L * 0.072); head.add(skull);
   const mz = mesh(new THREE.CylinderGeometry(L * 0.042, L * 0.066, L * 0.18, 14), face); mz.rotation.z = PI / 2 + 0.75; mz.position.set(L * 0.075, -L * 0.07, 0); head.add(mz);
-  for (const s2 of [-1, 1]) { const st = mesh(new THREE.BoxGeometry(L * 0.15, L * 0.03, L * 0.012), face); st.position.set(L * 0.06, -L * 0.03, s2 * L * 0.058); st.rotation.z = -0.75; head.add(st); }
+  const stripeM = std({ color: C.stripe ?? C.face ?? C.coat, roughness: 0.9 });
+  for (const s2 of [-1, 1]) { const st = mesh(new THREE.BoxGeometry(L * 0.15, L * 0.03, L * 0.012), stripeM); st.position.set(L * 0.06, -L * 0.03, s2 * L * 0.058); st.rotation.z = -0.75; head.add(st); }
   const ns = mesh(new THREE.SphereGeometry(L * 0.04, 12, 10), nose); ns.scale.set(1, 0.8, 1.05); ns.position.set(L * 0.13, -L * 0.13, 0); head.add(ns);
   for (const s of [-1, 1]) {
     const e = mesh(new THREE.SphereGeometry(L * 0.016, 10, 8), eyeM, false); e.position.set(L * 0.035, L * 0.012, s * L * 0.058); head.add(e);
@@ -248,12 +249,14 @@ export function quadruped(THREE, C) {
     if (C.horn) {
       // a curve back and up from the poll, the tube tapering to a point
       const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-L * 0.01, L * 0.06, s * L * 0.03), new THREE.Vector3(-L * 0.06, L * 0.13, s * L * 0.045), new THREE.Vector3(-L * 0.14, L * 0.16, s * L * 0.06), new THREE.Vector3(-L * 0.2, L * 0.13, s * L * 0.07)]);
-      const tub = 16, rad = 8, hg = new THREE.TubeGeometry(curve, tub, L * 0.018, rad, false), hp = hg.attributes.position, P = new THREE.Vector3();
+      const tub = 16, rad = 8, hg = new THREE.TubeGeometry(curve, tub, L * 0.026, rad, false), hp = hg.attributes.position, P = new THREE.Vector3();
       for (let i = 0; i < hp.count; i++) { const k = Math.floor(i / (rad + 1)), u = k / tub; curve.getPointAt(Math.min(u, 1), P); const q = 1 - 0.85 * u; hp.setXYZ(i, P.x + (hp.getX(i) - P.x) * q, P.y + (hp.getY(i) - P.y) * q, P.z + (hp.getZ(i) - P.z) * q); }
       hg.computeVertexNormals(); head.add(mesh(hg, hornM));
     }
   }
-  if (C.beard) { const bd = mesh(new THREE.ConeGeometry(L * 0.022, L * 0.1, 8), patch); bd.position.set(L * 0.05, -L * 0.15, 0); bd.rotation.z = PI + 0.3; head.add(bd); }
+  if (C.beard) { const bd = mesh(new THREE.ConeGeometry(L * 0.03, L * 0.15, 8), patch); bd.position.set(L * 0.04, -L * 0.18, 0); bd.rotation.z = PI + 0.3; head.add(bd); }
+  // (a dark stripe down the spine, from the withers to the tail, as the mountain breeds have)
+  if (C.stripe != null || C.dorsal) { const ds = mesh(new THREE.BoxGeometry(L * 0.7, L * 0.02, L * 0.05), patch); ds.position.set(-L * 0.02, legH + H * 0.42, 0); body.add(ds); }
   head.rotation.z = -0.15;
   // the tail: short and up, a goat's
   const tail = mesh(new THREE.ConeGeometry(L * 0.028, L * (C.tail || 0.1), 8), patch); tail.position.set(-L * 0.45, legH + H * 0.3, 0); tail.rotation.z = C.tail > 0.3 ? 2.2 : 0.6; body.add(tail);
@@ -279,7 +282,8 @@ export function quadruped(THREE, C) {
  */
 export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
   const { std, phys, mesh, at, slab } = kit(THREE);
-  const g = new THREE.Group(), L = 9, W = 2.6, F = 1.2, R = 0.5, yC = rail + R;
+  const g = new THREE.Group(), L = 7.6, W = 2.6, F = 1.2, R = 0.5, yC = rail + R;
+  const cream = phys({ color: 0xeadfbf, roughness: 0.45, clearcoat: 0.6 }), red = phys({ color: 0xa3261e, roughness: 0.5, clearcoat: 0.4 }), roofM = std({ color: 0x6b6f73, roughness: 0.6, metalness: 0.3 });
   const paint = phys({ color, roughness: 0.42, metalness: 0.15, clearcoat: 0.7, clearcoatRoughness: 0.2 });
   const yellow = phys({ color: 0xf2c230, roughness: 0.45, clearcoat: 0.6 }), black = std({ color: 0x16171a, roughness: 0.7, metalness: 0.2 });
   const steel = std({ color: 0x8c9096, metalness: 0.85, roughness: 0.35 }), glass = phys({ color: 0x1b2632, roughness: 0.05, metalness: 0.2, clearcoat: 1 });
@@ -298,6 +302,16 @@ export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
     for (let k = 0; k < 7; k++) g.add(at(mesh(new THREE.BoxGeometry(0.6, 0.03, 0.025), black, false), x, F + 1.35 + k * 0.07, sz * 0.97));
     g.add(at(mesh(new THREE.BoxGeometry(0.05, 0.12, 0.03), steel, false), x + 0.36, F + 0.9, sz * 0.975));
   }
+  // its livery: a cream band along the bonnet and the cab at the waist, a red solebar along the frame, a yellow
+  // warning panel on the bonnet's nose, a grey roof with a fan grille in it, horns on the cab
+  for (const sz of [-1, 1]) {
+    g.add(at(mesh(new THREE.BoxGeometry(hx1 - hx0 - 0.1, 0.12, 0.02), cream, false), (hx0 + hx1) / 2, F + 0.38, sz * 0.965));
+    g.add(at(mesh(new THREE.BoxGeometry(L - 0.25, 0.2, 0.03), red, false), 0, F - 0.17, sz * (W / 2 - 0.24)));
+  }
+  g.add(at(mesh(new THREE.BoxGeometry(0.03, 0.95, 1.86), yellow, false), hx1 + 0.012, F + 1.47, 0));
+  g.add(at(mesh(new THREE.BoxGeometry(hx1 - hx0 - 0.3, 0.04, 1.7), roofM, false), (hx0 + hx1) / 2 - 0.05, hy1 + 0.01, 0));
+  { const fan = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 24), std({ color: 0x2a2c2e, roughness: 0.7, metalness: 0.4 })); fan.position.set(hx1 - 0.9, hy1 + 0.04, 0); g.add(fan);
+    for (let k = 0; k < 6; k++) g.add(at(mesh(new THREE.BoxGeometry(0.95, 0.02, 0.03), steel, false), hx1 - 0.9, hy1 + 0.075, -0.4 + k * 0.16)); }
   // the radiator grille and a lamp at the front of the bonnet, the exhaust on top
   g.add(at(mesh(new THREE.BoxGeometry(0.03, 1.1, 1.3), black, false), hx1 + 0.005, F + 1.15, 0));
   for (let k = 0; k < 10; k++) g.add(at(mesh(new THREE.BoxGeometry(0.035, 0.03, 1.3), steel, false), hx1 + 0.02, F + 0.65 + k * 0.1, 0));
@@ -308,6 +322,9 @@ export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
   const cx0 = -L / 2 + 0.3, cx1 = hx0, cy1 = F + 2.75;
   const cab = new THREE.Shape(); cab.moveTo(cx0, F); cab.lineTo(cx1, F); cab.lineTo(cx1, cy1 - 0.12); cab.quadraticCurveTo((cx0 + cx1) / 2, cy1 + 0.18, cx0, cy1 - 0.12); cab.lineTo(cx0, F);
   g.add(slab(cab, W - 0.2, 0.1, paint, 4));
+  g.add(at(mesh(new THREE.BoxGeometry(cx1 - cx0 + 0.04, 0.08, W - 0.16), roofM, false), (cx0 + cx1) / 2, cy1 + 0.02, 0));
+  for (const sz of [-1, 1]) g.add(at(mesh(new THREE.BoxGeometry(cx1 - cx0 - 0.02, 0.12, 0.02), cream, false), (cx0 + cx1) / 2, F + 0.38, sz * (W / 2 - 0.095)));
+  for (const zz of [-0.25, 0.25]) { const hn = mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.35, 10).rotateZ(Math.PI / 2), steel); hn.position.set(cx1 - 0.3, cy1 + 0.12, zz); g.add(hn); }
   for (const sz of [-1, 1]) {
     const z = sz * (W / 2 - 0.09);
     g.add(at(mesh(new THREE.BoxGeometry(1.0, 0.85, 0.02), glass, false), (cx0 + cx1) / 2 + 0.35, F + 1.75, z));
@@ -340,7 +357,9 @@ export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
     const bw = mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.05, 20, 1, false, 0, Math.PI * 0.7).rotateX(Math.PI / 2), black, false); bw.position.z = sz * 0.07; w.add(bw);
     g.add(w); wheels.push(w);
     g.add(at(mesh(new THREE.BoxGeometry(0.32, 0.36, 0.2), black), x, yC, sz * 1.0));
+    for (const dx of [-0.1, 0.1]) g.add(at(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10), steel), x + dx, yC + 0.3, sz * 1.0));   // (the springs over the axlebox)
   }
+  for (const sz of [-1, 1]) { g.add(at(mesh(new THREE.BoxGeometry(xs[2] - xs[0] + 1.0, 0.12, 0.08), black), (xs[0] + xs[2]) / 2, yC + 0.45, sz * 1.04)); g.add(at(mesh(new THREE.BoxGeometry(0.5, 0.35, 0.3), black), (xs[0] + xs[1]) / 2, F - 0.55, sz * 1.05)); }   // (the frame over the springs, a sandbox)
   for (const sz of [-1, 1]) { const rod = mesh(new THREE.BoxGeometry(xs[2] - xs[0] + 0.2, 0.08, 0.04), steel); rod.position.set((xs[0] + xs[2]) / 2, yC, sz * 0.86); g.add(rod); rods.push(rod); }
   const spin = (d) => { const a = -d / R; for (const w of wheels) w.rotation.z = a; for (const r of rods) { r.position.y = yC + Math.sin(a) * 0.22; r.position.x = (xs[0] + xs[2]) / 2 + Math.cos(a) * 0.22; } };
   return { o: g, wheels, spin, r: R, L };

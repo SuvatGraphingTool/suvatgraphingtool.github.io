@@ -362,7 +362,9 @@ const disc = (rgb) => tex(`disc-${rgb}`, 128, 128, (g, w, h) => { const r = g.cr
 
 function build(o, envFor, sets) {
   const { f, k, w, h } = o, kind = f.scene.backdrop, box = f.scene.box, wide = w / k, camX = (box.xLo + box.xHi) / 2, px = 0.01, fp = 0.05, r = rng(9);
-  const indoor = kind === 'room', open0 = kind !== 'lab' && kind !== 'earthmoon' && !indoor, mood = open0 && LIGHT[f.scene.mood] ? f.scene.mood : open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K = LIGHT[indoor ? 'room' : mood];
+  const indoor = kind === 'room', open0 = kind !== 'lab' && kind !== 'earthmoon' && !indoor, mood = open0 && LIGHT[f.scene.mood] ? f.scene.mood : open0 && MOOD[f.id] ? MOOD[f.id] : 'day', K0 = LIGHT[indoor ? 'room' : mood];
+  // (a scene may move the sun and the exposure for itself: on the snow a lower sun from the side, so its shadows are long and blue and the white is not burnt out)
+  const K = f.scene.light?.dir || f.scene.light?.exp ? { ...K0, ...(f.scene.light.dir ? { dir: f.scene.light.dir } : {}), ...(f.scene.light.exp ? { exp: f.scene.light.exp } : {}) } : K0;
   const scene = new THREE.Scene(); scene.environment = envFor(indoor ? 'room' : mood);
   const far = new THREE.Color(o.ground || f.scene.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
   const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range' && !indoor, split = kind === 'earthmoon';
@@ -738,9 +740,18 @@ export async function make(opts = {}) {
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
 
       // the sun, where this place's hour has it (by day nearly overhead, so a shadow keeps under its mover)
-      const cx = (box.xLo + box.xHi) / 2, inside = W.kind === 'room', reach = Math.max(box.xHi - box.xLo, box.yHi - box.yLo, inside ? 1.5 : 4) * 0.75 + (inside ? 1.6 : 4), sc = W.sun.shadow.camera;
+      const cx = (box.xLo + box.xHi) / 2, inside = W.kind === 'room', sc = W.sun.shadow.camera;
+      let reach = Math.max(box.xHi - box.xLo, box.yHi - box.yLo, inside ? 1.5 : 4) * 0.75 + (inside ? 1.6 : 4), sx = cx, sy = 0, sz = 0;
+      // (a scene that frames itself: the shadow map is spent on what is in the picture, round what the camera looks at,
+      // and not spread over the whole of a long run — or the rocks in the foreground of a ski run cast nothing)
+      const S0p = CAM[o.f.id] || {}, Vp = W.each && !(o.wide == null ? !!S0p.wide : !!o.wide) ? W.each : W.views;
+      if (!inside && o.f.scene.cam?.place && Vp[0]) {
+        const v0 = Vp[0], d0 = aim(v0, o, t, w / Vp.length, h, null), cm = v0.cam, fw = new THREE.Vector3(); cm.getWorldDirection(fw);
+        const L = cm.position.clone().addScaledVector(fw, d0), rf = d0 * Math.tan((cm.fov * RAD) / 2) * Math.max(1, cm.aspect) * 1.2 + 3;
+        if (rf < reach) { reach = rf; sx = L.x; sy = L.y; sz = L.z; }
+      }
       const dd = W.K.dir, dl = Math.hypot(dd[0], dd[1], dd[2]) / (reach * 2.2);
-      W.sun.position.set(cx + dd[0] / dl, dd[1] / dl, dd[2] / dl); W.sun.target.position.set(cx, 0, 0); W.sun.target.updateMatrixWorld();
+      W.sun.position.set(sx + dd[0] / dl, sy + dd[1] / dl, sz + dd[2] / dl); W.sun.target.position.set(sx, sy, sz); W.sun.target.updateMatrixWorld();
       renderer.toneMappingExposure = W.K.exp;
       if (sc.right !== reach) { Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.2, far: reach * 5 }); sc.updateProjectionMatrix(); }
 

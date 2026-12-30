@@ -6,15 +6,19 @@
 //   then name things and relations only — never a coordinate, never a computed number;
 //   worked examples of the kind asked (retrieval);
 //   the engine checks; its error codes go back for up to `repairs` rounds;
-//   anything outside what the scene engine draws is routed out, not forced in.
+//   and nothing is ever refused (the user, 31 Dec): what is not a motion along a course is a
+//   SKETCH — its things, quantities, laws and arrows — solved by js/scene/laws.js and drawn.
 //
 // The model is passed in (ask(prompt) → text), so the same reader runs in the Worker,
 // in node for the bench (tools/drawbench), and in tests with a stub.
 
 import { PIECES, solve } from './ir.js';
 import { BANK, pick } from './examples.js';
-import { invented, inventedErrors } from './invented.js';
+import { invented, inventedErrors, inventedInSketch } from './invented.js';
+import { solveSketch } from './sketch.js';
+import { LAWS } from './laws.js';
 
+const lawLines = Object.entries(LAWS).map(([k, L]) => `  ${k}: ${L.says.replace(/\^2/g, '²')}   (${L.what}; letters ${L.vars.join(', ')})`).join('\n');
 const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
 
 export const ANCHORS = `cliff/drop: .edge (top corner), .foot, .back (far end of the top)
@@ -28,9 +32,10 @@ export const SYSTEM = `You turn a mechanics question (A-level, UK) into a SCENE:
 Reply with ONE JSON object, nothing else:
 {
  "restate": "the situation in plain words, frame by frame: what moves, relative to what, each stage in order, which numbers are relative to a vehicle",
- "scene": { ... } ,                 // or, when it is not a scene this engine draws:
- "outside": { "kind": "pulley|circle|forces|calculus|vectors|collision-only|relative-velocity|statics|other", "why": "..." }
+ "scene": { ... }                    // a motion along a course; or, for ANYTHING else:
+ "sketch": { ... }                   // its things, quantities, laws and arrows (see THE SKETCH)
 }
+Every question is drawn. There is no "outside", no refusal: forces, pulleys, circles, fields, a jelly hit with a hammer — all are drawn.
 
 THE SCENE
 {
@@ -113,13 +118,32 @@ RULES
 - Speeds of things in or on a vehicle are relative to that vehicle.
 - If the question has parts (a)(b)(c), one scene for the situation and one ask per part.
 - Several things at once are fine: two balls, a car and a cyclist, a dropped stone and a boat. Give each its own start.
-- A pendulum, a swing, a bob on a string, a crane swinging a load: a scene (a string link; "angle" is from the vertical, 90 = released from horizontal). Only a full circle at steady speed is "outside".
+- A pendulum, a swing, a bob on a string, a crane swinging a load: a scene (a string link; "angle" is from the vertical, 90 = released from horizontal). A full circle at steady speed is a sketch.
 - Slopes and inclines may be given by "height" instead of "length".
-- Something thrown, dropped or jumping in or off a moving car, train, boat, lift or board is a scene, even when the question says "relative motion", "prove" or "explain": draw it, and the engine shows where it comes down. "Relative velocity" is outside only for crossing rivers, headings and closest approach.
-- A question about energy or work done is still a scene when something moves along a course: "a cart at 3 m/s climbs a 5 m high smooth incline, its speed at the top" = a ramp with height 5 and the cart launched along it; the engine finds the speed. Only send it outside when a force in newtons must be used.
-- A number the question does not give is left out (the engine takes a sensible one and says so). A question with no numbers at all is still a scene, never "outside".
-- If the situation is beyond this scene, reply with "outside", NOT a forced scene: pulleys and connected particles; motion in a circle (loops, bends, humpback bridges, conical pendulums); a force pulling or pushing (tension, thrust, a driving force, a resistance in newtons) that the question wants you to use; equilibrium and moments; v or a given as a function of t (calculus); vectors in i and j; rolling without slipping; air resistance; relative velocity of ships or rivers; impulse and momentum with no motion to draw.
-- Words, not physics, decide the pieces: "off a cliff into the sea" = cliff + water; "off a table" = cliff with is "table"; "lands on a slope" = slope after the edge; "down a well" = well.`;
+- Something thrown, dropped or jumping in or off a moving car, train, boat, lift or board is a scene, even when the question says "relative motion", "prove" or "explain": draw it, and the engine shows where it comes down. "Relative velocity" is a sketch only for crossing rivers, headings and closest approach.
+- A question about energy or work done is still a scene when something moves along a course: "a cart at 3 m/s climbs a 5 m high smooth incline, its speed at the top" = a ramp with height 5 and the cart launched along it; the engine finds the speed. When a force in newtons must be used, it is a sketch.
+- A number the question does not give is left out (the engine takes a sensible one and says so). A question with no numbers at all is still drawn, never refused.
+- When it is not a motion along a course, reply with a "sketch", NOT a forced scene: pulleys and connected particles; motion in a circle (loops, bends, humpback bridges, conical pendulums); a force pulling or pushing (tension, thrust, a driving force, a resistance in newtons) that the question wants you to use; equilibrium and moments; v or a given as a function of t (calculus); vectors in i and j; rolling without slipping; air resistance; relative velocity of ships or rivers; impulse and momentum with no motion to draw; and anything else at all, beyond mechanics too (electric and magnetic fields, gravitation, pressure). Never refuse.
+- Words, not physics, decide the pieces: "off a cliff into the sea" = cliff + water; "off a table" = cliff with is "table"; "lands on a slope" = slope after the edge; "down a well" = well.
+
+THE SKETCH (for everything that is not a motion along a course)
+{
+ "g"?: 9.8,
+ "things": [{"id","is","on"?: "floor|table|slope|air|space|water|string|track", "angle"?: the slope's angle}],
+ "quantities": [{"sym","of"?: thing id,"value": number or "?","unit"?,"say"?: its name in words,"assumed"?: "why this value"}],
+ "laws": [{"law","of"?: thing id,"bind"?: {"letter": "sym" or "sym@thing"}}],
+ "arrows": [{"of": thing id,"sym","kind": "force|velocity|acceleration|impulse|momentum","dir": "right|left|up|down|into|out" or degrees anticlockwise from the right,"say"?}],
+ "field"?: {"kind": "magnetic|electric|gravitational","dir": "into|out|up|down|left|right","sym"?},
+ "motion"?: [{"of","kind": "line|circle|still","dir"?, "u"?, "a"?, "v"?, "r"?: the SYMBOLS that set it, "for"?: seconds to show}],
+ "asks": [{"sym","of"?}]
+}
+ — quantities: copy every number the question gives, by symbol, on the thing it belongs to. What it asks for is "?".
+ — a quantity the question needs but never gives (a jelly's mass, a proton's charge, g on Jupiter): a sensible value with "assumed": "why" (it is shown to the student as assumed). Never work a number out yourself: the laws do it.
+ — laws: name each law that applies; the engine solves them all, together where they share unknowns. A law's letters are its own; "of" puts them on a thing (with "of": "A", its m is A's m); "bind" names one as written ({"F": "T"} uses the shared T for its F; {"W": "W@B"} uses B's weight; {"a": "a"} the one a both share). Two forces along a line: "resultant" (R = P − Q) or "sum" (R = P + Q), bound to their symbols.
+ — arrows: every force on each thing (weight down, normal reaction, friction, tension, the push), and its velocity and acceleration. Forces are drawn in ink, velocity and acceleration in their colours.
+ — motion: what moves, so it is played: a line from rest or u with acceleration a, or a circle of radius r at speed v.
+LAWS:
+${lawLines}`;
 
 /** worked examples: the student's words, then the reply */
 export const EXAMPLES = [
@@ -179,16 +203,61 @@ export const EXAMPLES = [
       scene: { course: [{ piece: 'ground', e: 0.7 }], things: [{ id: 'ball', is: 'tennis ball', start: { at: 'ground.start', height: 2 } }], asks: [{ q: 'max height', thing: 'ball', afterBounce: 2 }] } },
   },
   {
-    text: 'Two particles of mass 3 kg and 5 kg hang over a smooth pulley. Find the acceleration.',
-    reply: { restate: 'Two masses connected over a pulley: a connected-particles question about the tension and the acceleration.', outside: { kind: 'pulley', why: 'connected particles over a pulley' } },
+    text: 'Two particles of mass 3 kg and 5 kg hang over a smooth pulley. Find the acceleration and the tension.',
+    reply: { restate: 'A light string over a smooth pulley: A (3 kg) on one side, B (5 kg) on the other. B is heavier, so B goes down and A up with the same acceleration a; the tension T is the same all along the string.',
+      sketch: {
+        things: [{ id: 'A', is: '3 kg particle', on: 'string' }, { id: 'B', is: '5 kg particle', on: 'string' }],
+        quantities: [{ sym: 'm', of: 'A', value: 3 }, { sym: 'm', of: 'B', value: 5 }, { sym: 'a', value: '?', say: 'the acceleration' }, { sym: 'T', value: '?', say: 'the tension' }],
+        laws: [{ law: 'weight', of: 'A' }, { law: 'weight', of: 'B' },
+          { law: 'resultant', bind: { R: 'F@A', P: 'T', Q: 'W@A' } }, { law: 'resultant', bind: { R: 'F@B', P: 'W@B', Q: 'T' } },
+          { law: 'newton2', of: 'A', bind: { a: 'a' } }, { law: 'newton2', of: 'B', bind: { a: 'a' } }],
+        arrows: [{ of: 'A', sym: 'T', kind: 'force', dir: 'up' }, { of: 'A', sym: 'W', kind: 'force', dir: 'down' }, { of: 'B', sym: 'T', kind: 'force', dir: 'up' }, { of: 'B', sym: 'W', kind: 'force', dir: 'down' },
+          { of: 'A', sym: 'a', kind: 'acceleration', dir: 'up' }, { of: 'B', sym: 'a', kind: 'acceleration', dir: 'down' }],
+        motion: [{ of: 'A', kind: 'line', dir: 'up', a: 'a' }, { of: 'B', kind: 'line', dir: 'down', a: 'a' }],
+        asks: [{ sym: 'a' }, { sym: 'T' }] } },
+  },
+  {
+    text: 'You hit a jelly with a force of 20 N.',
+    reply: { restate: 'A jelly on a table is pushed by a 20 N force. Its mass is not given, so a typical jelly is taken; Newton’s second law gives the acceleration the push gives it.',
+      sketch: {
+        things: [{ id: 'jelly', is: 'jelly', on: 'table' }],
+        quantities: [{ sym: 'F', of: 'jelly', value: 20, say: 'the push' }, { sym: 'm', of: 'jelly', value: 0.5, assumed: 'a jelly from a mould is about half a kilogram' }, { sym: 'a', of: 'jelly', value: '?', say: 'the acceleration' }],
+        laws: [{ law: 'newton2', of: 'jelly' }],
+        arrows: [{ of: 'jelly', sym: 'F', kind: 'force', dir: 'right', say: 'the push' }, { of: 'jelly', sym: 'a', kind: 'acceleration', dir: 'right' }],
+        motion: [{ of: 'jelly', kind: 'line', dir: 'right', a: 'a', for: 0.3 }],
+        asks: [{ sym: 'a', of: 'jelly' }] } },
+  },
+  {
+    text: 'A proton moving at 2 × 10^6 m/s enters a uniform magnetic field of 0.5 T at right angles to it. Find the radius of its path.',
+    reply: { restate: 'A proton crosses a uniform magnetic field at right angles, so the magnetic force qvB is always at right angles to its velocity and it moves in a circle of radius r = mv/(qB). Its mass and charge are the proton’s, not given in the question.',
+      sketch: {
+        things: [{ id: 'p', is: 'proton', on: 'space' }],
+        quantities: [{ sym: 'v', of: 'p', value: 2e6 }, { sym: 'B', of: 'p', value: 0.5, unit: 'T' }, { sym: 'm', of: 'p', value: 1.67e-27, assumed: 'the mass of a proton' }, { sym: 'q', of: 'p', value: 1.6e-19, unit: 'C', assumed: 'the charge on a proton' },
+          { sym: 'r', of: 'p', value: '?', say: 'the radius of its path' }, { sym: 'F', of: 'p', value: '?', say: 'the magnetic force' }],
+        laws: [{ law: 'gyro', of: 'p' }, { law: 'magnetic', of: 'p' }],
+        field: { kind: 'magnetic', dir: 'into', sym: 'B' },
+        arrows: [{ of: 'p', sym: 'v', kind: 'velocity', dir: 'right' }, { of: 'p', sym: 'F', kind: 'force', dir: 'up' }],
+        motion: [{ of: 'p', kind: 'circle', r: 'r', v: 'v' }],
+        asks: [{ sym: 'r', of: 'p' }] } },
+  },
+  {
+    text: 'A 5 kg box is pulled up a rough slope at 20° by a rope parallel to the slope with a tension of 40 N. The coefficient of friction is 0.3. Find its acceleration.',
+    reply: { restate: 'A box on a rough 20° slope, pulled up it by a rope along the slope. Along the slope: the tension up, the weight’s part mg sin 20° and friction μR down; across it, R = mg cos 20°.',
+      sketch: {
+        things: [{ id: 'box', is: 'box', on: 'slope', angle: 20 }],
+        quantities: [{ sym: 'm', value: 5 }, { sym: 'theta', value: 20 }, { sym: 'T', value: 40, say: 'the tension' }, { sym: 'mu', value: 0.3 }, { sym: 'a', value: '?', say: 'the acceleration' }],
+        laws: [{ law: 'weight' }, { law: 'normal' }, { law: 'friction', bind: { F: 'Ff' } }, { law: 'incline', bind: { W: 'Wd' } }, { law: 'sum', bind: { R: 'back', P: 'Wd', Q: 'Ff' } }, { law: 'resultant', bind: { R: 'F', P: 'T', Q: 'back' } }, { law: 'newton2' }],
+        arrows: [{ of: 'box', sym: 'T', kind: 'force', dir: 20, say: 'tension' }, { of: 'box', sym: 'R', kind: 'force', dir: 110, say: 'normal reaction' }, { of: 'box', sym: 'Ff', kind: 'force', dir: 200, say: 'friction' }, { of: 'box', sym: 'W', kind: 'force', dir: 'down', say: 'weight' }, { of: 'box', sym: 'a', kind: 'acceleration', dir: 20 }],
+        motion: [{ of: 'box', kind: 'line', dir: 20, a: 'a' }],
+        asks: [{ sym: 'a' }] } },
   },
 ];
 
 const fence = (o) => JSON.stringify(o);
 
-/** the examples for one question: the car window, the bus thrown backwards and the pulley every time, then the six most like it (js/scene/examples.js) */
+/** the examples for one question: the car window, the bus thrown backwards and the pulley sketch every time, then the six most like it (js/scene/examples.js) */
 export function examplesFor(text) {
-  const always = [EXAMPLES[0], EXAMPLES.find((e) => /bus window/.test(e.text)), EXAMPLES.at(-1)].filter(Boolean);
+  const always = [EXAMPLES[0], EXAMPLES.find((e) => /bus window/.test(e.text)), EXAMPLES.find((e) => /pulley/.test(e.text))].filter(Boolean);
   return pick(String(text || ''), { always, pool: [...EXAMPLES.filter((e) => !always.includes(e)), ...BANK], k: 6 });
 }
 
@@ -205,7 +274,7 @@ export function readerTurn(text) { return `QUESTION: ${String(text).trim()}\nREP
 /** the same, sent back with what the engine found wrong */
 export function repairTurn(text, reply, errors) {
   const list = errors.slice(0, 12).map((e) => `- ${e.code} at ${e.path || '(scene)'}: ${e.hint}`).join('\n');
-  return `QUESTION: ${String(text).trim()}\n\nYOUR LAST REPLY:\n${fence(reply)}\n\nTHE ENGINE COULD NOT RUN IT:\n${list}\n\nMend the scene (or reply "outside" if it is truly not a scene). Reply with the whole corrected JSON object only.\nREPLY:`;
+  return `QUESTION: ${String(text).trim()}\n\nYOUR LAST REPLY:\n${fence(reply)}\n\nTHE ENGINE COULD NOT RUN IT:\n${list}\n\nMend it: a "scene", or a "sketch" if it is not a motion along a course. Never "outside". Reply with the whole corrected JSON object only.\nREPLY:`;
 }
 
 /** the whole prompt for one question, as one text */
@@ -233,7 +302,7 @@ export function parseReply(text) {
  * Read a question into a solved scene.
  * @param {string} text
  * @param {(prompt: string) => Promise<string>} ask   the model
- * @returns {{ ok, outside?, reply, result?, errors?, rounds, log }}
+ * @returns {{ ok, reply, result?, errors?, invented?, rounds, log }}
  */
 export async function read(text, ask, { repairs = 2, examples } = {}) {
   const log = [];
@@ -243,16 +312,28 @@ export async function read(text, ask, { repairs = 2, examples } = {}) {
   log.push({ reply });
   for (let round = 0; ; round++) {
     if (!reply) return kept || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
-    if (reply.outside && !reply.scene) return kept || { ok: true, outside: reply.outside, reply, rounds: round, log };
     let result;
-    try { result = solve(reply.scene); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: '', hint: String(e.message) }] }; }
-    if (result.ok) {
+    // NEVER "OUTSIDE" (the user, 31 Dec): anything at all is drawn — a course scene, or a sketch with its laws
+    if (!reply.scene && !reply.sketch) result = { ok: false, errors: [{ code: 'not-drawn', path: '', hint: 'Every question is drawn: reply with a "scene", or, when it is not a motion along a course (forces, pulleys, circles, fields, collisions, equilibrium, anything else), a "sketch" with its things, quantities, laws and arrows. Never "outside".' }] };
+    else if (!reply.scene) {
+      try { result = solveSketch(reply.sketch); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: 'sketch', hint: String(e.message) }] }; }
+      if (result.ok) {
+        const made = inventedInSketch(text, reply.sketch);
+        if (!made.length || round >= repairs) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
+        kept ||= { ok: true, reply, result, rounds: round, log, invented: made };
+        result = { ok: false, errors: made.map((x) => ({ code: 'invented', path: x.path, hint: `${x.value} is not in the question. If the question truly leaves it out, keep it with "assumed": "why" (it is shown to the student as assumed); never work a number out yourself — that is what the laws are for.` })) };
+      }
+    }
+    else try { result = solve(reply.scene); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: '', hint: String(e.message) }] }; }
+    if (reply.sketch && !reply.scene) { /* (a sketch's errors are already in result) */ }
+    else if (result.ok) {
       const bad = result.answers.filter((a) => !a.ok);
       const made = invented(text, reply.scene);
       if (!bad.length && (!made.length || round >= repairs)) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
       if (!bad.length) { kept ||= { ok: true, reply, result, rounds: round, log, invented: made }; result = { ok: false, errors: inventedErrors(made) }; }
       else result = { ok: false, errors: bad.map((a) => ({ code: 'unanswered', path: `asks ${JSON.stringify(a.ask)}`, hint: a.why || 'the engine could not answer this ask' })) };
     } else if (reply.scene) result.errors = [...result.errors, ...inventedErrors(invented(text, reply.scene))];
+    if (!result.ok && !result.errors?.length) result.errors = [{ code: 'not-drawn', path: '', hint: 'It could not be run: check it.' }];
     log.push({ errors: result.errors });
     if (round >= repairs) return kept || { ok: false, reply, errors: result.errors, rounds: round, log };
     reply = parseReply(await ask(repairPrompt(text, reply, result.errors), { text, reply, errors: result.errors }));

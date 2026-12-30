@@ -866,7 +866,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
 #screen-chat .ask-fine { margin: var(--sp-2) 0 0; font-size: 13px; color: var(--ink-faint); text-align: center; }
 
 /* the chats kept: a dropdown in the sidebar, under the pages, open by default */
-.side-chats { margin-top: var(--sp-5); min-height: 0; flex: 0 1 auto; display: flex; flex-direction: column; }
+.side-chats { margin-top: var(--sp-5); min-height: 96px; flex: 0 1 auto; display: flex; flex-direction: column; }
 .side-chats-h {
   display: flex; align-items: center; gap: var(--sp-1); width: 100%; height: 30px; padding: 0 var(--sp-2);
   border-radius: var(--r-md); font-size: 13px; font-weight: 500; color: var(--ink-faint); text-align: start;
@@ -881,7 +881,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
 .cs-list { max-height: min(38vh, 340px); overflow-y: auto; overscroll-behavior: contain; }
 /* one column no wider than the sidebar: a long name ends in an ellipsis, never a sideways scroll */
 .side-chats .cl-ul { overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
-.side-chats-body { min-width: 0; }
+.side-chats-body { min-width: 0; min-height: 0; overflow-y: auto; }   /* (squeezed by the side, it scrolls: never spilled over "This question" below it) */
 .side-chats .cl-row { border-radius: var(--r-md); box-shadow: none; }
 .side-chats .cl-row[aria-current='true'] { background: var(--press); box-shadow: none; }
 .side-chats .cl-row[aria-current='true'] .cl-t { color: var(--ink); font-weight: 500; }
