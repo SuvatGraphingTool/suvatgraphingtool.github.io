@@ -1928,7 +1928,7 @@ export function buildCourse(c, plan) {
     for (let x = Math.ceil(x0 / 100) * 100; x < x1; x += 100) for (const z of [MW.near + 1.2, MW.far - 1.2]) { g.add(at(rbox(0.12, 1, 0.12, 0.02, matt(0xf2f0ea)), x, 0.5, z)); g.add(at(mesh(new THREE.BoxGeometry(0.07, 0.12, 0.13), lamp(0xd02020, 0.4), false), x, 0.82, z)); }
     if (HW.signs) {
       // a gantry over our carriageway, well ahead of the motion: two lattice legs, a truss across, a blue sign over each lane
-      const gx = plan.box.xHi + 70, zl = MW.far - 0.9, zr = MW.mid + (HW.centralBarrier ? 0 : 0.4), Hg = 6.6, span = zr - zl;
+      const gx = plan.box.xHi + 32, zl = MW.far - 0.9, zr = MW.mid + (HW.centralBarrier ? 0 : 0.4), Hg = 6.6, span = zr - zl;
       for (const z of [zl, zr]) { g.add(at(rbox(0.5, Hg + 1.1, 0.5, 0.04, galv), gx, (Hg + 1.1) / 2, z)); g.add(at(rbox(0.8, 0.3, 0.8, 0.04, matt(0xb8b4ac)), gx, 0.15, z)); }
       for (const y of [Hg, Hg + 1.0]) g.add(at(rbox(0.16, 0.16, span, 0.03, galv), gx, y, (zl + zr) / 2));
       for (let z = zl; z < zr - 0.5; z += 1) { const d = mesh(new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(1, 1), 6), galv); d.position.set(gx, Hg + 0.5, z + 0.5); d.rotation.x = Math.PI / 4 * ((Math.round(z) % 2) ? 1 : -1); g.add(d); }
@@ -1948,7 +1948,10 @@ export function buildCourse(c, plan) {
     }
     // traffic: ours going +x in the lanes beside lane one, the other carriageway's coming the other way
     const laneA = (j) => A1 + (j - 0.5) * lane, laneB = (j) => B1 - (j - 0.5) * lane, hi = (j) => Math.min(j, n);
-    const few = [[0x3a6ea5, laneB(hi(2)), -1, -30, 29], [0xe8e4dc, laneB(1), -1, 70, 25], [0x2b2d30, laneB(hi(2)), -1, 160, 31], [0x8a1f1f, laneA(hi(2)), 1, plan.box.xHi + 60, 28]];
+    // (placed so that some of it is in the picture all through the motion: the other way's coming through the frame, and one
+    // of ours overtaking in lane two, a little faster than the vehicle the question is about)
+    const xm0 = (plan.box.xLo + plan.box.xHi) / 2;
+    const few = [[0x3a6ea5, laneB(hi(2)), -1, xm0 + 25, 29], [0xe8e4dc, laneB(1), -1, xm0 + 120, 25], [0x2b2d30, laneB(hi(2)), -1, xm0 + 230, 31], [0x8a1f1f, laneA(hi(2)), 1, plan.box.xLo - 18, 31], [0xc9c4b8, laneA(hi(3)), 1, plan.box.xLo - 70, 36]];
     const more = [[0x6b7078, laneB(hi(3)), -1, 260, 33], [0xd8d2c0, laneA(hi(3)), 1, plan.box.xLo - 120, 34], [0x24508a, laneB(1), -1, 330, 24], [0xb0452c, laneA(hi(2)), 1, plan.box.xLo - 60, 30],
       [0xf0eee8, laneB(hi(2)), -1, 420, 30], [0x3d5a3a, laneA(hi(3)), 1, plan.box.xHi + 150, 33], [0x9a9da2, laneB(1), -1, 520, 26], [0x5a3b6b, laneB(hi(3)), -1, 600, 34]];
     const traffic = HW.traffic === 'none' ? [] : HW.traffic === 'busy' ? [...few, ...more] : few;
