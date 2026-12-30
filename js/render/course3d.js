@@ -23,7 +23,7 @@
 // No imports but the country round it (js/render/scenery3d.js): THREE and the parts come in on c, as for
 // js/render/kits3d.js.
 
-import { makeScenery, paintTarmac, paintDash, paintPlanks, paintStoneWall } from './scenery3d.js';
+import { makeScenery, paintTarmac, paintDash, paintPlanks, paintStoneWall, fracture } from './scenery3d.js';
 import { put, one } from './assets3d.js';
 import { sedan, coach, quadruped, locomotive } from './models3d/roadsters.js';
 import { airliner, lightPlane } from './models3d/airliner.js';
@@ -636,17 +636,45 @@ export function buildCourse(c, plan) {
     };
     const hedge = (z, x0 = xa, x1 = xb, gap = null) => {
       if (hill) { drystone(z, x0, x1, gap); return; }
-      // the hedge itself: one mass of leafy lumps, packed along it, its top uneven and its face in and out, darker low
-      // down where the light does not get in — not a row of little trees
-      const rh = P.rng(71), bl = [], ts = [];
-      for (let x = x0; x < x1; x += 0.45) {
-        if (gap && x > gap[0] && x < gap[1]) continue;
-        const top = 1.75 + 0.35 * noise2(x * 0.09, z) + 0.15 * rh();
-        for (let y = 0.35; y < top; y += 0.5) bl.push([x + (rh() - 0.5) * 0.3, Math.min(y, top - 0.3), z + (rh() - 0.5) * 0.5, 0.42 + rh() * 0.3, y / top]);
+      // the hedge itself: one trimmed body along it — its top a little uneven, its faces in and out, a dark leafy green
+      // that is darker low down — and over it, near enough to see, the leaves themselves (the trees' leaf clusters), so
+      // it is a hedge and not a row of green polygon balls
+      const rh = P.rng(71), runs = [], ts = [];
+      { let r0 = x0; for (let x = x0; x <= x1; x += 1) { if (gap && x > gap[0] && x < gap[1]) { if (x - 1 > r0) runs.push([r0, x - 1]); r0 = Infinity; } else if (r0 === Infinity) r0 = x; } if (r0 < x1) runs.push([r0, x1]); }
+      const topAt = (x) => 1.85 + 0.28 * (noise2(x * 0.09, z) - 0.5) * 2 + 0.06 * (noise2(x * 0.9, z + 3) - 0.5), faceAt = (x, k) => 0.72 + 0.14 * (noise2(x * 0.21 + k * 9, z) - 0.5) * 2;
+      const prof = [[-1, 0], [-1, 0.55], [-0.92, 0.85], [-0.5, 1.0], [0.5, 1.0], [0.92, 0.85], [1, 0.55], [1, 0]];   // (across, up: a section like a loaf, flat on top)
+      const pos = [], col = [], idx = [], Cc = new THREE.Color();
+      for (const [ra, rb] of runs) {
+        const n = Math.max(1, Math.ceil(rb - ra)), base = pos.length / 3;
+        for (let i = 0; i <= n; i++) {
+          const x = ra + ((rb - ra) * i) / n, T = topAt(x);
+          for (const [u, v] of prof) {
+            const w = faceAt(x, u < 0 ? 1 : 2) * (v > 0.9 ? 0.85 : 1);
+            pos.push(x, v * T, z + u * w);
+            Cc.setRGB(0.07, 0.13 + 0.08 * v, 0.045).multiplyScalar(0.8 + 0.4 * noise2(x * 0.7, v * 3 + u)); col.push(Cc.r, Cc.g, Cc.b);
+          }
+        }
+        const k = prof.length;
+        for (let i = 0; i < n; i++) for (let j = 0; j < k - 1; j++) { const a2 = base + i * k + j, b2 = a2 + k; idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); }
       }
-      const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: 0xffffff, roughness: 0.95, flatShading: true }), bl.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sx = new THREE.Vector3(), C = new THREE.Color();
-      bl.forEach(([x, y, zz, r, u], i) => { E.set(rh() * 3, rh() * 3, rh() * 3); hm.setMatrixAt(i, M4.compose(V.set(x, y, zz), Q.setFromEuler(E), Sx.set(r * 1.25, r, r))); C.setHSL(0.27 + rh() * 0.05, 0.45 + rh() * 0.15, 0.17 + 0.12 * u + rh() * 0.05); hm.setColorAt(i, C); });
-      hm.castShadow = true; hm.receiveShadow = true; hm.userData.lod = { geo: lumpFar(THREE), at: 90 }; c.add(hm);
+      if (pos.length) {
+        const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); hg.setIndex(idx); hg.computeVertexNormals();
+        const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / 1.5, (pos[i + 1] + pos[i + 2]) / 1.5); hg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        const body = mesh(hg, std({ map: texOf('grass', 1, 1), vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })); body.castShadow = true; body.receiveShadow = true; c.add(body);
+      }
+      // the leaves, where the camera is near enough to see them (out past that the body alone reads as a hedge)
+      if (SC.hedgeLeaves) {
+        const mid = (F.x0 + F.x1) / 2, reach = Math.max(140, (F.x1 - F.x0) * 1.5), leaves = [];
+        for (const [ra, rb] of runs) for (let x = Math.max(ra, mid - reach); x < Math.min(rb, mid + reach); x += 0.3) {
+          const T = topAt(x);
+          for (const [u, v, sh] of [[-0.95, 0.3 + rh() * 0.5, 0.35], [0.95, 0.3 + rh() * 0.5, 0.35], [-0.6, 0.97, 0.85], [0.6, 0.97, 0.85], [0, 1.0, 1]]) {
+            if (rh() < 0.25) continue;
+            const w = faceAt(x, u < 0 ? 1 : 2);
+            leaves.push({ x: x + (rh() - 0.5) * 0.3, y: v * T + (rh() - 0.5) * 0.15, z: z + u * w + (rh() - 0.5) * 0.12, s: 0.45 + rh() * 0.3, sh: sh * (0.75 + 0.5 * rh()) * (0.6 + 0.4 * v) });
+          }
+        }
+        if (leaves.length) c.add(SC.hedgeLeaves(leaves));
+      }
       // hedgerow trees standing out of it, now and then — never in the picture's middle, where they would stand over the motion
       for (let x = x0 + SC.R(10, 30); x < x1; x += SC.R(30, 60)) if (x < F.x0 - 8 || x > F.x1 + 8) ts.push({ x, y: 0, z: z - 0.4, h: SC.R(9, 13) });
       if (ts.length) c.add(SC.broadleaf(ts));
@@ -1080,7 +1108,7 @@ export function buildCourse(c, plan) {
     const bodyM = paint(0xf3f1ea, { roughness: 0.5, clearcoat: 0.4 }), cabM = paint(0x2f5f9c);
     if (flat) {
       // a flatbed (someone rides on its back): a deck of planks at 1.2 m, low drop-sides, a headboard behind the cab
-      g.add(at(rbox(boxL, 0.16, W, 0.02, planks(boxL / 1.6, W / 1.6, 0x6e5c4a)), -L / 2 + boxL / 2, floor - 0.08, 0));   // (weathered dark: what is carried on it stands out)
+      g.add(at(rbox(boxL, 0.16, W, 0.02, planks(boxL / 1.6, W / 1.6, 0x3c3f43)), -L / 2 + boxL / 2, floor - 0.08, 0));   // (oiled dark grey: a pale board or a person on it stands out)
       for (const sz of [-1, 1]) g.add(at(rbox(boxL, 0.42, 0.06, 0.015, cabM), -L / 2 + boxL / 2, floor + 0.21, sz * (W / 2 - 0.03)));
       g.add(at(rbox(0.06, 0.42, W, 0.015, cabM), -L / 2 + 0.03, floor + 0.21, 0));
       g.add(at(rbox(0.1, 1.5, W, 0.02, matt(0x3c4248)), -L / 2 + boxL - 0.05, floor + 0.75, 0));
@@ -1318,7 +1346,8 @@ export function buildCourse(c, plan) {
     const h = s.top - s.y, len = (s.len || 0.9) * 0.95 + 0.45;
     if (s.kind === 'rock') {
       const geo = new THREE.IcosahedronGeometry(1, 3), q = geo.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); const n = 1 + 0.16 * (noise2(v.x * 2.1 + 3, v.z * 2.3) - 0.5) + 0.08 * (noise2(v.y * 4, v.x * 4) - 0.5); q.setXYZ(i, v.x * n, v.y * n, v.z * n); }
+      for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); const n = 1 + 0.26 * (noise2(v.x * 2.1 + 3, v.z * 2.3) - 0.5) + 0.12 * (noise2(v.y * 4, v.x * 4) - 0.5); q.setXYZ(i, v.x * n, v.y * n, v.z * n); }
+      fracture(THREE, geo, P.rng(41), 9);   // (broken faces, flat and sharp-edged: a rock, not a loaf)
       // its top flattened where the feet go, and its foot sunk a little into the ground
       for (let i = 0; i < q.count; i++) { const y = q.getY(i); q.setY(i, Math.min(y, 0.72)); }
       geo.computeVertexNormals(); geo.computeBoundingBox();
@@ -1982,10 +2011,10 @@ export function buildCourse(c, plan) {
       outer.position.set(p.x, p.y, p.z); outer.rotation.y = dir < 0 ? Math.PI : 0;
       const u = t <= f0 ? 0 : t >= f1 ? 1 : (t - f0) / Math.max(f1 - f0, 1e-6), air = t > f0 && t < f1;
       // pitched along its path in the air, level as it leaves and as it lands
-      pivot.rotation.z = air ? Math.atan2(v.y, Math.abs(v.x)) * 0.45 * smooth(0, 0.08, u) * (1 - smooth(0.82, 1, u)) : 0;
+      pivot.rotation.z = air ? Math.atan2(v.y, Math.abs(v.x)) * 0.28 * smooth(0, 0.08, u) * (1 - smooth(0.82, 1, u)) : 0;   // (a leap, not a rear: the body nearer level than its path)
       const leap = air ? smooth(0, 0.12, u) * (1 - smooth(0.78, 0.97, u)) : 0, reach = air ? smooth(0.7, 0.92, u) : 0;
       for (const l of legs) {
-        if (l.front) { l.hip.rotation.z = 1.0 * leap + 0.35 * reach * (1 - leap); l.knee.rotation.z = -1.9 * leap; }
+        if (l.front) { l.hip.rotation.z = 0.5 * leap + 0.35 * reach * (1 - leap); l.knee.rotation.z = -2.3 * leap; }   // (forelegs folded up under the chest)
         else { l.hip.rotation.z = -0.85 * leap + 0.1 * Math.sin(now / 700) * 0; l.knee.rotation.z = 0.35 * leap; }
       }
       head.rotation.z = -0.15 - 0.25 * leap;
