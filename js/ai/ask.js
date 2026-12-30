@@ -22,7 +22,7 @@ import { gAskHTML, parseG } from './gchoice.js';
 import { loadChats, getChat, saveChat, deleteChat, newChatRecord, titleOf, nameFrom, thumbOf, onChats } from './chats.js';
 import { plainOf } from '../notation.js';
 import { wantsOwn, saysNumber } from '../compose/sense.js';
-import { readScene, wantsScene, questionFrom, isGreeting, looksLikeEdit } from './drawn.js';
+import { readScene, rerun, wantsScene, questionFrom, isGreeting, looksLikeEdit } from './drawn.js';
 
 const $ = (id) => document.getElementById(id);
 const PDF_MAX = 4_000_000;          // the Worker's own limit, checked here first
@@ -326,6 +326,12 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
       reply('<p class="ro-bad">I could not make that change to the scene. Say it another way, or ask the whole question again.</p>');
       return;
     }
+    // PLAINLY A SCENE (something thrown off a moving vehicle, a plane landing or taking off): drawn first, with one call
+    if (!a && !modes.search && drawn && wantsScene(words)) {
+      const my0 = gen;
+      if (await drawScene(questionFrom([...history.filter((h) => h.role === 'user').map((h) => h.text), words]).slice(-2000), null, my0)) { remember(words, null, { drawn: words }); return; }
+      if (gen !== my0) return;
+    }
     busy = new AbortController(); sync();
     const my = gen, ctl = busy;
     const searching = modes.search, asked = Date.now();
@@ -361,7 +367,11 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     if (chat) chat.last = null;
     if (stopped) { reply('<p class="ro-sum">Stopped.</p>'); return; }
 
-    if (!res?.ok) { reply(`<p class="ro-bad">${esc(res?.message || 'Could not read that.')}</p>`); return; }
+    if (!res?.ok) {
+      // the first reader could not (busy, out of calls, down): a typed question is still drawn, never left at an error
+      if (!a && !searching && drawn && !wantsScene(words)) { const my1 = gen; if (await drawScene(questionFrom([...history.filter((h) => h.role === 'user').map((h) => h.text), words]).slice(-2000), null, my1)) return; if (gen !== my1) return; }
+      reply(`<p class="ro-bad">${esc(res?.message || 'Could not read that.')}</p>`); return;
+    }
     // the chat's name: what its first question is about, as the reader read it
     if (chat && chat.turns.filter((t) => t.who === 'me').length === 1) {
       const named = nameFrom(res.extraction);
@@ -434,10 +444,41 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     if (d.chat) { reply(`<p>${esc(d.chat)}</p>`); return true; }
     if (!d.ok) return false;
     if (chat) { chat.last = null; chat.drawn = d.base || null; keep(); }
-    const acts = '<div class="ask-acts"><button type="button" class="fire sm ask-draw">Show me the scene</button></div>';
-    reply(d.html, { acts, before: (node) => node.querySelector('.ask-draw')?.addEventListener('click', () => drawn.open(d)) });
+    showDrawn(d);
     const mine2 = gen; setTimeout(() => { if (gen === mine2) drawn.open(d); }, 700);
     return true;
+  }
+  /** a drawn scene's reply, its pills wired: a value changed is worked out again here, by the engine, with no AI call */
+  function showDrawn(d) {
+    const acts = '<div class="ask-acts"><button type="button" class="fire sm ask-draw">Show me the scene</button></div>';
+    reply(d.html, { acts, before: (node) => {
+      node.querySelector('.ask-draw')?.addEventListener('click', () => drawn.open(d));
+      for (const b of node.querySelectorAll('.dr-pill')) b.addEventListener('click', () => editPill(b, d));
+    } });
+  }
+  function editPill(b, d) {
+    if (b.querySelector('input')) return;
+    const box = document.createElement('input');
+    box.type = 'number'; box.step = 'any'; box.value = b.dataset.value; box.className = 'dr-pill-in';
+    box.setAttribute('aria-label', 'The new value');
+    const label = b.innerHTML;
+    b.querySelector('b')?.replaceWith(box);
+    box.focus(); box.select();
+    let over = false;
+    const done = (go) => {
+      if (over) return;
+      over = true;
+      if (!go || box.value === b.dataset.value || box.value === '') { b.innerHTML = label; return; }
+      const d2 = rerun(d, b.dataset.path, box.value);
+      b.innerHTML = label;
+      if (!d2.ok) { reply(`<p class="ro-bad">${esc(d2.reason)}</p>`); return; }
+      if (chat) { chat.drawn = d2.base || null; keep(); }
+      showDrawn(d2);
+      drawn.open(d2);
+    };
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(true); } else if (e.key === 'Escape') done(false); });
+    box.addEventListener('blur', () => done(true), { once: true });
+    box.addEventListener('click', (e) => e.stopPropagation());
   }
   /** The stage, in a moment, if the student is still in this chat by then. */
   function runSoon() { const my = gen; setTimeout(() => { if (gen === my) run(); }, 700); }
