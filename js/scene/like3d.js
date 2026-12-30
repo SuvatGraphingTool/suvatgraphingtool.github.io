@@ -595,7 +595,7 @@ export function sceneLike(result, { title = '' } = {}) {
     let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
     if (wellW) r = Math.min(r, wellW * 0.3, 0.09);   // (a stone in the hand is fist-sized: no bigger than his head)
     if (kind === 'track') r = Math.min(r, 0.16);
-    if (cliffCar) r = Math.min(r, b.ballR * 2.2);   // (the frame opens close on the car: a ball by it as big as a man's head at most)
+    if (cliffCar) r = Math.min(r, b.ballR * 1.25);   // (the frame opens close on the car: a ball by it its own size, near enough — not a football as big as the driver)
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
   // (a plane seen from far enough off to take in its drop is drawn larger than life too, up to a point: a twentieth of the width)
@@ -628,7 +628,9 @@ export function sceneLike(result, { title = '' } = {}) {
       const W = r.width ?? (wayKind === 'street' ? 6.5 : 7.3), n = Math.max(1, Math.round(r.lanes ?? (W < 5 ? 1 : 2))), w = W / n;
       // (Britain: driven on the left — going along +x the left is −z, so the vehicle's lane, on z = 0, is the far one of
       // the road's from the camera, and the road's middle on its near side)
-      R.W = W; R.lanes = n; R.z = n > 1 ? (W - w) / 2 : 0;
+      // (and going along −x its left is +z: the road's middle on the far side of it, the vehicle in the near lane)
+      const drv = bodies.find((b) => b.drives), back = drv && drv.vel(drv.t0 + 0.01).x < -1e-6;
+      R.W = W; R.lanes = n; R.z = n > 1 ? (back ? -1 : 1) * (W - w) / 2 : 0;
       for (const k of ['surface', 'markings', 'kerb', 'pavement', 'verge', 'lamps']) R[k] = r[k];
       // (a single-track lane — one lane, under 4.5 m — is a country lane, as it is in Britain: no kerb, no pavement, no
       // lamps, no lines, the grass verge and the hedge at its very edge, and a passing place now and then)

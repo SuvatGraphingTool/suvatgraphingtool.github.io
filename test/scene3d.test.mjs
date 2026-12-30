@@ -319,9 +319,11 @@ function framing(key, like, b0) {
   { const { like, b } = withSet('lane-road', [{ kind: 'road', width: 10, lanes: 4, markings: 'lanes' }]), R = like.scene.plan.road;
     ok(R.W === 10 && R.lanes === 4 && planes(b).some((q) => Math.abs(q.height - 10) < 1e-9), 'set: 10 m in four lanes is drawn 10 m wide');
     ok(dashes(b, 6) === 1 && dashes(b, 1) === 2, `set: lined as four lanes — one line between the directions, one between each pair of lanes (${dashes(b, 6)}, ${dashes(b, 1)})`);
-    ok(Math.abs(R.z - (10 - 2.5) / 2) < 1e-9, 'set: Britain — the car keeps left, in the lane nearest the −z edge'); }
+    ok(Math.abs(R.z + (10 - 2.5) / 2) < 1e-9, 'set: Britain — the car (driving along −x) keeps left, in the lane nearest the +z edge'); }
   // the default road: 7.3 m, two lanes, the car on the left
-  { const { like } = likes['car-window'], R = like.scene.plan.road; ok(R.W === 7.3 && R.lanes === 2 && R.z > 0, `set: a road with nothing said is the set's default, 7.3 m in two lanes, driven on the left (${R.W}, ${R.lanes}, ${R.z})`); }
+  { const { like } = likes['car-window'], R = like.scene.plan.road; ok(R.W === 7.3 && R.lanes === 2 && R.z < 0, `set: a road with nothing said is the set's default, 7.3 m in two lanes, driven on the left — along −x, the near lane (${R.W}, ${R.lanes}, ${R.z})`); }
+  // (and one driving along +x keeps left too: its lane the far one, the road's middle nearer the camera)
+  { const d = JSON.parse(JSON.stringify(DEMOS['car-window'].scene)); d.things[0].moves = { speed: 20 }; const R = sceneLike(solve(d), { title: 'x' }).scene.plan.road; ok(R.z > 0, `set: a car driving along +x keeps left, in the far lane (${R.z})`); }
   // a motorway of two lanes each way, 3.3 m each; of four; and one with no hard shoulder and no central barrier
   { const two = withSet('lorry-motorway', [{ kind: 'highway', lanes: 2, laneWidth: 3.3 }]), four = withSet('lorry-motorway', [{ kind: 'highway', lanes: 4 }]);
     ok(two.like.scene.plan.road.kind === 'motorway' && two.like.scene.plan.road.hw.lanes === 2 && two.like.scene.plan.road.hw.laneWidth === 3.3, 'set: the motorway is the set\'s — two lanes of 3.3 m');

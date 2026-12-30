@@ -12,7 +12,7 @@ export const DEMOS = {
     title: 'A ball thrown sideways out of a car window',
     prompt: 'A car drives along a road at 20 m/s. After 1 s a passenger throws a ball sideways out of the window at 5 m/s. Where does it land?',
     scene: { course: [{ piece: 'ground', surface: 'road' }], things: [
-      { id: 'car', is: 'car', moves: { speed: 20 } },
+      { id: 'car', is: 'car', moves: { speed: 20, dir: 'left' } },
       { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window', when: 1 }, launch: { speed: 5, dir: 'sideways' } }],
       asks: [{ q: 'time', thing: 'ball' }, { q: 'distance', thing: 'ball', along: 'ground' }] },
   },
@@ -112,7 +112,7 @@ export const DEMOS = {
     title: 'A ball thrown from a car on a narrow road',
     prompt: 'A car drives along a road 3 m wide at 20 m/s. A passenger throws a ball sideways out of the window at 5 m/s.',
     scene: { course: [{ piece: 'ground', surface: 'road' }], things: [
-      { id: 'car', is: 'car', moves: { speed: 20 } },
+      { id: 'car', is: 'car', moves: { speed: 20, dir: 'left' } },
       { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window', when: 1 }, launch: { speed: 5, dir: 'sideways' } }],
       set: [{ kind: 'road', width: 3, lanes: 1 }], asks: [{ q: 'time', thing: 'ball' }] },
   },
