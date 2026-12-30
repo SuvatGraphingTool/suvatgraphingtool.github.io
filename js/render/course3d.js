@@ -114,15 +114,19 @@ function paintStrata(g, w, h, bands, H) {
         // bond, so not a wall — each a little different in tone, lit along its upper edges and dark in the joint below)
         // (it repeats across: every row's corners are the same a whole width on, and each block is drawn at that offset
         // too, so the texture meets itself with no seam down the face)
-        { const cols = Math.max(6, Math.round(w / (34 + r() * 10))), cw = w / cols, rows = [];
-          for (let y = y0 - 10; y < y1 + 60; y += (0.3 + 0.9 * r()) * ppm) rows.push(y);
-          const P2 = rows.map((y) => { const row = []; for (let i = 0; i < cols; i++) row.push([i * cw + (r() - 0.5) * cw * 0.8, y + (r() - 0.5) * 14]); row.push([row[0][0] + w, row[0][1]]); return row; });
+        // (bedded: the beds a hand to half a metre thick and long, each bed its own tone — sandstone pale, a shale
+        // parting dark — the bedding planes drawn firm and the joints across them faint, so it reads as strata in the
+        // ground, not as paving)
+        { const cols = Math.max(3, Math.round(w / (80 + r() * 30))), cw = w / cols, rows = [];
+          for (let y = y0 - 10; y < y1 + 60; y += (0.14 + 0.42 * r()) * ppm) rows.push(y);
+          const P2 = rows.map((y) => { const row = []; for (let i = 0; i < cols; i++) row.push([i * cw + (r() - 0.5) * cw * 0.6, y + (r() - 0.5) * 5]); row.push([row[0][0] + w, row[0][1]]); return row; });
           const blocks = [];
-          for (let j = 0; j < P2.length - 1; j++) for (let i = 0; i < cols; i++) {
-            const long = r() < 0.45 && i < cols - 1, i2 = long ? i + 2 : i + 1;
-            blocks.push({ q: [P2[j][i], P2[j][i2], P2[j + 1][i2], P2[j + 1][i]], lit: r() < 0.5, a: 0.04 + r() * 0.12, crack: r() < 0.25 ? [r(), (r() - 0.5) * 18] : null });
-            if (long) i++;
-          }
+          for (let j = 0; j < P2.length - 1; j++) { const bed = r(), lit = bed < 0.55, a = lit ? 0.04 + bed * 0.16 : 0.06 + (bed - 0.55) * 0.4;
+            for (let i = 0; i < cols; i++) {
+              const long = r() < 0.5 && i < cols - 1, i2 = long ? i + 2 : i + 1;
+              blocks.push({ q: [P2[j][i], P2[j][i2], P2[j + 1][i2], P2[j + 1][i]], lit, a: a * (0.8 + r() * 0.4), crack: r() < 0.2 ? [r(), (r() - 0.5) * 8] : null });
+              if (long) i++;
+            } }
           for (const ox of [-w, 0, w]) for (const B of blocks) {
             const q = B.q.map(([x, y]) => [x + ox, y]), top = Math.min(...q.map((p) => p[1])), bot = Math.max(...q.map((p) => p[1]));
             if (q[1][0] < -4 || q[0][0] > w + 4) continue;
@@ -131,7 +135,8 @@ function paintStrata(g, w, h, bands, H) {
             // (its relief: lit along its top, in shadow along its foot)
             const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, 'rgba(255,250,240,0.16)'); gr.addColorStop(0.35, 'rgba(255,250,240,0)'); gr.addColorStop(0.75, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.22)');
             path(); g.fillStyle = gr; g.fill();
-            path(); g.strokeStyle = 'rgba(16,14,12,0.42)'; g.lineWidth = 1.1; g.stroke();
+            const edge = (a, b, al, lw) => { g.strokeStyle = `rgba(16,14,12,${al})`; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+            edge(q[0], q[1], 0.4, 1.2); edge(q[3], q[2], 0.4, 1.2); edge(q[1], q[2], 0.18, 0.8); edge(q[0], q[3], 0.18, 0.8);   // (the bedding firm, the joints faint)
             if (B.crack) { g.strokeStyle = 'rgba(16,14,12,0.25)'; g.lineWidth = 0.8; const fx = q[0][0] + (q[1][0] - q[0][0]) * B.crack[0]; g.beginPath(); g.moveTo(fx, q[0][1]); g.lineTo(fx + B.crack[1], q[3][1]); g.stroke(); }
           } }
         // what water does to a rock face: rust-brown iron stains spreading from the joints, dark wet patches, and streaks
@@ -1271,7 +1276,7 @@ export function buildCourse(c, plan) {
     // the cut face painted as what it is, bed by bed (12 m to a repeat across, the whole height down): turf and roots,
     // a crumbly topsoil, mottled clay with stones in it, a bed of rounded gravel, sandstone in thin beds with its
     // cross-bedding, laminated shale, and jointed rock at the bottom
-    const HT = lip - bottom, face = c.tex ? (() => { try { return c.tex(`scene3d-strata-${Math.round(s.depth * 10)}`, 512, 4096, (g, w, h) => paintStrata(g, w, h, bands.map(([y, col]) => [-y / HT, col.getHex()]), HT), true); } catch { return null; } })() : null;
+    const HT = lip - bottom, face = c.tex ? (() => { try { return c.tex(`scene3d-strata2-${Math.round(s.depth * 10)}`, 512, 4096, (g, w, h) => paintStrata(g, w, h, bands.map(([y, col]) => [-y / HT, col.getHex()]), HT), true); } catch { return null; } })() : null;
     if (face) { face.wrapS = THREE.RepeatWrapping; face.wrapT = THREE.ClampToEdgeWrapping; face.needsUpdate = true; }
     const pos = [], col = [], uvs = [], idx = [], tint = new THREE.Color(), wet = new THREE.Color(0x3c3730);
     for (const y of ys) for (const x of xs) {
@@ -1295,7 +1300,7 @@ export function buildCourse(c, plan) {
     if (face) cutM.userData.peekTint = [0.55, 0.42, 0.3];
     c.add(mesh(cg, cutM, false));
     // the lining cut through: a band of dressed stone either side of the shaft, the disturbed ground round it darker
-    const lin = std({ map: tiledP(PT.stone(), 0.25, s.depth / 2.4) || texOf('stone', 1, s.depth / 0.6), color: 0xc8beb0, roughness: 0.9 }), dug = matt(0x4a3a2c, { roughness: 1 });
+    const lin = std({ map: tiledP(PT.stone(), 0.25, s.depth / 2.4) || texOf('stone', 1, s.depth / 0.6), color: 0xc8beb0, roughness: 0.9 }), dug = std({ map: texOf('rock', 0.5, (s.depth + 0.6) / 1.0), color: 0x7a6248, roughness: 1 });   // (the backfill behind the lining: clay and broken stone, not a flat brown)
     for (const sx of [-1, 1]) {
       c.add(at(mesh(new THREE.BoxGeometry(0.34, s.depth + 0.6, 0.06), lin, false), xc + sx * (R + 0.17), lip - (s.depth + 0.6) / 2, 0.03));
       c.add(at(mesh(new THREE.BoxGeometry(0.5, s.depth + 0.6, 0.04), dug, false), xc + sx * (R + 0.34 + 0.25), lip - (s.depth + 0.6) / 2, 0.02));
