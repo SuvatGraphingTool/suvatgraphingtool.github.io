@@ -9,22 +9,27 @@ import { makeObjects } from './objects3d.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /** the ground each place stands on (js/render/world3d.js paints it), and its light */
 export const PLACE = {
-  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, pool: {}, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
+  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, pool: {}, track: {}, velodrome: { ground: '#d9b383' }, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
 };
 
 /** which place the words name, or null; g: the question's own gravity */
-export function placeOf(words, { g = 9.8, small = false } = {}) {
+/** on: what the ground itself is said to be — a football on a beach is on a beach, whatever its own game is played on */
+export function placeOf(words, { g = 9.8, small = false, on = '' } = {}) {
+  if (on) { const p = placeOf(on, { g }); if (p) return p; if (/\b(?:road|street|lawn|grass|field|park|playground|meadow|snow\w*)\b/.test(on.toLowerCase()) && !/\b(?:playing|games?|football|rugby|hockey) (?:field|pitch|ground)/.test(on.toLowerCase())) { const q = placeOf(words, { g, small }); return ['moon', 'mars', 'garden', 'golf'].includes(q) ? q : null; } }
   const w = String(words || '').toLowerCase();
   if (/\bmoon\b|\blunar\b/.test(w) || Math.abs(g - 1.62) < 0.07) return 'moon';
   if (/\bmars\b|\bmartian\b/.test(w) || Math.abs(g - 3.7) < 0.06) return 'mars';
   if (/\b(curling|ice hockey|ice rink|rink|ice skat\w*|puck|on ice|frozen lake|the ice)\b/.test(w) || (/\bice\b(?![ -]?(?:cream|berg|cube|lolly|pack|axe|bucket))/.test(w) && !/block of ice|ice block|lump of ice|slope|hill|floe|cliff|ledge/.test(w))) return 'ice';
   if (/\b(lily ?pads?|pond)\b/.test(w)) return 'pond';
   if (small) return 'garden';
+  if (/\bvelodrome\b/.test(w)) return 'velodrome';
+  if (/\b(?:running|athletics?|race|cinder|sprint) ?-?track\b|\bathletics (?:stadium|ground)\b/.test(w) && !/car|kart|motor/.test(w)) return 'track';
+  if (/\b(?:beach|seaside|seashore|sands?)\b(?! ?(?:ball|bag|wedge|castle|paper))/.test(w) && !/desert|dune|volcano|tray/.test(w) && /beach|sea|\bsands?\b$/.test(w)) return 'beach';
   if (/\b(tennis|badminton|court)\b/.test(w) && !/table tennis|squash|basketball|netball|floor|room|indoor/.test(w)) return 'court';
   if (/\bcar ?park\b|shopping trolley|supermarket trolley/.test(w) && !/aisle|inside|floor/.test(w)) return 'carpark';
   if (/\b(golf\w*|fairway|putting green)\b/.test(w)) return 'golf';
   if (/\b(football|footballer|soccer|goalkeeper|goalposts?|rugby|hockey|pitch)\b/.test(w) && !/\bslope|hill\b/.test(w)) return 'pitch';
-  if (/\b(beach|seaside|sandcastle|volleyball)\b/.test(w)) return 'beach';
+  if (/\b(?:beach(?! ?ball)|seaside|sandcastle|(?<!indoor )volleyball)\b/.test(w)) return 'beach';
   if (/\b(desert|dunes?|camel|cactus|sahara)\b/.test(w)) return 'desert';
   return null;
 }
@@ -180,6 +185,19 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     const post = P.paint(0xfafaf7), tube = (x, y, z, h, ax) => { const q = mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 16), post); if (ax === 'z') q.rotation.x = Math.PI / 2; if (ax === 'x') q.rotation.z = Math.PI / 2; q.position.set(x, y, z); c.add(q); }; for (const z of [-3.66, 3.66]) { tube(gx, 1.22, z, 2.44); } tube(gx, 2.44, 0, 7.44, 'z');
     const net = []; for (let i = 0; i <= 24; i++) net.push([-3.66 + i * 0.305]); const nm = std({ color: 0xf2f2f0, roughness: 0.9, transparent: true, opacity: 0.6 }); many(new THREE.BoxGeometry(0.012, 2.4, 0.012), nm, net, (q, [z], i) => set(q, i, gx + 1.6, 1.2, z, 1, 1, 1)); many(new THREE.BoxGeometry(0.012, 0.012, 7.32), nm, Array.from({ length: 9 }, (_, i) => i), (q, i) => set(q, i, gx + 1.6, i * 0.3, 0, 1, 1, 1)); for (const z of [-3.66, 3.66]) many(new THREE.BoxGeometry(1.6, 0.012, 0.012), nm, Array.from({ length: 9 }, (_, i) => i), (q, i) => set(q, i, gx + 0.8, i * 0.3, z, 1, 1, 1));
     box(W, 0.9, 0.12, P.paint(0x20304a), mid, 0.45, -far0, 0.02); stand(x0 + 4, x1 - 4, -far0 - 1.6, 9); trees(far0 + 26, 30); return;
+  }
+  if (name === 'track' || name === 'velodrome') {
+    // the straight: eight lanes a runner's 1.22 m wide, the infield in front, a stand behind — or a velodrome's boards, its
+    // black, red and blue lines, and its banking rising beyond
+    const velo = name === 'velodrome', x0 = Math.min(plan.box.xLo, cx - fw / 2) - 50, x1 = Math.max(plan.box.xHi, cx + fw / 2) + 50, W = x1 - x0, mid = (x0 + x1) / 2, ln = (z, d, cc) => lie(W, d, std({ color: cc, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), mid, 0.014, z);
+    if (!velo) {
+      const L = 1.22, z1 = L * 1.5, z0 = z1 - 8 * L; lie(W, 8 * L + 0.5, std({ color: 0xb8492f, roughness: 1 }), mid, 0.008, (z0 + z1) / 2); for (let i = 0; i <= 8; i++) ln(z1 - i * L, 0.05, 0xf6f5ee);
+      const s0 = plan.things[0]?.pos(plan.things[0].t0 || 0).x ?? 0; lie(0.05, 8 * L, paint, s0, 0.016, (z0 + z1) / 2);
+      box(W, 0.9, 0.12, P.paint(0x20304a), mid, 0.45, z0 - 5, 0.02); stand(x0 + 4, x1 - 4, z0 - 6.6, 9); trees(-z0 + 24, 26); return;
+    }
+    const wood = std({ color: 0xe0b987, roughness: 0.55 }), n = 10, z0 = -2.2; lie(W, 14, wood, mid, 0.008, z0 + 7); ln(-0.55, 0.05, 0x15161a); ln(-1.4, 0.05, 0xc8322c); ln(1.6, 0.9, 0x2f86c4);
+    let z = z0, y = 0; for (let i = 0; i < n; i++) { const a = 0.1 + (i / n) * 0.55, d = 0.75, q = mesh(new THREE.PlaneGeometry(W, d + 0.01), wood, false); q.rotation.x = -Math.PI / 2 + a; q.position.set(mid, y + (Math.sin(a) * d) / 2 + 0.008, z - (Math.cos(a) * d) / 2); q.receiveShadow = true; c.add(q); z -= Math.cos(a) * d; y += Math.sin(a) * d; if (i === 5) { const b = mesh(new THREE.PlaneGeometry(W, 0.06), P.matt(0x2f5fb0), false); b.rotation.x = q.rotation.x; b.position.set(mid, y + 0.02, z); c.add(b); } }
+    box(W, 1, 0.1, P.paint(0xf2f2ee), mid, y + 0.5, z - 0.05, 0.02); { const g = new THREE.Group(), add = c.add; c.add = (...m) => g.add(...m); stand(x0 + 4, x1 - 4, z - 1.4, 9); c.add = add; g.position.y = y; c.add(g); } box(W, 16, 0.3, P.matt(0xc9d3da), mid, y + 8, z - 11, 0.02); return;
   }
   if (name === 'beach' || name === 'desert') {
     const palm = (x, z, h) => { const g = O.build({ parts: [{ s: 'tube', p: [[0, 0, 0], [0.25, h * 0.35, 0], [0.32, h * 0.7, 0], [0.1, h, 0]], r: 0.15, m: 'darkwood', c: '#8a6b48' }, ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU, q = 2.3; return { s: 'tube', p: [[0.1, h, 0], [0.1 + Math.cos(a) * q * 0.5, h + 0.55, Math.sin(a) * q * 0.5], [0.1 + Math.cos(a) * q, h - 0.5, Math.sin(a) * q]], r: 0.1, m: 'leaf', c: i % 2 ? '#4f8a3a' : '#63a046' }; })] }); g.position.set(x, 0, z); c.add(g); };

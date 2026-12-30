@@ -13,6 +13,12 @@ import { lengthOf } from '../scene/sizes.js';
 /** which room a question's words put it in */
 export function roomKind(words) {
   const w = String(words || '').toLowerCase();
+  if (/bowling (?:alley|lane)|ten-?pin/.test(w)) return 'alley';
+  if (/snooker|billiard|pool (?:table|ball|cue)/.test(w)) return 'games';
+  if (/\baisle\b|supermarket|grocer|\bshop\b/.test(w) && !/workshop/.test(w)) return 'shop';
+  if (/corridor|hallway|passage/.test(w)) return 'corridor';
+  if (/treadmill/.test(w)) return 'hall';
+  if (/\bplank\b|gutter|drain ?pipe|\bpipe\b|scaffold/.test(w) && !/living|sofa|carpet|bedroom|kitchen|classroom|school/.test(w)) return 'warehouse';
   if (/kitchen|worktop|countertop|counter\b|cooker|oven|fridge|freezer|sink|saucepan|frying|kettle|toaster|microwave|chef|cook/.test(w)) return 'kitchen';
   if (/classroom|school|teacher|student|pupil|desk|library|office|lecture|exam|whiteboard|\blab\b|laborator/.test(w)) return 'classroom';
   if (/bedroom|\bbed\b|bunk|wardrobe|pillow|mattress|duvet|\bcot\b/.test(w)) return 'bedroom';
@@ -47,6 +53,10 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
     bedroom: { wall: 0xcfdbe6, floor: (w, d) => matt(0xb9ad9c, { roughness: 1 }) },
     classroom: { wall: 0xf0ece0, floor: (w, d) => tiles('class-floor', '#b9bfc0', '#aeb5b7', '#a4abad', w, d) },
     hall: { wall: 0xe6e1d4, floor: (w, d) => boards(w / 2, d / 1.2, 0xe6b87c) },
+    shop: { wall: 0xeef0ec, floor: (w, d) => tiles('shop-floor', '#e8e8e2', '#dfe1dc', '#c9cbc6', w / 0.9, d / 0.9) },
+    corridor: { wall: 0xe6eae2, floor: (w, d) => tiles('hall-floor', '#aab7b4', '#a0aeab', '#94a19e', w, d) },
+    alley: { wall: 0x3a3550, floor: () => matt(0x4a4458, { roughness: 0.95 }) },
+    games: { wall: 0x5b4236, floor: () => matt(0x6b2f2c, { roughness: 1 }) },
     warehouse: { wall: 0xb9bfc4, floor: () => matt(0x9a9c9b, { roughness: 0.7 }) },
   };
 
@@ -97,7 +107,7 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
    * A whole room. room: { home: kind, x0, x1, back, front, h, stand: { what, x, h, L } | null, clear: [a, b] }
    * — clear: the stretch the motion crosses, kept free of anything in front of the back wall's furniture.
    */
-  function home({ home: kind = 'living', x0, x1, back = -2.2, front = 4, h = 2.7, stand = null, things = [], tMax = 3 }) {
+  function home({ home: kind = 'living', x0, x1, back = -2.2, front = 4, h = 2.7, stand = null, things = [], tMax = 3, tilted = false }) {
     const g = new THREE.Group(), S = STYLE[kind] || STYLE.living;
     const wallShelf = stand && /shelf|shelves|ledge|mantel|sill|cupboard/.test(stand.what);
     const has = (re) => !!stand && re.test(stand.what);
@@ -141,6 +151,33 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
       const bb = things.find((q) => /basketball|netball/.test(q.noun || ''));
       if (bb) { const n = 160, ps = Array.from({ length: n + 1 }, (_, i) => bb.pos((tMax * i) / n)), j = ps.findIndex((q, i) => i && ps[i - 1].y > 3.05 && q.y <= 3.05), hoop = thing('basketball hoop', 0, 0, 0, -Math.PI / 2, 1); hoop.position.set((j > 0 ? ps[j].x : ps[n].x + 1.2) + 0.42, 0, 0); g.add(hoop); }
       g.add(soft(1.9, 0.12, 0.9, R - 1.3, 0.06, back + 0.85, 'cloth', '#2a5f9e', 0.04), soft(1.9, 0.12, 0.9, R - 1.3, 0.18, back + 0.85, 'cloth', '#2a5f9e', 0.04));
+    } else if (kind === 'shop') {
+      // an aisle: a long run of shelves behind, tins and boxes and bottles on every one, the signs that hang over it
+      const z = back + 0.32, steel = matt(0xf2f3f0), a = L + 0.3, b = R - 0.3, cols = [0xc8372d, 0xe0a42a, 0x2f6fb0, 0x3f8a52, 0xd8703a, 0x7a4a92, 0xf0ede2, 0x2b9aa0], n = Math.min(900, Math.floor((b - a) / 0.13) * 5), tins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 14).translate(0, 0.5, 0), matt(0xffffff, { roughness: 0.45 }), n), packs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), matt(0xffffff, { roughness: 0.7 }), n), M = new THREE.Matrix4(), cc = new THREE.Color(); let i1 = 0, i2 = 0;
+      g.add(box(b - a, 1.98, 0.05, (a + b) / 2, 0.99, back + 0.05, matt(0xdfe2de)));
+      for (let r = 0; r < 5; r++) { const y = 0.16 + r * 0.38; g.add(box(b - a, 0.035, 0.5, (a + b) / 2, y - 0.018, z, steel), box(b - a, 0.05, 0.012, (a + b) / 2, y - 0.02, z + 0.256, matt(r % 2 ? 0xe0a42a : 0xc8372d)));
+        for (let x = a + 0.1, k = 0; x < b - 0.1; x += 0.13, k++) { const run = Math.floor(k / 6) + r * 3, tin = run % 3 === 1, h = 0.13 + ((run * 7) % 5) * 0.03; cc.set(cols[(run * 5 + r) % cols.length]); if (tin && i1 < n) { M.makeScale(0.1, h, 0.1).setPosition(x, y, z + 0.14); tins.setMatrixAt(i1, M); tins.setColorAt(i1++, cc); } else if (i2 < n) { M.makeScale(0.115, h * 1.35, 0.14).setPosition(x, y, z + 0.14); packs.setMatrixAt(i2, M); packs.setColorAt(i2++, cc); } } }
+      tins.count = i1; packs.count = i2; for (const q of [tins, packs]) { q.castShadow = q.receiveShadow = true; q.frustumCulled = false; g.add(q); }
+      for (let x = a + 0.6; x < b; x += 2.4) g.add(box(0.05, 1.98, 0.54, x, 0.99, z, steel)); for (let x = L + 2; x < R - 1; x += 5) if (h > 2.6) g.add(box(1.3, 0.34, 0.04, x, 2.35, back + 0.7, matt(0x2f6f52)), box(0.9, 0.05, 0.045, x, 2.38, back + 0.7, matt(0xf6f4ee)));
+    } else if (kind === 'corridor') {
+      // doors down one side, each with its light and its number plate, a notice board, a rail, strip lights
+      g.add(box(w, 0.95, 0.02, mid, 0.475, back + 0.012, matt(0x7fa39a)), box(w, 0.06, 0.05, mid, 0.98, back + 0.03, matt(0xb98a55)));
+      for (let x = L + 1.2, i = 0; x < R - 0.8; x += 2.9, i++) { g.add(box(1.02, 2.12, 0.05, x, 1.06, back + 0.03, matt(0xf4f2ea)), box(0.88, 2.03, 0.05, x, 1.015, back + 0.05, matt([0xb5713a, 0xa8642f][i % 2])), box(0.2, 0.7, 0.056, x + 0.2, 1.45, back + 0.05, std({ color: 0xcfe2ea, roughness: 0.1 })), box(0.13, 0.03, 0.05, x - 0.33, 1.02, back + 0.1, std({ color: 0xc9ced3, metalness: 0.9, roughness: 0.3 })), box(0.16, 0.1, 0.01, x - 0.72, 1.62, back + 0.02, matt(0x2f4a6a)));
+        if (x + 1.45 < R - 0.7) { if (i % 2) g.add(box(1.1, 0.75, 0.03, x + 1.45, 1.6, back + 0.02, matt(0xb98a55)), ...[[-0.35, 0.1, 0xf6f4ee], [0, -0.08, 0xf2d27a], [0.32, 0.12, 0xa9cfe6]].map(([dx, dy, cc]) => box(0.24, 0.32, 0.034, x + 1.45 + dx, 1.6 + dy, back + 0.022, matt(cc)))); else g.add(thing('fire extinguisher', x + 1.45, 0, back + 0.2)); } }
+    } else if (kind === 'alley') {
+      // the lane: maple boards, a gutter each side, the pins in their triangle past where the ball gets to, the lanes beside it
+      const xe = Math.max(...things.map((q) => q.pos(tMax).x), x0 + 2), xp = Math.min(R - 1.3, Math.max(xe + 0.6, x1 - 1.4)), maple = boards(w / 1.4, 1, 0xe6bf84), gut = matt(0x26282e, { roughness: 0.5 }), pin = O.build(OBJECTS['bowling pin'] || objectOf('bowling pin'));
+      for (const z of tilted ? [-1.7] : [0, -1.7]) { g.add(box(w, 0.02, 1.06, mid, -0.004, z, maple, false)); for (const s of [-1, 1]) g.add(box(w, 0.008, 0.24, mid, 0.004, z + s * 0.655, gut, false), box(w, 0.05, 0.06, mid, 0.025, z + s * 0.81, matt(0xc9a24a)));
+        for (let r = 0; r < 4; r++) for (let j = 0; j <= r; j++) { const p = pin.clone(); p.position.set(xp + r * 0.264, 0.008, z + (j - r / 2) * 0.305); g.add(p); }
+        for (let i = -3; i <= 3; i++) { const q = mesh(new THREE.CircleGeometry(0.035, 3).rotateX(-Math.PI / 2), matt(0x7a4526), false); q.scale.x = 2.4; q.position.set(x0 + 4 - Math.abs(i) * 0.12, 0.009, z + i * 0.14); g.add(q); } }
+      g.add(box(0.1, 1.5, 4, xp + 1.1, 1.5, -0.8, matt(0x1d1b28)), box(w, 0.3, 0.03, mid, 1.9, back + 0.02, std({ color: 0xff7a4a, emissive: 0xd8502a, emissiveIntensity: 0.5 })), box(w, 0.08, 0.03, mid, 1.6, back + 0.02, std({ color: 0x5ad0e0, emissive: 0x2aa0b8, emissiveIntensity: 0.5 })));
+    } else if (kind === 'games') {
+      // the snooker table itself, its bed at the height the ball runs at (plan.room.y0 has the floor that much lower)
+      const T = 0.86, W = 1.78, a = Math.min(x0 + 0.1, mid - 1.78), b = Math.max(x1 - 0.1, a + 3.57), m = (a + b) / 2, len = b - a, cloth = matt(0x1f7a4c, { roughness: 1 }), wood = std({ color: 0x5a2c1a, roughness: 0.35 }), n = Math.max(2, Math.round(len / 1.8));
+      g.add(box(len, 0.06, W, m, T - 0.03, 0, cloth), box(len + 0.3, 0.2, W + 0.3, m, T - 0.17, 0, wood)); for (const z of [-W / 2 - 0.08, W / 2 + 0.08]) g.add(soft(len + 0.34, 0.05, 0.12, m, T + 0.02, z, 'gloss', '#5a2c1a'), box(len, 0.035, 0.05, m, T + 0.017, z - Math.sign(z) * 0.075, cloth)); for (const x of [a - 0.08, b + 0.08]) g.add(soft(0.12, 0.05, W + 0.3, x, T + 0.02, 0, 'gloss', '#5a2c1a'), box(0.05, 0.035, W, x + (x < m ? 0.075 : -0.075), T + 0.017, 0, cloth));
+      for (const x of [a, m, b]) for (const z of [-W / 2, W / 2]) g.add(at(mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.07, 20), matt(0x0c0c0e), false), x, T - 0.012, z)); for (let i = 0; i <= n; i++) for (const z of [-W / 2 + 0.1, W / 2 - 0.1]) g.add(at(mesh(new THREE.CylinderGeometry(0.075, 0.05, T - 0.2, 14), wood), a + 0.1 + ((len - 0.2) * i) / n, (T - 0.2) / 2, z));
+      const line = matt(0xe9efe6); g.add(box(0.006, 0.002, W, a + len * 0.2, T + 0.001, 0, line, false)); [[0.5, 0x2f5fb0], [0.75, 0xe58fa8], [0.91, 0x15151a]].forEach(([u, cc]) => g.add(at(mesh(new THREE.SphereGeometry(0.026, 20, 14), std({ color: cc, roughness: 0.15 })), a + len * u, T + 0.026, -0.42)));
+      picture(g, m - 0.9, T + 0.85, 0.7, 0.5, back, ['#e8d3a8', '#b98a5a', '#4f6a4a']); g.add(box(1.6, 0.14, 0.5, m, T + 1.75, -0.3, matt(0x2f5a44)));
     } else {
       // racking with crates and barrels, a strip of hazard paint
       const up = std({ color: 0x2f5fa8, roughness: 0.5, metalness: 0.4 }), bm = std({ color: 0xe07a24, roughness: 0.5, metalness: 0.4 }), z = back + 0.5;

@@ -125,7 +125,7 @@ function raster(scene, cam, w, h) {
   const sunK = Math.min(1.1, 0.35 + sunI * 0.18);
   const fog = scene.fog, camP = cam.position;
   const VP = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-  const near = 1e-4;
+  const near = 0.05;   // (nearer, and a plane three kilometres wide is cut at a point so far off the picture that its edge is lost)
 
   const visible = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
   const meshes = [];
@@ -207,7 +207,7 @@ function raster(scene, cam, w, h) {
       const w0 = ((S[1][0] - px) * (S[2][1] - py) - (S[2][0] - px) * (S[1][1] - py)) / area;
       const w1 = ((S[2][0] - px) * (S[0][1] - py) - (S[0][0] - px) * (S[2][1] - py)) / area;
       const w2 = 1 - w0 - w1;
-      if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
+      if (w0 < -1e-10 || w1 < -1e-10 || w2 < -1e-10) continue;
       const z = w0 * S[0][2] + w1 * S[1][2] + w2 * S[2][2];
       if (z < -1 || z > 1) continue;
       const i = y * w + x;

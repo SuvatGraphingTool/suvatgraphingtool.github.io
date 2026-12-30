@@ -16,6 +16,8 @@ import { mayBeAnimal, sideOf } from './side.js';
 import { objectOf } from '../scene/objects.js';
 import { vantageOf } from '../scene/vantage.js';
 import { fitObstacle, libraryStand, obstacleOf } from '../scene/obstacle.js';
+import { carriesOn, slideParts, slopeOf, slopeParts } from '../scene/surface.js';
+import { roomKind } from './homes3d.js';
 import { WHO, INDOORS, OUTDOORS } from '../scene/sizes.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -63,7 +65,10 @@ function whereOf(res, set) {
   const g = res?.run?.g || res?.scene?.g || 9.8, w = [res?.words || '', ...(res?.compiled?.shapes || []).map((s) => s.is || ''), ...(res?.scene?.things || []).map((x) => x.is || ''), ...set.map((s) => `${s?.kind || ''} ${s?.name || ''}`)].join(' ').toLowerCase();
   if (/\bmoon\b|\blunar\b/.test(w) || Math.abs(g - 1.62) < 0.07) return 'moon';
   if (/\bmars\b|\bmartian\b/.test(w) || Math.abs(g - 3.7) < 0.06) return 'mars';
-  if (INDOORS.test(w) && !OUTDOORS.test(w)) return 'room';
+  const over = (res?.compiled?.shapes || []).map((s) => s.is || '').join(' ').toLowerCase();
+  if (/\b(sands?|sandy|beach|dunes?|desert)\b/.test(over)) return 'sand';
+  if (INDOORS.test(w) && !OUTDOORS.test(w.replace(/\b(?:toy|model)\s+\w+/g, ''))) return 'room';
+  { const sl = (res?.compiled?.shapes || []).filter((s) => ['slope', 'ramp', 'hill'].includes(s.piece)); if (sl.length && !OUTDOORS.test(w) && sl.every((s) => { const q = slopeOf(s.is); return ['conveyor', 'bannister', 'table', 'glass', 'lane'].includes(q) || (['plank', 'gutter'].includes(q) && s.to && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < 4.5); })) return 'room'; }
   if (/\bice\b(?![ -]?(?:cream|berg|cube|lolly|pack))/.test(w) && !/block of ice|ice block/.test(w)) return 'ice';
   if (/\b(snow\w*|ski(?:er|ers|ing|s)?|sledge|toboggan|avalanche)\b/.test(w)) return 'snow';
   if (/\b(beach|desert|dunes?|sahara|camel)\b/.test(w)) return 'sand';
@@ -83,9 +88,9 @@ function regolith(g, x0, x1, Y, y1, where) {
 }
 /** what it stands on, up from the ground, its top at Y and its edge at x: a tree's branch, a table, a building's front; true if it was drawn */
 /** a model side on, its own (0, 0) at (x, G): sx, sy px a metre along and up; turned to face the other way if asked */
-function place(g, spec, x, G, sx, sy, { flip = false } = {}) {
+function place(g, spec, x, G, sx, sy, { flip = false, under = false } = {}) {
   const f = flatOf(spec); if (!f) return false;
-  g.save(); g.beginPath(); g.rect(-1e4, -1e4, 3e4, 1e4 + G); g.clip();
+  g.save(); g.beginPath(); g.rect(-1e4, -1e4, 3e4, 1e4 + G + (under ? 60 : 0)); g.clip();
   g.translate(x, G); g.scale((flip ? -1 : 1) * (sx / sy), 1); drawFlat(g, spec, ((f.lo[0] + f.hi[0]) / 2) * sy, -f.lo[1] * sy, sy); g.restore(); return true;
 }
 /** what stands in the way (js/scene/obstacle.js), from (x0, G), L long and H tall in metres; false if it is only a box */
@@ -143,7 +148,9 @@ function surfaceOf(set = [], what = '') {
   const kinds = new Set((set || []).map((s) => s?.kind));
   if (/runway/.test(what) || kinds.has('runway')) return 'runway';
   if (/rail/.test(what) || kinds.has('railway')) return 'rail';
-  if (/road|street|tarmac|motorway|highway|car park/.test(what) || ['road', 'street', 'highway', 'carpark', 'bridge'].some((k) => kinds.has(k))) return 'road';
+  if (/cobbl/.test(what)) return 'cobbles';
+  if (/velodrome/.test(what)) return 'floor';
+  if (/drive ?way|road|street|tarmac|motorway|highway|car park/.test(what) || ['road', 'street', 'highway', 'carpark', 'bridge'].some((k) => kinds.has(k))) return 'road';
   if (/snow|\bski(?!p|n|d)/.test(what) || ['ski', 'snow', 'slope'].some((k) => kinds.has(k))) return 'snow';
   if (/ice/.test(what)) return 'ice';
   if (/track/.test(what) || kinds.has('track')) return 'track';
@@ -162,6 +169,34 @@ export function paintScene(g, w, h, view, res, t, P, opts = {}) {
   return inDaylight(() => paint(g, w, h, view, res, t, P, opts));
 }
 
+/** the back wall of the room it is in, flat on: an aisle's shelves, a corridor's doors, a bowling alley, the racking of a store */
+function backWall(g, room, w, G, k) {
+  const m = Math.max(26, Math.min(90, k)), H = Math.min(G - 6, m * 2.1), cols = ['#c8372d', '#e0a42a', '#2f6fb0', '#3f8a52', '#d8703a', '#7a4a92', '#f0ede2', '#2b9aa0'];
+  g.save(); g.lineWidth = 1;
+  if (room === 'shop') { g.fillStyle = '#dfe2de'; g.fillRect(0, G - H, w, H); const n = 5, s = H / n, b = Math.max(7, m * 0.15); for (let i = 0; i < n; i++) { const y = G - i * s - s * 0.1; for (let x = 4, j = 0; x < w; x += b, j++) { const q = Math.floor(j / 6) + i * 3, t = s * (0.45 + ((q * 7) % 5) * 0.08); g.fillStyle = cols[(q * 5 + i) % cols.length]; g.fillRect(x, y - t, b - 1.5, t); } g.fillStyle = '#f7f7f3'; g.fillRect(0, y, w, 4); g.fillStyle = i % 2 ? '#e0a42a' : '#c8372d'; g.fillRect(0, y + 1, w, 2.5); } g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, G - H, w, H); }
+  else if (room === 'corridor') { g.fillStyle = '#8fb0a7'; g.fillRect(0, G - m * 0.95, w, m * 0.95); g.fillStyle = '#b98a55'; g.fillRect(0, G - m, w, 4); for (let x = m * 0.8; x < w; x += m * 2.9) { g.fillStyle = '#f4f2ea'; g.fillRect(x - m * 0.5, G - m * 2.1, m, m * 2.1); g.fillStyle = '#b5713a'; g.fillRect(x - m * 0.43, G - m * 2.03, m * 0.86, m * 2.03); g.fillStyle = '#cfe2ea'; g.fillRect(x + m * 0.1, G - m * 1.8, m * 0.2, m * 0.7); g.fillStyle = '#d9dde0'; g.fillRect(x - m * 0.38, G - m * 1.05, m * 0.14, 3); } }
+  else if (room === 'alley') { const q = g.createLinearGradient(0, 0, 0, G); q.addColorStop(0, '#2b2840'); q.addColorStop(1, '#463f5e'); g.fillStyle = q; g.fillRect(0, 0, w, G); g.fillStyle = '#ff7a4a'; g.fillRect(0, G - m * 1.9, w, 7); g.fillStyle = '#5ad0e0'; g.fillRect(0, G - m * 1.6, w, 3); }
+  else if (room === 'games') { const q = g.createLinearGradient(0, 0, 0, G); q.addColorStop(0, '#6b4e40'); q.addColorStop(1, '#4a3329'); g.fillStyle = q; g.fillRect(0, 0, w, G); g.fillStyle = '#2f5a44'; g.beginPath(); g.moveTo(w * 0.3, G * 0.3); g.lineTo(w * 0.7, G * 0.3); g.lineTo(w * 0.66, G * 0.2); g.lineTo(w * 0.34, G * 0.2); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,226,160,0.13)'; g.beginPath(); g.moveTo(w * 0.31, G * 0.3); g.lineTo(w * 0.69, G * 0.3); g.lineTo(w * 0.92, G); g.lineTo(w * 0.08, G); g.closePath(); g.fill(); }
+  else if (room === 'warehouse') { const n = 3, s = H / n; for (let i = 0; i < n; i++) { const y = G - i * s; let x = 6; for (let j = 0; x < w; j++) { const b = s * (0.45 + ((j * 7 + i * 5) % 4) * 0.09); g.fillStyle = (i + j) % 2 ? '#cfa878' : '#c09a68'; g.fillRect(x, y - b, b * 1.15, b); g.strokeStyle = 'rgba(90,60,30,0.35)'; g.strokeRect(x, y - b, b * 1.15, b); x += b * 1.15 + 8 + ((j * 5) % 3) * 6; } if (i) { g.fillStyle = '#e07a24'; g.fillRect(0, y, w, 5); } } g.fillStyle = '#2f5fa8'; for (let x = 10; x < w; x += m * 2.2) g.fillRect(x, G - H, 6, H); g.fillStyle = 'rgba(236,226,214,0.45)'; g.fillRect(0, G - H - 2, w, H + 2); }
+  g.restore();
+}
+/** somebody sat on a slide or a bannister, legs out in front, leaning back: along the slope at ang (radians, down to dir) */
+function seated(g, x, y, L, dir, ang) {
+  const u = L / 1.8, limb = (pts, w, c) => { for (const [col, e] of [['rgba(30,20,14,0.85)', 2], [c, 0]]) { g.strokeStyle = col; g.lineWidth = w * u + e; g.beginPath(); pts.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](a * u, -b * u)); g.stroke(); } }, dot = (a, b, R, c) => { g.fillStyle = c; g.beginPath(); g.arc(a * u, -b * u, R * u, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(30,20,14,0.85)'; g.lineWidth = 1; g.stroke(); };
+  g.save(); g.translate(x, y); g.scale(dir, 1); g.rotate(ang); g.lineCap = g.lineJoin = 'round';
+  limb([[-0.08, 0.42], [-0.34, 0.2]], 0.075, '#d9a98a'); limb([[0, 0.1], [0.44, 0.2], [0.84, 0.07]], 0.13, '#d9a98a'); limb([[0, 0.11], [0.4, 0.19]], 0.17, '#2d3346'); limb([[0.84, 0.09], [0.87, 0.2]], 0.1, '#23262d'); limb([[0, 0.14], [-0.1, 0.5]], 0.22, '#54789f'); limb([[-0.09, 0.52], [0.16, 0.36], [0.3, 0.46]], 0.08, '#d9a98a'); dot(-0.12, 0.8, 0.125, '#d9a98a'); g.fillStyle = '#33241b'; g.beginPath(); g.arc(-0.13 * u, -0.82 * u, 0.13 * u, Math.PI * 0.75, Math.PI * 1.95); g.fill(); g.restore();
+}
+/** a snooker table side on: the green of its bed, its rail, its turned legs, the floor it is on */
+function snookerBed(g, a, b, y, y1, k) {
+  const q = Math.max(9, Math.min(20, k * 0.1)); g.fillStyle = '#6b2f2c'; g.fillRect(a, y, b - a, y1 - y); g.fillStyle = '#5a2c1a'; for (let x = Math.ceil(a / 170) * 170 + 40; x < b; x += 170) g.fillRect(x, y + q, 16, y1 - y); g.fillRect(a, y + 4, b - a, q * 1.6); g.fillStyle = '#7a4128'; g.fillRect(a, y + 4, b - a, 3); g.fillStyle = '#23915b'; g.fillRect(a, y, b - a, 5);
+}
+/* (what a slope is made of, kept: its outline is found once) */
+const MADE = new Map();
+const slopeSpec = (s) => {
+  if (!s?.to || !['slope', 'ramp'].includes(s.piece)) return null; const L = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]), deg = (Math.atan2(Math.abs(s.to[1] - s.from[1]), Math.abs(s.to[0] - s.from[0])) * 180) / Math.PI, key = `${s.is}|${L.toFixed(3)}|${deg.toFixed(2)}`;
+  if (!MADE.has(key)) { if (MADE.size > 60) MADE.clear(); const o = { L, deg, wide: 0.4 }; MADE.set(key, slopeParts(s.is, o) || slideParts(s.is, o)); } return MADE.get(key);
+};
+
 function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   const { X, Y, k } = view, E = env();
   const surfaces = (res?.compiled?.world?.surfaces || []).filter((u) => [u.x1, u.y1, u.x2, u.y2].every(fin));
@@ -171,6 +206,8 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   if (where === 'moon' || where === 'mars') otherSky(g, w, h, where);
   else if (where === 'room') { const y0 = Math.max(...surfaces.filter((u) => !u.behind && Math.abs(u.x2 - u.x1) > 1e-6 && Math.abs(u.x1) < 1e5).map((u) => Y(Math.min(u.y1, u.y2))), h * 0.5); interior(g, 0, 0, w, Math.min(h, y0)); }
   else skyscape(g, 0, 0, w, h, { seed: 5 });
+  const room = where === 'room' ? roomKind([res?.words || '', ...(res?.compiled?.shapes || []).map((s) => s.is || '')].join(' ')) : null, floorY = Y(Math.min(0, ...surfaces.filter((u) => !u.behind && Math.abs(u.x1) < 1e5).flatMap((u) => [u.y1, u.y2])));
+  if (room) backWall(g, room, w, floorY, k);
   const xa = X.inv ? X.inv(-20) : -Infinity, xb = X.inv ? X.inv(w + 20) : Infinity;
   // (the land goes on past the course's first and last pieces, to the panel's edges: level, as it was)
   const shapes = res?.compiled?.shapes || [];
@@ -189,6 +226,12 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   const ext = [];
   if (left && Math.min(left.x1, left.x2) > xa) { const y = left.x1 <= left.x2 ? left.y1 : left.y2, x = Math.min(left.x1, left.x2); ext.push({ ...left, x1: xa - 50, y1: y, x2: x, y2: y }); }
   if (right && Math.max(right.x1, right.x2) < xb) { const y = right.x1 <= right.x2 ? right.y2 : right.y1, x = Math.max(right.x1, right.x2); ext.push({ ...right, x1: x, y1: y, x2: xb + 50, y2: y }); }
+  // (down a plank, a conveyor, a bannister, a slide: that, standing on the level its foot is on, and no bank of earth)
+  const made = [];
+  for (const q of shapes) { const spec = carriesOn(q, shapes) ? null : slopeSpec(q); if (!spec) continue; const up = q.to[1] > q.from[1], foot = up ? q.from : q.to, topX = up ? q.to[0] : q.from[0]; made.push({ q, spec, up, foot });
+    for (const u of [...real, ...ext]) if (shapeOf(u) === q || (up ? Math.min(u.x1, u.x2) >= topX - 1e-6 : Math.max(u.x1, u.x2) <= topX + 1e-6) && Math.abs(Math.max(u.y1, u.y2) - Math.max(q.from[1], q.to[1])) < 1e-6 && ext.includes(u)) { const i = real.indexOf(u), v = { ...u, y1: foot[1], y2: foot[1], id: '~', what: spec.kind === 'dune' ? 'sand' : '' }; if (i >= 0) real[i] = v; else ext[ext.indexOf(u)] = v; } }
+  // (at the foot of a slipway, the water)
+  for (const m of made) if (m.spec.kind === 'slipway') for (const L of [real, ext]) L.forEach((u, i) => { if ((m.up ? Math.max(u.x1, u.x2) <= m.foot[0] + 1e-6 : Math.min(u.x1, u.x2) >= m.foot[0] - 1e-6)) L[i] = { ...u, water: true }; });
   const vis = [...real, ...ext].filter((u) => Math.max(u.x1, u.x2) >= xa && Math.min(u.x1, u.x2) <= xb);
   const at = (u, x) => u.y1 + ((u.y2 - u.y1) * (x - u.x1)) / ((u.x2 - u.x1) || 1);
   // the land: each stretch down to the bottom of the panel — rock under a drop, earth under the rest
@@ -202,6 +245,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     const top = Math.min(ya, yb);
     const high = ['cliff', 'drop'].includes(pieceOf(u)) && top < Y(lowest) - 1;   // (a cliff's top, a tower's, a roof's: rock beneath it)
     if (where === 'moon' || where === 'mars') regolith(g, pa, pb, top, h + 2, where);
+    else if (room === 'games' && !high) snookerBed(g, pa, pb, top, h + 2, k);
     else if (where === 'room' && !high) floorboards(g, pa, pb, top, h + 2, {});
     else if (where === 'sand' && !high) sandGround(g, pa, pb, top, h + 2, {});
     else if (high) stone(g, pa, top, pb - pa, h - top + 2, { seed: 23, course: 14 });
@@ -216,7 +260,8 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     const kind2 = where === 'ice' ? 'ice' : where === 'snow' ? 'snow' : surfaceOf(set, sayOf(u));
     g.save(); g.translate(pa, ya); g.rotate(Math.atan2(yb - ya, pb - pa));
     const L = Math.hypot(pb - pa, yb - ya);
-    if (kind2 === 'runway' || kind2 === 'road') {
+    if (kind2 === 'cobbles') { g.fillStyle = '#6f6c68'; g.fillRect(0, -1, L, 13); const q = rng(12); for (let row = 0; row < 2; row++) for (let x = row * 5; x < L; x += 11) { const v = 128 + q() * 40; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.beginPath(); g.ellipse(x + 5, 2.5 + row * 6, 5, 2.8, 0, 0, Math.PI * 2); g.fill(); } }
+    else if (kind2 === 'runway' || kind2 === 'road') {
       tarmac(g, 0, L, 0, { depth: 14 });
       g.fillStyle = 'rgba(255,255,255,0.9)';
       const dash = kind2 === 'runway' ? 30 : 18, gap = kind2 === 'runway' ? 20 : 14;
@@ -228,6 +273,9 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     else grass(g, 0, L, 0, 12, {});
     g.restore();
   }
+  for (const m of made) place(g, m.spec, X(m.foot[0]), Y(m.foot[1]), k, k, { flip: !m.up, under: ['slipway', 'slide'].includes(m.spec.kind) });
+  // (a loading ramp leans on the back of its lorry)
+  for (const m of made) if (m.spec.stand) { const v = vantageOf(m.spec.stand), top = m.up ? m.q.to : m.q.from, q = ((top[1] - m.foot[1]) * k) / v.top; place(g, v, X(top[0]), Y(m.foot[1]), k, q, { flip: m.up }); }
   for (const q of stands) standIn(g, q.what, Math.min(q.x, w + 40), q.Y, Y(lowest), k, q.is);
   // the sheer faces: a cliff's rock, a wall's
   for (const u of vis) {
@@ -264,10 +312,13 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   const said = String(res?.words || '').toLowerCase(), named = (id) => { const is = String(things.get(id)?.is || id); return /broom/.test(said) && /witch|wizard|warlock|sorcer/i.test(is) ? 'witch' : is; };
   const order = Object.keys(bodies).map((id) => ({ id, ...kindOf(named(id), things.get(id)?.look), board: /skateboard/.test(`${id} ${named(id)} ${Object.keys(bodies).length === 1 ? said : ''}`.toLowerCase()) })).sort((a, b) => b.size - a.size);
   for (const o of order) {
+    const cart = /\b(?:and|with|pulling|drawing|towing) (?:an? |its |the )?(?:\w+ )?(?:cart|carriage|wagon|trap)\b/i.test(named(o.id)) && ['horse', 'animal'].includes(o.kind) ? objectOf('cart') : null;
     let s; try { s = bodies[o.id].at(Math.min(t, tMax)); } catch { s = null; }
     if (!s?.p || !s.p.every(fin)) continue;
     const seg = (bodies[o.id].segs || []).find((q) => t >= q.t0 - 1e-9 && t < q.t1 + 1e-9);
     if (o.kind === 'stream') { streamIn(g, bodies[o.id], Math.min(t, tMax), X, Y, k); continue; }
+    if (cart) { const d = Math.sign(s.v?.[0] || 0) || facing.get(o.id)?.dir || 1, q = Math.max(k, 24 / cart.size[1]); place(g, cart, X(s.p[0]) - d * (cart.size[0] * 0.5 + 0.15) * q, Y(s.p[1]), q, q, { flip: d < 0 }); }
+    if (o.kind === 'person' && made.some((m) => ['slide', 'bannister'].includes(m.spec.kind) && s.p[0] >= Math.min(m.q.from[0], m.q.to[0]) - 1e-6 && s.p[0] <= Math.max(m.q.from[0], m.q.to[0]) + 1e-6)) { const m = made[0], d = Math.sign(m.foot[0] - (m.up ? m.q.to : m.q.from)[0]); seated(g, X(s.p[0]), Y(s.p[1]), Math.max(38, o.size * k), d, Math.atan2(Math.abs(m.q.to[1] - m.q.from[1]), Math.abs(m.q.to[0] - m.q.from[0]))); continue; }
     drawThing(g, { ...o, flying: seg?.kind === 'fly', stands: vis.some((u) => s.p[0] >= Math.min(u.x1, u.x2) - 1e-6 && s.p[0] <= Math.max(u.x1, u.x2) + 1e-6 && Math.abs(at(u, s.p[0]) - s.p[1]) < 0.05) }, s, X, Y, k, P, things.get(o.id), t, facing);
   }
 }
