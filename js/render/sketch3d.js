@@ -18,7 +18,7 @@ import { monkey } from './models3d/monkey.js';
 import { creatureOf } from './course3d.js';
 import { quantityText } from './sketch2d.js';
 import { T } from '../notation.js';
-import { hingedRod, elasticDrop, chain, underSea, onChart, toAndFro, alongLine, onAirTable, liftShaft, onRiver, turningWheel, courseOf } from './stages3d.js';
+import { hingedRod, elasticDrop, chain, underSea, onChart, toAndFro, alongLine, onAirTable, liftShaft, onRiver, turningWheel, leaningLadder, caught, courseOf } from './stages3d.js';
 import { solve } from '../scene/ir.js';
 import { sceneLike } from '../scene/like3d.js';
 
@@ -74,7 +74,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
   const called = [...words.matchAll(/\b(?:a|an|the|her|his|one)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\b/g)].map((m) => m[1].split(/\s+/).at(-1)).filter((w) => !NOT.test(w) && (objectOf(w) || beastOf(w) || PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w)));
   if (things.length === 1 && PLAIN.test(String(things[0].is || 'particle')) && called.length && !/\bparticle\b/.test(words)) things[0] = { ...things[0], is: called[0] };
   const X = { res, words, things, v, say, nounAt, unitFor: unitOf, like, mover, arrowAt, figureOf, makeObjects };
-  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl, sticks_energy: combine, seesaw_extra: seesaw, efficiency: climb, hinged_rod: hingedRod, elastic_drop: elasticDrop, chain, depth_pressure: underSea, vector_path: onChart, shm: toAndFro, varying: alongLine, vector_forces: onAirTable, lift: liftShaft, lift_man: liftShaft, river_across: onRiver, rim_speed: turningWheel }[res.setup];
+  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl, sticks_energy: combine, seesaw_extra: seesaw, efficiency: climb, hinged_rod: hingedRod, elastic_drop: elasticDrop, chain, depth_pressure: underSea, vector_path: onChart, shm: toAndFro, varying: alongLine, vector_forces: onAirTable, lift: liftShaft, lift_man: liftShaft, river_across: onRiver, rim_speed: turningWheel, ladder: leaningLadder, average_force: caught }[res.setup];
   try {
     // (a motion along a course after all: the course engine's own stage, run on the numbers found)
     const course = courseOf(res, words); if (course) { const r = solve(course), out = r.ok && sceneLike(r, { title }); if (out) return out; }

@@ -71,6 +71,8 @@ for (const [kit, text] of [
   ['air_table', 'Forces (3i - 2j) N and (5i + 8j) N act on a particle of mass 2 kg. Find the magnitude of the acceleration.'],
   ['lift', 'A lift of mass 600 kg carries a woman of mass 60 kg. It accelerates upwards at 0.5 m/s². Find the tension in the cable and the force between the woman and the floor.'],
   ['river', 'A boat is rowed straight across a river 90 m wide at 3 m/s. The river flows at 1.2 m/s. How long does it take, and how far downstream is it carried?'],
+  ['leaning_ladder', 'A uniform ladder of mass 20 kg rests against a smooth vertical wall with its foot on rough ground, at 65° to the ground. Find the friction force at the ground.'],
+  ['caught', 'A cricket ball of mass 0.16 kg moving at 25 m/s is caught and brought to rest in 0.08 s. What average force acts on the ball?'],
   ['wheel', 'A grindstone turns at 300 rpm. Find the speed of a point 0.1 m from its axis.'],
 ]) { const k = setupFrom(text), r = k?.sketch && solveSketch(k.sketch), L = r?.ok && sketchLike(r, { title: text, text }); ok(L?.kit3 === kit, `${kit}: its own stage (${L?.kit3})`); if (L) sound(kit, L); }
 

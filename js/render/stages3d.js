@@ -282,3 +282,38 @@ export function turningWheel({ words, v, like, mover, arrowAt }) {
     marks: () => [{ x: 0, y: cy, z: 0.14, label: T`${n3(N)} [rev min^-1]`, small: true }],
   });
 }
+
+/* ── a ladder against a wall, its angle the question's; a length it was not told is a house's, and is not written on it ── */
+export function leaningLadder({ v, words, like, mover, arrowAt, makeObjects }) {
+  const [th, W, R, N, F] = ['theta', 'W', 'R', 'N', 'F'].map((q) => v(q)); if (![th, W, R, N, F].every(fin) || !(th > 10 && th < 88)) return null;
+  const a = th * RAD, L0 = v('L'), L = clamp(L0 || 4, 2, 7), X = L * Math.cos(a), Y = L * Math.sin(a), tMax = 4, big = Math.max(W, R, N, F), len = (f) => 0.3 + (1.05 * f) / big, q = (s, f) => quantityText(s, f, 'N'), z = 0.42;
+  return like('leaning_ladder', tMax, [mover('A', '', tMax, () => ({ x: -X / 2, y: Y / 2 }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.4, top: 0.4 } })], {
+    backdrop: 'field', mood: 'evening', ruler: false, box: { xLo: -X - 1.4, xHi: 1, yLo: -0.55, yHi: Y + 0.8 }, cam: { fit: true, frame: 1.02, yaw: 30, pitch: 7, fov: 38, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, H = Y + 2.2, brick = K.matt(0xab5f47, { roughness: 0.95 }), jn = K.matt(0xdacdba, { roughness: 1 }), alu = K.M.satin || K.M.steel, wall = K.rounded(0.4, H, 5.6, 0.02, brick); wall.position.set(0.2, H / 2, -2.1); c.add(wall);
+      const rows = Math.floor(H / 0.085), M = new THREE.Matrix4(), im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.006, 0.009, 5.6), jn, rows); for (let i = 0; i < rows; i++) im.setMatrixAt(i, M.makeTranslation(-0.001, (i + 1) * 0.085, -2.1)); c.add(im);
+      const vs = []; for (let i = 0; i < rows; i++) for (let y = -4.85 + (i % 2) * 0.11; y < 0.68; y += 0.225) vs.push([i * 0.085 + 0.0425, y]); const iv = new THREE.InstancedMesh(new THREE.BoxGeometry(0.006, 0.085, 0.009), jn, vs.length); vs.forEach(([yy, zz], i) => iv.setMatrixAt(i, M.makeTranslation(-0.001, yy, zz))); c.add(iv);
+      // a window by it, the path it stands on, the garden
+      const f = K.rounded(0.08, 1.35, 1.15, 0.01, K.paint(0xf2efe6)), gl = K.rounded(0.09, 1.15, 0.95, 0.005, K.paint(0x2f4658)), sill = K.rounded(0.2, 0.07, 1.35, 0.01, K.M.concrete); for (const [o, dy, dx] of [[f, 0, 0], [gl, 0, -0.01], [sill, -0.7, -0.05]]) { o.position.set(dx, Math.min(Y + 0.4, H - 1) + dy, -2.4); c.add(o); }
+      const path = K.rounded(X + 4, 0.06, 3, 0.02, K.M.concrete); path.position.set(-(X + 4) / 2, 0.0, -0.3); c.add(path, K.country(-4, 34, { back: 14, trees: 26, seed: 29 }));
+      const g = new THREE.Group(); for (const s of [-0.21, 0.21]) { g.add(stick(c, [-X, 0.03, s], [-0.03, Y, s], 0.028, alu)); const ft = K.rounded(0.1, 0.05, 0.07, 0.012, K.M.black); ft.position.set(-X, 0.055, s); g.add(ft); } const n = Math.max(5, Math.round(L / 0.27)); for (let i = 1; i < n; i++) { const u = i / n, x = -X + (X - 0.03) * u, y = 0.03 + (Y - 0.03) * u; g.add(stick(c, [x, y, -0.21], [x, y, 0.21], 0.017, alu)); } c.add(g);
+    },
+    forces: () => [arrowAt(-X / 2, Y / 2, 0, -1, len(W), q('W', W), { z }), arrowAt(-X, 0.06, 0, 1, len(R), q('R', R), { z }), arrowAt(-X, 0.06, 1, 0, len(F), q('F', F), { z }), arrowAt(-0.04, Y, -1, 0, len(N), q('N', N), { z })],
+    marks: () => [{ x: -X + 0.62, y: 0.16, z, label: `${n3(th)}°`, small: true }, ...(L0 > 0 ? [{ x: -X * 0.3, y: Y * 0.7 + 0.16, z, label: T`${n3(L0)} [m]`, small: true }] : [])],
+  });
+}
+
+/* ── a ball caught, or let hit something and stop: the time it takes drawn out, so that the force can be seen acting ── */
+export function caught({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [m, u, w, tt, F] = ['m', 'u', 'v', 't', 'F'].map((q) => v(q)); if (![m, u, w, tt, F].every(fin) || !/\bcaught|\bcatch/.test(words) || Math.abs(w) > 1e-9) return null;
+  const tMax = 4, t1 = 1.3, t2 = 3.1, yh = 1.36, X1 = -0.84, V = 2.1, give = (V * (t2 - t1)) / 2 * 0.16, x = (t) => (t < t1 ? X1 - V * (t1 - t) : t < t2 ? X1 + give * (1 - (1 - (t - t1) / (t2 - t1)) ** 2) : X1 + give), now0 = (t) => (t < t1 ? u : t < t2 ? u * (1 - (t - t1) / (t2 - t1)) : 0);
+  return like('caught', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y: yh }), (t) => ({ x: now0(t), y: 0 }), { size: { lift: 0, r: 0.08, top: 0.08 } })], {
+    backdrop: 'field', mood: 'evening', ruler: false, box: { xLo: -3.7, xHi: 1.3, yLo: 0, yHi: 2.4 }, cam: { fit: true, frame: 1.05, yaw: 14, pitch: 5, fov: 38, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), p = figureOf(c, O, 'person'), b = figureOf(c, O, things[0]?.is || 'ball'); b.o.scale.multiplyScalar(clamp(0.15 / Math.max(b.h, 0.01), 0.6, 2.2)); const g = new THREE.Group(), hh = b.h * b.o.scale.y; b.o.position.y = -hh / 2; g.add(b.o); c.add(p.o, g, K.country(0, 26, { back: 13, trees: 30, seed: 41 })); p.o.rotation.y = Math.PI;
+      c.live((t, done, now) => { const q = x(t); g.position.set(q, yh, 0); g.rotation.z = t < t1 ? -5 * t : -5 * t1; const back = t < t1 ? 0 : (q - X1) / give; p.o.position.set(-0.02 + 0.1 * back, 0, 0); p.live({ act: 'stand', now, pose: { sN: 1.35, sF: 1.35, eN: 0.25 + 0.35 * back, eF: 0.25 + 0.35 * back, aN: 0.06, aF: 0.06, hN: 0.25, hF: -0.2, kN: 0.25, kF: 0.2, lean: 0.1 - 0.1 * back, head: 0 } }); });
+    },
+    forces: (t) => { const s = now0(t), out = []; if (s > 0.02 * u) out.push(arrowAt(x(t) + 0.1, yh + (t < t1 ? 0 : 0.22), 1, 0, 0.25 + (0.55 * s) / u, quantityText('v', s, 'm s^-1'), { z: 0.12, hue: 'vel' })); if (t >= t1 && t <= t2) out.push(arrowAt(x(t) - 0.1, yh, -1, 0, 1.0, quantityText('F', F, 'N'), { z: 0.12 })); return out; },
+    marks: (t) => (t >= t1 ? [{ x: X1 - 0.9, y: yh - 0.34, label: T`${n3(tt)} [s] ${'to stop'}`, small: true }] : []),
+  });
+}
