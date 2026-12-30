@@ -690,6 +690,13 @@ export const MORE = {
     box(0.55, 0.07, 0.46, -0.02, 0.0, 0, 'leather', '#6b3a22', { b: 0.03 }), box(0.7, 0.03, 0.6, -0.02, -0.04, 0, 'cloth', '#f0ede4', { b: 0.01 }),
     ...[1, -1].flatMap((z) => [tube([[0, 0.1, z * 0.12], [0.3, 0.04, z * 0.33], [0.18, -0.24, z * 0.38]], 0.08, 'cloth', '#efe7d6'), tube([[0.2, -0.16, z * 0.375], [0.12, -0.5, z * 0.38]], 0.075, 'leather', '#2c2320'), box(0.26, 0.09, 0.1, 0.18, -0.54, z * 0.38, 'leather', '#2c2320', { b: 0.03 }), tube([[0.05, 0.58, z * 0.2], [0.16, 0.32, z * 0.3], [0.42, 0.3, z * 0.1]], 0.055, 'cloth', '#2b5fa8'), ball(0.05, 0.05, 0.05, 0.45, 0.3, z * 0.09, 'cloth', '#d9a07a'), tube([[0.45, 0.3, z * 0.09], [0.8, 0.34, z * 0.11], [1.1, 0.42, z * 0.08]], 0.011, 'leather', '#4a2c1a')]),
     ball(0.17, 0.3, 0.21, 0.02, 0.38, 0, 'cloth', '#2b5fa8'), cyl(0.05, 0.12, 0.05, 0.68, 0, 'cloth', '#d9a07a'), ball(0.105, 0.13, 0.1, 0.07, 0.83, 0, 'cloth', '#d9a07a'), ball(0.13, 0.1, 0.125, 0.05, 0.9, 0, 'gloss', '#23262c'), box(0.12, 0.015, 0.18, 0.18, 0.88, 0, 'gloss', '#23262c')] },
+  // a two-man bobsleigh: a bullet nose, a cowl round the crew, their helmets over it, four steel runners
+  bobsleigh: { size: [2.9, 0.95, 0.72], parts: [
+    { s: 'slab', p: [[-1.35, 0.16], [1.0, 0.14], [1.4, 0.24], [1.46, 0.36], [1.2, 0.54], [0.7, 0.68], [0.45, 0.7], [0.4, 0.58], [-0.95, 0.56], [-1.1, 0.74], [-1.36, 0.7]], w: 0.6, b: 0.07, at: [0, 0, 0], m: 'gloss', c: '#1f4fa8' },
+    { s: 'slab', p: [[-1.38, 0.3], [1.42, 0.3], [1.44, 0.38], [-1.38, 0.38]], w: 0.62, b: 0.03, at: [0, 0, 0], m: 'gloss', c: '#e0322c' },
+    ...[0.12, -0.52].flatMap((x, i) => [{ s: 'ball', d: [0.27, 0.27, 0.25], at: [x, 0.81, 0], m: 'gloss', c: i ? '#f2c230' : '#f4f4f0' }, { s: 'ball', d: [0.06, 0.1, 0.2], at: [x + 0.115, 0.81, 0], m: 'gloss', c: '#15171c' }, { s: 'ball', d: [0.36, 0.34, 0.44], at: [x - 0.06, 0.58, 0], m: 'cloth', c: '#c8302c' }]),
+    ...[0.85, -0.85].map((x) => ({ s: 'box', d: [0.62, 0.05, 0.02], at: [x, 0.025, 0.27], m: 'steel', mirror: 'z' })), ...[0.85, -0.85].map((x) => ({ s: 'box', d: [0.07, 0.12, 0.04], at: [x, 0.1, 0.27], m: 'iron', mirror: 'z' })),
+    { s: 'box', d: [0.04, 0.05, 0.62], at: [-1.3, 0.76, 0], m: 'steel' }] },
   'robot vacuum': { size: [0.35, 0.1, 0.35], breaks: 'crack', parts: [
     cyl(0.172, 0.066, 0, 0.046, 0, 'gloss', '#2a2d33', { b: 0.012 }), cyl(0.176, 0.022, 0, 0.04, 0, 'black'), cyl(0.158, 0.006, 0, 0.081, 0, 'gloss', '#f2f3f5'), cyl(0.045, 0.018, -0.02, 0.09, 0, 'gloss', '#2a2d33'), torus(0.046, 0.003, -0.02, 0.095, 0, 'steel', '#3fd0a0', FLAT), cyl(0.016, 0.004, 0.095, 0.086, 0, 'light', '#4fd8ff'), box(0.03, 0.004, 0.05, -0.11, 0.085, 0, 'steel'),
     box(0.012, 0.03, 0.2, 0.166, 0.045, 0, 'screen', '#14161a', { b: 0.004 }), cyl(0.028, 0.02, 0, 0.028, 0.13, 'rubber', undefined, { ...FACE, mirror: 'z' }), tube([[0.1, 0.012, 0.1], [0.17, 0.006, 0.15]], 0.003, 'rope', '#e8e8e8'), tube([[0.1, 0.012, 0.1], [0.08, 0.006, 0.18]], 0.003, 'rope', '#e8e8e8'), tube([[0.1, 0.012, 0.1], [0.05, 0.006, 0.05]], 0.003, 'rope', '#e8e8e8')] },
@@ -740,6 +747,7 @@ export const MORE = {
 
 /** other names for the things above */
 export const MORE_ALIAS = {
+  bobsled: 'bobsleigh', bob: 'bobsleigh', luge: 'bobsleigh', 'bob sleigh': 'bobsleigh', 'two-man bobsleigh': 'bobsleigh', 'four-man bobsleigh': 'bobsleigh', 'skeleton sled': 'bobsleigh',
   'robot vacuum cleaner': 'robot vacuum', 'robotic vacuum': 'robot vacuum', 'robotic vacuum cleaner': 'robot vacuum', 'robot hoover': 'robot vacuum', roomba: 'robot vacuum', 'magic carpet': 'genie on a carpet', 'flying carpet': 'genie on a carpet', ufo: 'flying saucer', 'alien spaceship': 'flying saucer', 'alien spacecraft': 'flying saucer',
   rover: 'mars rover', 'moon rover': 'mars rover', 'lunar rover': 'mars rover', curiosity: 'mars rover', perseverance: 'mars rover', 'snack machine': 'vending machine', 'drinks machine': 'vending machine', 'drink machine': 'vending machine', 'fire truck': 'fire engine', firetruck: 'fire engine', nut: 'acorn', nuts: 'acorn', hazelnut: 'acorn', walnut: 'conker', chestnut: 'conker', 'horse chestnut': 'conker', 'witch’s cauldron': 'cauldron', 'cooking pot': 'cauldron',
   'steam iron': 'clothes iron', 'electric iron': 'clothes iron', 'triangle instrument': 'musical triangle', goldfish: 'fish', cod: 'fish', salmon: 'fish', trout: 'fish', haddock: 'fish', tuna: 'fish',

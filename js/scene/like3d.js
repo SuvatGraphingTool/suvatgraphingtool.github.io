@@ -30,6 +30,7 @@ import { normaliseSet } from './set.js';
 import { holdArrows } from '../render/util.js';
 import { objectOf } from './objects.js';
 import { heightOf, lengthOf, INDOORS, OUTDOORS, WHO } from './sizes.js';
+import { isPerson, dressOf } from './people.js';
 import { cleanSpec } from '../render/objects3d.js';
 import { roomKind } from '../render/homes3d.js';
 import { buildingOf } from '../render/buildings3d.js';
@@ -88,6 +89,8 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
   if (STREAM.test(lo)) return { family: 'stream', sprite: 'none' };
   // (a toy or a model of a vehicle is a small thing, not the vehicle; an apple, a banana, an egg… has a truer shape here than a painted ball)
   { const own = OWN.test(lo) || /\b(toy|model|paper|remote[- ]control\w*|rc)\b/.test(lo) ? cleanSpec(objectOf(lo, look) || objectOf(lo.replace(/\b(toy|model)\b/g, '').trim(), look)) : null; if (own) return { family: 'object', sprite: 'none', obj: own }; }
+  // (before the cars: a police motorcycle is a motorcycle; whoever rides one is on it)
+  if (/\b(motorbike|motorcycle|motor bike|scooter|moped|dirt bike|stunt bike|quad bike)s?$/.test(lo) || /^(?:\w+ )?(?:motor-?cyclist|motorbiker|biker|stunt rider|motorcycle (?:rider|racer))s?$/.test(lo)) return { family: 'motorbike', sprite: 'none' };
   if (VEHICLE[n] || VEHICLE[lo]) return { family: VEHICLE[n] || VEHICLE[lo], sprite: 'none' };
   // (a vehicle named in more words — a propeller plane, a light aircraft, a red sports car, a fire engine: by its last
   // word, then by any word in it, the longest name first, as js/scene/set.js massOf reads it)
@@ -100,8 +103,8 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
       if (key) return { family: VEHICLE[key], sprite: 'none' };
     } }
   if (/^(lift|elevator|lift cage|cage|hoist|lift car)s?$/.test(lo)) return { family: 'lift', sprite: 'none' };
-  if (/\b(motorbike|motorcycle|motor bike|scooter|moped|dirt bike|stunt bike)s?$/.test(lo)) return { family: 'motorbike', sprite: 'none' };
   if (/\b(boat|launch|ferry|yacht|barge|narrowboat|motorboat|speedboat|riverboat|steamer|tug|lifeboat|dinghy)s?$/.test(lo)) return { family: 'boat', sprite: 'none' };
+  if (isPerson(lo) && !/^(skier|ski[ -]?jumper|snowboarder)$/.test(lo) && !/\b(skier|ski[ -]?jumper)$/.test(lo.replace(/water-? ?skier/, ''))) return { family: 'person', sprite: 'jumper' };
   if (creatureOf(lo)) return { family: 'creature', sprite: 'none' };
   if (/^(skier|snowboarder|ski[ -]?jumper|downhill skier|slalom skier)s?$/.test(lo)) return { family: 'skier', sprite: 'none' };
   if (PEOPLE.test(lo) || new RegExp(`${WHO.source.slice(0, -2)}$`, 'i').test(lo)) return { family: 'person', sprite: 'jumper' };
@@ -333,6 +336,15 @@ export function sceneLike(result, { title = '' } = {}) {
     if (fam.family === 'person' && !b.swims && !rides && /parachut|sky ?div/i.test(`${told} ${ids.length < 3 ? title : ''}`) && pos(0).y > 15) { b.family = 'skydiver'; b.sprite = 'none'; b.size = { lift: 1, r: 0.6, top: 2 }; }
     if (fam.family === 'person' && b.sprite === 'jumper' && (/astronaut|cosmonaut|space ?(?:man|woman)/i.test(told) || /^(moon|mars)$/.test(placeOf(title, { g }) || ''))) b.sprite = 'astronaut';   // (nobody is on the Moon without a suit)
     if (rides) { b.board = rides; b.rider = !!ridden(said); }
+    // (somebody on the back of something: the creature, and them on it; one that flies and has no wings of its own is given a pair)
+    if (fam.family === 'creature') { const up = /^(?:a |an |the )?(.+?) (?:riding|sitting on|sat on|astride|on the back of|on)(?: on)? (?:a|an|the|his|her|their|its) /i.exec(told)?.[1], mate = up || (/\b(?:riding|astride|on the back of) (?:a|an|the|his|her|their) (?:\w+ )?(\w+)/i.exec(title)?.[1] || '').toLowerCase() === String(noun).toLowerCase().split(' ').pop() && /(\w+) (?:is )?(?:riding|astride|on the back of)/i.exec(title)?.[1]; if (!b.mounted && mate && isPerson(mate)) { b.riderWho = mate; b.size = { ...b.size, top: b.size.top + 1 }; } b.winged = /\b(?:flying|winged)\b/i.test(told) && !/bird|gull|eagle|owl|duck|goose|swan|pigeon|parrot|hawk|falcon|bat|bee|dragon|pterodactyl|penguin|chicken|butterfly/i.test(noun); }
+    if (fam.family === 'object' && !rides) { const up = /^(?:a |an |the )?(.+?) (?:riding|astride|on the back of) (?:a|an|the|his|her|their|its) /i.exec(told)?.[1]; if (up && isPerson(up)) { b.riderWho = up; b.size = { ...b.size, top: b.size.top + 1 }; } }
+    if (fam.family === 'person') {
+      b.who = /^(person|man|woman|boy|girl)$/i.test(noun) ? noun : told; const k = dressOf(b.who).tall; if (k !== 1) b.size = { lift: 0.9 * k, r: 0.4 * k, top: 1.8 * k };
+      if (/water-? ?ski/i.test(`${told} ${title}`) && shapes.some((s) => s.piece === 'water') && !fly) { b.towed = true; b.swims = false; b.family = 'person'; b.sprite = 'jumper'; b.size = { lift: 1, r: 4.6, top: 1.9 }; }
+    }
+    // (what it was fired from: a cannon, a trebuchet)
+    { const by = String(T.launch?.by || '').toLowerCase(), seen = /cannon|trebuchet|catapult|mangonel/.exec(by)?.[0] || (ids.length === 1 && /\b(?:fires?|fired|shoots?|shot|launch(?:es|ed)|flings?|flung|hurls?|hurled|throws?|thrown|catapulted|blasted)\b[^.?]*?\b(?:out of|from|by|with|using) (?:a|an|the) (?:\w+ ){0,2}?(cannon|trebuchet|catapult|mangonel)\b/i.exec(title)?.[1]?.toLowerCase()); if (seen && fly && fly.t0 <= b.t0 + 1e-6 && Math.abs(vel(b.t0 + 1e-3).x) > 0.5) b.by = seen === 'mangonel' ? 'catapult' : seen; }
     if (fam.family === 'object') { b.obj = fam.obj; b.breaks = fam.obj.breaks || null; }
     if (fam.family === 'bob') b.radius = o.r;
     if (fam.family === 'plank') b.long = fam.long;
@@ -371,7 +383,8 @@ export function sceneLike(result, { title = '' } = {}) {
   const hasWell = shapes.some((s) => s.piece === 'well');
   const pool = /\b(?:swimming )?pool\b/i.test(`${title} ${shapes.map((s) => s.is || '').join(' ')}`) && !/pool (?:ball|table|cue)/i.test(title) && bodies.every((b) => b.swims) && shapes.every((s) => s.piece === 'water' || s.piece === 'ground');   // (a swimming pool is not the open sea)
   const waterLow = !pool && shapes.some((s) => s.piece === 'water' && Math.abs(s.from[1]) < 1e-6) && !shapes.some((s) => s.piece === 'ground' && Math.abs(s.from[1]) < 1e-6 && s.to[0] - s.from[0] > 0.5);
-  const snow = nouns.some((n) => /^(skier|snowboarder|ski[ -]?jumper|sledge|sled|toboggan|bobsleigh)$/.test(n)) || shapes.some((s) => /snow|ice|\bski\b|piste/.test(String(s.is || ''))) || (/\b(snowball|snowman|avalanche|snowy|ski slope|in the snow)\b/i.test(title) && !/\b(summer|grass|roof|window|wall|playground)\b/i.test(title));
+  const iced = shapes.some((s) => /\b(?:ice|icy|bobsleigh|bobsled|luge|skeleton)\b.*\b(?:track|run|course|chute)\b/.test(String(s.is || '').toLowerCase())) || nouns.some((n) => /^(?:\w+ )?(bobsleigh|bobsled|luge)$/i.test(n));   // (a track of ice between walls: not a road, not a rink)
+  const snow = iced || nouns.some((n) => /^(skier|snowboarder|ski[ -]?jumper|sledge|sled|toboggan|bobsleigh)$/.test(n)) || shapes.some((s) => /snow|ice|\bski\b|piste/.test(String(s.is || ''))) || (/\b(snowball|snowman|avalanche|snowy|ski slope|in the snow)\b/i.test(title) && !/\b(summer|grass|roof|window|wall|playground)\b/i.test(title));
   // what kind of road, where the question says: a motorway (a highway, a dual carriageway) is a carriageway of lanes with
   // a central barrier, a hard shoulder and crash barriers; a street is a town's; a road with nothing said, a country road
   const roadIs = String(shapes.find((s) => s.piece === 'ground' && s.is)?.is || '').toLowerCase();
@@ -388,7 +401,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a vehicle on the road: one that drives, or one that stands there — the engine has it wait where it stands)
   const onRoad = (b) => b.segs.length > 0 && b.segs.every((sg) => sg.kind === 'drive' || sg.kind === 'wait');
   const cliffCar = bodies.find((b) => onRoad(b) && ['car', 'bus', 'lorry'].includes(b.family) && onTop(b)) || null;
-  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|highway|freeway|expressway|carriageway|avenue|runway|airstrip|track/.test(String(s.is || ''))) || bodies.some((b) => onRoad(b) && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5)
+  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|highway|freeway|expressway|carriageway|avenue|runway|airstrip|(?<!ice |running |athletics |bobsleigh |bobsled |luge |ski )track/.test(String(s.is || '').toLowerCase())) || bodies.some((b) => onRoad(b) && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5)
     || ownSet.some((q) => WAYS[q.kind]) || !!cliffCar;
   const wayKind = way && (ownSet.some((q) => q.kind === way.kind) || WAYS[way.kind] !== 'country' || roadKind === 'country') ? WAYS[way.kind] : roadKind;
   const rails = shapes.some((s) => s.piece === 'ground' && /rail/.test(String(s.is || ''))) || bodies.some((b) => b.family === 'train');
@@ -446,7 +459,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const ledge = STAND === 'ledge' || STAND === 'bank' || net;   // (a shelf of rock on the Moon, on Mars)
   const flatGround = (pads || !raised || machine || ledge) && !hasWell && (!standsUp || machine || ledge) && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', ...(net ? [] : ['box']), ...(machine || ledge ? [] : ['drop', 'cliff'])].includes(q.piece) || (q.piece === 'gap' && !pads));
   const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
-  const spot = flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? (pool ? 'pool' : placeOf(words, { g, small: tiny })) : null;
+  const spot = flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? (pool ? 'pool' : iced ? null : placeOf(words, { g, small: tiny })) : null;
   const indoor = !spot && (bench || workshop || homely);
   let backdrop = 'field', ground = null;
   if (indoor) backdrop = 'room';
@@ -556,6 +569,25 @@ export function sceneLike(result, { title = '' } = {}) {
   const ufo = /\b(ufo|flying saucer|alien (?:space)?(?:ship|craft))\b/i.test(title) && !bodies.some((b) => b.obj && /saucer|ufo|alien/.test(b.noun.toLowerCase())) ? bodies.find((b) => Math.max(b.pos(b.tEnd).y, b.pos((b.t0 + b.tEnd) / 2).y) > b.pos(b.t0).y + 1) : null;
   const saucer = ufo ? { x: ufo.pos(ufo.tEnd).x, y: Math.max(...[0, 0.25, 0.5, 0.75, 1].map((u) => ufo.pos(ufo.t0 + (ufo.tEnd - ufo.t0) * u).y)) + (ufo.size?.top || 1.7) + 7, key: ufo.key } : null;
   if (saucer) part(saucer.x - 7, saucer.x + 7, saucer.y, saucer.y + 5, -4, 4);
+  // (what else the question names, built where the motion says: js/render/setpieces3d.js)
+  const pieces = [];
+  { const said = title.toLowerCase(), far = (b) => Math.abs(b.pos(b.tEnd).x - b.pos(b.t0).x), flier = bodies.find((b) => b.flight && far(b) > 2);
+    for (const b of bodies) if (b.by && b.by !== 'cannon') { const k = clamp(Math.max(far(b), 20) * 0.05, 1.6, 5), p = b.pos(b.t0); pieces.push({ kind: 'trebuchet', key: b.key, by: b.by }); part(p.x - 2.4 * k, p.x + 0.3 * k, groundY(p.x), groundY(p.x) + 2.7 * k); } else if (b.by) { const p = b.pos(b.t0); part(p.x - 5, p.x, groundY(p.x), p.y + 1.5); }
+    if (flier && /\b(?:in|into|onto|on|by|with) (?:a|an|the) (?:\w+ ){0,2}?net\b/.test(said) && !/tennis|badminton|volleyball|goal|football|basketball|netball|hockey|fish|butterfly/.test(said)) { const p = flier.pos(flier.tEnd); pieces.push({ kind: 'net', x: p.x, y: p.y, r: clamp(far(flier) * 0.09, 1.6, 3.6) }); }
+    const over = flier && /\b(?:over|across|clears?|clearing)\b[^.?]{0,24}?\b(?:(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve) )?(?:parked |double-decker |stationary )*(bus(?:es)?|coach(?:es)?|cars|lorries|trucks)\b/.exec(said);
+    if (over && !shapes.some((s) => s.piece === 'box') && !bodies.some((b) => b !== flier && ['car', 'bus', 'lorry'].includes(b.family))) {
+      const of = over[2], [w, h, L] = /bus|coach/.test(of) ? [2.95, 3.15, 10] : /lorr|truck/.test(of) ? [2.9, 3.4, 8] : [2.15, 1.5, 4.6], N = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+      const p0 = flier.pos(flier.t0), way = Math.sign(flier.pos(flier.tEnd).x - p0.x) || 1, room = far(flier) - 2.2, n = Math.max(1, Math.min(N[over[1]] || +over[1] || (/s$/.test(of) && of !== 'bus' ? 5 : 1), Math.floor(room / w))), mid = p0.x + way * (1 + room / 2), xs = Array.from({ length: n }, (_, i) => mid + (i - (n - 1) / 2) * w);
+      const [f0, f1] = flier.flight, clear = xs.every((x) => { for (let j = 0; j <= 120; j++) { const q = flier.pos(f0 + ((f1 - f0) * j) / 120); if (Math.abs(q.x - x) < w / 2 && q.y - groundY(x) < h + 0.05) return false; } return true; });
+      pieces.push({ kind: 'row', of, xs, z: clear ? 0 : -(L / 2 + 1.6) });
+    }
+    const beam = shapes.find((s) => s.piece === 'ground' && /girder|i-?beam|steel beam/.test(String(s.is || '').toLowerCase())); if (beam) pieces.push({ kind: 'girder', x0: Math.max(beam.from[0], xLo - 12), x1: Math.max(beam.to[0], xHi) + 8, y: beam.from[1] });
+    const chute = shapes.find((s) => (s.piece === 'slope' || s.piece === 'ramp') && (/\bslide\b|chute/.test(String(s.is || '').toLowerCase()) || /playground slide/.test(said)) && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < 12);
+    if (chute && !homely) { chute.id ??= 'slide'; const down = chute.to[1] < chute.from[1]; pieces.push({ kind: 'slide', id: chute.id, top: down ? chute.from : chute.to, foot: down ? chute.to : chute.from }); }
+    const sat = shapes.find((s) => s.piece === 'slope' || s.piece === 'hill' || s.piece === 'ramp'); if (sat && (chute || /\b(?:slides?|sliding|slid)\b/.test(said)) && !/\bski|snowboard|stand/.test(said)) for (const b of bodies) if (b.family === 'person' && !b.flight) b.sits = (Math.abs(sat.angle) * Math.PI) / 180;
+    if (iced && !raised) pieces.push({ kind: 'iceTrack', x0: xLo - 60, x1: xHi + 60, y: 0 });
+    for (const b of bodies) if (b.towed) { pieces.push({ kind: 'tow', key: b.key, gap: 7 }); }
+  }
   for (const s of supports) part(s.x - 1, s.x + 0.6, s.y, Math.max(s.top ?? s.y, s.y + (s.kind === 'thrower' ? 1.9 : 0)));
   for (const c of cranes) part(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
   // (a pendulum is framed by the swing it makes — where its bob goes, as the engine has it — and its pivot, not by
@@ -747,7 +779,9 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a block on its own: never under a sixteenth of the picture's height)
   if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * 0.062) / sub.side, 1, 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
-  for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : b.flight ? 2.2 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
+  for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : b.by ? 3.6 : b.flight ? 2.2 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
+  // (and somebody flung a long way: seen from far off, to twice their size)
+  for (const b of bodies) if (b.family === 'person' && b.flight && !b.vscaleAt && !b.swims) { const S0 = b.size || { lift: 0.9, r: 0.4, top: 1.8 }, k = clamp((frameH * 0.085) / S0.top, 1, b.by ? 2.4 : 1.8); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: S0.lift * k, r: S0.r * k, top: S0.top * k }; } }
   // (someone under a parachute, seen from far enough off to take in the whole way down: larger than life, the canopy with them)
   for (const b of bodies) if (b.family === 'skydiver') { const k = clamp((frameH * 0.2) / 8.2, 1, 9); b.vscale = k; b.vscaleAt = () => k; b.size = { lift: k, r: 0.6 * k, top: (b.segs.some((q) => q.kind === 'drive') ? 8.6 : 2) * k }; }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
@@ -818,7 +852,7 @@ export function sceneLike(result, { title = '' } = {}) {
   if (air) { const pl = bodies.find((b) => b.family === 'plane'), q = sub.pos(sub.t0); if (pl && q.y > 20) bars.push({ x: q.x - fw * 0.05, y0: 0, y1: q.y, z: 0, step: q.y > 250 ? 100 : 50, label: metres(q.y) }); }
   for (const s of shapes) if (s.piece === 'well') bars.push({ x: s.from[0] - 1.1, y0: s.from[1] - s.depth, y1: s.from[1], z: 0.4, step: s.depth > 12 ? 5 : 1, label: metres(s.depth) });
   if (STAND === 'cliff' && first.edge[1] > 5) bars.push({ x: first.edge[0] + 1.2, y0: 0, y1: first.edge[1], z: 3, label: metres(first.edge[1]) });
-  plan.bars = bars;
+  plan.bars = bars; plan.pieces = pieces;
 
   // the scale on the ground in front of everything standing on it, where the ground is level under the motion
   const level0 = land.length ? land.every((p) => Math.abs(p[1]) < 1e-6 || p[0] < xLo - 1 || p[0] > xHi + 1) : true;

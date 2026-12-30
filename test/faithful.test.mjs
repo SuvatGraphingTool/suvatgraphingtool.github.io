@@ -89,3 +89,19 @@ console.log(`faithful: ${n} of ${n}`);
   assert.ok(Math.abs(net - 1.2516) < 0.005, `over the net by ${net}`);
   console.log('faithful: arrows, lengths, swings and nets, 7 of 7');
 }
+// who somebody is, what they ride, what they were fired from, what they clear and what they land in
+{
+  const { isPerson, dressOf } = await import('../js/scene/people.js'); let k = 0; const yes = (v, m) => { assert.ok(v, m); k += 1; };
+  for (const w of ['zombie', 'mermaid', 'lollipop lady', 'violinist', 'fireman', 'electrician', 'sumo wrestler', 'human cannonball']) yes(isPerson(w) && familyOf(w).family === 'person', `${w} is somebody`);
+  for (const w of ['snowman', 'robin', 'elephant', 'crate', 'bat']) yes(familyOf(w).family !== 'person', `${w} is not somebody`);
+  yes(familyOf('police motorcycle').family === 'motorbike' && familyOf('motorcyclist').family === 'motorbike' && familyOf('police car').family === 'car', 'a police motorcycle is a motorcycle');
+  yes(familyOf('water skier').family === 'person' && familyOf('skier').family === 'skier', 'a water skier is not on snow'); yes(dressOf('giant').tall > 2 && dressOf('person').wears === null, 'a giant is tall, a person is plain');
+  const field = [{ piece: 'ground', is: 'field' }], fired = (t, is, by) => like(t, { course: field, things: [{ id: 'x', is, launch: { speed: 15, angle: 50, ...(by ? { by } : {}) } }], asks: [] }).plan;
+  const clown = fired('A clown is fired from a cannon at 15 m/s at 50° and lands in a net at the same height.', 'clown'); yes(clown.things[0].by === 'cannon' && clown.pieces.some((q) => q.kind === 'net' && Math.abs(q.x - clown.things[0].pos(99).x) < 1e-6), 'a cannon, and a net where he lands');
+  yes(fired('A knight fires a pig from a trebuchet.', 'pig', 'trebuchet').pieces.some((q) => q.kind === 'trebuchet'), 'a trebuchet'); yes(!fired('A ball is kicked into the goal net.', 'football').pieces.length, 'a goal has its own net');
+  const bus = like('A motorcyclist rides off a ramp 2.5 m high at 20 m/s over a row of buses.', { course: [{ piece: 'cliff', height: 2.5, is: 'ramp' }, { piece: 'ground', is: 'road' }], things: [{ id: 'r', is: 'motorcyclist', start: { at: 'cliff.edge' }, launch: { speed: 20, angle: 0 } }], asks: [] }).plan.pieces.find((q) => q.kind === 'row'); yes(bus?.xs.length > 1 && bus.z < -4, 'buses the flight would not clear stand beside it');
+  const hippo = like('A wizard riding a flying hippo at 18 m/s.', { course: field, things: [{ id: 'w', is: 'wizard riding a flying hippo', start: { air: 30 }, moves: { speed: 18, until: 2 } }], asks: [] }).plan.things[0]; yes(hippo.riderWho === 'wizard' && hippo.winged && hippo.family === 'creature', 'the wizard is on the hippo');
+  const sled = like('A bobsleigh is pushed from rest.', { course: [{ piece: 'ground', is: 'ice track' }], things: [{ id: 'b', is: 'bobsleigh', moves: { speed: 0, accel: 1.5, until: 4 } }], asks: [] }).plan; yes(!sled.road && !sled.place && sled.things[0].obj && sled.pieces.some((q) => q.kind === 'iceTrack'), 'an ice track is not a road');
+  const slid = like('A child slides from rest down a playground slide.', { course: [{ piece: 'slope', angle: 35, length: 4, is: 'playground slide' }, { piece: 'ground' }], things: [{ id: 'c', is: 'child', start: { at: 'slope.top' } }], asks: [] }).plan; yes(slid.things[0].sits > 0 && slid.pieces.some((q) => q.kind === 'slide'), 'sat on a slide');
+  console.log(`faithful: people, riders, launchers and nets, ${k} of ${k}`);
+}

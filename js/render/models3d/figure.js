@@ -128,6 +128,13 @@ function poseOf(o, suit) {
       p = up ? along([[0, POSE.crouch], [0.14, POSE.leave], [0.55, POSE.tuck]], k) : mix(POSE.tuck, POSE.reach, ease(clamp(-(o.vy ?? 0) / (suit ? 1.2 : 2.5), 0, 1)));
     }
     if (suit) p = { ...p, aN: p.aN + 0.25, aF: p.aF + 0.25 };
+  } else if (o.act === 'walk') {
+    // one step in 0.42 of the body's height, a foot always down
+    const q = (o.dist || 0) / 0.42 * Math.PI, c = Math.sin(q), up = (v) => Math.max(0, v);
+    p = P({ lean: -0.04, head: 0.03, twist: 0.08 * c, hN: 0.36 * c, hF: -0.36 * c, kN: 0.08 + 0.62 * up(Math.sin(q + 1.7)), kF: 0.08 + 0.62 * up(Math.sin(q + 1.7 + Math.PI)), fN: 0.12 * c, fF: -0.12 * c, sN: -0.38 * c, sF: 0.38 * c, eN: 0.35, eF: 0.35, aN: 0.09, aF: 0.09 });
+  } else if (o.act === 'sit') {
+    // sat down, the legs out in front, a hand either side
+    p = P({ lean: -0.1 + breath, head: 0.05, hN: 1.38, hF: 1.42, kN: 0.12, kF: 0.2, fN: 0.1, fF: 0.1, sN: 0.75, sF: 0.75, aN: 0.42, aF: 0.42, eN: 0.35, eF: 0.35 });
   } else if (o.act === 'run') {
     const q = (o.dist || 0) / 0.62 * Math.PI, c = Math.sin(q), up = (v) => Math.max(0, v);
     p = P({ lean: -0.22, head: 0.12, chest: 0.04 * Math.cos(2 * q), twist: 0.18 * c,
@@ -160,7 +167,7 @@ export function figure(THREE, suit) {
   const fat = suit ? 1.35 : 1;
   const look = suit
     ? { skin: std(0xf1f0ea, 0.9), top: std(0xf1f0ea, 0.9), leg: std(0xe9e8e1, 0.9), shoe: std(0x8d9299, 0.75), sole: std(0x3a3d44, 0.88), glove: std(0x8d9299, 0.75), stripe: std(0xc8242b, 0.7) }
-    : { skin: std(0xd69a72, 0.62), top: std(0xd6262b, 0.68), leg: std(0x1b2130, 0.8), shoe: std(0xf6f6f3, 0.55), sole: std(0x3b4048, 0.9), glove: std(0xd69a72, 0.62), hair: std(0x2b1b12, 0.85) };
+    : { skin: std(0xd69a72, 0.62), top: std(0xd6262b, 0.68), leg: std(0x1b2130, 0.8), shoe: std(0xf6f6f3, 0.55), sole: std(0x3b4048, 0.9), glove: std(0xd69a72, 0.62), hair: std(0x2b1b12, 0.85), arm: std(0xd69a72, 0.62), shin: std(0xd69a72, 0.62) };   // (arm, shin: bare, until somebody's sleeves and trousers cover them)
 
   // ── the skeleton
   const pelvis = joint(root, 0, ANKLE + SHIN + THIGH, 0);
@@ -176,16 +183,16 @@ export function figure(THREE, suit) {
 
   // ── the body on it
   for (const s of ['N', 'F']) {
-    seg(hip[s], THIGH, 0.052 * fat, 0.041 * fat, suit ? look.leg : look.skin);
+    seg(hip[s], THIGH, 0.052 * fat, 0.041 * fat, suit ? look.leg : look.shin);
     if (!suit) seg(hip[s], THIGH * 0.55, 0.062, 0.058, look.leg);                 // the leg of the shorts
-    seg(knee[s], SHIN, 0.041 * fat, 0.028 * fat, suit ? look.leg : look.skin);
+    seg(knee[s], SHIN, 0.041 * fat, 0.028 * fat, suit ? look.leg : look.shin);
     if (suit) { const b = ring(hip[s], 0.075, 0.03, look.stripe, -THIGH * 0.55); b.rotation.x = 0; }
     ball(ankle[s], 0.05 * fat, look.shoe, 0.035, -0.006, 0, 1.55, 0.7, 0.75);        // trainer, or boot
     box(ankle[s], 0.16 * fat, 0.016 * (suit ? 2 : 1), 0.072 * fat, look.sole, 0.035, -ANKLE + 0.008 * (suit ? 2 : 1), 0);
-    seg(shoulder[s], UPPER, 0.037 * fat, 0.031 * fat, suit ? look.top : look.skin);
+    seg(shoulder[s], UPPER, 0.037 * fat, 0.031 * fat, suit ? look.top : look.arm);
     if (!suit) seg(shoulder[s], UPPER * 0.5, 0.044, 0.04, look.top);              // short sleeve
     else ring(shoulder[s], 0.058, 0.026, look.stripe, -UPPER * 0.62);
-    seg(elbow[s], FORE, 0.031 * fat, 0.023 * fat, suit ? look.top : look.skin);
+    seg(elbow[s], FORE, 0.031 * fat, 0.023 * fat, suit ? look.top : look.arm);
     const wrist = joint(elbow[s], 0, -FORE, 0);
     // the hand: a palm, the fingers from the knuckles (curled by the pose's g), and a thumb on the front of it
     seg(wrist, 0.042, 0.022 * fat, 0.024 * fat, look.glove, 1.2, 0.62);                 // palm
@@ -235,6 +242,7 @@ export function figure(THREE, suit) {
     if (o.act === 'jump' && o.u > 0 && !(o.land >= 0)) pelvis.position.x = -stand.x * 0.5;
   };
   root.userData.animate({ act: 'stand' });
+  if (!suit) root.userData.parts = { look, neck, chest, waist, pelvis, shoulder, elbow, hip, knee, ankle };   // (what clothes are hung on: js/render/models3d/dress.js)
   root.userData.hands = fingers;   // (the knuckles, near and far: what a hand holds is hung here)
   return root;
 }

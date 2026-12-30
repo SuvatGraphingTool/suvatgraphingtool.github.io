@@ -35,6 +35,7 @@ import { ANIMALS, animal, animalFor } from './models3d/animals.js';
 import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
 import { parachute } from './models3d/parachute.js';
+import { makePieces } from './setpieces3d.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -336,6 +337,8 @@ export function buildCourse(c, plan) {
   if (plan.hole) holeIn(plan.hole);
   if (plan.bank) bankOf(plan.bank);
   if (plan.saucer) saucer(plan.saucer);
+  const pieces = () => (madePieces ??= makePieces({ THREE, c, std, mesh, at, rbox, matt, paint, group, byKey, plan, groundAt, objects: smalls(), tex: texOf, vehicle: (of, color) => (/bus|coach/.test(of) ? coach(THREE, { L: 10, H: 3, color }).o : /lorr|truck/.test(of) ? lorry(8, 3.2, {}).o : sedan(THREE, { color }).o) })); let madePieces = null;
+  if (plan.pieces?.length) pieces().build(plan.pieces);
   if (plan.building) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build(plan.building); if (q) c.add(q); }
   if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
 
@@ -364,7 +367,7 @@ export function buildCourse(c, plan) {
   /* ── the movers ────────────────────────────────────────────────────────────── */
   for (let b of things) {
     const f = b.family;
-    if (/cannon ?ball/.test(b.noun || '') && b.segs?.[0]?.kind === 'fly' && Math.abs(b.vel(b.t0 + 1e-3).x) > 0.5 && !(plan.riders || []).some((r) => r.key === b.key)) cannon(b);
+    if ((b.by === 'cannon' || /cannon ?ball/.test(b.noun || '')) && b.segs?.[0]?.kind === 'fly' && Math.abs(b.vel(b.t0 + 1e-3).x) > 0.5 && !(plan.riders || []).some((r) => r.key === b.key)) cannon(b);
     // (an animal on a skateboard: the board under it, made to its size, and it that much higher)
     if (b.board && !b.rider) {
       const spec = objectOf(b.board), L0 = b.obj ? b.obj.size[0] * (b.vscale || 1) : creatureOf(b.noun)?.L || 0.5;
@@ -1084,6 +1087,7 @@ export function buildCourse(c, plan) {
 
   /** A ramp (a kicker of snow, or of timber), or a short incline standing on the ground. */
   function incline(s) {
+    if ((plan.pieces || []).some((q) => q.kind === 'slide' && q.id === s.id)) return;   // (built as the slide it is: js/render/setpieces3d.js)
     const rise = s.to[1] > s.from[1], foot = rise ? s.from : s.to, deg = s.angle;
     const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]);
     const block = things.find((b) => b.family === 'block'), extra = block ? block.side + 0.12 : 0;   // (an incline reaches a little past its top, where a block's back is)
@@ -1213,7 +1217,8 @@ export function buildCourse(c, plan) {
     // (a parked bus faces back along the course, its front and its door to whatever comes at it; its roof is the course's)
     if (/bus|coach/.test(is)) { o = coach(THREE, { L, H, color: 0xc8302c, pod: false, doors: -1 }); o.o.rotation.y = Math.PI; }
     else if (/lorry|truck|van/.test(is)) o = lorry(L, H);
-    else if (/wall|fence|hedge/.test(is)) o = wall(L, H);
+    else if (/fence|hedge/.test(is) || (/boundary/.test(is) && H < 4)) o = fenceAcross(Math.max(L, 0.08), H, /hedge/.test(is));
+    else if (/wall/.test(is)) o = wall(L, H);
     else if (/table|desk|bench/.test(is)) o = table(L, H);
     // (something thrown at a real building: a house, a block of flats, its near wall where the course has it)
     else if (H > 4 && /building|house|flats?|tower|office|skyscraper|hotel|school|castle/.test(is) && L < 30) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build({ what: is, x: 0, h: H }); if (q) { const f = group(); f.add(q); f.scale.x = -1; f.position.set(x0, y0, 0); c.add(f); return; } o = building(L, H); }
@@ -1292,6 +1297,14 @@ export function buildCourse(c, plan) {
   }
 
   /** A wall of brick, L thick along the motion and H tall, with a coping. */
+  function fenceAcross(L, H, hedge) {
+    // (across the way it is met, thirty metres of it: palings on posts and rails, or a clipped hedge)
+    const g = group(), Z = 30, m = hedge ? std({ color: 0x3f6a30, roughness: 1 }) : std({ map: texOf('wood', 1, 1), color: 0xe9e2d2, roughness: 0.85 }), n = Math.round(Z / 0.2);
+    if (hedge) { g.add(at(rbox(Math.max(L, 0.5), H, Z, 0.12, m), 0, H / 2, -3)); return { o: g }; }
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, H - 0.06, 0.13), m, n), M = new THREE.Matrix4(); for (let i = 0; i < n; i++) im.setMatrixAt(i, M.makeTranslation(0, H / 2 + 0.03 - (i % 2) * 0.03, -3 - Z / 2 + (i + 0.5) * 0.2)); im.castShadow = im.receiveShadow = true; g.add(im);
+    for (const y of [H * 0.25, H * 0.78]) g.add(at(mesh(new THREE.BoxGeometry(0.045, 0.09, Z), m), L / 2, y, -3)); for (let z = -Z / 2; z <= Z / 2 + 0.01; z += 2.5) g.add(at(mesh(new THREE.BoxGeometry(0.1, H, 0.1), m), L / 2, H / 2, z - 3));
+    return { o: g };
+  }
   function wall(L, H) {
     const g = group(), Wd = 8, brick = std({ map: texOf('stone', Math.max(1, Wd / 1.2), Math.max(1, H / 0.6)), color: 0xc07a5a, roughness: 0.92 });
     g.add(at(mesh(new THREE.BoxGeometry(L, H - 0.08, Wd), brick), 0, (H - 0.08) / 2, -Wd / 2 + 1.5));
@@ -2266,13 +2279,14 @@ export function buildCourse(c, plan) {
 
   /** The gun a cannonball leaves: its muzzle where the flight begins, its barrel along the way it sets off. */
   function cannon(b) {
-    const p = b.pos(b.t0), v = b.vel(b.t0 + 1e-3), a = Math.atan2(v.y, Math.abs(v.x)), way = v.x < 0 ? -1 : 1, k = clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.03, 1, 6), O = smalls(), g = group(), L = 1.52, tilt = (a * 180) / Math.PI - 90;
+    const p = b.pos(b.t0), v = b.vel(b.t0 + 1e-3), a = Math.atan2(v.y, Math.abs(v.x)), way = v.x < 0 ? -1 : 1, k = clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.03, /cannon ?ball/.test(b.noun || '') ? 1 : clamp((b.size?.top || 1.5) * 1.3, 1, 3.4), 6), O = smalls(), g = group(), L = 1.52, tilt = (a * 180) / Math.PI - 90;
+    // (fired from the ground, the engine's point is where its charge sits, at the breech: the barrel lies along the way it
+    // sets off and what it fires comes out of the far end; fired from higher up, the point is the muzzle)
+    const low = p.y - groundAt(p.x) < 0.3, mx = low ? Math.cos(a) * L : 0, my = low ? Math.sin(a) * L + 0.12 : 0;
     // (the axle, back from the muzzle along the barrel; the wheels are as tall as that puts it above the ground, near enough)
-    const ax = -Math.cos(a) * 0.95, ay = -Math.sin(a) * 0.95, bx = -Math.cos(a) * L, by = -Math.sin(a) * L, R = 0.42, drop = p.y - groundAt(p.x) < 0.3 ? Math.max(0, R - ay * 1) : 0;
-    const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, ay - 0.24, 0.17], [ax - 1.35, ay - R + 0.05, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
+    const ax = mx - Math.cos(a) * 0.95, ay = my - Math.sin(a) * 0.95, bx = mx - Math.cos(a) * L, by = my - Math.sin(a) * L, R = low ? clamp(ay, 0.16, 0.5) : 0.42, foot = low ? 0.05 : ay - R + 0.05;
+    const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, Math.max(foot + 0.06, ay - 0.24), 0.17], [ax - 1.35, foot, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
     g.add(O.build({ parts })); g.scale.set(k * way, k, k); g.position.set(p.x, p.y, p.z || 0); c.add(g);
-    // (fired from the ground, the engine's point is the muzzle: the gun stands in a shallow pit behind a bank of sandbags)
-    const under = (ay - R) * k; if (p.y - groundAt(p.x) + under < -0.02) { g.position.y += 0; const bag = matt(0xb39d72, { roughness: 0.98 }), bags = []; for (let row = 0; row < 3; row++) for (let i = 0; i < 9 - row; i++) bags.push([-2.3 * k + (i + row * 0.5) * 0.36 * k, row * 0.17 * k]); const M = new THREE.Matrix4(), im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), bag, bags.length); bags.forEach(([x, y], i) => im.setMatrixAt(i, M.makeScale(0.2 * k, 0.1 * k, 0.13 * k).setPosition(p.x + way * x - way * 0.1, groundAt(p.x) + y + 0.08 * k, -0.95 * k))); im.castShadow = im.receiveShadow = true; c.add(im); }
   }
 
   /** A plane: a high-winged twin-engined carrier, its hatch where what it drops leaves it. */
@@ -2324,9 +2338,24 @@ export function buildCourse(c, plan) {
   }
 
   /** A four-legged creature: a body, a neck and head, four jointed legs; it gathers and stretches in a leap. */
+  /** Somebody sat astride `on` at x along it: its back is found by looking down on it, their hips are put there. */
+  function astride(who, on, x, w, k = 1) {
+    const f = c.person(false, who), H = 1.7 / k; f.scale.setScalar(H);
+    on.updateWorldMatrix(true, true); const top = new THREE.Vector3(x, 50, 0).applyMatrix4(on.matrixWorld), hit = new THREE.Raycaster(top, new THREE.Vector3(0, -1, 0)).intersectObject(on, true)[0], back = hit ? on.worldToLocal(hit.point.clone()).y : 1; on.add(f);
+    c.live((t, done, now) => {
+      f.userData.animate?.({ act: 'sit', now, pose: { hN: 0.75, hF: 0.75, kN: 1.0, kF: 1.0, lean: -0.05, sN: 0.7, sF: 0.7, eN: 0.55, eF: 0.55, aN: 0.12, aF: 0.12, gN: 1, gF: 1 } });
+      const q = f.userData.parts; if (!q) return; for (const [s, d] of [['N', 1], ['F', -1]]) { q.hip[s].rotation.x = -d * w; q.ankle[s].rotation.z = 0; }
+      f.position.set(x - q.pelvis.position.x * H, back + (0.045 - q.pelvis.position.y) * H, 0);
+    });
+  }
   function creature(b) {
     const C = creatureOf(b.noun) || creatureOf('goat'), { outer, pivot, head, tail, legs } = animal(THREE, C.key), two = !legs.some((l) => l.front), hops = /kangaroo|rabbit/.test(C.key);
     // (ridden: whoever is in the saddle goes with its body, over its back)
+    if (b.riderWho) {
+      // (somebody astride it: sat on its back, a leg down each side, holding on)
+      astride(b.riderWho, pivot, -0.08, clamp(C.H * 0.42, 0.45, 1.05));
+    }
+    if (b.winged) { const w = pieces().wings(Math.max(C.L || 1, C.long || 1) * 0.9); w.position.set(C.H * 0.16, C.H * 0.86 - pivot.position.y, 0); pivot.add(w); }
     if (b.mounted) { const r = smalls().build(objectOf(b.mounted)); r.position.set(-0.08, C.H * 1.02 - pivot.position.y, 0); pivot.add(r); }
     // (on skates: a boot and a chassis under each foot, wheels or a blade; it stands that much taller)
     if (b.skates) {
@@ -2555,7 +2584,14 @@ export function buildCourse(c, plan) {
     const O = (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects;
     const H = b.obj.size[1], g = group(), spin = group(), body = O.build(b.obj);
     body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
+    // (what rolls: a barrel on its side, a wheel on its rim, turned by how far it has gone)
+    const wheel = /\b(tyre|wheel|hoop|hula)/.test(b.noun || ''), drum = /\b(barrel|drum|keg|tin|tin can|can|cask|cylinder)s?$/.test(b.noun || '');
+    if ((wheel || drum) && b.segs.length && b.segs.every((q) => q.kind !== 'fly' && q.kind !== 'swing') && Math.abs(b.pos(b.tEnd).x - b.pos(b.t0).x) > 0.3 && !(drum && /\b(slid(?:es|ing)|pushed|dragged|pulled|towed)\b/.test(plan.words || ''))) {
+      const R = drum ? b.obj.size[0] / 2 : H / 2, k0 = b.vscale || 1, x0 = b.pos(b.t0); if (drum) body.rotation.x = Math.PI / 2, body.position.set(0, 0, -H / 2); spin.position.y = R; g.scale.setScalar(k0);
+      c.live((t) => { const p = b.pos(t), f = b.face(t), k = b.vscaleAt ? b.vscaleAt(t) : k0; g.scale.setScalar(k); g.position.set(p.x, p.y, p.z); turn(g, { dir: 1, rz: f.dir * (f.rz || 0) }); spin.rotation.z = -Math.sign(p.x - x0.x || 1) * Math.hypot(p.x - x0.x, p.y - x0.y) / (R * k); }); return;
+    }
     if (b.rider) mount(b, g);
+    if (b.riderWho) astride(b.riderWho, body, 0, clamp(b.obj.size[2] * 0.6, 0.3, 1), b.vscale || 1);
     const k = b.vscale || 1; g.scale.setScalar(k);
     if (/pancake|omelette|crepe/.test(b.noun || '') && /\bpan\b/.test(plan.words || '')) {
       // the pan it is tossed from, held out in front, flicked up as it leaves
