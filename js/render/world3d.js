@@ -923,12 +923,20 @@ export async function make(opts = {}) {
         o: { f, t, done, k, w, h, now, ground, mark, cam: { yaw, pitch, zoom }, wide } with k the flat stage's own fit (it says how big the scene is). */
     draw(o) {
       const s = sigOf(o);
-      if (s !== sig) { if (W) tidy(W); W = build(o, envFor, sets); sig = s; }
-      // a machine that cannot keep up gets a lighter picture: fewer pixels first, then smaller shadows
+      if (s !== sig) { if (W) tidy(W); W = build(o, envFor, sets); sig = s; slow.skip = 40; slow.n = 0; slow.sum = 0; }
+      // a machine that cannot keep up gets a lighter picture: fewer pixels first, then smaller shadows. Stepped down as soon
+      // as it runs under about 40 frames a second (the frames just after a build, while shaders compile, are not counted),
+      // and in place: the world is not built again, which was itself a pause of most of a second.
       const nowMs = globalThis.performance?.now?.() ?? Date.now();
-      if (slow.last) { const dt = nowMs - slow.last; if (dt < 250) { slow.sum += dt; slow.n++; } }
+      if (slow.last) { const dt = nowMs - slow.last; if (slow.skip > 0) slow.skip--; else if (dt < 250) { slow.sum += dt; slow.n++; } }
       slow.last = nowMs;
-      if (slow.n >= 45) { if (slow.sum / slow.n > 36 && tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; Q = TIERS[tier]; sig = ''; } slow.n = 0; slow.sum = 0; }
+      if (slow.n >= 45) {
+        if (slow.sum / slow.n > 25 && tier !== 'low') {
+          tier = tier === 'high' ? 'mid' : 'low'; Q = TIERS[tier]; slow.skip = 20;
+          W.scene.traverse((l) => { if (l.isLight && l.castShadow && l.shadow) { l.shadow.mapSize.set(Q.shadow, Q.shadow); l.shadow.map?.dispose(); l.shadow.map = null; } });
+        }
+        slow.n = 0; slow.sum = 0;
+      }
       const dpr = Math.min(globalThis.devicePixelRatio || 1, Q.dpr), key = `${o.w}x${o.h}@${dpr}`;
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
