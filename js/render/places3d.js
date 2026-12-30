@@ -113,20 +113,20 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     trees(14, 26, [6, 11]); return;
   }
   // who sets it going, where it leaves the ground: a footballer mid-kick, a golfer round their swing
-  const first = plan.things[0], p0 = first?.pos(0), v0 = first?.vel(0) || { x: 0, y: 0 }, struck = p0 && p0.y < 0.35 && Math.hypot(v0.x, v0.y) > 3 && c.person;
+  const first = plan.things[0], p0 = first?.pos(0), v0 = first?.vel(0) || { x: 0, y: 0 }, yb = plan.bank && p0 && Math.abs(p0.y - plan.bank.h) < 0.1 ? plan.bank.h : 0, struck = p0 && p0.y - yb < 0.35 && Math.hypot(v0.x, v0.y) > 3 && c.person;
   if (struck && name === 'pitch' && /ball/.test(first.noun)) {
     const g = c.person(); g.scale.setScalar(1.78); g.position.set(p0.x - 0.62, 0, 0.12); c.add(g); c.live((t, done, now) => g.userData.animate?.({ act: 'kick', u: t, now, look: 0.2 }));
   }
   if (struck && name === 'golf') {
     // side on to the ball, both hands on the club; the shoulders and the club come round after it is hit
     const H = 1.78, g = c.person(), club = O.build({ parts: [{ s: 'cyl', r: 0.007, h: 0.92, at: [0, -0.46, 0], m: 'steel' }, { s: 'cyl', r: 0.013, h: 0.26, at: [0, -0.06, 0], m: 'black' }, { s: 'box', d: [0.05, 0.05, 0.1], b: 0.015, at: [0, -0.93, 0.04], m: 'iron' }] }), arm = new THREE.Group();
-    g.scale.setScalar(H); g.rotation.y = -Math.PI / 2; g.position.set(p0.x, 0, -0.95); arm.position.set(p0.x, 0.8 * H, -0.95); arm.add(club); c.add(g, arm);
+    g.scale.setScalar(H); g.rotation.y = -Math.PI / 2; g.position.set(p0.x, yb, -0.95); arm.position.set(p0.x, yb + 0.8 * H, -0.95); arm.add(club); c.add(g, arm);
     c.live((t, done, now) => { const u = clamp(t / 0.45, 0, 1), e = u * u * (3 - 2 * u), s = 0.62 + 1.5 * e, tw = 1.25 * e, L = 0.31 * H; g.userData.animate?.({ act: 'stand', now, pose: { sN: s, sF: s, aN: -0.12, aF: -0.12, eN: 0.05, eF: 0.05, twist: tw, lean: -0.22 * (1 - e), hN: 0.12, hF: 0.12, kN: 0.2, kF: 0.2, gN: 1.2, gF: 1.2 } }); arm.rotation.y = tw; club.position.set(0, -Math.cos(s) * L, Math.sin(s) * L); club.rotation.x = -(0.45 + 2.2 * e); });
   }
   if (name === 'court') {
     // a hard court, blue inside its lines, the net across the way of the ball, a chair for the umpire, a fence behind
     // (served from the base line; a ball that comes down short of the net lands short of it here too)
-    const b0 = plan.things[0], xs = b0?.pos(0).x ?? plan.box.xLo, xe = b0?.pos(plan.tMax).x ?? xs + 12, ov = Array.from({ length: 80 }, (_, i) => b0?.pos((plan.tMax * i) / 79)).find((p) => p && p.x >= xs + 11.88), xn = ov && ov.y < 1.05 ? Math.max(xs + 11.88, xe + 1.5) : xs + 11.88, L = 23.77, W = 10.97, green = P.matt(0x4d7f5c, { roughness: 0.95 }), blue = std({ color: 0x3a6ea5, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), xm = xn;
+    const b0 = plan.things[0], xs = b0?.pos(0).x ?? plan.box.xLo, xe = b0?.pos(plan.tMax).x ?? xs + 12, ov = Array.from({ length: 80 }, (_, i) => b0?.pos((plan.tMax * i) / 79)).find((p) => p && p.x >= xs + 11.88), xn = ov && ov.y < 1.05 ? Math.max(xs + 11.88, xe + 1.5) : xs + 11.88, L = 23.77, W = 10.97, green = P.matt(0x4d7f5c, { roughness: 0.95 }), blue = std({ color: 0x3a6ea5, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), xm = plan.net ?? xn;
     lie(L + 14, W + 9, green, xm, 0.006, 0); lie(L, W, blue, xm, 0.01, 0); const ln = (w, d, x, z) => lie(w, d, paint, xm + x, 0.014, z);
     for (const s of [-1, 1]) { ln(L, 0.06, 0, s * W / 2); ln(L, 0.06, 0, s * 4.115); ln(0.08, W, s * L / 2, 0); ln(0.06, 8.23, s * 6.4, 0); } ln(12.8, 0.06, 0, 0);
     for (const s of [-1, 1]) { const q = mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.09, 18), P.paint(0x23402f)); q.position.set(xm, 0.545, s * 6.4); c.add(q); }

@@ -76,10 +76,10 @@ const STONE = /^(rock|pebble|boulder|cobble|cobblestone|rubble|gravel|flint|chun
 /* a thing the question names without saying what it is like: drawn as a plain ball */
 const PLAIN = /^(projectile|object|body|thing|item|particle|point mass|mass|missile|pellet|cannonball|cannon ball|shell|shot|sphere|bead|ball bearing|bearing)$/;
 
-const STREAM = /\b(?:water|foam|oil|steam|hose|squirt|spray)[ -]?(?:jet|stream|spray|cannon)\b|\b(?:jet|stream|spray|squirt|spurt|fountain) of \w+|^(?:the )?(?:water|hose ?water|fountain|foam)$/;
+const STREAM = /\b(?:water|foam|oil|steam|hose|squirt|spray)[ -]?(?:jet|stream|spray|cannon)\b|\b(?:jet|stream|spray|squirt|spurt|fountain) of \w+|^(?:the )?(?:water|hose ?water|fountain|foam|fountain(?:[’']s)? (?:water|drops?|droplets?)|(?:water|fountain) (?:drops?|droplets?))$/;
 /* (what a ball is made of does not make it a parcel: a lead shot, an iron ball) */
 const MADE = /^(?:lead|iron|steel|metal|brass|heavy|small|smooth|solid|wooden|glass|copper|large|tiny|light)\s+/;
-const OWN = /\b(apple|banana|egg|coconut|orange|lemon|coin|brick|hammer|barrel|tyre|bowling ball|rugby ball|melon|watermelon|pumpkin|balloon|rocket|missile|firework|bucket|ladder)s?$/;
+const OWN = /\b(apple|banana|egg|coconut|orange|lemon|coin|brick|hammer|barrel|tyre|bowling ball|rugby ball|melon|watermelon|pumpkin|balloon|rocket|missile|firework|bucket|ladder|ice cream van|ice-cream van)s?$/;
 /** What a body is drawn as: { family, sprite } (sprite: the 3D stage's own mover, or 'none' when the course builds it). */
 export function familyOf(noun, { swings = false, look = null } = {}) {
   const n = String(noun || '').trim(), lo = n.toLowerCase();
@@ -331,6 +331,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (fam.family === 'creature' && /\b(roller|ice|in[- ]?line) ?-?(skate|blade)s?\b|\brollerblades?\b/i.test(`${told} ${title}`)) b.skates = /\bice[- ]?skate/i.test(title) ? 'blade' : 'wheels';
     // (a parachutist, coming down through the air: a harness and a canopy — js/render/course3d.js skydiver)
     if (fam.family === 'person' && !b.swims && !rides && /parachut|sky ?div/i.test(`${told} ${ids.length < 3 ? title : ''}`) && pos(0).y > 15) { b.family = 'skydiver'; b.sprite = 'none'; b.size = { lift: 1, r: 0.6, top: 2 }; }
+    if (fam.family === 'person' && b.sprite === 'jumper' && (/astronaut|cosmonaut|space ?(?:man|woman)/i.test(told) || /^(moon|mars)$/.test(placeOf(title, { g }) || ''))) b.sprite = 'astronaut';   // (nobody is on the Moon without a suit)
     if (rides) { b.board = rides; b.rider = !!ridden(said); }
     if (fam.family === 'object') { b.obj = fam.obj; b.breaks = fam.obj.breaks || null; }
     if (fam.family === 'bob') b.radius = o.r;
@@ -364,7 +365,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const edgeIs = String(first?.is || 'cliff').toLowerCase(), STAND = first?.piece === 'cliff' || (first?.piece === 'drop' && first.is && first.is !== 'drop') ? edgeOf(edgeIs, first.height) : null;
   const standsUp = !!STAND;
   // (a plank over the sea is a ship's; an icy ledge, or anything a penguin leaves over water, is ice)
-  function edgeOf(is, h) { if (/^(moon|mars)$/.test(placeOf(`${title} ${is}`, { g }) || '')) return 'ledge'; const wet = shapes.some((s) => s.piece === 'water'), all = `${title} ${is}`.toLowerCase(); return wet && /\b(ship|galleon|deck|yacht|ferry|liner)\b|\bplank\b/.test(all) && !/cliff/.test(is) ? 'ship' : wet && /\b(ic[ey]|iceberg|floe|glacier|penguin|polar|arctic|antarctic\w*)\b/.test(all) ? 'ice' : standOf(is, h); }
+  function edgeOf(is, h) { if (/^(moon|mars)$/.test(placeOf(`${title} ${is}`, { g }) || '')) return 'ledge'; if (h < 16 && /\b(tee|bank|embankment|mound|hillock|knoll|terrace|grassy (?:ledge|slope|hill))\b/.test(is) && !shapes.some((s) => s.piece === 'water')) return 'bank'; const wet = shapes.some((s) => s.piece === 'water'), all = `${title} ${is}`.toLowerCase(); return wet && /\b(ship|galleon|deck|yacht|ferry|liner)\b|\bplank\b/.test(all) && !/cliff/.test(is) ? 'ship' : wet && /\b(ic[ey]|iceberg|floe|glacier|penguin|polar|arctic|antarctic\w*)\b/.test(all) ? 'ice' : standOf(is, h); }
   const land = landOf(shapes, { fromFoot: standsUp ? first.edge[0] : null });
   const raised = land.some((p) => p[1] > 1e-6);
   const hasWell = shapes.some((s) => s.piece === 'well');
@@ -440,8 +441,9 @@ export function sceneLike(result, { title = '' } = {}) {
   const pads = /lily|\bpond\b/.test(words) && shapes.every((q) => q.piece === 'gap' || (q.piece === 'ground' && Math.abs(q.from[1] - q.to[1]) < 1e-6 && Math.abs(q.from[1] - shapes.find((w) => w.piece === 'ground').from[1]) < 1e-6));
   // (a ball machine stands on its court)
   const machine = STAND === 'stand' && /machine|launcher|racket|racquet|court/.test(edgeIs) && !waterLow;
-  const ledge = STAND === 'ledge';   // (a shelf of rock on the Moon, on Mars)
-  const flatGround = (pads || !raised || machine || ledge) && !hasWell && (!standsUp || machine || ledge) && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', 'box', ...(machine || ledge ? [] : ['drop', 'cliff'])].includes(q.piece) || (q.piece === 'gap' && !pads));
+  const net = shapes.some((q) => q.piece === 'box') && shapes.every((q) => q.piece !== 'box' || /\bnet\b/.test(String(q.is || '').toLowerCase())) && /tennis|badminton|court/.test(words.toLowerCase());   // (a tennis net is the court's own)
+  const ledge = STAND === 'ledge' || STAND === 'bank' || net;   // (a shelf of rock on the Moon, on Mars)
+  const flatGround = (pads || !raised || machine || ledge) && !hasWell && (!standsUp || machine || ledge) && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', ...(net ? [] : ['box']), ...(machine || ledge ? [] : ['drop', 'cliff'])].includes(q.piece) || (q.piece === 'gap' && !pads));
   const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
   const spot = flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? placeOf(words, { g, small: tiny }) : null;
   const indoor = !spot && (bench || workshop || homely);
@@ -452,7 +454,7 @@ export function sceneLike(result, { title = '' } = {}) {
   else if (spot) ground = PLACE[spot].ground || null;
   else if (snow) ground = '#f3f6fa';
   const props = []; let bridgeAt = null;
-  let buildingAt = null, ledgeAt = null;
+  let buildingAt = null, ledgeAt = null, bankAt = null;
   if (standsUp) {
     // (a cliff is the course's own, layered rock with the surf at its foot: js/render/course3d.js; the rest the stage stands up)
     const what = STAND, x = first.edge[0], h = first.edge[1];
@@ -461,6 +463,7 @@ export function sceneLike(result, { title = '' } = {}) {
     else if (what === 'tower') props.push({ kind: 'tower', x, h, w: Math.max(2.4, Math.min(12, h * 0.2)) });
     else if (what === 'stand') { /* js/render/homes3d.js builds it (plan.stand) */ }
     else if (what === 'bridge') bridgeAt = { x, h };   // (a bridge across the river, its parapet at the edge: js/render/course3d.js bridge)
+    else if (what === 'bank') bankAt = { x, h };
     else if (what === 'ledge') ledgeAt = { x, h };   // (js/render/course3d.js rockLedge)
     else if (what !== 'cliff' && what !== 'ship' && what !== 'ice') props.push({ kind: 'building', x, h, w: Math.max(6, Math.min(24, h * 0.5)) });
   }
@@ -485,7 +488,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const p0 = b.pos(0), under = heightAt(land, p0.x);
     const onPiece = shapes.some((s) => (s.piece === 'ramp' || s.piece === 'box' || s.piece === 'slope' || s.piece === 'hill') && p0.x >= Math.min(s.from[0], s.to?.[0] ?? s.from[0] + (s.length || 0)) - 0.05 && p0.x <= Math.max(s.from[0], s.to?.[0] ?? s.from[0] + (s.length || 0)) + 0.05);
     const h = p0.y - under;
-    if (standsUp && (STAND === 'stand' || STAND === 'ledge' || STAND === 'ship' || STAND === 'ice' || buildingAt) && p0.x <= first.edge[0] + 0.02 && Math.abs(p0.y - first.edge[1]) < 0.05) continue;   // (on the shelf it is about to leave)
+    if (standsUp && (STAND === 'stand' || STAND === 'cliff' || STAND === 'bank' || STAND === 'ledge' || STAND === 'ship' || STAND === 'ice' || buildingAt) && p0.x <= first.edge[0] + 0.02 && Math.abs(p0.y - first.edge[1]) < 0.05) continue;   // (on the shelf it is about to leave)
     if (h < 0.05 || onPiece || hasWell || (bridgeAt && Math.abs(p0.x - bridgeAt.x) < 1.5)) continue;   // (dropped from the bridge: it stands on the bridge)
     const thrown = th.launch?.by === 'person' || th.launch?.thrown;
     if (b.family === 'ball' || b.family === 'parcel' || b.family === 'object' || b.family === 'plank' || b.family === 'block') {
@@ -829,7 +832,9 @@ export function sceneLike(result, { title = '' } = {}) {
   // (let fall or thrown up in a tree, with no edge said: the branch it leaves, and whoever the question puts on it)
   if (!plan.tree && !standsUp && !strings0 && /\b(tree|branch|bough)\b/i.test(title)) { const b = bodies.find((q) => q.segs[0]?.kind === 'fly' && q.pos(0).y > 1.5 && q.pos(0).y < 40 && !(run.bodies[q.key]?.carried)); if (b) plan.tree = { x: b.pos(0).x, h: b.pos(0).y }; }
   if (plan.tree) plan.tree.who = (/\b(monkey|chimp\w*|squirrel|cat|kitten|tomcat)\b/i.exec(title) || [])[1]?.toLowerCase() || null;
-  plan.edgeKind = STAND; if (buildingAt) plan.building = buildingAt; if (ledgeAt) plan.ledge = ledgeAt; if (saucer) plan.saucer = saucer;
+  plan.edgeKind = STAND; if (buildingAt) plan.building = buildingAt; if (ledgeAt) plan.ledge = ledgeAt; if (net) plan.net = shapes.find((q) => q.piece === 'box').from[0];
+  // (a grassy bank: its face as sloping as what comes off it leaves room for)
+  if (bankAt) { let run = bankAt.h * 0.7; for (const b of bodies) for (let j = 0; j <= 120; j++) { const q = b.pos(b.t0 + ((b.tEnd - b.t0) * j) / 120), d = 1 - q.y / bankAt.h; if (d > 0.03 && q.x > bankAt.x - 0.01) run = Math.min(run, (q.x - bankAt.x - 0.25) / d); } plan.bank = { ...bankAt, run: Math.max(run, 0.04 * bankAt.h) }; } if (saucer) plan.saucer = saucer;
   // (where a small animal is running to: its hole, the distance the question gives from where it sets off)
   if (/\b(mouse ?hole|hole|burrow|warren|den)\b/.test(words.toLowerCase())) { const a = (S.asks || []).find((q) => fin(q?.at?.distance) && byKey[q.thing]?.family === 'creature'); if (a) { const b = byKey[a.thing], p = b.pos(b.t0), way = Math.sign(b.pos(b.tEnd).x - p.x) || 1; plan.hole = { x: p.x + way * a.at.distance, y: p.y, way, r: Math.max(0.12, b.size.top * 1.1, frameH * 0.035) }; } }
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
