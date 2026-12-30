@@ -171,6 +171,8 @@ export function buildCourse(c, plan) {
   const MW = (() => { const n = HW.lanes, lane = HW.laneWidth, sh = HW.hardShoulder ? 3.3 : 0.6, res = HW.centralBarrier ? 1.45 : 1.0, A1 = -lane / 2, A0 = A1 + n * lane, mid = A0 + res, B0 = mid + res, B1 = B0 + n * lane; return { n, lane, sh, A1, A0, mid, B0, B1, far: A1 - sh - 0.6, near: B1 + sh + 0.6 }; })();
   // (how far back from its straight line a cliff's edge bends, along it: the coast curving back to the land each side of the motion)
   const coastBend = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
+  // (a cliff top's road, its verge and its barrier: nothing grows there — js/render/course3d.js cliffRoad)
+  const onCliffRoad = (x, z) => !!plan.road?.cliff && x > plan.road.cliff.cx - (plan.road.W ?? 7.3) - 2 + coastBend(z);
   const cliff0 = plan.standsUp && plan.shapes[0]?.piece === 'cliff' && (plan.shapes[0].is || 'cliff') === 'cliff' ? plan.shapes[0] : null;
 
   /* ── the land: the course's line, run across ─────────────────────────────── */
@@ -486,12 +488,13 @@ export function buildCourse(c, plan) {
         const x = lerp(xa - d * tx, xb + d * tx, SC.rnd());
         // (in drifts and clearings, not an even sprinkle: thick where a slow noise is high, none where it is low)
         if (inBare(z) || SC.rnd() > smooth(0.38, 0.62, noise2(x * 0.16 + 3.1, z * 0.21 + 7.7))) continue;
+        if (onCliffRoad(x, z)) continue;
         const sight = top + (camY - top) * (1 - d / Math.max(camZ - zFront + 2, 1)), room = (sight - top) * 0.6;
         const s = Math.min(R(0.3, 0.7) * clamp(d / 7, 0.7, 1.6), room, 1.0);
         if (s < 0.12) continue;
         list.push({ x, y: top, z, s });
       }
-      for (let i = 0; i < (fin(bare.farm) ? 0 : Math.round(n / 40)); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
+      for (let i = 0; i < (fin(bare.farm) ? 0 : Math.round(n / 40)); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); if (onCliffRoad(x, z)) continue; st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
       c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));
     }
     // behind: trees, close enough to read, back from the motion; bushes and undergrowth at their feet
@@ -510,7 +513,7 @@ export function buildCourse(c, plan) {
       trees.push({ x, y: top, z, h: R(8, 15) });
     }
     const nLow = clamp(Math.round((fw + 24) * 2 * Math.min(back + 6, 36) * 0.22), 140, 900);
-    for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
+    for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (onCliffRoad(x, z)) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
