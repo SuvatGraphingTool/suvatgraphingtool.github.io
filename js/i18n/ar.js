@@ -11968,6 +11968,7 @@ export default {
   "Both get {0} up. The turning took {1}, and that did not come out of the climb. Each slug brought {2}, and nearly all of it goes into splitting and warming the wood. The turning block has a little less of that.": "ترتفع كلتاهما {0}. أخذ الدوران {1}، ولم يُقتطع ذلك من الصعود. حمل كل مقذوف {2}، ويذهب معظمها إلى شق الخشب وتسخينه. وفي القطعة الدائرة يقل ذلك قليلًا.",
   "Both get {0} up, as they should: nothing is different about them.": "ترتفع كلتاهما {0} كما ينبغي: فلا فرق بينهما.",
   "Angle–film": "الزاوية–الفيلم",
+  "Slide it, then fire": "أزحها ثم أطلق",
   "Angle–film °": "الزاوية–الفيلم °",
   "slide the block along its shelf": "أزح القطعة على رفّها",
   "Hit {0} cm from its middle": "مضروبة على بعد {0} سم من وسطها",
