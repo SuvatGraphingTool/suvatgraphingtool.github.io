@@ -32,10 +32,12 @@ export function makePerson(THREE, pack, { look = 'a', height = 1.75 } = {}) {
     r.lq = par ? par.q.clone().invert().multiply(r.q) : r.q.clone(); r.lp = par ? r.p.clone().sub(par.p).applyQuaternion(par.q.clone().invert()) : r.p.clone();
     (par ? B[r.parent] : group).add(bones[i]);
   });
-  const skel = new THREE.Skeleton(bones, pack.bones.map((b) => new THREE.Matrix4().fromArray(b.inverse)));
+  const HANDS = {}; const skel = new THREE.Skeleton(bones, pack.bones.map((b) => new THREE.Matrix4().fromArray(b.inverse)));
   for (const p of pack.parts) {
     if ((p.name === 'hair_short' && K.hair !== 'short') || ((p.name === 'hair_long' || p.name === 'hair_band') && K.hair !== 'long')) continue;
-    const m = new THREE.SkinnedMesh(p.geometry, MAT[p.material] || MAT.top); m.bind(skel, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; group.add(m);
+    // (the armpits were modelled with the arms down: lifted, they are not that dark)
+    if (p.name === 'top' && p.geometry.attributes.color && !p.geometry.userData.lit) { const c = p.geometry.attributes.color; for (let i = 0; i < c.count; i++) if (c.getY(i) < 0.62) { const u = 0.62 + (c.getY(i) - 0.62) * 0.25; c.setXYZ(i, Math.max(c.getX(i), u), u, u); } c.needsUpdate = true; p.geometry.userData.lit = true; }
+    const m = new THREE.SkinnedMesh(p.geometry, MAT[p.material] || MAT.top); m.bind(skel, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; group.add(m); if (/^(hand|fist)_/.test(p.name)) { HANDS[p.name] = m; m.visible = p.name.startsWith('hand'); }
   }
   // each limb's own direction and length, at rest
   const END = { spine: 'chest', chest: 'neck', neck: 'head', clavL: 'armL', clavR: 'armR', armL: 'foreL', armR: 'foreR', foreL: 'handL', foreR: 'handR', legL: 'shinL', legR: 'shinR', shinL: 'footL', shinR: 'footR' };
@@ -58,7 +60,7 @@ export function makePerson(THREE, pack, { look = 'a', height = 1.75 } = {}) {
   }
   /** Pose them. All of it optional but `at`:
       at [x, z] or [x, y, z] where they stand; yaw; hips { x, y, z } moved from standing (y down is a crouch); lean (forward +), side, twist (radians);
-      look: a point in the world; hand: { L, R } each { at, dir?, back?, pole? } or a point; feet: { L, R } each [x, y, z, yaw?, pitch?] from `at`, before yaw; now for breath. */
+      look: a point in the world; hand: { L, R } each { at, dir?, back?, pole?, fist? (shut round a bar 3 cm out of the palm) } or a point; feet: { L, R } each [x, y, z, yaw?, pitch?] from `at`, before yaw; now for breath. */
   function pose(o) {
     const k = 1 / S, w3 = (p) => (Array.isArray(p) ? V(...p) : p.clone()).multiplyScalar(k), yaw = Q().setFromAxisAngle(V(0, 1, 0), o.yaw || 0);
     const at = o.at.length === 2 ? V(o.at[0], 0, o.at[1]) : V(...o.at); at.multiplyScalar(k);
@@ -75,6 +77,7 @@ export function makePerson(THREE, pack, { look = 'a', height = 1.75 } = {}) {
     for (const s of ['L', 'R']) {
       const sg = s === 'L' ? 1 : -1, c = 'clav' + s, a = 'arm' + s, f = 'fore' + s, hn = 'hand' + s; place(c); set(c, natural(c)); place(a);
       const g = o.hand?.[s], t = g ? (Array.isArray(g) || g.isVector3 ? { at: g } : g) : null;
+      if (HANDS['fist_' + s]) { HANDS['fist_' + s].visible = !!t?.fist; HANDS['hand_' + s].visible = !t?.fist; }
       const rest = V(sg * (0.235 + 0.004 * sw * life), 0.80, 0.045).add(V(0, REST.hips.p.y ? h.y || 0 : 0, 0)).applyQuaternion(yaw).add(at);
       const goal = t?.at ? w3(t.at) : rest;
       // the shoulder gives a little towards a far or a high hand

@@ -7,6 +7,12 @@ import { walk } from './walk.js';
 import { drum } from './drum.js';
 import { pail } from './pail.js';
 import { stack } from './stack.js';
-export const SCENES = { nose, spin, rope, egg, walk, drum, pail, stack };
+import { slinky } from './slinky.js';
+import { gyro } from './gyro.js';
+import { flip } from './flip.js';
+import { race } from './race.js';
+export const SCENES = { nose, spin, rope, egg, walk, drum, pail, stack, slinky, gyro, flip, race };
+/** Where each is done (place.js); the rest are in the hall. */
+export const PLACE = { rope: 'stores', drum: 'quay', pail: 'farm', flip: 'farm', race: 'stores' };
 /** The modelled things each asks for (assets/3d/wonders/props), fetched when it is first opened. */
-export const PROPS = { rope: ['piano', 'post', 'lever', 'lever_arm'], walk: ['trolley', 'wheel', 'bell'], drum: ['drum'], pail: ['bucket'], stack: ['ball'] };
+export const PROPS = { rope: ['piano', 'post', 'lever', 'lever_arm'], walk: ['trolley', 'wheel', 'bell', 'board'], drum: ['drum'], pail: ['bucket'], stack: ['ball', 'board'], nose: ['board'], spin: ['board'], egg: ['board'], slinky: ['board'], gyro: ['bike', 'axle'], flip: ['racket'], race: ['ramp', 'runout'] };

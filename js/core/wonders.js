@@ -1,4 +1,4 @@
-// wonders.js — experiments beyond SUVAT: energy, turning, moments, friction, momentum.
+// wonders.js — experiments beyond SUVAT: energy, turning, moments, friction, momentum, waves.
 //
 // Each is one thing a person does by hand and one surprise. A solver returns what every kit's engine does
 // (js/core/labs.js `lab`: ok, f, the table, the going-over), and in f what the stage needs to show it: `wonder` (which
@@ -76,7 +76,7 @@ function nose(k) {
 /* ── arms in: turning ─────────────────────────────────────────────────────
    Someone turns freely on a turntable, a weight in each hand, arms out. They pull the weights in. Nothing outside turns
    them, so spread × spin (angular momentum) cannot change: less spread, more spin. */
-const SPIN = { out: 0.80, body: 1.9, arm: 3.2, rev: 0.35, pull: [1.4, 2.5], back: [6.2, 7.3], T: 9 };
+const SPIN = { out: 0.80, body: 1.9, arm: 3.2, rev: 0.35, pull: [1.4, 2.5], T: 5.2 };
 const ease = (x) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
 function spin(k) {
   const kg = pick(k.kg, 3), rin = pick(k.rin, 0.16), rev = pick(k.rev, SPIN.rev);
@@ -84,7 +84,7 @@ function spin(k) {
   if (!(rin >= 0.1 && rin <= SPIN.out)) return fail(`The hands can be from 0.1 m to ${num(SPIN.out, 1)} m from the middle.`);
   if (!(rev > 0 && rev <= 1.5)) return fail('Give the spin to start with, up to 1.5 turns a second.');
   const I = (r) => SPIN.body + 2 * kg * r * r + (2 * SPIN.arm * r * r) / 3, L = I(SPIN.out) * rev * 2 * Math.PI, w = (r) => L / I(r);
-  const [a, b] = SPIN.pull, [c, d] = SPIN.back, r = (t) => SPIN.out + (rin - SPIN.out) * (ease((t - a) / (b - a)) - ease((t - c) / (d - c)));
+  const [a, b] = SPIN.pull, r = (t) => SPIN.out + (rin - SPIN.out) * ease((t - a) / (b - a));
   const turn = step((t) => [w(r(t))], [0], { h: 0.004, T: SPIN.T }).at, rps = (t) => w(r(t)) / (2 * Math.PI), Ek = (t) => 0.5 * L * w(r(t));
   const wIn = w(rin) / (2 * Math.PI), times = wIn / rev, few = times < 1.15;
   const hand = { key: 'hand', name: 'Weight', sprite: 'none', t0: 0, tEnd: SPIN.T, pos: (t) => ({ x: r(t) * Math.cos(turn(t)[0]), y: r(t) * Math.sin(turn(t)[0]) }), vel: (t) => { const q = turn(t)[0], s = r(t) * w(r(t)); return { x: -s * Math.sin(q), y: s * Math.cos(q) }; }, speed: (t) => r(t) * w(r(t)) };
@@ -97,7 +97,7 @@ function spin(k) {
       { t: 0, h: 'Arms out', say: `Turning freely, once every ${sec(1 / rev)}. The weights are far from the middle, so there is a lot of spread: ${M`I = ${num(I(SPIN.out), 1)} [kg m^2]`}.` },
       { t: (a + b) / 2, h: 'Pulling in', say: 'The weights would go straight on if they were let. Your arms haul them inwards across their path, and that is hard work: it is where the extra speed comes from.' },
       { t: b, h: 'Arms in', say: `The spread is down to ${M`${num(I(rin), 1)} [kg m^2]`}. Nothing outside has turned you, so spread times spin must still be the same, and the spin goes up to make it so.`, eq: M`I omega = ${num(I(rin), 2)} × ${num(w(rin), 2)} = ${num(L, 1)} [kg m^2 s^-1]` },
-      { t: SPIN.T, h: 'And out again', say: 'Let the weights out and the spin drops straight back to what it was. It was never lost, and never yours to add to.' },
+      { t: SPIN.T, h: 'Still going', say: 'It goes on like this for as long as the arms stay in. Let the weights out and the spin drops straight back to what it was: the turning was never yours to add to.' },
     ],
     work: [{ f: M`I = I_0 + 2mr^2`, s: M`${num(I(0), 1)} + 2 × ${n(kg)} × ${n(SPIN.out)}^2 + arms`, r: M`${num(I(SPIN.out), 2)} [kg m^2]` }, { f: M`I_1 omega_1 = I_2 omega_2`, s: M`omega_2 = ${num(I(SPIN.out), 2)} × ${num(rev * 2 * Math.PI, 2)}/${num(I(rin), 2)}`, r: M`${num(w(rin), 2)} [rad s^-1]` }] });
   Object.assign(res.f, { wonder: 'spin', L, I, w, r, rps, out: SPIN.out, turn: (t) => turn(t)[0], Ek, times, Imax: I(SPIN.out), wmax: w(Math.min(rin, 0.16)), accel: (t) => { const q = turn(t)[0], s = r(t) * w(r(t)) ** 2; return { x: -s * Math.cos(q), y: -s * Math.sin(q) }; },
@@ -248,22 +248,24 @@ function drum(k) {
    A bucket swung in a circle at a steady speed. Turning takes an acceleration of rω² towards the middle. At the top
    gravity is ready to give g of it; if the circle takes more than that, the bucket has to push the water down as well,
    and the water stays pressed into it. If it takes less, the water leaves the circle and is a projectile. */
-const PAIL = { R: 0.9, arm: 0.52, y0: 1.42, m: 3, start: 0.45, slow: 1.2, head: 1.7 };
+const PAIL = { over: 0.9, film: 8, R: 0.9, arm: 0.52, y0: 1.42, m: 3, start: 0.45, slow: 1.2, head: 1.7 };
 function pail(k) {
-  const g = have(k.g) ? k.g : 9.81, rate = pick(k.rate, 0.8), { R, y0, m: kg, start, slow } = PAIL;
+  const g = have(k.g) ? k.g : 9.81, rate = pick(k.rate, 0.8), { R, y0, m: kg, start, slow: ease0 } = PAIL;
   if (!(g > 0)) return fail('With no gravity the water has no reason to fall: give a value for g.');
   if (!(rate >= 0.2 && rate <= 2)) return fail('Swing it round from 0.2 to 2 times a second.');
   const w = 2 * Math.PI * rate, need = w * w * R, stays = need >= g, back = (15 + 45 * clamp(rate - 0.3, 0, 1)) * RAD, crit = Math.sqrt(g / R) / (2 * Math.PI), full = (stays ? 2 : 1) * 2 * Math.PI;
   // drawn back, brought up to speed by the bottom, round and round, and brought to rest at the bottom
-  const t1 = start + (2 * back) / w, t2 = t1 + (full - slow) / w, t3 = t2 + (2 * slow) / w;
-  const th = (t) => (t <= start ? -back : t <= t1 ? -back + 0.5 * ((w * w) / (2 * back)) * (t - start) ** 2 : t <= t2 ? w * (t - t1) : t <= t3 ? full - slow + w * (t - t2) - 0.5 * ((w * w) / (2 * slow)) * (t - t2) ** 2 : full);
-  const om = (t) => (t <= start || t >= t3 ? 0 : t <= t1 ? ((w * w) / (2 * back)) * (t - start) : t <= t2 ? w : w - ((w * w) / (2 * slow)) * (t - t2)), on = (a, r = R) => ({ x: r * Math.sin(a), y: y0 - r * Math.cos(a) });
+  const t1 = start + (2 * back) / w, t2 = t1 + (full - ease0) / w, t3 = t2 + (2 * ease0) / w;
+  // kept in, the film slows as the bucket comes over the top, and ends there, upside down
+  const topAt = t1 + (full - Math.PI) / w, from = topAt - PAIL.over / w, topFilm = from + (topAt - from) * PAIL.film, clock = (t) => (stays && t > from ? Math.min(from + (t - from) / PAIL.film, topAt) : t), slow = (t) => (stays && t > from ? PAIL.film : 1);
+  const th0 = (t) => (t <= start ? -back : t <= t1 ? -back + 0.5 * ((w * w) / (2 * back)) * (t - start) ** 2 : t <= t2 ? w * (t - t1) : t <= t3 ? full - ease0 + w * (t - t2) - 0.5 * ((w * w) / (2 * ease0)) * (t - t2) ** 2 : full);
+  const th = (t) => th0(clock(t)), om0 = (t) => (t <= start || t >= t3 ? 0 : t <= t1 ? ((w * w) / (2 * back)) * (t - start) : t <= t2 ? w : w - ((w * w) / (2 * ease0)) * (t - t2)), om = (t) => om0(clock(t)), on = (a, r = R) => ({ x: r * Math.sin(a), y: y0 - r * Math.cos(a) });
   // where the bucket's push on the water runs out, and the throw from there
   const a0 = stays ? null : Math.acos(-need / g), out = stays ? Infinity : t1 + a0 / w, P = stays ? null : on(a0), u = stays ? null : { x: w * R * Math.cos(a0), y: w * R * Math.sin(a0) }, fallTo = (h) => (u.y + Math.sqrt(u.y * u.y + 2 * g * (P.y - h))) / g;
-  const atHead = stays ? null : P.x + u.x * fallTo(PAIL.head), soaked = !stays && Math.abs(atHead) < 0.22, land = stays ? Infinity : out + fallTo(soaked ? PAIL.head : 0.02), tMax = stays ? t3 + 0.9 : Math.max(land, t3) + 1.1;
+  const atHead = stays ? null : P.x + u.x * fallTo(PAIL.head), soaked = !stays && Math.abs(atHead) < 0.22, land = stays ? Infinity : out + fallTo(soaked ? PAIL.head : 0.02), tMax = stays ? topFilm : Math.max(land, t3) + 1.1;
   const pos = (t) => { if (t <= out) return on(th(t)); const q = Math.min(t, land) - out; return { x: P.x + u.x * q, y: P.y + u.y * q - 0.5 * g * q * q }; }, vel = (t) => { if (t <= out) { const a = th(t), s = om(t) * R; return { x: s * Math.cos(a), y: s * Math.sin(a) }; } return t >= land ? { x: 0, y: 0 } : { x: u.x, y: u.y - g * (t - out) }; }, speed = (t) => { const v = vel(t); return Math.hypot(v.x, v.y); };
-  const push = (t) => (t > out ? 0 : Math.max(0, kg * (om(t) ** 2 * R + g * Math.cos(th(t))))), top = kg * (need - g), topAt = t1 + (full - Math.PI) / w;
-  const r = lab({ id: 'pail', g, tMax, bodies: [{ key: 'pail', name: 'Water', sprite: 'none', t0: start, tEnd: Math.min(tMax, stays ? t3 : land), pos, vel, speed }], rate,
+  const push = (t) => (t > out ? 0 : Math.max(0, kg * (om(t) ** 2 * R + g * Math.cos(th(t))))), top = kg * (need - g);
+  const r = lab({ id: 'pail', g, tMax, bodies: [{ key: 'pail', name: 'Water', sprite: 'none', t0: start, tEnd: Math.min(tMax, land), pos, vel, speed }], rate,
     scene: { backdrop: 'lab', box: { xLo: -1.6, xHi: 1.6, yLo: 0, yHi: 2.6 }, props: [] },
     title: stays ? 'Upside down, and not a drop.' : soaked ? 'Too slow: all of it, on your head.' : 'Too slow: down it all comes.',
     cols: ['Time', 'Speed', 'The bucket’s push on the water'], units: ['m s^-1', 'N'], dp: [2, 0], hot: [1],
@@ -271,13 +273,14 @@ function pail(k) {
     beats: [
       { t: 0, h: 'Drawn back', say: `${M`${n(kg)} [kg]`} of water in a bucket, at the end of your arm. You are going to swing it right round, over your own head.` },
       { t: t1, h: 'Up to speed', say: `Round it goes, ${n(rate)} times a second. To keep turning, the water needs an acceleration of ${M`${num(need, 1)} [m s^-2]`} towards the middle of the circle the whole way.`, eq: M`a = r omega^2 = ${n(R)} × ${num(w, 2)}^2 = ${num(need, 1)} [m s^-2]` },
-      stays ? { t: topAt, h: 'Over your head', say: `Upside down, gravity pulls the water towards the middle too, but only gives it ${M`${n(g)} [m s^-2]`}. That is not enough to turn it this sharply, so the bucket’s bottom has to push it down as well. The water is pressed into the bucket, not falling out of it.`, eq: M`N = m(r omega^2 - g) = ${n(kg)}(${num(need, 1)} - ${n(g)}) = ${num(top, 0)} [N]` }
+      ...(stays ? [{ t: from, h: 'Coming over', say: `The slowest that would do is ${M`${num(crit, 2)}`} turns a second, whatever the bucket holds: the mass cancels.`, eq: M`r omega^2 = g` }] : []),
+      stays ? { t: tMax, h: 'Over your head', say: `Upside down, gravity pulls the water towards the middle too, but only gives it ${M`${n(g)} [m s^-2]`}. That is not enough to turn it this sharply, so the bucket’s bottom has to push it down as well. The water is pressed into the bucket, not falling out of it.`, eq: M`N = m(r omega^2 - g) = ${n(kg)}(${num(need, 1)} - ${n(g)}) = ${num(top, 0)} [N]` }
         : { t: out, h: 'The push runs out', say: `Near the top gravity alone pulls it in harder than this circle needs. The bucket has nothing left to push with, so the water leaves the circle and is simply a projectile.`, eq: M`r omega^2 = ${num(need, 1)} < ${n(g)}` },
-      { t: tMax, h: stays ? 'Dry' : soaked ? 'Wet' : 'On the floor', say: `${stays ? 'Not a drop out of place.' : soaked ? 'And the throw comes down exactly where you are standing.' : 'It comes down behind you.'} The slowest that would do is ${M`${num(crit, 2)}`} turns a second, whatever the bucket holds: the mass cancels.`, eq: M`r omega^2 = g` },
+      ...(stays ? [] : [{ t: tMax, h: soaked ? 'Wet' : 'On the floor', say: `${soaked ? 'And the throw comes down exactly where you are standing.' : 'It comes down behind you.'} The slowest that would do is ${M`${num(crit, 2)}`} turns a second, whatever the bucket holds: the mass cancels.`, eq: M`r omega^2 = g` }]),
     ],
     work: [{ f: M`a = r omega^2`, s: M`${n(R)} × ${num(w, 2)}^2`, r: M`${num(need, 1)} [m s^-2]` }, { f: M`omega = sqrt(g/r)`, s: M`sqrt(${n(g)}/${n(R)})`, r: M`${num(Math.sqrt(g / R), 2)} [rad s^-1]` }] });
-  Object.assign(r.f, { wonder: 'pail', R, y0, arm: PAIL.arm, w, need, stays, back, crit, start, t1, t2, t3, out, land, soaked, th, om, on, topAt, push, vol: kg, u, P,
-    graph: { s: [{ label: 'Height of the water', fn: (t) => pos(t).y }], v: [{ label: 'Speed', fn: speed }], a: [{ label: 'The bucket’s push', fn: push }] }, graphUnits: ['m', 'm s⁻¹', 'N'], graphNames: ['Height–time', 'Speed–time', 'Push–time'],
+  Object.assign(r.f, { wonder: 'pail', R, y0, arm: PAIL.arm, w, need, stays, back, crit, start, t1, t2, t3: stays ? Infinity : t3, out, land, soaked, th, om, on, topAt, from, clock, slow, push, vol: kg, u, P,
+    graph: { s: [{ label: 'Height of the water', fn: (t) => pos(t).y }], v: [{ label: 'Speed', fn: speed }], a: [{ label: 'The bucket’s push', fn: push }] }, graphUnits: ['m', 'm s⁻¹', 'N'], graphNames: stays ? ['Height–film', 'Speed–film', 'Push–film'] : ['Height–time', 'Speed–time', 'Push–time'],
     control: { key: 'rate', letGo: true, r: 0.15, hint: 'draw it further back to swing faster', say: (z) => `${num(z.rate, 2, { trim: true })} turns a second` } });
   return r;
 }
@@ -285,25 +288,23 @@ function pail(k) {
 /* ── a little ball on a big one: a collision ──────────────────────────────
    Both are let go together. The big ball reaches the floor first and comes back up into the little one, which is still
    coming down: two impacts, one after the other, each with its own coefficient of restitution. */
-const STACK = { M: 0.62, m: 0.045, R: 0.12, r: 0.034, e1: 0.85, e2: 0.9, start: 0.45, slowFall: 1.8, knock: 0.05, knockFilm: 2.2, hand: 1.35, roof: 7.15 };
+const STACK = { M: 0.62, m: 0.045, R: 0.12, r: 0.034, e1: 0.85, e2: 0.9, start: 0.45, slowFall: 1.8, knock: 0.05, knockFilm: 2.2, roof: 7.15 };
 function stack(k) {
   const g = have(k.g) ? k.g : 9.81, h = pick(k.h, 1.2), both = pick(k.both, 1) ? 1 : 0, { M: mb, m: ms_, R, r, e1, e2, start, slowFall, knock, knockFilm, roof } = STACK;
   if (!(g > 0)) return fail('With no gravity nothing drops: give a value for g.');
   if (!(h >= 0.4 && h <= 1.45)) return fail('Let them go from 0.4 to 1.45 metres up.');
   const lift = both ? 2 * R : 0, fallH = both ? h : h + 2 * R, v = Math.sqrt(2 * g * fallH), Tf = v / g, u1 = e1 * v, u2 = -v, up = both ? (mb * u1 + ms_ * u2 + mb * e2 * (u1 - u2)) / (mb + ms_) : e2 * v, big = both ? (mb * u1 + ms_ * u2 - ms_ * e2 * (u1 - u2)) / (mb + ms_) : 0;
   const top = lift + (up * up) / (2 * g), bangs = top + 2 * r > roof, reach = bangs ? roof - 2 * r : top, vTop = bangs ? Math.sqrt(up * up - 2 * g * (reach - lift)) : 0, tUp = (up - vTop) / g, alone = e2 * e2 * (h + 2 * R), times = (reach - lift) / fallH;
-  // it comes back down to the hand that let it go (off the roof, a little faster)
-  const down0 = bangs ? 0.5 * vTop : 0, hand = Math.min(STACK.hand, reach - 0.02), tDown = (-down0 + Math.sqrt(down0 * down0 + 2 * g * (reach - hand))) / g;
-  const t1 = start + Tf * slowFall, t2 = t1 + knockFilm, t3 = t2 + tUp, t4 = t3 + tDown, tMax = t4 + 1.1, clock = (t) => (t <= start ? 0 : t <= t1 ? (t - start) / slowFall : t <= t2 ? Tf + ((t - t1) / knockFilm) * knock : Tf + knock + (t - t2)), slow = (t) => (t <= start || t > t2 ? 1 : t <= t1 ? slowFall : knockFilm / knock), knockAt = (t) => clamp((t - t1) / knockFilm, 0, 1);
+  const t1 = start + Tf * slowFall, t2 = t1 + knockFilm, t3 = t2 + tUp, tMax = t3, clock = (t) => (t <= start ? 0 : t <= t1 ? (t - start) / slowFall : t <= t2 ? Tf + ((t - t1) / knockFilm) * knock : Tf + knock + (t - t2)), slow = (t) => (t <= start || t > t2 ? 1 : t <= t1 ? slowFall : knockFilm / knock), knockAt = (t) => clamp((t - t1) / knockFilm, 0, 1);
   // how squashed each one is in the knock: the big ball on the floor first, then the little one on the big one
   const squash = (t) => { const q = knockAt(t); return { big: both && q > 0 && q < 0.6 ? Math.sin((Math.PI * q) / 0.6) : 0, small: both ? (q > 0.5 && q < 1 ? Math.sin((Math.PI * (q - 0.5)) / 0.5) : 0) : q > 0 && q < 1 ? Math.sin(Math.PI * q) : 0 }; };
-  const y = (t) => { const c = clock(t); if (t <= t1) return h + 2 * R - 0.5 * g * c * c; if (t <= t2) return lift - 0.02 * squash(t).big; const q = t - t2; if (t <= t3) return lift + up * q - 0.5 * g * q * q; const d = Math.min(t, t4) - t3; return reach - down0 * d - 0.5 * g * d * d; };
-  const vel = (t) => { if (t <= start || t >= t4) return 0; if (t <= t1) return -g * clock(t); if (t <= t2) return knockAt(t) < (both ? 0.72 : 0.5) ? -v : up; return t <= t3 ? up - g * (t - t2) : -down0 - g * (t - t3); };
+  const y = (t) => { const c = clock(t); if (t <= t1) return h + 2 * R - 0.5 * g * c * c; if (t <= t2) return lift - 0.02 * squash(t).big; const q = Math.min(t, t3) - t2; return lift + up * q - 0.5 * g * q * q; };
+  const vel = (t) => { if (t <= start) return 0; if (t <= t1) return -g * clock(t); if (t <= t2) return knockAt(t) < (both ? 0.72 : 0.5) ? -v : up; return up - g * (Math.min(t, t3) - t2); };
   // the big ball afterwards: smaller and smaller bounces
   const hops = []; { let u = big, at = 0; while (u > 0.35 && hops.length < 9) { hops.push([at, u]); at += (2 * u) / g; u *= e1; } }
   const Y = (t) => { const c = clock(t); if (t <= t1) return Math.max(0, h - 0.5 * g * c * c); if (t <= t2) return 0; const q = t - t2, b = [...hops].reverse().find(([a]) => q >= a); return b ? Math.max(0, b[1] * (q - b[0]) - 0.5 * g * (q - b[0]) ** 2) : 0; };
   const V = (t) => { if (t <= start) return 0; if (t <= t1) return -g * clock(t); if (t <= t2) return knockAt(t) < 0.3 ? -v : knockAt(t) < 0.72 ? u1 : big; const q = t - t2, b = [...hops].reverse().find(([a]) => q >= a); return b && Y(t) > 0 ? b[1] - g * (q - b[0]) : 0; };
-  const mk = (key, name, f, w, second) => ({ key, name, second, sprite: 'none', t0: start, tEnd: t4, pos: (t) => ({ x: 0, y: f(t) }), vel: (t) => ({ x: 0, y: w(t) }), speed: (t) => Math.abs(w(t)) }), p = (t) => ms_ * vel(t);
+  const mk = (key, name, f, w, second) => ({ key, name, second, sprite: 'none', t0: start, tEnd: t3, pos: (t) => ({ x: 0, y: f(t) }), vel: (t) => ({ x: 0, y: w(t) }), speed: (t) => Math.abs(w(t)) }), p = (t) => ms_ * vel(t);
   const res = lab({ id: 'stack', g, tMax, bodies: both ? [mk('small', 'Little ball', y, vel), mk('big', 'Big ball', Y, V, true)] : [mk('small', 'Little ball', y, vel)], h, both,
     scene: { backdrop: 'lab', box: { xLo: -4, xHi: 4, yLo: 0, yHi: 7.4 }, props: [] },
     title: !both ? 'On its own it never gets back up.' : bangs ? 'It hit the roof.' : `Up ${n(times, 1)} times as far as it fell.`,
@@ -313,14 +314,149 @@ function stack(k) {
       { t: 0, h: 'Let go together', say: both ? `The little ball sits on the big one, ${m(h)} above the floor, and you let them both go. They fall together, side by side in speed.` : `This time the little ball is dropped alone, from the same place.` },
       { t: t1, h: 'The floor', say: `${both ? 'They have' : 'It has'} fallen ${m(fallH)} and ${both ? 'are' : 'is'} going at ${ms(v)}.${both ? ` The big ball hits the floor first and bounces, at ${ms(u1)} upwards. The little one is right above it, and still coming down.` : ''}`, eq: M`v = sqrt(2gh) = ${num(v, 2)} [m s^-1]` },
       ...(both ? [{ t: t2, h: 'The knock', say: `So they meet at ${ms(u1 - u2)}. The big ball has fourteen times the mass, so it hardly notices, and the little one is thrown off it at ${ms(up)}: more than twice as fast as it came down.`, eq: M`${n(mb)}v_1 + ${n(ms_, 3)}v_2 = ${n(mb)} × ${num(u1, 2)} - ${n(ms_, 3)} × ${num(v, 2)}` }] : []),
-      { t: t3, h: bangs ? 'The roof' : 'The top', say: both ? `Height goes with the square of the speed, so ${num(up / v, 1)} times the speed is about ${num((up / v) ** 2, 0)} times the height.${bangs ? ' There is a roof in the way.' : ` It gets ${m(reach - lift, 1)} up.`} None of that energy is new. The big ball gave it, and is left with a poor bounce.` : `Alone it gets ${m(reach)} up, less than it fell: every bounce costs it something.`, eq: M`h = v^2/(2g)` },
-      { t: tMax, h: 'Caught', say: both ? 'An exploding star does the same. The outside falls in, meets the core coming out, and is thrown off far faster than it fell.' : 'Now put the big ball under it.' },
+      { t: t3, h: bangs ? 'The roof' : 'The top', say: both ? `Height goes with the square of the speed, so ${num(up / v, 1)} times the speed is about ${num((up / v) ** 2, 0)} times the height.${bangs ? ' There is a roof in the way.' : ` It gets ${m(reach - lift, 1)} up.`} None of that energy is new: the big ball gave it. An exploding star throws off its outside the same way.` : `Alone it gets ${m(reach)} up, less than it fell: every bounce costs it something. Now put the big ball under it.`, eq: M`h = v^2/(2g)` },
     ],
     work: both ? [{ f: M`v_2 - v_1 = e(u_1 - u_2)`, s: M`${n(e2)}(${num(u1, 2)} + ${num(v, 2)})`, r: M`v_2 - v_1 = ${num(up - big, 2)} [m s^-1]` }, { f: M`m_1 v_1 + m_2 v_2 = m_1 u_1 + m_2 u_2`, s: M`${n(mb)}v_1 + ${n(ms_, 3)}v_2 = ${num(mb * u1 + ms_ * u2, 2)}`, r: M`v_2 = ${num(up, 2)} [m s^-1]` }] : [{ f: M`v = eu`, s: M`${n(e2)} × ${num(v, 2)}`, r: M`${num(up, 2)} [m s^-1]` }] });
-  Object.assign(res.f, { wonder: 'stack', R, r, y, Y, vy: vel, V, up, bigUp: big, v, u1, top, reach, bangs, times, alone, lift, fallH, start, t1, t2, t3, t4, hand, clock, slow, squash, knockAt,
+  Object.assign(res.f, { wonder: 'stack', R, r, y, Y, vy: vel, V, up, bigUp: big, v, u1, top, reach, bangs, times, alone, lift, fallH, start, t1, t2, t3, clock, slow, squash, knockAt,
     graph: { s: [{ label: 'Little ball', fn: y }, ...(both ? [{ label: 'Big ball', fn: Y }] : [])], v: [{ label: 'Little ball', fn: vel }, ...(both ? [{ label: 'Big ball', fn: V }] : [])], a: [{ label: 'Momentum of the little ball', fn: p }] }, graphUnits: ['m', 'm s⁻¹', 'kg m s⁻¹'], graphNames: ['Height–film', 'Velocity–film', 'Momentum–film'],
     control: { key: 'h', letGo: true, r: 0.13, hint: 'lift them higher or lower', at: () => ({ x: 0, y: h + (both ? R : 2 * R + r), z: 0 }), drag: (x, py) => clamp(Math.round((py - (both ? R : 2 * R + r)) * 20) / 20, 0.4, 1.45), say: (z) => `Held ${num(z.h, 2)} metres up` } });
   return res;
 }
 
-export const WONDER_SOLVERS = { nose, spin, rope, egg, walk, drum, pail, stack };
+/* ── the spring that waits: news takes time to travel ─────────────────────
+   A long soft spring hangs from a hand, stretched by nothing but its own weight (and a tennis ball, if one is tied on).
+   Let go, and it shuts from the top: each coil is still held up by the one above until the shut part reaches it. What
+   is shut falls as one lump, driven by the weight of all of it; the bottom does not move until the lump gets there. */
+const SPRING = { kg: 0.24, L: 1.15, shut: 0.075, ball: 0.058, wait: 0.35, slow: 12 };
+function slinky(k) {
+  const g = have(k.g) ? k.g : 9.81, h = pick(k.h, 2.3), tied = pick(k.ball, 0) > 0, { kg, shut, wait, slow: by } = SPRING, mu = tied ? SPRING.ball / kg : 0, L = SPRING.L * (g / 9.81);
+  if (!(g > 0)) return fail('With no gravity it does not stretch, and does not fall: give a value for g.');
+  if (!(g <= 15)) return fail('It would stretch to the floor: give a smaller g, up to 15.');
+  if (!(h >= 1.9 && h <= 2.4)) return fail('Hold the top between 1.9 and 2.4 metres up.');
+  // how high the coil a share q of the way up hangs above the bottom one; how much of the shutting is done by then
+  const up = (q) => shut * q + 2 * L * (mu * q + (q * q) / 2), whole = up(1), base = h - whole, done = (q) => (mu * (1 - q) ** 2) / 2 + 1 / 6 - (q * q) / 2 + (q * q * q) / 3;
+  if (base < 0.1) return fail('It would hang down to the floor: hold it higher.');
+  const T = Math.sqrt((4 * L * done(0)) / ((1 + mu) * g)), tMax = wait + T * by, clock = (t) => clamp((t - wait) / by, 0, T), slow = (t) => (t < wait ? 1 : by);
+  const front = (c) => { if (c <= 0) return 1; if (c >= T) return 0; const want = ((1 + mu) * g * c * c) / (4 * L); let a = 0, b = 1; for (let i = 0; i < 44; i++) { const q = (a + b) / 2; if (done(q) > want) a = q; else b = q; } return (a + b) / 2; };
+  const coil = (q, t) => { const s = front(clock(t)); return base + (q <= s ? up(q) : up(s) + shut * (q - s)); }, top = (t) => coil(1, t), low = () => base;
+  const first = (1 + mu) * Math.sqrt(2 * g * L), vTop = (t) => { const c = clock(t); return t <= wait ? 0 : c < 1e-6 ? first : ((1 + mu) * g * c) / Math.max(1 - front(c), 1e-6); }, last = (1 + mu) * g * T;
+  // its middle of mass, ball and all: that falls like anything dropped
+  const mid0 = base + (shut / 2 + 2 * L * (mu / 2 + 1 / 6)) / (1 + mu), mid = (t) => mid0 - 0.5 * g * clock(t) ** 2, fell = 0.5 * g * T * T;
+  const mk = (key, name, f, w, second) => ({ key, name, second, sprite: 'none', t0: 0, tEnd: tMax, pos: (t) => ({ x: 0, y: f(t) }), vel: (t) => ({ x: 0, y: -w(t) }), speed: w }), what = tied ? 'the ball' : 'the bottom';
+  const res = lab({ id: 'slinky', g, tMax, bodies: [mk('top', 'Top', top, vTop), mk('low', tied ? 'Ball' : 'Bottom', low, () => 0, true)], h, ball: tied ? 1 : 0,
+    scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 2.6 }, props: [] },
+    title: tied ? 'The ball hangs there with nobody holding it.' : 'You let go, and the bottom waits.',
+    cols: ['Time', 'Top', tied ? 'Ball' : 'Bottom', 'Middle of mass'], units: ['m', 'm', 'm'], dp: [2, 2, 2], hot: [1],
+    vals: (t) => [top(t), base, mid(t)],
+    beats: [
+      { t: 0, h: 'Hanging', say: `The spring hangs from your hand, ${m(whole)} of it, pulled out long by ${tied ? 'its own weight and the ball’s' : 'nothing but its own weight'}. Each coil is held up by the one above it.` },
+      { t: wait + 0.45 * T * by, h: 'Only the top falls', say: `You have let go, and the top is coming down at ${ms(vTop(wait + 0.45 * T * by))}. Lower down nothing has changed yet: every coil there is still stretched, so it still holds up the one below.` },
+      { t: tMax, h: 'The news arrives', say: `For ${M`${num(T, 2)} [s]`} ${what} has hung in the air with nobody holding it. It finds out you let go only when the top lands on it.` },
+      { t: tMax, h: 'And yet it falls', say: `Taken as a whole it cheated nobody. Its middle of mass came down ${m(fell)} in that time, exactly as a dropped stone would.`, eq: M`s = 1/2 gt^2 = 1/2 × ${n(g)} × ${num(T, 3)}^2 = ${num(fell, 2)} [m]` },
+    ],
+    work: [{ f: M`T = W_below`, s: M`${n(kg)} × ${n(g)}${tied ? ` + ${n(SPRING.ball, 3)} × ${n(g)}` : ''}`, r: M`${num((kg + (tied ? SPRING.ball : 0)) * g, 2)} [N]` }, { f: M`s = 1/2 gt^2`, s: M`1/2 × ${n(g)} × ${num(T, 3)}^2`, r: M`${num(fell, 2)} [m]` }] });
+  Object.assign(res.f, { wonder: 'slinky', tied, coil, front: (t) => front(clock(t)), top, base, whole, mid, T, wait, clock, slow, vTop, first, shut, last,
+    graph: { s: [{ label: 'Top', fn: top }, { label: tied ? 'Ball' : 'Bottom', fn: low }], v: [{ label: 'Speed of the top', fn: vTop }], a: [{ label: 'Middle of mass', fn: mid }] }, graphUnits: ['m', 'm s⁻¹', 'm'], graphNames: ['Height–film', 'Speed–film', 'Middle–film'],
+    control: { key: 'h', letGo: true, r: 0.07, hint: 'lift it higher or lower', at: () => ({ x: 0, y: h, z: 0 }), drag: (x, y) => clamp(Math.round(y * 20) / 20, 1.9, 2.4), say: (z) => `Held ${num(z.h, 2)} metres up` } });
+  return res;
+}
+
+/* ── the wheel that will not fall: a turning wheel held at one end ────────
+   A bicycle wheel on a short axle, one end of the axle on a rope and the other let go. Its weight has a moment about the
+   rope. Still, that moment turns it down. Spinning, it turns the spin's own axis, which goes round and not down. */
+const GYRO = { kg: 3.2, R: 0.30, arm: 0.17, free: 0.30, y: 1.42, T: 4.4, drag: 0.8 };
+function gyro(k) {
+  const g = have(k.g) ? k.g : 9.81, rev = pick(k.rev, 5), { kg, R, arm, free, y: py, T } = GYRO;
+  if (!(g > 0)) return fail('With no gravity nothing pulls it down: give a value for g.');
+  if (!(rev >= 0 && rev <= 10)) return fail('Give the spin from 0 to 10 turns a second.');
+  const I = 0.9 * kg * R * R, I1 = I / 2 + kg * arm * arm, w = rev * 2 * Math.PI, S = I * w, tau = kg * g * arm, om = S > 0 ? tau / S : 0;
+  // the lean of the axle from straight up, how fast that changes, how far round it has gone (its up-and-down dies away in the rope)
+  const round = (a) => (S > 0 ? (-S * Math.cos(a)) / (I1 * Math.max(Math.sin(a) ** 2, 0.02)) : 0), F = (t, [a, v]) => { const p = round(a); return [v, p * p * Math.sin(a) * Math.cos(a) - (S * p * Math.sin(a)) / I1 + (tau * Math.sin(a)) / I1 - GYRO.drag * v, p]; };
+  const at = step(F, [Math.PI / 2, 0, 0], { h: 0.002, T }).at, lean = (t) => at(t)[0], turn = (t) => at(t)[2], dip = (t) => free * Math.cos(lean(t)), end = (t) => { const a = lean(t), q = turn(t); return { x: free * Math.sin(a) * Math.cos(q), y: py + free * Math.cos(a), z: free * Math.sin(a) * Math.sin(q) }; };
+  let worst = 0; for (let i = 0; i <= 400; i++) worst = Math.min(worst, dip((T * i) / 400)); const falls = worst < -0.6 * free, drop = -worst, once = om > 0 ? (2 * Math.PI) / om : 0;
+  const vel = (t) => { const d = 1e-3, a = end(Math.max(0, t - d)), b = end(Math.min(T, t + d)), q = Math.min(T, t + d) - Math.max(0, t - d); return { x: (b.x - a.x) / q, y: (b.y - a.y) / q }; }, body = { key: 'end', name: 'Free end', sprite: 'none', t0: 0, tEnd: T, pos: (t) => { const p = end(t); return { x: p.x, y: p.y }; }, vel, speed: (t) => Math.hypot(vel(t).x, vel(t).y) };
+  const res = lab({ id: 'gyro', g, tMax: T, bodies: [body], rev,
+    scene: { backdrop: 'lab', box: { xLo: -1, xHi: 1, yLo: 0, yHi: 2.4 }, props: [] },
+    title: falls ? (rev > 0 ? 'Too slow: it sags and falls.' : 'Not spinning, it simply falls.') : 'Held at one end only, and it stays up.',
+    cols: ['Time', 'Free end: height', 'Gone round'], units: ['m', '°'], dp: [2, 0], hot: [0],
+    vals: (t) => [py + dip(t), turn(t) / RAD],
+    beats: [
+      { t: 0, h: 'Let go of one end', say: rev > 0 ? `The wheel is turning ${n(rev, 1)} times a second. One end of its axle hangs on a rope, and you let go of the other.` : 'The wheel is still. One end of its axle hangs on a rope, and you let go of the other.' },
+      { t: falls ? Math.min(T, 0.32) : 0.35 * T, h: falls ? 'Down it goes' : 'It should drop', say: `Its weight pulls down ${n(arm * 100, 0)} cm out from the rope, so there is a moment trying to tip it over.`, eq: M`mgr = ${n(kg, 1)} × ${n(g)} × ${n(arm)} = ${num(tau, 1)} [N m]` },
+      falls ? { t: T, h: 'Hanging', say: 'It ends up hanging straight down, like anything held at one end. Now set it spinning first.' }
+        : { t: 0.7 * T, h: 'Round, not down', say: 'But the wheel already has a great deal of turning, along its axle. The weight can only add a little to that, sideways. So the axle swings round to the side, and never down.' },
+      ...(falls ? [] : [{ t: T, h: 'Still up', say: `It goes once round the rope every ${M`${num(once, 1)} [s]`}. The Earth does this too: its axis swings once round in about 26 000 years.`, eq: M`Omega = mgr/(I omega) = ${num(tau, 1)}/${num(S, 1)} = ${num(om, 2)} [rad s^-1]` }]),
+    ],
+    work: [{ f: M`tau = mgr`, s: M`${n(kg, 1)} × ${n(g)} × ${n(arm)}`, r: M`${num(tau, 1)} [N m]` }, ...(rev > 0 ? [{ f: M`L = I omega`, s: M`${num(I, 2)} × ${num(w, 1)}`, r: M`${num(S, 1)} [kg m^2 s^-1]` }, { f: M`Omega = tau/L`, s: M`${num(tau, 1)}/${num(S, 1)}`, r: M`${num(om, 2)} [rad s^-1]` }] : [])] });
+  Object.assign(res.f, { wonder: 'gyro', R, arm, free, y: py, lean, turn, end, w, S, tau, om, once, falls, drop, spin: (t) => w * t,
+    graph: { s: [{ label: 'Free end', fn: (t) => py + dip(t) }], v: [{ label: 'Gone round', fn: (t) => turn(t) / RAD }], a: [{ label: 'Moment of the weight', fn: (t) => tau * Math.sin(lean(t)) }] }, graphUnits: ['m', '°', 'N m'], graphNames: ['Height–time', 'Angle–time', 'Moment–time'],
+    control: { key: 'rev', letGo: true, r: 0.06, hint: 'push the rim round for more spin', at: () => ({ x: arm, y: py - R + (2 * R * Math.min(rev, 8)) / 8, z: 0.02 }), drag: (x, q) => clamp(Math.round(((q - py + R) / (2 * R)) * 16) / 2, 0, 8), say: (z) => (z.rev > 0 ? `${num(z.rev, 1)} turns a second` : 'Not spinning') } });
+  return res;
+}
+
+/* ── the racket that turns itself over: the axis in between ───────────────
+   A racket has an easy way to turn (about its handle), a hard way (flat, like a plate) and one in between (end over
+   end). Thrown spinning about either of the first two it keeps to it. About the one in between the least wobble grows,
+   and the racket rolls over. Euler's equations for a free body, stepped, with its attitude. No throw is dead true: its
+   angular momentum leaves the hand under a degree out, whichever way it is thrown. */
+const RACKET = { I: [0.0014, 0.0150, 0.0162], off: 0.0129, spin: [2, 1.03, 1], wait: 0.4, slow: 4, y: 1.18 };
+function flip(k) {
+  const g = have(k.g) ? k.g : 9.81, axis = pick(k.axis, 2), h = pick(k.h, 1.1), { I, wait, slow: by, y: y0 } = RACKET;
+  if (!(g > 0)) return fail('With no gravity it never comes back: give a value for g.');
+  if (![1, 2, 3].includes(axis)) return fail('Spin it about its handle (1), end over end (2) or flat (3).');
+  if (!(h >= 0.5 && h <= 2)) return fail('Throw it from 0.5 to 2 metres up.');
+  const T = 2 * Math.sqrt((2 * h) / g), u = (g * T) / 2, w0 = (RACKET.spin[axis - 1] * 2 * Math.PI) / T, s0 = [0, 0, 0]; s0[axis - 1] = w0; { const j = axis === 1 ? 1 : 0; s0[j] = (w0 * RACKET.off * I[axis - 1]) / I[j]; } s0[0] = -s0[0]; s0[1] = -s0[1];
+  const F = (t, [a, b, c, q, x, y, z]) => [((I[1] - I[2]) * b * c) / I[0], ((I[2] - I[0]) * c * a) / I[1], ((I[0] - I[1]) * a * b) / I[2], (-x * a - y * b - z * c) / 2, (q * a + y * c - z * b) / 2, (q * b + z * a - x * c) / 2, (q * c + x * b - y * a) / 2];
+  const st = step(F, [...s0, 1, 0, 0, 0], { h: T / 1600, T }).at, clock = (t) => clamp((t - wait) / by, 0, T), tMax = wait + T * by, slow = (t) => (t < wait ? 1 : by);
+  const quat = (t) => { const q = st(clock(t)).slice(3), l = Math.hypot(...q); return q.map((v) => v / l); }, along = (q, v) => { const [w, x, y, z] = q, [a, b, c] = v, tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
+  // how far it has rolled: the angle between the axis it was thrown about, as marked on the racket, and where that points now
+  const E = [0, 0, 0]; E[axis - 1] = 1; const over = (t) => Math.acos(clamp(along(quat(t), E)[axis - 1], -1, 1)) / RAD, y = (t) => { const c = clock(t); return y0 + u * c - (g * c * c) / 2; }, vy = (t) => (t < wait ? 0 : u - g * clock(t)), rolls = over(tMax) > 90;
+  const res = lab({ id: 'flip', g, tMax, bodies: [{ key: 'racket', name: 'Racket', sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: 0, y: y(t) }), vel: (t) => ({ x: 0, y: vy(t) }), speed: (t) => Math.abs(vy(t)) }], axis, h,
+    scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 3.2 }, props: [] },
+    title: rolls ? 'It went up red, and came down blue.' : 'Red side up, all the way.',
+    cols: ['Time', 'Height', 'Rolled over'], units: ['m', '°'], dp: [2, 0], hot: [1],
+    vals: (t) => [y(t), over(t)],
+    beats: [
+      { t: 0, h: 'Red side up', say: axis === 2 ? `You flip it once, end over end, and it goes up ${m(h, 1)}. You do not twist it.` : axis === 1 ? `This time you twirl it about its handle as it goes up ${m(h, 1)}.` : `This time you send it up ${m(h, 1)} spinning flat, like a plate.` },
+      { t: wait + 0.5 * T * by, h: rolls ? 'Rolling over' : 'Steady', say: rolls ? 'Half way through it is on its side, and nothing has touched it since it left your hand. It is turning about the one axis that is never steady.' : 'It left your hand just as crookedly, under a degree out. This way round the wobble stays small and never grows.' },
+      { t: tMax, h: rolls ? 'Blue side up' : 'Still red side up', say: rolls ? 'A racket turns easily about its handle, and with difficulty flat like a plate. Both of those are steady. End over end lies in between, and there the least wobble feeds itself until the racket has turned right over.' : 'Now flip it end over end, and try to stop it turning over.' },
+      ...(rolls ? [{ t: tMax, h: 'Seen from orbit', say: 'In 1985 a cosmonaut spun a wing nut off its bolt and watched it do this, floating, again and again. The Earth is safe: it turns about its steadiest axis.' }] : []),
+    ],
+    work: [{ f: M`t = 2sqrt(2h/g)`, s: M`2sqrt(2 × ${n(h, 1)}/${n(g)})`, r: M`${num(T, 2)} [s]` }, { f: M`I_1 < I_2 < I_3`, s: M`${n(I[0], 4)} < ${n(I[1], 4)} < ${n(I[2], 4)}`, r: M`[kg m^2]` }] });
+  Object.assign(res.f, { wonder: 'flip', quat, y, vy, over, rolls, T, wait, clock, slow, y0, topY: y0 + h, axisName: ['handle', 'end', 'flat'][axis - 1],
+    graph: { s: [{ label: 'Height', fn: y }], v: [{ label: 'Speed up', fn: vy }], a: [{ label: 'Rolled over', fn: over }] }, graphUnits: ['m', 'm s⁻¹', '°'], graphNames: ['Height–film', 'Velocity–film', 'Roll–film'],
+    control: { key: 'h', letGo: true, r: 0.13, hint: 'throw it higher or lower', at: () => ({ x: 0, y: y0, z: 0 }), drag: (x, q) => clamp(Math.round((q - 0.35) * 10) / 10, 0.6, 1.8), say: (z) => `Up ${num(z.h, 1)} metres` } });
+  return res;
+}
+
+/* ── the race down a ramp: only the shape counts ──────────────────────────
+   Four things let go together at the top of a slope, rolling without slipping. Each one's energy is shared between
+   going along and going round, in a proportion that its shape settles alone: mass and size both cancel. */
+const RACE = { L: 3.6, run: 0.75, lanes: [
+  { key: 'marble', name: 'Marble', R: 0.02, kg: 0.084, k: 0.4 }, { key: 'ball', name: 'Bowling ball', R: 0.108, kg: 5.4, k: 0.4 },
+  { key: 'log', name: 'Solid roller', R: 0.09, kg: 3, k: 0.5 }, { key: 'hoop', name: 'Steel hoop', R: 0.16, kg: 1.6, k: 1 }] };
+function race(k) {
+  const g = have(k.g) ? k.g : 9.81, th = pick(k.th, 10), { L, run } = RACE;
+  if (!(g > 0)) return fail('With no gravity nothing rolls: give a value for g.');
+  if (!(th >= 2 && th <= 25)) return fail('Tilt the ramp by from 2° to 25°.');
+  const pull = g * Math.sin(th * RAD), wait = 0.45, lanes = RACE.lanes.map((b) => { const a = pull / (1 + b.k), T = Math.sqrt((2 * L) / a), v = a * T; return { ...b, a, T, v, turning: b.k / (1 + b.k), s: (t) => { const c = Math.max(0, t - wait); if (c <= T) return (a * c * c) / 2; const stop = (2 * run) / v, q = Math.min(c - T, stop); return L + v * q - (v * q * q) / (2 * stop); }, u: (t) => { const c = t - wait; if (c <= 0) return 0; if (c <= T) return a * c; return Math.max(0, v * (1 - (c - T) / ((2 * run) / v))); } }; });
+  const [mar, ball, log, hoop] = lanes, tMax = wait + hoop.T + 0.5, clock = (t) => clamp(t - wait, 0, hoop.T), body = (b, i) => ({ key: b.key, name: b.name, second: i > 0, sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: b.s(t) * Math.cos(th * RAD), y: (L - Math.min(b.s(t), L)) * Math.sin(th * RAD) }), vel: (t) => ({ x: b.u(t) * Math.cos(th * RAD), y: -b.u(t) * Math.sin(th * RAD) }), speed: b.u });
+  const heavy = ball.kg / mar.kg, res = lab({ id: 'race', g, tMax, bodies: lanes.map(body), th,
+    scene: { backdrop: 'lab', box: { xLo: -2, xHi: 3, yLo: 0, yHi: 2 }, props: [] },
+    title: 'The marble and the bowling ball tie.',
+    cols: ['Time', 'Marble', 'Bowling ball', 'Hoop'], units: ['m', 'm', 'm'], dp: [2, 2, 2], hot: [0, 1],
+    vals: (t) => [mar, ball, hoop].map((b) => Math.min(b.s(t), L)),
+    beats: [
+      { t: 0, h: 'The gate lifts', say: `All four set off together, ${m(L, 1)} from the line. The bowling ball has ${n(heavy, 0)} times the mass of the marble.` },
+      { t: wait + ball.T, h: 'A dead heat', say: `The marble and the bowling ball cross the line together, after ${M`${num(ball.T, 2)} [s]`}. Twice the mass is pulled twice as hard and is twice as hard to move, and the size cancels in the same way.`, eq: M`a = (g sin theta)/(1 + 2/5) = ${num(ball.a, 2)} [m s^-2]` },
+      { t: wait + log.T, h: 'Then the roller', say: 'All of them get the same energy from the slope for their mass. The more of it goes into turning, the less is left for going along. A solid roller spends a third of its energy on turning, a ball only two sevenths.' },
+      { t: tMax, h: 'The hoop, last', say: `A hoop has all of its mass out at the rim, so half of its energy goes into turning. It comes in ${M`${num(hoop.T - ball.T, 2)} [s]`} behind. Any hoop would, whatever it weighed.`, eq: M`a = (g sin theta)/(1 + 1) = ${num(hoop.a, 2)} [m s^-2]` },
+    ],
+    work: [{ f: M`mgh = 1/2 mv^2 + 1/2 I omega^2`, s: M`I = kmr^2, omega = v/r`, r: M`a = (g sin theta)/(1 + k)` }, { f: M`T = sqrt(2L/a)`, s: M`sqrt(2 × ${n(L, 1)}/${num(ball.a, 2)})`, r: M`${num(ball.T, 2)} [s]` }] });
+  Object.assign(res.f, { wonder: 'race', L, run, lanes, wait, clock, gate: (t) => clamp((t - 0.12) / (wait - 0.12), 0, 1),
+    graph: { s: [{ label: 'Bowling ball', fn: ball.s }, { label: 'Hoop', fn: hoop.s }], v: [{ label: 'Bowling ball', fn: ball.u }, { label: 'Hoop', fn: hoop.u }], a: [{ label: 'Bowling ball', fn: (t) => (t > wait && t < wait + ball.T ? ball.a : 0) }, { label: 'Hoop', fn: (t) => (t > wait && t < wait + hoop.T ? hoop.a : 0) }] }, graphNames: ['Distance–time', 'Speed–time', 'Acceleration–time'],
+    control: { key: 'th', letGo: true, r: 0.10, hint: 'tilt the ramp', at: () => ({ x: -L * Math.cos(th * RAD), y: 0.12 + L * Math.sin(th * RAD), z: 0 }), drag: (x, q) => clamp(Math.round(Math.asin(clamp((q - 0.12) / L, 0.02, 0.9)) / RAD * 2) / 2, 4, 20), say: (z) => `Tilted ${num(z.th, 1)}°` } });
+  return res;
+}
+
+export const WONDER_SOLVERS = { nose, spin, rope, egg, walk, drum, pail, stack, slinky, gyro, flip, race };

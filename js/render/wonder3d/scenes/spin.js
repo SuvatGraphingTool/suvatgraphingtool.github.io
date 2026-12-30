@@ -1,5 +1,6 @@
 // spin.js — arms in: someone turning on a turntable with a weight in each hand.
 import { clamp, smooth, mix } from '../stage.js';
+const TAU = 2 * Math.PI;
 
 export function spin(K) {
   const { THREE, M, mesh, at } = K, group = new THREE.Group(), who = K.person({ look: 'c' }); group.add(who.group);
@@ -19,17 +20,22 @@ export function spin(K) {
     }
     group.add(d); return d;
   };
+  // where each weight has just been: a ribbon behind it, that goes thin and clear
+  const NT = 30, trail = () => { const g = new THREE.BufferGeometry(), n = (NT + 1) * 2, al = new Float32Array(n * 4), ix = []; for (let i = 0; i <= NT; i++) for (const j of [0, 1]) al.set([1, 0.62, 0.22, 0.85 * (1 - i / NT) ** 1.2], (i * 2 + j) * 4); for (let i = 0; i < NT; i++) { const q = i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(al, 4)); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); m.frustumCulled = false; group.add(m); return m; }, trails = { L: trail(), R: trail() };
+  group.add(K.chalk('spin', -2.85, -3.1, 0.42));
   const bells = { L: bell(), R: bell() }; let last = null, turned = 0, from = 0, was = null, reach = null;
 
   function update(f, t, o) {
     // waiting, it goes round by the clock on the wall; set off, on from where it had got to
+    // (it is turned a few parts in a hundred further, or less far, so that the last picture is of their face)
     if (o.armed) { const dt = last == null ? 0 : clamp((o.now - last) / 1000, 0, 0.1); last = o.now; const r = o.held ? f.rin : f.out; reach = reach == null ? r : reach + (r - reach) * Math.min(1, dt * 9); turned += f.w(reach) * dt; from = turned; was = reach; } else last = null;
-    const r = o.armed ? reach : mix(was ?? f.out, f.r(t), smooth(t, 0, 0.5)), a = o.armed ? turned : from + f.turn(t), c = Math.cos(a), s = Math.sin(a);
+    const r = o.armed ? reach : mix(was ?? f.out, f.r(t), smooth(t, 0, 0.5)), all = f.turn(f.tMax), due = ((0.45 - from - all + Math.PI) % TAU + TAU) % TAU - Math.PI, a = o.armed ? turned : from + f.turn(t) * (1 + due / all), c = Math.cos(a), s = Math.sin(a);
     disc.rotation.y = a; const inn = 1 - clamp((r - 0.16) / (f.out - 0.16), 0, 1), spun = (x, y, z) => [x * c + z * s, y, -x * s + z * c], w3 = (x, y, z) => spun(x, TOP + y, z);
     const hand = {}; for (const k of ['L', 'R']) {
-      const g = k === 'L' ? 1 : -1, fold = smooth(inn, 0.3, 1), p = w3(g * r, mix(1.36, 1.24, smooth(inn)), mix(0.05, 0.27, smooth(inn, 0.25, 1))), b = bells[k];
+      const g = k === 'L' ? 1 : -1, fold = smooth(inn, 0.3, 1), p = w3(g * r, mix(1.33, 1.24, smooth(inn)), mix(0.05, 0.27, smooth(inn, 0.25, 1))), b = bells[k];
       b.position.set(...p); b.rotation.set(0, a + g * 1.25 * fold, 0); for (const h of b.userData.heads) h.scale.setScalar(mix(0.72, 1.12, clamp((f.kg - 1) / 4, 0, 1)));
-      hand[k] = { at: [p[0], p[1] + 0.026, p[2]], dir: spun(g * mix(1, 0.05, fold), 0, mix(0.02, 1, fold)), back: spun(g * 0.15 * inn, 1, 0), pole: mix([g * 0.1, -0.35, -1], [g * 0.9, -1, -0.25], smooth(inn)) };
+      { const A = trails[k].geometry.attributes.position, sweep = clamp(f.w(r) * 0.42, 0, 3.0); for (let i = 0; i <= NT; i++) { const b = a - (sweep * i) / NT, cb = Math.cos(b), sb = Math.sin(b), lx = g * r, lz = mix(0.05, 0.27, smooth(inn, 0.25, 1)), h = 0.055 * (1 - 0.75 * (i / NT)); for (const j of [0, 1]) A.setXYZ(i * 2 + j, lx * cb + lz * sb, p[1] + (j ? h : -h), -lx * sb + lz * cb); } A.needsUpdate = true; }
+      hand[k] = { fist: true, at: [p[0], p[1] + 0.030, p[2]], dir: spun(g * mix(1, 0.05, fold), 0, mix(0.02, 1, fold)), back: spun(g * 0.15 * inn, 1, 0), pole: mix([g * 0.1, -0.35, -1], [g * 0.9, -1, -0.25], smooth(inn)) };
     }
     who.pose({ at: [0, TOP, 0], yaw: a, now: o.now, hand, look: w3(0, 1.60, 3), hips: { y: -0.012 - 0.02 * inn }, lean: 0.02 * inn, feet: { L: [0.10, 0, 0, 0.16], R: [-0.10, 0, 0, -0.16] } });
   }

@@ -45,23 +45,5 @@ tr = noise(1024, 9, 6, 21)[:512]; line = .34 + .24 * noise(1024, 6, 3, 23)[0]; m
 leaf = np.array([128, 158, 84]) * (.62 + .85 * noise(1024, 26, 4, 22)[:512, :, None]) + np.array([36, 40, 10]); leaf = leaf * .62 + np.array([232, 236, 214]) * .38; im2 = im2 * (1 - mk[..., None]) + leaf * mk[..., None]
 gr = np.clip((y - .86) * 22, 0, 1); im2 = im2 * (1 - gr[..., None]) + np.array([150, 184, 98]) * gr[..., None]
 o = Image.fromarray(np.clip(im2, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)); o.save(f'{out}/outside.jpg', quality=80)
-# the blackboard: 1536 x 640, chalk
-W2, H2 = 1536, 640; bd = np.array([34, 48, 44])[None, None] * (0.92 + .30 * np.array(Image.fromarray((noise(1024, 3, 5, 31) * 255).astype(np.uint8)).resize((W2, H2)))[..., None] / 255)
-ink = Image.new('L', (W2 * 2, H2 * 2), 0); d = ImageDraw.Draw(ink); F = '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf'
-f = lambda s: ImageFont.truetype(F, s * 2)
-P = lambda *a: [v * 2 for v in a]
-import math
-d.line(P(90, 70, 470, 70), fill=235, width=9)
-for x in range(100, 470, 24): d.line(P(x, 70, x + 16, 50), fill=180, width=5)
-O = (280, 70); Lh = 400
-for a, c in ((-40, 235), (0, 120), (40, 160)):
-    x, yb = O[0] + Lh * math.sin(math.radians(a)), O[1] + Lh * math.cos(math.radians(a)); d.line(P(*O, x, yb), fill=c, width=6); d.ellipse(P(x - 24, yb - 24, x + 24, yb + 24), outline=c, width=7)
-for i in range(-40, 41, 5):
-    p = lambda q: (O[0] + Lh * math.sin(math.radians(q)), O[1] + Lh * math.cos(math.radians(q))); d.line(P(*p(i), *p(i + 2.6)), fill=150, width=5)
-yl = O[1] + Lh * math.cos(math.radians(40))
-for x in range(20, 560, 22): d.line(P(x, yl, x + 11, yl), fill=200, width=5)
-d.text(P(610, 80), 'energy is kept', font=f(62), fill=225); d.text(P(610, 190), 'mgh   →   ½mv²   →   mgh', font=f(74), fill=240)
-d.text(P(610, 330), 'L  =  I ω', font=f(84), fill=235); d.text(P(1010, 330), 'p  =  mv', font=f(84), fill=225); d.line(P(610, 455, 1330, 455), fill=170, width=5); d.text(P(610, 480), 'what goes in must come out', font=f(54), fill=190)
-ink = np.array(ink.filter(ImageFilter.GaussianBlur(1.6)).resize((W2, H2), Image.LANCZOS)) / 255.; dust = np.array(Image.fromarray((noise(1024, 150, 2, 33) * 255).astype(np.uint8)).resize((W2, H2))) / 255.
-ink = ink * np.clip(.35 + 1.1 * dust, 0, 1); save('blackboard', bd * (1 - ink[..., None]) + np.array([236, 238, 230]) * ink[..., None], 88)
+# (the blackboards' drawings are made by yard_tex.py)
 print({k: os.path.getsize(f'{out}/{k}') // 1024 for k in sorted(os.listdir(out))})

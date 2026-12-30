@@ -1,10 +1,10 @@
-import { TAU, clamp, smooth, hall, person2d } from './parts.js';
+import { TAU, clamp, smooth, yard, person2d } from './parts.js';
 
 /* ── one hand holds a piano ────────────────────────────────────────────── */
 const PX = -1.75, DX = 0.92, DY = 1.15, R = 0.154, MAT = 0.31;
 export const box = () => ({ x0: -2.9, x1: 2.9, y0: -0.05, y1: 3.75 });
 export function flat(g, f, t, S) {
-  hall(g, S); const { X, Y, k, armed } = S, go = armed ? 0 : t, y = MAT + f.y(go), rr = (x, y1, w, h, c, r = 4) => { g.fillStyle = c; g.beginPath(); g.roundRect(X(x), Y(y1), w * k, h * k, r); g.fill(); };
+  yard(g, S, 'stores'); const { X, Y, k, armed } = S, go = armed ? 0 : t, y = MAT + f.y(go), rr = (x, y1, w, h, c, r = 4) => { g.fillStyle = c; g.beginPath(); g.roundRect(X(x), Y(y1), w * k, h * k, r); g.fill(); };
   const path = (P, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke(); }, rope = '#d9b27a';
   rr(PX - 1.02, MAT, 2.04, MAT, '#23508f', 8);
   path([[PX - 0.5, y + 1.2], [PX, y + 2.05], [PX + 0.5, y + 1.2]], '#e8a92c', 5); path([[PX, y + 2.05], [PX, 9]], rope, 5); path([[DX - R, 9], [DX - R, DY]], rope, 5);
@@ -29,7 +29,7 @@ export function over(g, f, t, S) {
   const N1 = (x) => T`${num(x, x < 10 ? 1 : 0)} [N]`;
   // the two pulls, where they are: the piano's, down; the hand's, along the rope
   const a = at(PX + 0.95, y + 1.0, 0), b = at(PX + 0.95, y + 0.25, 0); if (on > 0 && !gone && a.seen) { S.arrow(g, a.x, a.y, a.x, a.y + (b.y - a.y) * on, { color: '#ffe08a', width: 4, head: 13 }); L.add(`weight ${N1(f.W)}`, a.x + 12, (a.y + b.y) / 2, { color: '#ffffff', size: phone ? 14 : 17, weight: 800, align: 'left', pri: 9, maxPush: 20 }); }
-  const h = at(1.52, 1.02, 0); if (on > 0 && !gone && h.seen) L.add(N1(f.holds ? f.left : 200), h.x - 4, h.y - 34, { color: '#ffffff', size: phone ? 15 : 19, weight: 800, align: 'center', pri: 9, maxPush: 26 });
+  const h = S.flat ? at(1.52, 1.02, 0) : at(DX + 0.60 * 0.652, 1.02, -0.60 * 0.758); if (on > 0 && !gone && h.seen) L.add(N1(f.holds ? f.left : 200), h.x - 10, h.y + 40, { color: '#ffffff', size: phone ? 15 : 19, weight: 800, align: 'center', pri: 9, maxPush: 26 });
   if (armed) { const q = at(DX, DY + 0.30, 0); L.add(f.turns === 1 ? '1 turn' : `${f.turns} turns`, q.x + 34, q.y - 6, { color: '#ffffff', size: 15, weight: 800, align: 'left', pri: 8, maxPush: 20 }); }
   // the pull as it goes round, turn by turn
   const rows = f.steps, W = phone ? 186 : 250, rh = phone ? 21 : 25, H = 40 + rows.length * rh + 10, x = w - W - (phone ? 10 : 16), y0 = phone ? S.h - H - 48 : 92, bx = x + (phone ? 82 : 100), bw = W - (phone ? 82 : 100) - 66;

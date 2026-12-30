@@ -1,4 +1,4 @@
-import { TAU, clamp, smooth, hall, person2d } from './parts.js';
+import { TAU, clamp, smooth, yard, person2d } from './parts.js';
 
 /* ── the drum that won't come ──────────────────────────────────────────── */
 export const box = () => ({ x0: -1.75, x1: 2.75, y0: -0.05, y1: 2.0 });
@@ -6,7 +6,7 @@ export const grip = (f) => { const h = f.handFor(f.ang); return { x: h[0], y: h[
 /** The angle whose hand is nearest to where the pointer is. */
 export const drag = (p, f) => { let best = 70, d = Infinity; for (let a = 12; a <= 80; a++) { const h = f.handFor(a), q = Math.hypot(h[0] - p.x, (h[1] - p.y) * 0.5); if (q < d) { d = q; best = a; } } return best; };
 export function flat(g, f, t, S) {
-  hall(g, S); const { X, Y, k, armed } = S, go = armed ? 0 : t, cx = f.cx(go), H = f.hand(go), L = f.leaves(go), turn = f.x(go) / f.R, disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(cx), Y(f.R), r * k, 0, TAU); g.fill(); };
+  yard(g, S, 'quay'); const { X, Y, k, armed } = S, go = armed ? 0 : t, cx = f.cx(go), H = f.hand(go), L = f.leaves(go), turn = f.x(go) / f.R, disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(cx), Y(f.R), r * k, 0, TAU); g.fill(); };
   for (const s of [1, -1]) { const x = f.o + s * f.room, P = [[0.137, 0], [0.356, 0.13], [0.40, 0.13], [0.425, 0]]; g.fillStyle = '#b23a2a'; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(X(x + s * p[0]), Y(p[1])) : g.moveTo(X(x + s * p[0]), Y(p[1])))); g.fill(); }
   const all = f.hand(f.end)[0] - f.hand(0)[0], p = Math.abs(all) > 1e-3 ? (H[0] - f.hand(0)[0]) / all : 0, B = H[0] + 0.44, foot = (u, d) => f.hand(0)[0] + 0.44 + all * u + d, lean = 0.05 * f.pull(go) / f.F;
   person2d(g, S, { hip: [B + 0.04 + lean, 0.88], neck: [B + lean * 2, 1.44], head: [B - 0.05 + lean * 2, 1.62], handN: H, handF: [H[0] + 0.12, H[1] + 0.12 * Math.tan(f.th) * 0.6], footN: [foot(smooth(p, 0.05, 0.55), -0.18), 0], footF: [foot(smooth(p, 0.5, 0.98), 0.18), 0] }, { dir: -1, top: '#2f6f8f', skin: '#9a6646', hair: '#1c1512', legs: '#3a3a40' });
@@ -21,7 +21,7 @@ export function over(g, f, t, S) {
   const a = at(O[0], O[1], zf), b = at(mx, 0, zf), c = at(cx, 0, zf), far = Math.abs(mx - cx) < 1.4; g.save(); g.setLineDash([3, 8]); g.lineCap = 'round'; for (const [col, W] of [['rgba(0,0,0,0.5)', 6], [gold, 3]]) { g.strokeStyle = col; g.lineWidth = W; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } g.restore();
   for (const [q, col, r] of [[b, gold, 5], [c, '#ffffff', 7]]) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(q.x, q.y, r + 2.5, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill(); }
   const side = mx < cx ? -1 : 1; L.add('it turns about here', c.x - side * 12, c.y + 24, { color: '#ffffff', size: 13, weight: 700, align: side > 0 ? 'right' : 'left', pri: 8, maxPush: 26 }); if (far && !f.stuck) L.add('the rope’s line', b.x + side * 12, b.y + 24, { color: gold, size: 13, weight: 700, align: side > 0 ? 'left' : 'right', pri: 8, maxPush: 26 });
-  const pull = f.pull(go); if (pull > 0) { const h = at(H[0], H[1], z), e = at(H[0] + Math.cos(f.th) * 0.42, H[1] + Math.sin(f.th) * 0.42, z), n = pull / f.F; S.arrow(g, h.x, h.y, h.x + (e.x - h.x) * n, h.y + (e.y - h.y) * n, { color: gold, width: 5, head: 16 }); L.add(T`${num(f.F, 0)} [N]`, e.x + 8, e.y - 12, { color: gold, size: phone ? 14 : 17, weight: 800, align: 'left', pri: 8, maxPush: 24 }); }
+  const pull = f.pull(go); if (pull > 0) { const h = at(H[0], H[1], z), e = at(H[0] + Math.cos(f.th) * 0.42, H[1] + Math.sin(f.th) * 0.42, z), n = pull / f.F; S.arrow(g, h.x, h.y, h.x + (e.x - h.x) * n, h.y + (e.y - h.y) * n, { color: gold, width: 5, head: 16 }); L.add(T`${num(f.F, 0)} [N]`, (h.x + e.x) / 2 - 16, (h.y + e.y) / 2 - 10, { color: gold, size: phone ? 14 : 17, weight: 800, align: 'right', pri: 8, maxPush: 24 }); }
   const x = f.x(go); if (Math.abs(x) > 0.05) { const y = f.R * 2 + 0.14, p = at(f.o, y, z), q = at(f.o + x, y, z); S.arrow(g, p.x, p.y, q.x, q.y, { color: P.disp, width: 4, head: 14 }); L.add(T`${num(Math.abs(x), 2)} [m]`, (p.x + q.x) / 2, p.y - 16, { color: '#ffffff', size: 15, weight: 800, align: 'center', pri: 7, maxPush: 24 }); }
   { const q = at(cx, f.R, z); if (q.seen) S.noteMover(g, q.x, q.y, f.R * q.s, { strong: true }); }
   // the angle, and which way each angle goes

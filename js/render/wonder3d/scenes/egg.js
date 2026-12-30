@@ -3,15 +3,15 @@ import { clamp, smooth, mix } from '../stage.js';
 
 export function egg(K) {
   const { THREE, M, mesh, at, std } = K, group = new THREE.Group(), who = K.person({ look: 'b' }); group.add(who.group);
-  const shell = new THREE.MeshPhysicalMaterial({ color: 0xe7c3a0, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.5 }), prof = []; for (let i = 0; i <= 26; i++) { const a = (Math.PI * i) / 26, y = -Math.cos(a) * 0.0295, r = Math.sin(a) * 0.0222 * (1 - 0.13 * Math.cos(a) * -1 * (y > 0 ? 1 : 0.55)); prof.push(new THREE.Vector2(Math.max(r, 0), y)); }
-  const eggG = new THREE.LatheGeometry(prof, 36), theEgg = mesh(eggG, shell); theEgg.scale.setScalar(1.25); group.add(theEgg);
+  const shell = new THREE.MeshPhysicalMaterial({ color: 0xb9743f, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.5 }), prof = []; for (let i = 0; i <= 26; i++) { const a = (Math.PI * i) / 26, y = -Math.cos(a) * 0.0295, r = Math.sin(a) * 0.0222 * (1 - 0.13 * Math.cos(a) * -1 * (y > 0 ? 1 : 0.55)); prof.push(new THREE.Vector2(Math.max(r, 0), y)); }
+  const eggG = new THREE.LatheGeometry(prof, 36), theEgg = mesh(eggG, shell); theEgg.scale.setScalar(1.7); group.add(theEgg);
   // a stool with a tray of eggs beside them
   const stool = new THREE.Group(); stool.add(at(mesh(new THREE.CylinderGeometry(0.17, 0.165, 0.04, 40), K.PM.oak.clone()), 0, 0.64, 0)); stool.children[0].material.vertexColors = false; for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2, l = mesh(new THREE.CylinderGeometry(0.014, 0.018, 1, 12), stool.children[0].material); K.span(l, [Math.cos(a) * 0.11, 0.63, Math.sin(a) * 0.11], [Math.cos(a) * 0.18, 0, Math.sin(a) * 0.18]); stool.add(l); }
   const card = std({ color: 0x8f877b, roughness: 0.95 }); stool.add(at(mesh(new THREE.BoxGeometry(0.27, 0.018, 0.19), card), 0, 0.669, 0)); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = (i - 1.5) * 0.062, z = (j - 1) * 0.058; stool.add(at(mesh(new THREE.CylinderGeometry(0.028, 0.020, 0.022, 18, 1, true), card), x, 0.688, z)); if (!(i === 3 && j === 1)) { const e = mesh(eggG, shell); e.position.set(x, 0.708, z); e.rotation.y = i * 2 + j; stool.add(e); } } stool.position.set(-2.62, 0, 0.62); group.add(stool);
 
   const X = 1.70, Y0 = 1.42;
   // the sheet: a grid, hung from a rail by clips; it takes a dent where the egg is, and a fold along its foot to catch it
-  const sheetG = new THREE.Group(), NU = 46, NV = 46, W = 1.9, H = 1.72, TOP = 2.28, g = new THREE.PlaneGeometry(W, H, NU, NV), p0 = g.attributes.position, cloth = mesh(g, new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, side: THREE.DoubleSide })); sheetG.add(cloth); group.add(sheetG);
+  const sheetG = new THREE.Group(), NU = 46, NV = 46, W = 1.9, H = 1.72, TOP = 2.28, g = new THREE.PlaneGeometry(W, H, NU, NV), p0 = g.attributes.position, cloth = mesh(g, new THREE.MeshStandardMaterial({ color: 0x3f86cf, roughness: 0.88, side: THREE.DoubleSide })); sheetG.add(cloth); group.add(sheetG);
   const uv = []; for (let i = 0; i < p0.count; i++) uv.push([p0.getX(i), p0.getY(i) + H / 2]);     // [across, up from the foot]
   const rail = mesh(new THREE.CylinderGeometry(0.014, 0.014, W + 0.25, 16), M.steel); rail.rotation.x = Math.PI / 2; rail.position.set(X, TOP + 0.03, 0); sheetG.add(rail);
   for (const z of [-1, 1]) { const zz = z * (W / 2 + 0.09); sheetG.add(at(mesh(new THREE.CylinderGeometry(0.015, 0.015, TOP + 0.05, 16), M.dark), X, (TOP + 0.05) / 2, zz), at(mesh(new THREE.SphereGeometry(0.026, 20, 14), M.brass), X, TOP + 0.07, zz)); for (const d of [[0.34, 0], [-0.34, 0], [0, 0.22 * z]]) { const l = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 12), M.dark); K.span(l, [X, 0.30, zz], [X + d[0], 0.012, zz + d[1]]); sheetG.add(l); } }
@@ -19,9 +19,9 @@ export function egg(K) {
   const drape = (depth, y, z) => {
     const P = g.attributes.position; for (let i = 0; i < uv.length; i++) {
       const [u, v] = uv[i], up = v / H, fold = Math.max(0, 0.30 - v) / 0.30, wave = 0.020 * Math.sin(u * 13 + 0.6 * Math.sin(v * 3)) * (1 - 0.55 * up) + 0.008 * Math.sin(u * 29 + 1);
-      const yy = TOP - (H - v) * 0.985, d = Math.hypot((u - z) / 0.62, (yy - y) / 0.72), dent = depth * (Math.exp(-d * d * 1.9) * 0.55 + 0.45 * Math.max(0, 1 - Math.hypot(u - z, yy - y) / 0.95) ** 1.35) * Math.min(1, (1 - up) * 4.5);
+      const yy = TOP - (H - v) * 0.985, d = Math.hypot((u - z) / 0.62, (yy - y) / 0.72), dent = depth * (Math.exp(-d * d * 1.9) * 0.55 + 0.45 * Math.max(0, 1 - Math.hypot(u - z, yy - y) / 0.95) ** 1.35) * Math.min(1, (1 - up) * 4.5), an = Math.atan2(yy - y, u - z), crease = depth * 0.13 * Math.cos(an * 9 + 0.8 * Math.sin(an * 2)) * smooth(d, 0.12, 0.5) * Math.exp(-d * d * 1.1) * Math.min(1, (1 - up) * 4.5);
       // its foot is turned up towards the thrower, in a gutter
-      P.setXYZ(i, X + wave * (1 - Math.min(1, dent * 3)) + dent - Math.sin(fold * 1.7) * 0.19, yy + fold * fold * 0.23 + dent * 0.10, u);
+      P.setXYZ(i, X + wave * (1 - Math.min(1, dent * 3)) + dent + crease - Math.sin(fold * 1.7) * 0.19, yy + fold * fold * 0.23 + dent * 0.10, u);
     } P.needsUpdate = true; g.computeVertexNormals();
   };
   // the wall: a slab of painted brick on a frame
@@ -35,10 +35,13 @@ export function egg(K) {
   const drips = [[-0.05, 0.42, 0.010], [0.02, 0.60, 0.013], [0.075, 0.33, 0.008]].map(([z, l, r]) => { const d = mesh(new THREE.CapsuleGeometry(r, 1, 6, 12), yolk, false); d.userData = { z, l, r }; splat.add(d); return d; });
   const bits = Array.from({ length: 26 }, (_, i) => { const a = (i * 2.399) % 6.283, b = mesh(new THREE.SphereGeometry(0.030, 5, 3, 0, 1.1 + (i % 3) * 0.3, 0.6, 0.8), shell.clone()); b.material.side = THREE.DoubleSide; b.userData = { v: [-(0.7 + (i % 5) * 0.32), 1.7 * Math.sin(a) + 0.7, 1.9 * Math.cos(a)], w: [i * 1.7 % 9 - 4, i * 2.9 % 9 - 4, i * 4.1 % 9 - 4] }; group.add(b); return b; });
 
+  // the one before, thrown at the wall: it stands behind, to be seen beside this one
+  const other = new THREE.Group(), keep = wall.clone(); other.add(keep); { const s = new THREE.Group(), a = mesh(blob(1.3, 140, 0.150, 0.40), white, false), b = mesh(blob(2.9, 120, 0.074, 0.30), yolk, false); for (const q of [a, b]) { q.rotation.y = -Math.PI / 2; s.add(q); } b.position.x = -0.006; for (const [z, l, r] of [[-0.05, 0.42, 0.010], [0.02, 0.60, 0.013], [0.075, 0.33, 0.008]]) { const d = mesh(new THREE.CapsuleGeometry(r, 1, 6, 12), yolk, false); d.scale.set(1, l / (1 + 2 * r), 0.8); d.position.set(-0.008, -0.05 - l / 2, z); s.add(d); } s.position.set(X - 0.004, 1.45, 0.1); s.scale.set(1, 1.35, 1.35); other.add(s); } { const q = new THREE.Group(); other.position.x = -X; q.add(other); q.position.set(0.15, 0, -2.35); q.rotation.y = 1.22; group.add(q); other.userData.q = q; }
+  group.add(K.chalk('egg', -3.0, -3.25, 0.4));
   let held = [-1.9, 1.8, 0.2];
   function update(f, t, o) {
     const go = o.armed ? 0 : t, S = f.sheet, back = clamp((f.v - 5) / 17, 0, 1), w = f.wind, arc = smooth(go, 0.10, w), after = smooth(go, w, w + 0.55);
-    sheetG.visible = S; wall.visible = !S; splat.visible = !S && go > f.t1;
+    sheetG.visible = S; wall.visible = !S; other.visible = S; splat.visible = !S && go > f.t1;
     // the throw: from behind the head, over the shoulder, to where the egg leaves, and on through
     const F = f.from, A = [-2.12 - 0.36 * back, 1.62 - 0.08 * back, 0.34], B = [-1.96, 1.95, 0.22], C = [F[0] + 0.02, F[1], 0.02], u = o.armed ? 0 : go < w ? arc * arc : 1, q = (a, b, c, s) => a.map((_, i) => (1 - s) ** 2 * a[i] + 2 * s * (1 - s) * b[i] + s * s * c[i]);
     let h = q(A, B, C, u); if (go >= w) h = mix(C, [-1.42, 1.02, -0.06], after); held = h; const X0 = -2.02;
@@ -55,6 +58,6 @@ export function egg(K) {
       const tt = (go - f.t1) * (go < f.t2 ? 0.16 : 1) + (go > f.t2 ? 0 : 0), rt = go < f.t2 ? (go - f.t1) * 0.16 : (f.t2 - f.t1) * 0.16 + (go - f.t2); void tt; for (const b of bits) { const { v, w: sp } = b.userData; b.visible = true; const y = f.at + v[1] * rt - 4.9 * rt * rt; b.position.set(X - 0.02 + v[0] * rt, Math.max(0.008, y), v[2] * rt * 0.6); const c = y > 0.008 ? rt : 0.8; b.rotation.set(sp[0] * c, sp[1] * c, sp[2] * c); }
     } else for (const b of bits) b.visible = false;
   }
-  const camera = (f, t, o) => { const wide = { pos: [-0.35, 1.72, 5.6], at: [-0.22, 1.28, 0], fov: 37 }, near = f.sheet ? { pos: [-0.35, 1.72, 2.75], at: [1.55, 1.30, -0.05], fov: 37 } : { pos: [0.05, 1.62, 2.15], at: [1.62, 1.33, 0], fov: 36 }; const u = o.wide === true || o.armed ? 0 : smooth(t, f.wind + 0.05, f.t1 + 0.1); return { pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u), fov: mix(wide.fov, near.fov, u), focus: [mix(-0.2, 1.2, u), 0, 0], reach: 3 }; };
+  const camera = (f, t, o) => { const wide = { pos: [0.10, 1.72, 5.9], at: [0.50, 1.26, 0], fov: 37 }, near = f.sheet ? { pos: [-0.10, 1.66, 2.35], at: [1.62, 1.26, 0.02], fov: 36 } : { pos: [0.05, 1.62, 2.15], at: [1.62, 1.33, 0], fov: 36 }; const u = o.wide === true || o.armed ? 0 : smooth(t, f.wind + 0.05, f.t1 + 0.1) - (f.sheet ? 0.68 * smooth(t, f.t2 + 0.5, f.tMax - 0.1) : 0); return { pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u), fov: mix(wide.fov, near.fov, u), focus: [mix(-0.2, 1.2, u), 0, 0], reach: 3 }; };
   return { group, update, camera, who, grip: () => ({ x: held[0] + 0.045, y: held[1] + 0.02, z: held[2] }), plane: () => ({ p: [0, 0, 0.3], n: [0, 0, 1] }) };
 }

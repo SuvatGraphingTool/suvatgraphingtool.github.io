@@ -15,7 +15,7 @@ for r, k in ((1, .55), (2, .40), (4, .28)):
                 q = np.roll(B, (dy, dx), (0, 1)); w = np.exp(-((np.roll(L, (dy, dx), (0, 1)) - L) / k) ** 2) * np.roll(lit, (dy, dx), (0, 1)) * (.75 if dx and dy else 1); S += q * w[..., None]; W += w
     B = np.where(lit[..., None], S / np.maximum(W, 1e-6)[..., None], B)
 hi = float(np.percentile(B[lit], 99.6)); im = np.clip(B / hi, 0, 1) ** (1 / 2.2)
-Image.fromarray((im * 255 + .5).astype(np.uint8)).save(f'{out}/lm.webp', quality=88, method=6)
+Image.fromarray((im * 255 + .5).astype(np.uint8)).save(f'{out}/lm.webp', quality=int(sys.argv[3]) if len(sys.argv) > 3 else 88, method=6)
 # Radiance .hdr, run-length coded
 b = open(f'{pre}/env.hdr', 'rb').read(); i = b.index(b'\n\n') + 2; j = b.index(b'\n', i); H, W2 = int(b[i:j].split()[1]), int(b[i:j].split()[3]); p = j + 1; E = np.zeros((H, W2, 4), np.uint8)
 for y in range(H):

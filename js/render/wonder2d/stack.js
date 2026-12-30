@@ -1,24 +1,25 @@
 import { TAU, clamp, smooth, stroke, hall, person2d } from './parts.js';
 
 /* ── a little ball on a big one ────────────────────────────────────────── */
-export const box = (f) => ({ x0: -3.2, x1: 3.2, y0: -0.05, y1: Math.max(3, f.reach + 0.5) });
+export const box = (f) => ({ x0: -3.2, x1: 3.2, y0: -0.05, y1: Math.max(3, f.reach + 1.3) });
 export function flat(g, f, t, S) {
-  hall(g, S); const { X, Y, k, armed } = S, go = armed ? 0 : t, q = f.squash(go), y = Math.max(f.y(go), 0), B = f.Y(go), off = smooth(go, f.start - 0.06, f.start + 0.2), get = smooth(go, f.t4 - 0.55, f.t4 - 0.06), hy = f.h + 0.1, at = [-0.06 - 0.12 * off * (1 - get), hy + (f.hand - 0.03 - hy) * get];
+  hall(g, S); const { X, Y, k, armed } = S, go = armed ? 0 : t, q = f.squash(go), y = Math.max(f.y(go), 0), B = f.Y(go), off = smooth(go, f.start - 0.06, f.start + 0.2), at = [-0.06 - 0.12 * off, f.h + 0.1];
   person2d(g, S, { hip: [-0.52, 0.90], neck: [-0.48, 1.46], head: [-0.43, 1.64], handN: at, handF: [-0.06 - 0.12 * off, f.h + 0.02 + 0.1 * off], footN: [-0.38, 0], footF: [-0.66, 0] }, { top: '#d99a2e', hair: '#5a3820', skin: '#e2ab8c' });
   const ball = (cy, r, s, c, line) => { g.save(); g.translate(X(0), Y(cy)); g.scale(1 / Math.sqrt(s), s); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r * k, 0, TAU); g.fill(); if (line) { g.strokeStyle = 'rgba(30,16,8,0.8)'; g.lineWidth = Math.max(1.2, 0.012 * k); for (const d of [-0.55, 0, 0.55]) { g.beginPath(); g.ellipse(0, 0, Math.abs(d) * r * k, r * k, 0, 0, TAU); g.stroke(); } g.beginPath(); g.moveTo(-r * k, 0); g.lineTo(r * k, 0); g.stroke(); } g.restore(); };
-  const sb = 1 - 0.2 * q.big, ss = 1 - 0.3 * q.small; if (f.both) ball(B + f.R * sb, f.R, sb, '#c9601f', true); ball((go > f.t1 && go < f.t2 && f.both ? 2 * f.R * sb : y) + f.r * ss, Math.max(f.r, 5 / k), ss, '#18a5c4');
+  const sb = 1 - 0.18 * q.big, ss = 1 - 0.22 * q.small; if (f.both) ball(B + f.R * sb, f.R, sb, '#c9601f', true); ball((go > f.t1 && go < f.t2 && f.both ? 2 * f.R * sb : y) + f.r * ss, Math.max(f.r, 5 / k), ss, '#18a5c4');
 }
 export function over(g, f, t, S) {
   const { at, w, phone, P, L, num, T, armed } = S, go = armed ? 0 : t, gold = '#ffe08a', y = Math.max(f.y(go), 0), c = at(0, y + f.r, 0), b = at(0, f.Y(go) + f.R, 0);
   const level = (h, x0, x1, col, s) => { const p = at(x0, h, 0), q = at(x1, h, 0); g.save(); g.setLineDash([4, 7]); g.lineCap = 'round'; for (const [cc, W] of [['rgba(0,0,0,0.4)', 5], [col, 2.4]]) { g.strokeStyle = cc; g.lineWidth = W; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); L.add(s, q.x + 8, q.y, { color: col, size: phone ? 13 : 15, weight: 700, align: 'left', pri: 7, maxPush: 24 }); };
   if (!armed && go > f.start) level(f.h + 2 * f.R, -0.35, 0.5, '#ffffff', 'dropped from here');
-  if (go >= f.t3) level(f.reach + f.r, -0.5, 0.5, gold, f.bangs ? 'the roof' : f.both ? `${num(f.times, 1)} times as far` : T`${num(f.reach, 2)} [m]`);
+  if (go >= f.t3 - 1e-9) level(f.reach + f.r, -0.5, 0.5, gold, f.bangs ? 'the roof' : f.both ? `${num(f.times, 1)} times as far` : T`${num(f.reach, 2)} [m]`);
   if (go > f.t2) { const pts = []; const e = Math.min(go, f.t3); for (let i = 0; i <= 24; i++) pts.push(at(0, f.y(f.t2 + ((e - f.t2) * i) / 24) + f.r, 0)); stroke(g, pts, { color: P.disp, width: 2.6 }); }
+  if (go >= f.t3 - 1e-9 && c.seen) { g.save(); g.fillStyle = '#18a5c4'; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, Math.max(6, f.r * c.s), 0, TAU); g.fill(); g.stroke(); g.restore(); S.noteMover(g, c.x, c.y, 13, { strong: true }); }
   // how fast each is going, and which way: the whole of it is in these two
   if (go > f.start && go < f.t3) {
     const kv = 0.055, arrow = (p, v, col, dx, name) => { if (Math.abs(v) < 0.3) return; const e = at(0, 0, 0), u = at(0, 1, 0), one = Math.abs(u.y - e.y), x = p.x + dx, l = clamp(Math.abs(v) * kv * one, 16, 150) * Math.sign(v); S.arrow(g, x, p.y + l / 2, x, p.y - l / 2, { color: col, width: 5, head: 15 }); L.add(T`${num(Math.abs(v), 1)} [m s^-1]`, x + (dx < 0 ? -14 : 14), p.y, { color: '#ffffff', size: phone ? 13 : 16, weight: 800, align: dx < 0 ? 'right' : 'left', pri: 9, maxPush: 30 }); void name; };
     const wide = at(f.R, 0.5, 0).x - at(0, 0.5, 0).x; arrow(c, f.vy(go), P.vel, wide + 26); if (f.both && go < f.t2 + 0.25) arrow(b, f.V(go), P.second, -wide - 26);
   }
-  if (go >= f.start && go < f.t4) S.noteMover(g, c.x, c.y, 12, { strong: true });
+  if (go >= f.start && go < f.t3) S.noteMover(g, c.x, c.y, 12, { strong: true });
   const sl = f.slow(go); if (!armed && sl > 1.1 && go < f.t2) L.add(`slowed ${num(sl, sl < 10 ? 1 : 0, { trim: true })} times`, w / 2, phone ? 214 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
 }

@@ -24,7 +24,7 @@ def mat(name, rgb=(200, 200, 200), rough=.6, metal=0., img=None, tile=1., emit=0
     MATS[name] = m; return m
 W = (255, 255, 255)
 mat('floor', W, .32, img='oak_floor', tile=1.44, turn=45); mat('panel', W, .45, img='oak', tile=1.0); mat('wall', (62, 104, 100), .85, img='plaster', tile=2.0); mat('ceil', W, .8, img='boards', tile=1.2)
-mat('stone', (214, 204, 186), .8, img='plaster', tile=1.3); mat('iron', (38, 44, 50), .5, .6); mat('brass', (206, 160, 78), .28, 1.); mat('white', (238, 234, 224), .6); mat('board', W, .85, img='blackboard'); mat('outside', W, 1, img='outside')
+mat('stone', (214, 204, 186), .8, img='plaster', tile=1.3); mat('iron', (38, 44, 50), .5, .6); mat('brass', (206, 160, 78), .28, 1.); mat('white', (238, 234, 224), .6); mat('outside', W, 1, img='outside')
 mat('glow', (255, 214, 150), .5, emit=9); mat('red', (150, 42, 34), .75); mat('green', (52, 84, 58), .75); mat('blue', (40, 66, 104), .75); mat('cream', (226, 208, 170), .8); mat('leaf', (64, 112, 52), .7); mat('clay', (176, 98, 66), .85); mat('sea', (70, 128, 156), .4)
 
 def obj(name, V, F, m, smooth=False, bevel=0.):
@@ -133,16 +133,7 @@ def lamp(x, y, z=4.6):
     L = bpy.data.lights.new('l', 'POINT'); L.energy = 55; L.color = (1, .76, .48); L.shadow_soft_size = .08; o = bpy.data.objects.new('l', L); o.location = (x, y, z - .10); col.objects.link(o)
 for x in (-4.9, 4.9):
     for y in (.6, -2.2): lamp(x, y)
-# the blackboard, on the left wall between two posts, and on the back between... it stands where the camera sees it
-def blackboard(x, y, w=3.0, h=1.25, z=1.62, ang=0.):
-    c, s = math.cos(ang), math.sin(ang); T = lambda u, d, zz: (x + u * c - d * s, y + u * s + d * c, zz); B = lambda u0, u1, d0, d1, z0, z1, m, bev=0.: (lambda o: (setattr(o, 'location', (x, y, 0)), setattr(o, 'rotation_euler', (0, 0, ang)), o)[2])(box(u0, u1, d0, d1, z0, z1, m, bev))
-    o = obj('board', [T(-w / 2, -.031, z - h / 2), T(w / 2, -.031, z - h / 2), T(w / 2, -.031, z + h / 2), T(-w / 2, -.031, z + h / 2)], [(0, 1, 2, 3)], 'board'); o['fit'] = 1
-    B(-w / 2, w / 2, -.03, .02, z - h / 2, z + h / 2, 'panel')
-    for a, b2, c2, d2 in ((-w / 2 - .07, w / 2 + .07, z + h / 2, z + h / 2 + .07), (-w / 2 - .07, w / 2 + .07, z - h / 2 - .07, z - h / 2), (-w / 2 - .07, -w / 2, z - h / 2, z + h / 2), (w / 2, w / 2 + .07, z - h / 2, z + h / 2)): B(a, b2, -.045, .035, c2, d2, 'panel', .008)
-    B(-w / 2, w / 2, -.12, -.03, z - h / 2 - .09, z - h / 2 - .065, 'panel', .005)
-    for u in (-w / 2 + .15, w / 2 - .15): B(u - .035, u + .035, .02, .08, .06, z + h / 2 + .02, 'panel', .006); B(u - .04, u + .04, -.38, .46, 0, .07, 'panel', .01)
-    for u, m in ((-.3, 'white'), (-.16, 'white'), (.05, 'cream')): B(u, u + .08, -.09, -.078, z - h / 2 - .065, z - h / 2 - .053, m)
-blackboard(2.55, 4.35, ang=math.radians(-7))
+# (the blackboard is a thing of its own, tools/blender/props.py: each experiment stands it where it is out of the way, with its own drawing)
 # glass-fronted cases with instruments and books, against the back wall under the side windows and on the right wall
 rr = np.random.default_rng(5)
 def books(x0, x1, y, z, d=.17):

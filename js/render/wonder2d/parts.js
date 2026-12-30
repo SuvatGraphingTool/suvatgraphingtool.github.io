@@ -22,6 +22,28 @@ export function energy(g, f, t, S) {
 const line = (S, pts) => { const q = pts.map((p) => S.at(...p)); return q.every((p) => p.s > 0) ? q : null; };
 export function dashed(g, S, a, b, color, width = 2) { const q = line(S, [a, b]); if (q) { g.save(); g.lineCap = 'round'; g.setLineDash([2, 7]); g.lineWidth = width + 2; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.moveTo(q[0].x, q[0].y); g.lineTo(q[1].x, q[1].y); g.stroke(); g.lineWidth = width; g.strokeStyle = color; g.beginPath(); g.moveTo(q[0].x, q[0].y); g.lineTo(q[1].x, q[1].y); g.stroke(); g.restore(); } return q; }
 
+/* ── the yard, flat: the warehouse, the quay or the farm behind what is done ───────────── */
+export function yard(g, { X, Y, k, w, h }, side) {
+  const gy = Y(0), rect = (x, y, W, H, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.roundRect(X(x), Y(y), W * k, H * k, r); g.fill(); }, xa = -(X(0) / k) - 0.2, xb = (w - X(0)) / k + 0.2, sky = g.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#5f97cf'); sky.addColorStop(1, '#cfe2ea'); g.fillStyle = sky; g.fillRect(0, 0, w, gy);
+  const cloud = (x, y, s) => { g.fillStyle = 'rgba(255,255,255,0.8)'; for (const [a, b, r] of [[0, 0, 0.34], [0.36, 0.05, 0.42], [0.78, 0, 0.30], [0.4, -0.12, 0.34]]) { g.beginPath(); g.ellipse(X(x + a * s), Y(y + b * s), r * s * k * 1.3, r * s * k * 0.62, 0, 0, TAU); g.fill(); } };
+  if (side === 'stores') {
+    g.fillStyle = '#94503a'; g.fillRect(0, 0, w, gy); g.strokeStyle = 'rgba(60,24,14,0.28)'; g.lineWidth = 1; for (let y = 0.7, r = 0; Y(y) > 0; y += 0.15, r++) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(w, Y(y)); for (let x = Math.floor(xa) + (r % 2) * 0.225; x < xb; x += 0.45) { g.moveTo(X(x), Y(y)); g.lineTo(X(x), Y(y + 0.15)); } g.stroke(); }
+    for (const x of [-6.6, -4.2, 5.6]) { rect(x - 0.06, 2.66, 1.32, 1.72, '#d6cebc', 4); rect(x, 2.6, 1.2, 1.5, '#2d4656'); for (let i = 1; i < 3; i++) rect(x + i * 0.4 - 0.02, 2.6, 0.04, 1.5, '#ece8de'); for (let i = 1; i < 4; i++) rect(x, 1.1 + i * 0.375, 1.2, 0.04, '#ece8de'); }
+    rect(2.75, 3.1, 2.5, 3.1, '#d6cebc', 6); rect(2.88, 2.98, 2.24, 2.98, '#2c6854'); g.strokeStyle = 'rgba(10,30,24,0.5)'; for (let x = 3.1; x < 5.1; x += 0.22) { g.beginPath(); g.moveTo(X(x), Y(2.98)); g.lineTo(X(x), gy); g.stroke(); }
+    rect(xa, 0.55, xb - xa, 0.55, '#cbc3b0'); rect(xa, 4.2, xb - xa, 0.16, '#cbc3b0');
+  } else if (side === 'quay') {
+    cloud(-2.4, 2.0, 0.9); cloud(1.7, 2.35, 1.1); g.fillStyle = '#a9bccb'; g.beginPath(); g.moveTo(0, Y(0.95)); g.quadraticCurveTo(X(-1.6), Y(1.35), X(0.2), Y(0.95)); g.fill(); const sea = g.createLinearGradient(0, Y(0.95), 0, gy); sea.addColorStop(0, '#6f9fb6'); sea.addColorStop(1, '#2f6f86'); g.fillStyle = sea; g.fillRect(0, Y(0.95), w, gy - Y(0.95));
+    rect(3.18, 1.75, 0.24, 0.85, '#f0eee6'); rect(3.18, 1.45, 0.24, 0.22, '#b23a2a'); rect(3.21, 1.95, 0.18, 0.20, '#b23a2a', 3); rect(2.95, 0.98, 0.9, 0.12, '#8d8674');
+    g.fillStyle = '#2c6096'; g.beginPath(); g.moveTo(X(1.25), Y(0.62)); g.lineTo(X(2.75), Y(0.70)); g.lineTo(X(2.5), Y(0.18)); g.lineTo(X(1.4), Y(0.18)); g.fill(); rect(1.45, 1.05, 0.5, 0.42, '#f0eee6', 2); rect(1.40, 1.09, 0.6, 0.06, '#b23a2a'); rect(2.14, 1.75, 0.03, 1.1, '#7a5a3a'); rect(xa, 0.20, xb - xa, 0.20, '#cbc3b0'); for (const x of [-0.9, 2.45]) { rect(x - 0.05, 0.36, 0.10, 0.18, '#2a3036'); rect(x - 0.08, 0.40, 0.16, 0.07, '#2a3036', 4); }
+  } else {
+    cloud(-1.9, 2.35, 0.8); cloud(0.9, 2.5, 0.9); g.fillStyle = '#9db7a4'; g.beginPath(); g.moveTo(0, Y(1.15)); g.quadraticCurveTo(X(-0.6), Y(1.75), w, Y(1.2)); g.lineTo(w, gy); g.lineTo(0, gy); g.fill(); g.fillStyle = '#86a850'; g.fillRect(0, Y(1.12), w, gy - Y(1.12));
+    rect(-1.95, 1.60, 1.05, 0.7, '#f3efe4'); g.fillStyle = '#5c6674'; g.beginPath(); g.moveTo(X(-2.02), Y(1.58)); g.lineTo(X(-1.85), Y(2.0)); g.lineTo(X(-1.0), Y(2.0)); g.lineTo(X(-0.83), Y(1.58)); g.fill(); rect(-1.8, 2.16, 0.13, 0.24, '#f3efe4'); rect(-1.42, 1.38, 0.16, 0.4, '#2c6096'); for (const x of [-1.78, -1.14]) rect(x, 1.40, 0.16, 0.16, '#2d4656');
+    rect(1.52, 1.5, 0.07, 0.6, '#624e3c'); g.fillStyle = '#4f7f36'; for (const [x, y, r] of [[1.30, 1.72, 0.26], [1.62, 1.92, 0.33], [1.86, 1.66, 0.25], [1.55, 1.62, 0.24]]) { g.beginPath(); g.arc(X(x), Y(y), r * k, 0, TAU); g.fill(); }
+    rect(xa, 0.86, xb - xa, 0.86, '#8f8877'); g.strokeStyle = 'rgba(40,34,26,0.45)'; g.lineWidth = 1.2; for (let y = 0.17, r = 0; y < 0.9; y += 0.17, r++) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(w, Y(y)); for (let x = Math.floor(xa) + (r % 2) * 0.17; x < xb; x += 0.34) { g.moveTo(X(x), Y(y)); g.lineTo(X(x), Y(y - 0.17)); } g.stroke(); } for (let x = Math.floor(xa * 7) / 7; x < xb; x += 1 / 7) rect(x, 0.98, 0.12, 0.13, '#a39c8a', 2);
+  }
+  g.fillStyle = '#847d72'; g.fillRect(0, gy, w, h - gy); g.strokeStyle = 'rgba(40,36,30,0.35)'; g.lineWidth = 1; for (let i = 0, y = gy; y < h; i++, y += 11 + i * 1.5) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); for (let x = (i % 2) * 16; x < w; x += 32) { g.moveTo(x, y); g.lineTo(x, y + 11 + i * 1.5); } g.stroke(); }
+}
+
 /* ── the flat hall, and a person in it ─────────────────────────────────── */
 export function hall(g, { X, Y, k, w, h }) {
   const gy = Y(0), wall = g.createLinearGradient(0, 0, 0, gy); wall.addColorStop(0, '#24514d'); wall.addColorStop(1, '#2f655f'); g.fillStyle = wall; g.fillRect(0, 0, w, gy);

@@ -72,8 +72,8 @@ def wheel():
     for i in range(5): a = 2 * math.pi * i / 5; o.append(tube([(.018 * math.cos(a), 0, .018 * math.sin(a)), (.056 * math.cos(a), 0, .056 * math.sin(a))], .0085, 'red', 10))
     return o
 def bell():
-    """A brass bell on a stand with an arm: the bell hangs at the origin's 1.62 m, the foot behind it at y = +.62."""
-    o = [lathe((0, .62, 0), [(0, 0), (.17, 0), (.17, .012), (.15, .024), (.04, .034), (.022, .05), (.018, 1.88), (0, 1.88)], 'iron', 32), tube([(0, .62, 1.80), (0, .58, 1.88), (0, .48, 1.90), (0, .02, 1.90), (0, -.03, 1.885)], .013, 'iron', 12), lathe((0, 0, 1.80), [(.010, 0), (.010, .09), (0, .09)], 'iron', 12)]
+    """A brass bell on a stand with an arm: the bell hangs at the origin's 1.62 m, the foot in front of it at y = −.86, clear of the trolley."""
+    o = [lathe((0, -.86, 0), [(0, 0), (.17, 0), (.17, .012), (.15, .024), (.04, .034), (.022, .05), (.018, 1.88), (0, 1.88)], 'iron', 32), tube([(0, -.86, 1.80), (0, -.82, 1.88), (0, -.72, 1.90), (0, -.02, 1.90), (0, .03, 1.885)], .013, 'iron', 12), lathe((0, 0, 1.80), [(.010, 0), (.010, .09), (0, .09)], 'iron', 12)]
     p = [(.112, 0), (.116, .006), (.104, .022), (.086, .05), (.074, .09), (.068, .125), (.054, .150), (.030, .164), (.018, .168), (.018, .185), (0, .188)]; q = [(r - .007, z) for r, z in reversed(p[:-3])]
     o.append(lathe((0, 0, 1.62), p, 'brass', 48)); o.append(lathe((0, 0, 1.618), [(.0, .15), (.103, .001), (.109, .0)], 'brass', 48)); o.append(lathe((0, 0, 1.60), [(0, 0), (.016, .006), (.018, .018), (.012, .032), (.005, .04), (.005, .15), (0, .15)], 'iron', 16)); o.append(tube([(0, 0, 1.60), (0, 0, 1.44)], .005, 'red', 8)); o.append(lathe((0, 0, 1.40), [(0, 0), (.014, .005), (.017, .018), (.012, .034), (0, .04)], 'red', 16)); return o
 
@@ -81,12 +81,16 @@ def drum():
     """A wooden cable drum's two ends, its axle along x, its middle at the origin: boards cut round, a steel tyre, a red batten."""
     o = []
     for s in (-1, 1):
-        for i in range(8):
+        # (the near end is a rim and spokes, so that the rope on the middle, and where it leaves it, can be seen)
+        if s < 0:
+            o.append(lathe((-.205, 0, 0), [(.405, 0), (.484, 0), (.484, .034), (.405, .034), (.405, 0)], 'oak', 96, 'x'))
+            for a in (60, 120): c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); o.append(prism([(-c * .44 - d * .034, -d * .44 + c * .034), (c * .44 - d * .034, d * .44 + c * .034), (c * .44 + d * .034, d * .44 - c * .034), (-c * .44 + d * .034, -d * .44 - c * .034)], -.203, -.175, 'oak', .005))
+        for i in range(8 if s > 0 else 0):
             y0, y1 = -.484 + i * .121 + .001, -.484 + (i + 1) * .121 - .001; ys = np.linspace(y0, y1, 9); h = lambda y: math.sqrt(max(.485 ** 2 - y * y, .0006)); o.append(prism([(y, h(y)) for y in ys] + [(y, -h(y)) for y in ys[::-1]], *sorted((s * .172, s * .206)), 'oak', .003))
         o.append(lathe((min(s * .168, s * .210), 0, 0), [(.482, 0), (.500, 0), (.500, .042), (.482, .042), (.482, 0)], 'iron', 96, 'x'))
         o.append(box(*sorted((s * .206, s * .230)), -.052, .052, -.445, .445, 'red', .006))
         o.append(lathe((min(s * .230, s * .240), 0, 0), [(.045, 0), (.092, 0), (.092, .010), (.045, .010), (.045, 0)], 'iron', 40, 'x')); o.append(lathe((min(s * .15, s * .238), 0, 0), [(0, 0), (.044, 0), (.044, .088), (0, .088)], 'ebony', 32, 'x'))
-        for a in range(6): t = math.pi / 6 + a * math.pi / 3; o.append(lathe((min(s * .206, s * .218), .27 * math.cos(t), .27 * math.sin(t)), [(0, 0), (.020, 0), (.020, .012), (0, .012)], 'steel', 6, 'x'))
+        for a in range(6 if s > 0 else 0): t = math.pi / 6 + a * math.pi / 3; o.append(lathe((min(s * .206, s * .218), .27 * math.cos(t), .27 * math.sin(t)), [(0, 0), (.020, 0), (.020, .012), (0, .012)], 'steel', 6, 'x'))
         for z in (-.39, -.27, .27, .39):
             for y in (-.026, .026): o.append(lathe((min(s * .229, s * .235), y, z), [(0, 0), (.009, 0), (.009, .006), (0, .006)], 'steel', 14, 'x'))
     return o
@@ -108,6 +112,62 @@ def ball():
         o.append(ring(side))
     return o
 
-for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket', 'ball')]:
+def board():
+    """A blackboard on two feet, 3.0 x 1.25 m, its middle at z = 1.62; the chalk side (material 'chalk', put on in the page) faces −y."""
+    w, h, z = 3.0, 1.25, 1.62; o = [box(-w / 2, w / 2, -.030, .02, z - h / 2, z + h / 2, 'oak')]
+    for x0, x1, z0, z1 in ((-w / 2 - .07, w / 2 + .07, z + h / 2, z + h / 2 + .07), (-w / 2 - .07, w / 2 + .07, z - h / 2 - .07, z - h / 2), (-w / 2 - .07, -w / 2, z - h / 2, z + h / 2), (w / 2, w / 2 + .07, z - h / 2, z + h / 2)): o.append(box(x0, x1, -.045, .035, z0, z1, 'oak', .008))
+    o.append(box(-w / 2, w / 2, -.12, -.03, z - h / 2 - .09, z - h / 2 - .065, 'oak', .005))
+    for u in (-w / 2 + .15, w / 2 - .15): o.append(box(u - .035, u + .035, .02, .08, .06, z + h / 2 + .02, 'oak', .006)); o.append(box(u - .04, u + .04, -.38, .46, 0, .07, 'oak', .01))
+    for u, m in ((-.3, 'white'), (-.16, 'white'), (.05, 'cream')): o.append(box(u, u + .08, -.09, -.078, z - h / 2 - .065, z - h / 2 - .053, m))
+    return o
+
+def bike():
+    """A bicycle wheel weighted at its rim, .30 m to the tyre, its axle along x, its middle at the origin."""
+    o = [lathe((-.022, 0, 0), [(.268, .006), (.284, .001), (.297, .010), (.301, .022), (.297, .034), (.284, .043), (.268, .038), (.268, .006)], 'rubber', 96, 'x'), lathe((-.014, 0, 0), [(.246, .002), (.270, 0), (.270, .028), (.246, .026), (.240, .014), (.246, .002)], 'steel', 96, 'x')]
+    o.append(lathe((-.045, 0, 0), [(.0, 0), (.016, 0), (.034, .004), (.034, .010), (.018, .014), (.018, .076), (.034, .080), (.034, .086), (.016, .090), (0, .090)], 'brass', 40, 'x'))
+    for i in range(28):
+        a = 2 * math.pi * i / 28; s = 1 if i % 2 else -1; b = a + (.42 if (i // 2) % 2 else -.42); o.append(tube([(s * .038, .030 * math.cos(b), .030 * math.sin(b)), (s * .004, .244 * math.cos(a), .244 * math.sin(a))], .0013, 'steel', 6))
+        o.append(tube([(s * .0045, .236 * math.cos(a), .236 * math.sin(a)), (s * .004, .246 * math.cos(a), .246 * math.sin(a))], .003, 'brass', 8))
+    for a in (0, 2 * math.pi / 3, 4 * math.pi / 3):
+        for x0, x1 in ((-.0228, -.0205), (.0205, .0228)): o.append(prism([(r * math.cos(a + d), r * math.sin(a + d)) for r, d in [(.2735, u) for u in np.linspace(-.20, .20, 9)] + [(.2925, u) for u in np.linspace(.20, -.20, 9)]], x0, x1, 'red', 0))
+    return o
+
+def axle():
+    """The bicycle wheel's axle, which does not turn: an eye for the rope at the origin, a red grip at the free end, .30 m along x."""
+    o = [tube([(.012, 0, 0), (.29, 0, 0)], .0075, 'steel', 16), tube([(-.002 + .016 * math.cos(a), 0, .016 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]], .0042, 'steel', 10, True)]
+    o.append(lathe((.216, 0, 0), [(.0, 0), (.015, 0), (.0185, .004), (.0175, .020), (.0185, .034), (.0175, .050), (.0185, .066), (.0185, .092), (.015, .098), (0, .098)], 'red', 28, 'x')); return o
+
+def racket():
+    """A racket .68 m long, its strings covered: red on top, blue underneath. The handle lies along −x, the middle of mass is the origin."""
+    E = lambda a, r=1.: (.175 + .168 * r * math.cos(a), .128 * r * math.sin(a)); A = np.linspace(0, 2 * math.pi, 73)[:-1]
+    o = [tube([(*E(a), 0) for a in A], .0105, 'white', 14, True)]
+    for s in (-1, 1): o.append(tube([(.070, s * .100, 0), (.020, s * .062, 0), (-.045, s * .020, 0), (-.10, s * .010, 0)], .0085, 'white', 12))
+    for z0, z1, m in ((.0006, .0050, 'red'), (-.0050, -.0006, 'blue')): V = [(*E(a, .955), z) for z in (z0, z1) for a in A]; k = len(A); o.append(obj(V, [tuple(range(k))[::-1], tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], m))
+    o.append(lathe((-.345, 0, 0), [(0, 0), (.019, 0), (.0205, .006), (.0180, .016), (.0165, .03), (.0160, .20), (.0145, .215), (.0115, .235), (.0100, .30), (0, .30)], 'ebony', 28, 'x'))
+    for i in range(11): x = -.322 + i * .0165; o.append(lathe((x, 0, 0), [(.0150, 0), (.0172, .002), (.0172, .013), (.0150, .015)], 'rubber', 28, 'x'))
+    for z, m in ((.0118, 'red'), (-.0118, 'blue')): o.append(box(-.075, -.052, -.0085, .0085, *sorted((z, z * .3)), m, .002))
+    return o
+
+def ramp():
+    """The race's ramp: four lanes, 3.72 m of oak from the line (x = 0) up to x = −3.72; z = 0 is what the things roll on."""
+    o = []; L = 3.72; W = .54
+    for i in range(8): y = -W + i * .135; o.append(box(-L, 0, y + .0015, y + .1335, -.030, 0, 'oak', .003))
+    for y in (-W - .02, -.27, 0, .27, W + .02): h = .055 if abs(y) > .5 else .022; o.append(box(-L, 0, y - (.02 if abs(y) > .5 else .007), y + (.02 if abs(y) > .5 else .007), -.055 if abs(y) > .5 else 0, h, 'cream' if abs(y) < .5 else 'green', .004))
+    for x in (-3.4, -2.3, -1.2, -.15): o.append(box(x - .035, x + .035, -W, W, -.085, -.030, 'oak', .005))
+    for i in range(16):
+        for j in range(2): o.append(box(-.09 + j * .045, -.045 + j * .045, -W + i * .0675, -W + (i + 1) * .0675, .0002, .0014, 'white' if (i + j) % 2 else 'ebony', 0))
+    for i in range(1, 4): o.append(box(-i * .9 - .004, -i * .9 + .004, -W, W, .0002, .0010, 'ebony', 0))
+    return o
+
+def runout():
+    """Where the race ends: a flat oak tray from the line (x = 0) to x = 1.05, a padded stop at its end."""
+    o = []; W = .54
+    for i in range(8): y = -W + i * .135; o.append(box(0, 1.05, y + .0015, y + .1335, -.030, 0, 'oak', .003))
+    for y in (-W - .02, W + .02): o.append(box(0, 1.10, y - .02, y + .02, -.060, .055, 'green', .004))
+    o.append(box(1.0, 1.10, -W, W, -.03, .20, 'red', .03, 5)); 
+    for x in (.12, .92): o.append(box(x - .035, x + .035, -W, W, -.060, -.030, 'oak', .005))
+    return o
+
+for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket', 'ball', 'board', 'bike', 'axle', 'racket', 'ramp', 'runout')]:
     bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); ob = finish(n, globals()[n]()); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{n}.glb', export_format='GLB', use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_animations=False, export_texcoords=False); print('PROP', n, len(ob.data.vertices), 'v')

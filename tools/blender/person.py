@@ -80,7 +80,7 @@ def band(p):
     return np.hypot(r - .0205, a) - .0055
 
 # ── the hands: a palm, four fingers a little curled, a thumb
-def hand(p, s):
+def hand(p, s, fist=False):
     q = p.copy(); q[..., 0] = q[..., 0] * s
     W, E = np.array([.512, -.004, 1.000]), np.array([.352, .018, 1.190])
     d = cone(q, E + (W - E) * .02, W, .0405, .0262); d = smin(d, cone(q, E + (W - E) * .25, E + (W - E) * .5, .0425, .036), .03)
@@ -89,8 +89,12 @@ def hand(p, s):
     palm = cone(q, at(.005, 0, 0), at(.075, .002, 0), .029, .037, (nrm, 1.9)); d = smin(d, palm, .016)
     for i, (b, L, r) in enumerate(((.030, .078, .0088), (.0105, .086, .0092), (-.0095, .080, .0088), (-.0275, .063, .0078))):
         k = at(.086 - .010 * abs(i - 1.2) * .6, b, .002); m = k + ax * L * .47 - nrm * L * .27; t = m + ax * L * .20 - nrm * L * .42
-        f = np.minimum(cone(q, k - ax * .012, m, r * 1.06, r), cone(q, m, t, r, r * .86)); d = smin(d, f, .0055)
+        f = np.minimum(cone(q, k - ax * .012, m, r * 1.06, r), cone(q, m, t, r, r * .86))
+        if fist:   # shut round a bar that lies across the palm, .030 m in front of it
+            m = k + (ax * .42 - nrm * .90) * L * .46; t = m + (-ax * .80 - nrm * .55) * L * .36; e = t + (-ax * .62 + nrm * .70) * L * .26; f = np.minimum.reduce([cone(q, k - ax * .012, m, r * 1.10, r * 1.06), cone(q, m, t, r * 1.06, r), cone(q, t, e, r, r * .88)])
+        d = smin(d, f, .0055)
     a, b2, c2 = at(.018, .026, -.006), at(.052, .050, -.014), at(.082, .056, -.024)
+    if fist: b2, c2 = at(.045, .043, -.030), at(.066, .020, -.050)
     d = smin(d, smin(cone(q, a, b2, .0150, .0108), cone(q, b2, c2, .0104, .0088), .004), .012)
     return d
 
@@ -247,7 +251,11 @@ iris = lambda p, s: ell(big(p), (s * .0305, -.0851, 1.6440), (.0080, .0014, .008
 pup = lambda p, s: ell(big(p), (s * .0305, -.0864, 1.6440), (.0040, .0008, .0040))
 add('irises', both(iris), (-.05, -.10, 1.63), (.05, -.08, 1.67), .0009, 'iris', 700, 'head', ao=False)
 mat('pupil', (12, 10, 10), .06); add('pupils', both(pup), (-.05, -.10, 1.63), (.05, -.08, 1.67), .0007, 'pupil', 400, 'head', ao=False)
-add('hands', both(hand), (-.70, -.11, .80), (.70, .08, 1.23), .0042, 'skin', 8000)
+# (each hand twice, open and shut round something: the page shows one or the other)
+for s, k in (('L', 1), ('R', -1)):
+    lo, hi = (.30, -.11, .80), (.70, .08, 1.23)
+    if k < 0: lo, hi = (-.70, -.11, .80), (-.30, .08, 1.23)
+    add('hand_' + s, lambda p, k=k: hand(p, k), lo, hi, .0042, 'skin', 4000); add('fist_' + s, lambda p, k=k: hand(p, k, True), lo, hi, .0038, 'skin', 4200)
 add('top', top_f, (-.46, -.16, .90), (.46, .16, 1.52), .0070, 'top', 11000)
 add('trousers', trousers, (-.20, -.14, .04), (.20, .16, 1.03), .0072, 'trousers', 9000)
 add('shoes', both(shoe), (-.20, -.21, .0), (.20, .12, .15), .0050, 'shoe', 3600)

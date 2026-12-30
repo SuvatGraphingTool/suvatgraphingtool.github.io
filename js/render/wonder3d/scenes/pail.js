@@ -4,9 +4,14 @@ import { clamp, smooth, mix } from '../stage.js';
 export function pail(K) {
   const { THREE, mesh } = K, group = new THREE.Group(), who = K.person({ look: 'a' }); group.add(who.group);
   const Z = 0.38, can = new THREE.Group(), body = K.prop('bucket'); can.add(body); group.add(can);
-  // a clear bucket, so that the water can be seen where it is
-  const clear = new THREE.MeshPhysicalMaterial({ color: 0xdff1f6, roughness: 0.08, transparent: true, opacity: 0.24, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide, depthWrite: false }); body.traverse((o) => { if (o.material === K.PM.steel) { o.material = clear; o.renderOrder = 3; } });
-  const wet = new THREE.MeshPhysicalMaterial({ color: 0x8fd0e6, roughness: 0.04, transparent: true, opacity: 0.82, clearcoat: 1 }), full = new THREE.MeshPhysicalMaterial({ color: 0x1f8fc4, roughness: 0.05, transparent: true, opacity: 0.94, clearcoat: 1 }), top = mesh(new THREE.CylinderGeometry(0.131, 0.104, 0.172, 56), full); top.position.y = -0.358; can.add(top);
+  // the bucket is cut away on the near side, so that the water can be seen where it is: enamel outside, white within
+  const enamel = K.std({ color: 0xf2b01e, roughness: 0.32 }), inside = K.std({ color: 0xf4f1e6, roughness: 0.4, side: THREE.BackSide }); enamel.side = THREE.FrontSide;
+  body.traverse((o) => { if (o.material === K.PM.steel) o.visible = false; });
+  const wallP = [[0, -0.470], [0.108, -0.470], [0.112, -0.462], [0.152, -0.205], [0.158, -0.200], [0.158, -0.192]].map(([x, y]) => new THREE.Vector2(x, y)), a0 = 0.62, half = (m, k = 1) => { const q = mesh(new THREE.LatheGeometry(wallP.map((p) => new THREE.Vector2(p.x * k, p.y)), 56, a0, 2 * Math.PI - 2 * a0), m); q.material.side = THREE.DoubleSide; return q; }; can.add(half(enamel), half(inside, 0.985));
+  { const cut = K.std({ color: 0xffffff, roughness: 0.5 }); for (const s of [1, -1]) K.span(can.add(mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 8), cut)).children.at(-1), [0.110 * Math.sin(s * a0), -0.466, 0.110 * Math.cos(a0)], [0.155 * Math.sin(s * a0), -0.198, 0.155 * Math.cos(a0)]); }
+  const wet = new THREE.MeshPhysicalMaterial({ color: 0x4fb8e0, roughness: 0.04, transparent: true, opacity: 0.86, clearcoat: 1 }), full = new THREE.MeshPhysicalMaterial({ color: 0x0a7fd0, roughness: 0.06, transparent: true, opacity: 0.93, clearcoat: 1 }), top = mesh(new THREE.CylinderGeometry(0.139, 0.106, 0.190, 56), full); top.position.y = -0.369; can.add(top);
+  // the bucket as it was on the way up and over: pale copies of it round the circle
+  const ghosts = Array.from({ length: 5 }, (_, i) => { const m = new THREE.MeshStandardMaterial({ color: 0xf2b01e, roughness: 0.4, transparent: true, opacity: 0.46 - 0.05 * i, depthWrite: false, side: THREE.DoubleSide }), w = new THREE.MeshStandardMaterial({ color: 0x0a7fd0, roughness: 0.2, transparent: true, opacity: 0.50 - 0.05 * i, depthWrite: false }), q = new THREE.Group(); q.add(new THREE.Mesh(new THREE.LatheGeometry(wallP, 40), m), new THREE.Mesh(new THREE.CylinderGeometry(0.139, 0.106, 0.190, 40), w)); q.children[1].position.y = -0.369; q.visible = false; group.add(q); return q; });
   const lumpG = new THREE.IcosahedronGeometry(0.10, 5), lump = mesh(lumpG, full); { const p = lumpG.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * 10, y = p.getY(i) * 10, z = p.getZ(i) * 10, k = 1 + 0.16 * Math.sin(3 * x + 1) * Math.cos(2.4 * z) + 0.12 * Math.sin(4.1 * y + 2 * x); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } lumpG.computeVertexNormals(); } group.add(lump);
   // the same water, let go: one lump that breaks into drops
   const N = 420, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), wet, N), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), seeds = Array.from({ length: N }, (_, i) => { const h = (k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); }, a = h(1) * 6.283, c = 2 * h(2) - 1, s = Math.sqrt(1 - c * c), r = Math.cbrt(h(3)); return { d: [r * s * Math.cos(a), r * c, r * s * Math.sin(a)], r: 0.005 + 0.019 * h(4) ** 3, l: 0.4 + h(5) }; }); drops.castShadow = true; drops.frustumCulled = false; group.add(drops);
@@ -15,10 +20,11 @@ export function pail(K) {
   function update(f, t, o) {
     const go = o.armed ? 0 : t, a = f.th(go), hang = smooth(go, f.start, f.start + 0.3), stop = smooth(go, f.t3, f.t3 + 0.5), hand = [f.arm * Math.sin(a), f.y0 - f.arm * Math.cos(a), Z], w = f.om(go);
     const sway = go > f.t3 ? 0.10 * Math.exp(-(go - f.t3) * 3) * Math.sin((go - f.t3) * 9) : 0; can.position.set(...hand); can.rotation.z = a * hang + sway; const c = can.rotation.z; grab = [hand[0] + 0.33 * Math.sin(c), hand[1] - 0.33 * Math.cos(c), Z];
+    ghosts.forEach((q, i) => { const b = 3 * Math.PI - (i + 1) * 0.70; q.visible = f.stays && !o.armed && a > b + 0.34; if (q.visible) { q.position.set(f.arm * Math.sin(b), f.y0 - f.arm * Math.cos(b), Z - 0.002 * i); q.rotation.z = b; } });
     const spilt = go > f.out; top.visible = !spilt; top.rotation.z = -sway * 2 - (1 - hang) * 0;
     const wet1 = !o.armed && f.soaked && go > f.land ? smooth(go, f.land, f.land + 0.12) : 0, brace = w / 8;
     who.pose({ at: [0, 0, 0], yaw: Math.PI / 2, now: o.now, lean: -0.07 * Math.sin(a) * clamp(brace * 2, 0, 1) + 0.10 * wet1, side: 0.05, twist: 0.14 * Math.sin(a), hips: { y: -0.05 - 0.02 * brace - 0.04 * wet1, z: -0.03 * Math.sin(a) }, look: wet1 ? [0.5, 0.7, 0] : [2.2, 1.45 + 0.35 * Math.max(0, -Math.cos(a)) * hang, 0.2], nod: 0.25 * wet1,
-      hand: { R: { at: hand, dir: [Math.sin(a), -Math.cos(a), 0], pole: [-0.35, -0.25, 1] }, L: { at: mix([0.18, 1.02, -0.42], [0.16, 1.46, -0.16], wet1), pole: [-0.6, -0.5, -0.8] } }, feet: { L: [0.13, 0, 0.17, 0.12], R: [-0.15, 0, -0.19, -0.3] } });
+      hand: { R: { fist: true, at: [hand[0] - 0.012 * Math.sin(a), hand[1] + 0.012 * Math.cos(a), hand[2]], dir: [Math.sin(a), -Math.cos(a), 0], pole: [-0.35, -0.25, 1] }, L: { at: mix([0.18, 1.02, -0.42], [0.16, 1.46, -0.16], wet1), pole: [-0.6, -0.5, -0.8] } }, feet: { L: [0.13, 0, 0.17, 0.12], R: [-0.15, 0, -0.19, -0.3] } });
     // the drops: together at first, further apart as they fall, and off the floor at the end
     drops.visible = lump.visible = spilt; pool.visible = spilt && go > f.land - 0.02;
     if (spilt) {
@@ -28,6 +34,6 @@ export function pail(K) {
       const g = smooth(go, f.land + (f.soaked ? 0.3 : 0), f.land + (f.soaked ? 1.1 : 0.7)); pool.position.set(f.soaked ? 0.05 : p.x, 0.003, f.soaked ? 0.05 : Z); pool.scale.set(0.05 + 0.52 * g, 1, 0.04 + 0.36 * g);
     }
   }
-  const camera = (f, t, o) => { const a = { pos: [0.55, 1.62, 4.9], at: [0.05, 1.36, 0], fov: 36, reach: 2.3 }, b = { pos: [0.35, 1.52, 4.75], at: [0.05, 1.30, 0], fov: 36, reach: 2.3 }, u = o.wide === true || o.armed ? 0 : smooth(t, 0.2, 1.6); return { ...a, pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u) }; };
+  const camera = (f, t, o) => { const a = { pos: [0.55, 1.62, 4.9], at: [0.05, 1.36, 0], fov: 36, reach: 2.3 }, b = { pos: [0.35, 1.52, 4.75], at: [0.05, 1.30, 0], fov: 36, reach: 2.3 }, u = o.wide === true || o.armed ? 0 : smooth(t, 0.2, 1.6), c = { pos: [0.75, 1.55, 4.05], at: [0.05, 1.74, 0.1], fov: 36, reach: 2.3 }, over = o.wide === true || o.armed || !f.stays ? 0 : smooth(t, f.from - 0.3, f.tMax - 0.2); if (over > 0) { const p = mix(a.pos, b.pos, u), e = mix(a.at, b.at, u); return { ...a, pos: mix(p, c.pos, over), at: mix(e, c.at, over) }; } return { ...a, pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u) }; };
   return { group, update, camera, who, grip: () => ({ x: grab[0], y: grab[1], z: grab[2] }), plane: () => ({ p: [0, 0, Z], n: [0, 0, 1] }) };
 }

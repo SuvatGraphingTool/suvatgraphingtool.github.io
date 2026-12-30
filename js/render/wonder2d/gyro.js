@@ -1,0 +1,30 @@
+import { TAU, clamp, smooth, stroke, hall, person2d } from './parts.js';
+
+/* ── the wheel that will not fall ──────────────────────────────────────── */
+export const box = () => ({ x0: -1.5, x1: 1.9, y0: -0.05, y1: 2.35 });
+export function flat(g, f, t, S) {
+  hall(g, S); const { X, Y, k, armed, now } = S, go = armed ? 0 : t, e = f.end(go), q = f.turn(go), a = f.lean(go), off = smooth(go, 0.02, 0.45), back = smooth(go, 0.35, 1.5), dx = Math.sin(a) * Math.cos(q), dy = Math.cos(a), px = 0.80 + 0.36 * back;
+  g.strokeStyle = '#d8b878'; g.lineWidth = Math.max(3, 0.022 * k); g.beginPath(); g.moveTo(X(0), 0); g.lineTo(X(0), Y(f.y)); g.stroke();
+  person2d(g, S, { hip: [px, 0.92], neck: [px - 0.02, 1.48], head: [px - 0.05, 1.66], handN: [0.27 + (px - 0.42 - 0.27) * off, f.y + 0.02 - 0.16 * off], handF: [0.38 + (px - 0.40 - 0.38) * off, 1.20], footN: [px - 0.12, 0], footF: [px + 0.12, 0] }, { dir: -1, top: '#2f6f8f', hair: '#1c1512', skin: '#9a6646', legs: '#3a3a40' });
+  // the wheel from the side: a circle seen at the angle its axle has swung to
+  const cx = X(f.arm * dx), cy = Y(f.y + f.arm * dy), R = f.R * k, thin = Math.max(0.16, Math.abs(Math.sin(a) * Math.sin(q))), tilt = Math.atan2(-dy, dx || 1e-6), spin = armed ? (now / 1000) * f.w : f.spin(go);
+  const wheel = () => { g.save(); g.translate(cx, cy); g.rotate(tilt); g.scale(thin, 1); g.strokeStyle = '#17181b'; g.lineWidth = Math.max(5, 0.035 * k); g.beginPath(); g.arc(0, 0, R - g.lineWidth / 2, 0, TAU); g.stroke(); g.strokeStyle = '#c9ced4'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, R * 0.86, 0, TAU); g.stroke(); g.lineWidth = 1.2; for (let i = 0; i < 14; i++) { const b = spin + (i * TAU) / 14; g.beginPath(); g.moveTo(0, 0); g.lineTo(R * 0.86 * Math.cos(b), R * 0.86 * Math.sin(b)); g.stroke(); } g.strokeStyle = '#c23a2c'; g.lineWidth = Math.max(4, 0.028 * k); for (let i = 0; i < 3; i++) { const b = spin + (i * TAU) / 3; g.beginPath(); g.arc(0, 0, R * 0.94, b, b + 0.35); g.stroke(); } g.restore(); };
+  const rod = () => { g.lineCap = 'round'; g.strokeStyle = '#b9c0c7'; g.lineWidth = Math.max(4, 0.018 * k); g.beginPath(); g.moveTo(X(0), Y(f.y)); g.lineTo(X(e.x), Y(e.y)); g.stroke(); g.strokeStyle = '#c23a2c'; g.lineWidth = Math.max(7, 0.036 * k); g.beginPath(); g.moveTo(X(e.x * 0.76), Y(f.y + (e.y - f.y) * 0.76)); g.lineTo(X(e.x), Y(e.y)); g.stroke(); };
+  if (Math.sin(q) > 0) { wheel(); rod(); } else { rod(); wheel(); }
+}
+export function over(g, f, t, S) {
+  const { at, w, h, phone, P, L, num, armed } = S, go = armed ? 0 : t, gold = '#ffe08a', e = f.end(go), p = at(e.x, e.y, e.z), a = f.lean(go), q = f.turn(go), m = [f.arm * Math.sin(a) * Math.cos(q), f.y + f.arm * Math.cos(a), f.arm * Math.sin(a) * Math.sin(q)];
+  if (!armed && go > 0.4) {
+    // the way the free end has gone
+    const pts = []; for (let i = 0; i <= 60; i++) { const c = f.end((go * i) / 60); pts.push(at(c.x, c.y, c.z)); } if (!S.flat) stroke(g, pts, { color: P.disp, width: 3 });
+    const c = at(...m), a0 = at(0, 0, 0), b0 = at(0, 1, 0), l = clamp(0.24 * Math.abs(a0.y - b0.y), 40, 110); S.arrow(g, c.x, c.y, c.x, c.y + l, { color: '#ffffff', width: 4.5, head: 14 }); L.add('weight', c.x + 10, c.y + l - 6, { color: '#ffffff', size: phone ? 13 : 15, weight: 700, align: 'left', pri: 7, maxPush: 26 });
+    S.noteMover(g, p.x, p.y, 13, { strong: true }); L.add('nobody holds this end', p.x + (p.x > w * 0.42 ? 20 : -20), p.y + (p.x > w * 0.42 ? -12 : 52), { color: gold, size: phone ? 14 : 17, weight: 800, align: p.x > w * 0.42 ? 'left' : 'right', pri: 9, maxPush: 40 });
+  }
+  // two arrows laid end to end: the turning the wheel has, and the little the weight adds to it
+  const W = phone ? 170 : 224, H = phone ? 150 : 190, x = phone ? 10 : 16, y = phone ? h - H - 48 : 92, cx = x + W / 2, cy = y + H * 0.51, r = Math.min(W * 0.27, H * 0.27);
+  g.save(); g.fillStyle = 'rgba(10,12,18,0.82)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, W, H, 12); g.fill(); g.stroke(); g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = `700 14px ${S.FONT}`; g.fillText('From above', x + 14, y + 20);
+  g.strokeStyle = 'rgba(255,255,255,0.28)'; g.setLineDash([2, 6]); g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke(); g.setLineDash([]); g.fillStyle = '#d8b878'; g.beginPath(); g.arc(cx, cy, 4.5, 0, TAU); g.fill();
+  const ex = cx + r * Math.sin(a) * Math.cos(q), ey = cy + r * Math.sin(a) * Math.sin(q); if (f.S > 0) { S.arrow(g, cx, cy, ex, ey, { color: '#ffc64a', width: 4.5, head: 12 }); const u = r * 0.52; S.arrow(g, ex, ey, ex - u * Math.sin(q), ey + u * Math.cos(q), { color: P.vel, width: 3.6, head: 11 }); } else { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex, ey, 5, 0, TAU); g.fill(); }
+  g.font = `600 13px ${S.FONT}`; if (f.S > 0) { g.fillStyle = '#ffc64a'; g.fillText('its spin', x + 14, y + H - 14); g.fillStyle = P.vel; g.textAlign = 'right'; g.fillText('what the weight adds', x + W - 12, y + H - 14); } else { g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText('no spin to turn', x + 14, y + H - 14); } g.restore(); L.reserve({ x, y, w: W, h: H });
+  if (f.S > 0 && !armed) L.add(`${num(f.w / TAU, 1, { trim: true })} turns a second`, at(0, 0, 0).x, (S.flat ? at(0, 2.02, 0) : at(0, f.y + 0.52, 0)).y, { color: '#ffffff', size: phone ? 13 : 15, weight: 700, align: 'center', pri: 5, maxPush: 40 });
+}
