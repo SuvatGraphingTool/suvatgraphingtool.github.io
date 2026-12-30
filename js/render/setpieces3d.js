@@ -67,11 +67,13 @@ export function makePieces(X) {
   }
 
   /** A playground slide from `top` to `foot`: a steel chute between painted sides, a ladder up to its platform. */
-  function slide({ top, foot }) {
+  function slide({ top, foot, wet }) {
     const g = group(), dir = foot[0] > top[0] ? 1 : -1, L = Math.hypot(foot[0] - top[0], foot[1] - top[1]), a = Math.atan2(top[1] - foot[1], Math.abs(foot[0] - top[0])), H = top[1] - foot[1], W = 0.62, steel = std({ color: 0xc9d1d8, roughness: 0.22, metalness: 0.85 }), red = paint(0xd8322c), blue = paint(0x2563b8), yel = paint(0xf0b92a);
     const xm = (top[0] + foot[0]) / 2, ym = (top[1] + foot[1]) / 2, tilt = -dir * a;
     const bed = rbox(L, 0.03, W, 0.01, steel); bed.rotation.z = tilt; bed.position.set(xm - 0.015 * Math.sin(a) * dir, ym - 0.018, 0); g.add(bed);
     for (const z of [-W / 2, W / 2]) { const s = rbox(L + 0.1, 0.17, 0.045, 0.02, red); s.rotation.z = tilt; s.position.set(xm, ym + 0.05, z); g.add(s); }
+    // (a water slide: water running down it, into a pool)
+    if (wet) { const w = rbox(L, 0.012, W - 0.05, 0.004, matt(0x6fc6e4, { roughness: 0.08, clearcoat: 1 })); w.rotation.z = tilt; w.position.set(xm, ym + 0.002, 0); g.add(w); const pw = Math.max(5, L * 0.45), px0 = foot[0] + dir * (pw / 2 - 0.2); g.add(at(rbox(pw, 0.04, 6, 0.01, matt(0x57b6dc, { roughness: 0.08, clearcoat: 1 })), px0, foot[1] - 0.004, -0.8)); for (const z of [-3.95, 2.35]) g.add(at(rbox(pw + 0.6, 0.12, 0.3, 0.03, matt(0xf0ece2)), px0, foot[1] + 0.04, z)); g.add(at(rbox(0.3, 0.12, 6.6, 0.03, matt(0xf0ece2)), px0 + (dir * pw) / 2, foot[1] + 0.04, -0.8)); }
     // (the run out at its foot, level, a hand's breadth of it)
     g.add(at(rbox(0.5, 0.025, W, 0.01, steel), foot[0] + dir * 0.24, foot[1] + 0.004, 0));
     const px = top[0] - dir * 0.42; g.add(at(rbox(0.86, 0.05, W + 0.1, 0.01, blue), px, top[1] - 0.028, 0));

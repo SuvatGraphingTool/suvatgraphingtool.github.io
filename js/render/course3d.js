@@ -33,6 +33,8 @@ import { makeHomes } from './homes3d.js';
 import { makeBuildings } from './buildings3d.js';
 import { ANIMALS, animal, animalFor } from './models3d/animals.js';
 import { fitObstacle, obstacleOf } from '../scene/obstacle.js';
+import { carriesOn, faceOf, slopeParts } from '../scene/surface.js';
+import { vantageOf } from '../scene/vantage.js';
 import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
 import { parachute } from './models3d/parachute.js';
@@ -1094,6 +1096,9 @@ export function buildCourse(c, plan) {
     const block = things.find((b) => b.family === 'block'), extra = block ? block.side + 0.12 : 0;   // (an incline reaches a little past its top, where a block's back is)
     const ramp = s.piece === 'ramp', depth = ramp ? (plan.snow ? 3.4 : 2.6) : block ? Math.max(1.1, block.side * 4) : 2;
     const mat = plan.snow ? std({ color: 0xf6f8fb, roughness: 0.8, map: texOf('sand', 1.5, 1.5), emissive: 0x7f8fa8, emissiveIntensity: 0.22 }) : ramp ? planks(depth / 1.1, len / 1.4, 0xe6d2b8) : null;
+    // (made of something: a plank, a conveyor, a bannister, a gutter — js/scene/surface.js)
+    { const wide = 2 * Math.max(0.05, ...things.map((b) => ({ block: (b.side || 0.3) * 0.55, object: (b.obj?.size[2] || 0.4) * 0.5 * (b.vscale || 1), ball: b.size?.r, car: 0.95, bus: 1.3, lorry: 1.3, boat: 1.2, motorbike: 0.4, creature: 0.35, person: 0.3 }[b.family] ?? b.size?.r ?? 0.2))) + 0.08, D = plan.snow || carriesOn(s, plan.shapes) ? null : slopeParts(s.is, { L: len, deg: Math.abs(deg), wide });
+      if (D) { const g = smalls().build({ parts: D.parts }, {}), f = group(g); if (D.stand) { const v = vantageOf(D.stand), q = smalls().build({ parts: v.parts }, {}), top = len * Math.sin((Math.abs(deg) * Math.PI) / 180); q.rotation.y = Math.PI; q.scale.y = top / v.top; q.position.x = len * Math.cos((Math.abs(deg) * Math.PI) / 180); f.add(q); } f.scale.x = rise ? 1 : -1; f.position.set(foot[0], foot[1], 0); c.add(f); return; } }
     if (plan.indoor) { trestleRamp(s, len + extra, block); return; }
     if (!ramp && !plan.snow) { embankment(s, len + extra, depth); return; }
     if (ramp && plan.snow) {
@@ -1188,7 +1193,7 @@ export function buildCourse(c, plan) {
     // (seen from the side, and from not much higher than its top: its near edge is just clear of whatever is on it, or the
     // bank's own front half hides it)
     const half = Math.max(0.18, ...things.map((b) => ({ block: b.side * 0.5, object: (b.obj?.size[2] || 0.4) * 0.5 * (b.vscale || 1), car: 0.95, bus: 1.3, lorry: 1.3, motorbike: 0.4, creature: 0.35, person: 0.3, skier: 0.35 }[b.family] ?? 0.2)));
-    depth = Math.max(depth, half * 2 + 0.3); const front = half + 0.14, zs = front - depth / 2;
+    depth = Math.max(depth, half * 2 + 0.3); const front = half + 0.14; let zs = front - depth / 2;
     const rise = s.to[1] > s.from[1], foot = rise ? s.from : s.to, a = (s.angle * Math.PI) / 180, dir = rise ? 1 : -1;
     const run = len * Math.cos(a), H = len * Math.sin(a), back = H / Math.tan(0.6), wide = depth + 1.6;
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(run, H); sh.lineTo(run + 0.6, H); sh.lineTo(run + 0.6 + back, 0); sh.closePath();
@@ -1206,8 +1211,10 @@ export function buildCourse(c, plan) {
     }
     const bank = mesh(geo, c.grass ? c.grass(0.4, 0.4) : matt(0x6f9a55)); bank.scale.x = dir; bank.position.set(foot[0], foot[1] - 0.01, 0); c.add(bank);
     // the face: a slab of concrete along the slope, its edges kerbed
-    const slab = mesh(new THREE.BoxGeometry(len + 0.02, 0.08, depth), P.M.concrete); slab.rotation.z = dir * a; slab.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 - 0.035, zs); c.add(slab);
-    for (const z of [zs - depth / 2 - 0.06, zs + depth / 2 + 0.06]) { const k = mesh(new THREE.BoxGeometry(len + 0.02, 0.1, 0.12), matt(0x8b8f93)); k.rotation.z = dir * a; k.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, z); c.add(k); }
+    const face = faceOf(s.is), earth = face === 'grass' || face === 'mud' || face === 'rock';   // (a grassy hill has no concrete on it; a drive has tarmac)
+    if (earth && face === 'grass') return;
+    const slab = mesh(new THREE.BoxGeometry(len + 0.02, 0.08, earth ? wide : depth), face === 'road' ? matt(0x4b4f55, { roughness: 0.95 }) : face === 'mud' ? matt(0x6b4e33, { roughness: 1 }) : face === 'rock' ? std({ map: texOf('rock', len / 2, depth / 2), color: 0x9a9184, roughness: 0.95 }) : P.M.concrete); if (earth) zs = front + 0.14 - wide / 2; slab.rotation.z = dir * a; slab.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 - 0.035, zs); c.add(slab);
+    if (!earth) for (const z of [zs - depth / 2 - 0.06, zs + depth / 2 + 0.06]) { const k = mesh(new THREE.BoxGeometry(len + 0.02, 0.1, 0.12), matt(0x8b8f93)); k.rotation.z = dir * a; k.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, z); c.add(k); }
   }
 
   /** The box of the course: a bus, a lorry, a wall, a table, a building, or a container, its top exactly at the height. */
@@ -2375,6 +2382,8 @@ export function buildCourse(c, plan) {
       astride(b.riderWho, pivot, -0.08, clamp(C.H * 0.42, 0.45, 1.05));
     }
     if (b.winged) { const w = pieces().wings(Math.max(C.L || 1, C.long || 1) * 0.9); w.position.set(C.H * 0.16, C.H * 0.86 - pivot.position.y, 0); pivot.add(w); }
+    // (a horse and its cart: the cart behind it, its shafts either side)
+    if (b.cart) { const o = objectOf('cart'), r = smalls().build(o), k = clamp(C.H / 1.6, 0.3, 1.3); r.scale.setScalar(k); r.position.set(-o.size[0] * 0.5 * k - (C.L || 1.6) * 0.1, -pivot.position.y, 0); pivot.add(r); }
     if (b.mounted) { const r = smalls().build(objectOf(b.mounted)); r.position.set(-0.08, C.H * 1.02 - pivot.position.y, 0); pivot.add(r); }
     // (on skates: a boot and a chassis under each foot, wheels or a blade; it stands that much taller)
     if (b.skates) {
@@ -2611,7 +2620,7 @@ export function buildCourse(c, plan) {
     if (/helicopter|chopper/.test(b.noun || '')) rotorOn(body);
     body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
     // (what rolls: a barrel on its side, a wheel on its rim, turned by how far it has gone)
-    const wheel = /\b(tyre|wheel|hoop|hula)/.test(b.noun || ''), drum = /\b(barrel|drum|keg|tin|tin can|can|cask|cylinder)s?$/.test(b.noun || '');
+    const wheel = /\b(tyre|wheel|hoop|hula)s?\b/.test(b.noun || ''), drum = /\b(barrel|drum|keg|tin|tin can|can|cask|cylinder)s?$/.test(b.noun || '');
     if ((wheel || drum) && b.segs.length && b.segs.every((q) => q.kind !== 'fly' && q.kind !== 'swing') && Math.abs(b.pos(b.tEnd).x - b.pos(b.t0).x) > 0.3 && !(drum && /\b(slid(?:es|ing)|pushed|dragged|pulled|towed)\b/.test(plan.words || ''))) {
       const R = drum ? b.obj.size[0] / 2 : H / 2, k0 = b.vscale || 1, x0 = b.pos(b.t0); if (drum) body.rotation.x = Math.PI / 2, body.position.set(0, 0, -H / 2); spin.position.y = R; g.scale.setScalar(k0);
       c.live((t) => { const p = b.pos(t), f = b.face(t), k = b.vscaleAt ? b.vscaleAt(t) : k0; g.scale.setScalar(k); g.position.set(p.x, p.y, p.z); turn(g, { dir: 1, rz: f.dir * (f.rz || 0) }); spin.rotation.z = -Math.sign(p.x - x0.x || 1) * Math.hypot(p.x - x0.x, p.y - x0.y) / (R * k); }); return;
