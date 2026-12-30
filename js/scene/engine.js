@@ -386,7 +386,7 @@ export function runWorld(world) {
         const faces = step.on ? W.surfaces.filter((q) => (q.id === step.on || q.id.startsWith(`${step.on}.`)) && Math.hypot(q.x2 - q.x1, q.y2 - q.y1) > 1e-9) : [];
         const into = (q) => { const n = [-(q.y2 - q.y1), q.x2 - q.x1, 0], l = len(n); return Math.abs(dot(S.cur.v, n)) / (l || 1); };
         const sf = faces.sort((p, q) => into(q) - into(p))[0] || (last && W.surfaces.find((q) => q.id === last.on));
-        const e = fin(step.e) ? step.e : 1;
+        const e = fin(step.e) ? step.e : 1, vIn = S.cur.v.slice();
         if (!(e >= 0 && e <= 1)) return fail('bad-e', step, 'The coefficient of restitution is from 0 to 1.');
         // sliding along a surface into a wall or a buffer: the wall stands square to the motion, and it comes straight back
         const sliding = ['slide', 'follow', 'drive', 'coast'].includes(tl[id].segs.at(-1)?.kind) && step.on;
@@ -397,7 +397,7 @@ export function runWorld(world) {
           S.cur = { ...S.cur, v: sub(S.cur.v, mul(n, (1 + e) * vn)) };
         } else S.cur = { ...S.cur, v: mul(S.cur.v, -e) };
         S.cur.from = null;
-        events.push({ body: id, step: S.i, t: S.cur.t, kind: 'bounces', on: sf?.id ?? null, e, p: S.cur.p, v: S.cur.v });
+        events.push({ body: id, step: S.i, t: S.cur.t, kind: 'bounces', on: sf?.id ?? null, e, p: S.cur.p, v: S.cur.v, vIn });
         S.i++; moved = true; continue;
       }
       if (step.kind === 'collide') {

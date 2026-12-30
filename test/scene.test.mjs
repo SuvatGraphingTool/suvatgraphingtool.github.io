@@ -474,6 +474,19 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(l.ok && near(l.answers[0].value, Math.sqrt(40 / g), 1e-6), `oracle: nothing falls out of a lift, √(40/g) (${JSON.stringify(l.errors || l.answers?.[0]?.value)})`);
 }
 
+// the third oracle pass
+{
+  // a stone thrown off a 3 m pier at a boat coming in: level with it after 0.625 s, but 1.09 m above it — it misses
+  const c = solve({ course: [{ piece: 'cliff', height: 3, is: 'pier' }, { piece: 'water', is: 'sea' }], things: [{ id: 'stone', is: 'stone', start: { at: 'cliff.edge' }, launch: { speed: 12, angle: 0 } }, { id: 'boat', is: 'boat', start: { at: 'cliff.foot', along: 10 }, moves: { speed: 4, dir: 'back' } }], asks: [{ q: 'time', thing: 'stone', at: 'meet', with: 'boat' }] });
+  ok(c.ok && c.answers[0].value == null && near(c.answers[0].miss, 3 - g / 2 * 0.625 ** 2, 1e-3), `oracle: level is not meeting — the stone passes ${(3 - g / 2 * 0.625 ** 2).toFixed(2)} m over the boat (${JSON.stringify(c.errors || c.answers?.[0])})`);
+  // down a zip line onto a trampoline, e = 0.5: 14 m/s as it strikes, 7 m/s as it leaves
+  const z = solve({ course: [{ piece: 'slope', length: 50, height: 10, id: 'zip' }, { piece: 'ground', length: 5, is: 'trampoline' }], things: [{ id: 'p', is: 'person', start: { at: 'zip.top' }, story: [{ do: 'slide', on: 'zip' }, { do: 'hit', thing: 'ground', e: 0.5 }] }], asks: [{ q: 'speed', thing: 'p', at: 'collision' }, { q: 'speed', thing: 'p', at: 'bounce' }] });
+  ok(z.ok && near(z.answers[0].value, 14, 1e-6) && near(z.answers[1].value, 7, 1e-6), `oracle: an impact's speed is the one going in, the bounce's the one coming out (${JSON.stringify(z.errors || z.answers?.map((a) => a.value))})`);
+  // a rocket's burn written as a story stage: 3 s from when it starts
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'r', is: 'rocket', start: { at: 'ground.start' }, story: [{ do: 'drive', accel: 15, dir: 'up', until: 3 }, { do: 'fly', until: 'top' }] }], asks: [{ q: 'height', thing: 'r', at: 'top' }] });
+  ok(r.ok && near(r.answers[0].value, 67.5 + 45 * 45 / (2 * g), 1e-6), `oracle: "drive until 3" is a 3 s burn (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

@@ -50,6 +50,7 @@ async function draw(text) {
     const res = r.result;
     for (const a of res.answers) {
       const q = a.ask.q === 'found' ? `${a.ask.path} (found from what was given)` : `${a.ask.q}${a.ask.thing ? ` of the ${a.ask.thing}` : ''}${a.ask.at ? `, ${typeof a.ask.at === 'string' ? a.ask.at : JSON.stringify(a.ask.at)}` : ''}`;
+      if (a.value == null && a.why) { li($('answers'), `${esc(q)}: ${esc(a.why)}`); continue; }
       li($('answers'), `${esc(q)}: ${value(a.value, a.unit)}${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}`);
     }
     for (const a of res.assumed || []) li($('assumed'), esc(a));

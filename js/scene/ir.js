@@ -55,6 +55,7 @@ export const REAL_SIZE = {
 const OPEN = /\b(drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
 const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !OPEN.test(is || '')) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
+const num3 = (x) => String(+(+x).toPrecision(3));
 const say = (assumed, what) => { if (!assumed.includes(what)) assumed.push(what); };
 
 /** a direction word, in the carrier's own axes: forward along its motion, up, across out of the side */
@@ -429,7 +430,11 @@ function meeting(run, A, B, t0 = 0) {
   for (let i = 0; i <= 200; i++) { const t = t0 + (H * i) / 200, p = a.at(t), q = b.at(t); if (!p || !q) continue; for (const k of [0, 1]) { const d = Math.abs(p.p[k] - q.p[k]); if (d > big) { big = d; axis = k; } } }
   const t = firstCross((t) => { const p = a.at(t), q = b.at(t); return p && q ? p.p[axis] - q.p[axis] : null; }, t0, t0 + H);
   if (t == null) return null;
-  const s = a.at(t);
+  const s = a.at(t), o = b.at(t);
+  // level along one line is not meeting if they are apart on the other: a stone that passes over a boat
+  const apart = Math.hypot(...[0, 1, 2].filter((k) => k !== axis).map((k) => (s.p[k] ?? 0) - (o.p[k] ?? 0)));
+  const p0 = a.at(t0), q0 = b.at(t0), sep0 = p0 && q0 ? Math.hypot(p0.p[0] - q0.p[0], p0.p[1] - q0.p[1]) : 0;
+  if (apart > 0.25 + 0.01 * sep0) return { miss: apart, t };
   return { t, p: s.p, v: s.v, kind: 'meets', with: B };
 }
 
@@ -484,6 +489,7 @@ export function answer(S, run, compiled) {
       : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height < 0 || at.from === 'start' ? start.p[1] + at.height : at.height, at.dir, start.t)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
       : eventFor(run, thing, at, a.n);
+    if (E?.miss != null) { out.push({ ask: a, ok: true, value: null, why: `they never meet: when level they are ${num3(E.miss)} m apart`, miss: E.miss, t: E.t }); continue; }
     // (a height asked at a moment that never comes is not the greatest height)
     const atAMoment = a.at && !['lands', 'top', 'highest', 'max', 'peak'].includes(a.at);
     if (!E && (!['height', 'max height', 'clearance'].includes(a.q) || (a.q === 'height' && atAMoment))) { out.push({ ask: a, ok: false, why: at === 'meet' ? `it never meets ${a.with}` : `it never ${typeof at === 'object' ? (fin(at.distance) ? `goes ${at.distance} m` : fin(at.height) ? `is at a height of ${at.height} m` : 'gets there') : at}` }); continue; }
@@ -529,7 +535,8 @@ export function answer(S, run, compiled) {
         value = low === Infinity ? null : low; unit = 'm'; break;
       }
       case 'drop': value = start.p[1] - E.p[1]; unit = 'm'; break;
-      case 'speed': value = vec.len(E.v); unit = 'm s^-1'; break;
+      // at an impact with a floor, a wall, a trampoline: the speed as it strikes; at the bounce or rebound, the speed it leaves with
+      case 'speed': value = vec.len(E.kind === 'bounces' && E.vIn && (a.before || ['collision', 'collides', 'hit', 'impact', 'lands', 'land'].includes(at)) ? E.vIn : E.v); unit = 'm s^-1'; break;
       // below the horizontal as it lands or strikes; above it at the start, as it is fired (an elevation)
       case 'angle': value = (Math.atan2((at === 'start' || at === 'release' || at === 'leaves' ? 1 : -1) * E.v[1], Math.hypot(E.v[0], E.v[2])) * 180) / Math.PI; unit = '°'; break;
       case 'compression': value = E.compression; unit = 'm'; break;
@@ -569,7 +576,7 @@ function residual(S, g0, r) {
   const thing = g.thing || S.things?.[0]?.id;
   const a = answer(S, r.run, r.compiled).length; void a;
   const [ans] = answer({ ...S, asks: [{ ...g, q: g.q || (fin(g.compression) ? 'compression' : fin(g.angle) ? 'angle' : fin(g.heard) ? 'heard' : g.time != null ? 'time' : g.distance != null ? 'distance' : fin(g.afterBounce) ? 'max height' : g.height != null ? 'height' : 'speed'), thing, at: g.at || (fin(g.afterBounce) ? undefined : fin(g.compression) ? 'compressed' : 'lands') }] }, r.run, r.compiled);
-  if (!ans?.ok) return null;
+  if (!ans?.ok || !fin(ans.value)) return null;
   const target = fin(g.value) ? g.value : fin(g.heard) ? g.heard : fin(g.time) ? g.time : fin(g.distance) ? g.distance : fin(g.height) ? g.height : fin(g.compression) ? g.compression : fin(g.angle) ? g.angle : g.speed;
   return ans.value - target;
 }
