@@ -795,5 +795,19 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(kitFor(solveSketch(EXAMPLES.find((e) => e.reply.sketch && /jelly/.test(e.text)).reply.sketch)) === null, 'to a kit: a sketch no kit moves stays a sketch');
 }
 
+// ── a motion given as a formula in t is read from the words, no model asked: the calculus kit ──
+{
+  const { calculusFrom, polyIn } = await import('../js/scene/tokit.js');
+  const { KITS } = await import('../js/kits/index.js');
+  ok(JSON.stringify(polyIn('3t^2 - 12t + 5')) === '[5,-12,3,0,0]' && JSON.stringify(polyIn('t³ − 6t² + 9t')) === '[0,9,-6,1,0]' && polyIn('sin t') === null && polyIn('2/t') === null, 'formula: a polynomial in t read as its coefficients; sin t and 2/t are not');
+  const v = calculusFrom('a particle moves with v = 3t^2 - 12t + 5, find when it is at rest and the distance in the first 4 s');
+  const fv = KITS.calculus.solve(KITS.calculus.read({ g: 9.8, ...v.boxes }));
+  ok(v.boxes.kind === 'v' && v.boxes.tEnd === 4 && fv.ok && near(fv.rest[0], 2 - Math.sqrt(4 - 5 / 3), 1e-3) && v.parts.length === 2, 'formula: v = 3t² − 12t + 5 — at rest at 0.47 s and 3.53 s, the first 4 s shown, two parts asked');
+  const a = calculusFrom('acceleration is 6t - 4, starts from rest at the origin, where is it after 3 s');
+  const fa = KITS.calculus.solve(KITS.calculus.read({ g: 9.8, ...a.boxes }));
+  ok(a.boxes.kind === 'a' && a.boxes.v0 === 0 && a.boxes.s0 === 0 && a.boxes.tAsk === 3 && fa.ok && near(fa.sAsk, 27 - 18, 1e-9) && JSON.stringify(fa.S) === '[0,0,-2,1]' && a.parts.length === 1, 'formula: a = 6t − 4 from rest at O is at s = t³ − 2t², 9 m after 3 s');
+  ok(calculusFrom('x = 4t - t^2 metres, find the max displacement')?.boxes.kind === 's' && calculusFrom('a ball is thrown up at 20 m/s') === null && calculusFrom('a = 2 - 0.5v, from rest') === null, 'formula: x = 4t − t² is a displacement; a speed with no t, or a in terms of v, is not a formula in t');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
