@@ -51,6 +51,8 @@ const Q = [
   ['efficiency', 'A crane lifts a 500 kg load through 10 m using 70 kJ of energy. Find its efficiency.', { eff: 70 }],
   ['depth_pressure', 'Find the pressure at a depth of 5 m in water of density 1000 kg/m³.', { p: 49000 }],
   ['lift_man', 'A lift of mass 600 kg carries a woman of mass 60 kg. It accelerates upwards at 0.5 m/s². Find the tension in the cable and the force between the woman and the floor.', { T: 6798, R: 618 }],
+  ['river_steer', 'A swimmer who can do 2 m/s in still water wants to go straight across a river flowing at 1.2 m/s. The river is 48 m wide. How long does she take?', { t: 30 }],
+  ['river_steer', 'A river flows at 3 m/s. A boat which travels at 5 m/s in still water is to land at the point directly opposite. At what angle must it be steered?', { phi: 36.8699 }],
   ['river_across', 'A boat is rowed straight across a river 90 m wide at 3 m/s. The river flows at 1.2 m/s. How long does it take, and how far downstream is it carried?', { t: 30, s: 36 }],
   ['rim_speed', 'A grindstone turns at 300 rpm. Find the speed of a point 0.1 m from its axis.', { v: 3.1416 }],
   ['two_forces', 'Two tugs pull a barge, each with a force of 5000 N. Their ropes are 20° either side of the way the barge moves. Find the resultant pull.', { R: 9397 }],

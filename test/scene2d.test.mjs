@@ -28,5 +28,13 @@ const table = paint({ course: [{ piece: 'cliff', height: 0.8, is: 'table' }, { p
 ok(table.includes('#d09a62') && table.includes('#ece0d6'), 'a table in a room, and no cliff');
 ok(paint({ course: [{ piece: 'cliff', height: 6 }, { piece: 'water' }], things: [{ id: 'a', is: 'stone', start: { at: 'cliff.edge' }, launch: { speed: 5, angle: 0 } }], asks: [{ q: 'time', thing: 'a' }] }, 'off a cliff into the sea').length > 2000, 'a cliff over the sea');
 
+// the animals: the 3D's own models, side on, once they are here
+{ const { mayBeAnimal, prepare, sideOf } = await import('../js/render/side.js'), { ANIMALS } = await import('../js/render/models3d/animals.js');
+  ok(sideOf('cow') === null && kindOf('cow').kind !== 'animal', 'before the models are here: no animal yet, and no crash');
+  ok(await prepare() === true, 'the models load');
+  for (const n of Object.keys(ANIMALS)) ok(mayBeAnimal(n) && kindOf(n).kind === 'animal', `${n} is an animal in 2D`);
+  for (const w of ['toy horse', 'teddy bear', 'computer mouse', 'person', 'cart', 'catapult', 'ramp', 'bullet', 'hotdog']) ok(kindOf(w).kind !== 'animal', `${w} is not`);
+  const it = sideOf('cow'), c = makeCanvas(200, 200); it.draw(c.getContext('2d'), 100, 190, 150, { swing: 1 }); ok((c.svg().match(/<path/g) || []).length > 500, 'a cow is painted'); ok(sideOf('heifer') === it, 'and kept'); }
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

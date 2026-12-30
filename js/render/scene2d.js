@@ -12,6 +12,7 @@ import { CARRIER_ART } from './carriers.js';
 import { VEHICLES } from './vehicles.js';
 import { PROPS, drawProp } from './props.js';
 import { drawFlat, flatOf } from './flat.js';
+import { mayBeAnimal, sideOf } from './side.js';
 import { objectOf } from '../scene/objects.js';
 import { WHO, INDOORS, OUTDOORS } from '../scene/sizes.js';
 
@@ -47,6 +48,8 @@ export function kindOf(words = '', look = null) {
   if (STREAM.test(w)) return { kind: 'stream', size: 0.3 };
   // (a toy car is a small thing; a sofa, a kettle, a piano as itself: the same object the 3D builds, side on)
   if (/\b(toy|model)\b/.test(w)) { const q = asObject(w, look); if (q) return q; }
+  // (an animal, once its model is here: the one the 3D walks about, side on)
+  if (mayBeAnimal(w)) { const it = sideOf(w); if (it) return { kind: 'animal', it, size: it.long }; }
   for (const [re, kind, size] of KINDS) if (re.test(w)) return (kind === 'box' && !/\b(box|crate|block|load)\b/.test(w) && asObject(w, look)) || { kind, size };
   { const q = asObject(w, look); if (q) return q; }
   if (WHO.test(w)) return { kind: 'person', size: 1.8 };
@@ -249,7 +252,7 @@ function drawThing(g, o, s, X, Y, k, P, thing, t, facing) {
   const px = X(s.p[0]), py = Y(s.p[1]);
   const vx = s.v?.[0] ?? 0, vy = s.v?.[1] ?? 0, sp = Math.hypot(vx, vy);
   const was = facing.get(o.id) || { dir: 1, ang: o.kind === 'rocket' ? Math.PI / 2 : 0 };   // (a rocket on its pad stands up)
-  const turns = ['person', 'dog', 'bird', 'horse', 'cyclist', 'ball'].includes(o.kind) || PROPS[o.kind];
+  const turns = ['animal', 'person', 'dog', 'bird', 'horse', 'cyclist', 'ball'].includes(o.kind) || PROPS[o.kind];
   const dir = Math.abs(vx) > 0.05 && (turns || !facing.has(o.id)) ? Math.sign(vx) : was.dir;
   // its pitch: along its velocity when moving (a plane climbing, a car down a ramp), else as it was
   const ang = sp > 0.3 ? Math.atan2(vy * dir * Math.sign(vx || dir), Math.abs(vx)) : was.ang;
@@ -259,7 +262,7 @@ function drawThing(g, o, s, X, Y, k, P, thing, t, facing) {
   const size = (min, max = 600) => clamp(o.size * k, min, max);
   const { kind } = o;
   // (upright whatever it does: a person, a lift, a balloon; the rest pitched along the way they go)
-  const upright = (kind === 'object' && o.flying) || ['person', 'dog', 'lift', 'balloon', 'helicopter'].includes(kind);
+  const upright = (['object', 'animal'].includes(kind) && o.flying) || ['person', 'dog', 'lift', 'balloon', 'helicopter'].includes(kind);
   g.save(); g.translate(px, py); if (!upright) g.rotate(-ang * dir); g.scale(dir, 1);
   if (kind === 'plane' || kind === 'helicopter' || kind === 'drone' || kind === 'bird') {
     const L = size(kind === 'plane' ? 70 : kind === 'helicopter' ? 60 : 30, 360);
@@ -275,6 +278,9 @@ function drawThing(g, o, s, X, Y, k, P, thing, t, facing) {
     if (kind === 'dog') dog(g, 0, 0, L, P, { dir: 1, phase: gone * 0.05, still: sp < 0.2 });
     else if (o.board) { const S = objectOf('skateboard'), f = flatOf(S), k2 = (L * 0.62) / (f.hi[0] - f.lo[0]); g.rotate(-ang); drawFlat(g, S, 0, 0, k2); drawFigure(g, 'runner', 0, -(f.hi[1] - f.lo[1]) * k2, L, P, { dir: 1, still: true, phase: 0, airborne: false }); }
     else drawFigure(g, 'runner', 0, 0, L, P, { dir: 1, still: sp < 0.2, phase: phaseFor('runner', L, gone * 0.35), airborne: Math.abs(vy) > 0.05 });
+  } else if (kind === 'animal') {
+    const L = size(34, 420); if (o.stands) softShadow(g, 0, 1, L * 0.45, 5, 0.7);
+    o.it.draw(g, 0, 0, L, { swing: sp > 0.2 && o.stands && !o.board ? (gone / k) * 2.6 / Math.max(0.15, o.it.top * 0.45) : 0 });
   } else if (kind === 'object') {
     const k2 = clamp(o.size * k, 30, 420) / o.size; if (o.stands) softShadow(g, 0, 1, (o.spec ? flatOf(o.spec).hi[0] - flatOf(o.spec).lo[0] : o.size) * k2 * 0.5, 4, 0.6);
     drawFlat(g, o.spec, 0, 0, k2);

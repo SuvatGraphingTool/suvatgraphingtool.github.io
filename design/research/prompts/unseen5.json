@@ -1,0 +1,319 @@
+[
+ {
+  "kind": "gcse",
+  "text": "A lorry slows from 25 m/s to 15 m/s in 4 s. Calculate its deceleration and the distance it covers while slowing.",
+  "want": [
+   2.5,
+   80.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A parachutist of total mass 90 kg falls at a steady speed. Taking g = 10 N/kg, what is the air resistance on her?",
+  "want": [
+   900.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A crane drops a 50 kg sack from a height of 20 m. Using g = 10 N/kg, find its kinetic energy just before it lands.",
+  "want": [
+   10000.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A wheelbarrow is lifted by an upward force at the handles, 1.5 m from the wheel. The 600 N load acts 0.5 m from the wheel. What force is needed?",
+  "want": [
+   200.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A jogger runs 400 m north and then 300 m east in 350 s. Find the size of her displacement and her average speed.",
+  "want": [
+   500.0,
+   2.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A 0.2 kg ball hits a wall at 10 m/s and bounces straight back at 8 m/s. Find its change in momentum.",
+  "want": [
+   3.6
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A spring of spring constant 200 N/m is stretched by 0.1 m. How much elastic potential energy does it store?",
+  "want": [
+   1.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A tractor pulls a plough with a force of 4000 N at a steady 2.5 m/s. What power does it develop?",
+  "want": [
+   10000.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected from a point on horizontal ground with speed U at 45° and lands 90 m away. Find U.",
+  "want": [
+   29.69848
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A ball is thrown at 20 m/s from ground level and just clears a wall 5 m high that is 10 m away. If it was thrown at 60° above the horizontal, how high above the wall does it pass?",
+  "want": [
+   7.42051
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is dropped from the top of a tower 50 m high. One second later a second stone is thrown vertically downwards from the same place and both hit the ground together. Find the speed with which the second stone was thrown.",
+  "want": [
+   12.03297
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two balls are thrown towards each other at the same instant: A is thrown vertically up from the ground at 20 m/s and B is dropped from a point 30 m directly above A. When and at what height do they meet?",
+  "want": [
+   1.5,
+   18.975
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle of mass 4 kg is pulled up a rough plane inclined at 20° to the horizontal by a force of 40 N acting parallel to the plane. The coefficient of friction is 0.25. Find its acceleration.",
+  "want": [
+   4.34596
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block of mass 3 kg slides from rest 4 m down a smooth plane inclined at 30° and then moves on to rough horizontal ground with coefficient of friction 0.4. How far along the ground does it go before stopping?",
+  "want": [
+   5.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A smooth sphere of mass 2 kg moving at 6 m/s collides directly with a sphere of mass 4 kg at rest. The coefficient of restitution is 0.5. Find the speed of each sphere after the collision.",
+  "want": [
+   0.0,
+   3.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle hangs in equilibrium from two strings at 30° and 60° to the horizontal. The mass of the particle is 5 kg. Find the tension in each string.",
+  "want": [
+   24.5,
+   42.43524
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 1000 kg moves up a hill inclined at 5° to the horizontal at a constant speed of 15 m/s against a resistance of 400 N. Find the power of the engine.",
+  "want": [
+   18811.89418
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle moves along the x-axis with displacement x = t³ - 6t² + 9t metres at time t seconds. Find the times at which it is at rest and its acceleration when t = 4.",
+  "want": [
+   1.0,
+   3.0,
+   12.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected horizontally at 15 m/s from a point 2 m above level ground on a cliff edge 38 m high, so that it lands on the beach at the bottom of the cliff. How long is it in the air?",
+  "want": [
+   2.85714
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform beam AB of length 8 m and mass 40 kg rests on supports at A and at C, where AC = 6 m. A child of mass 30 kg stands at B. Find the reaction at C.",
+  "want": [
+   653.33333
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car goes round a bend of radius 40 m banked at 20° with no tendency to slip sideways. Find its speed.",
+  "want": [
+   11.94472
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two particles of mass 3 kg and 7 kg are joined by a light string over a smooth fixed pulley and released from rest with the 7 kg particle 2 m above the floor. Find the speed with which it hits the floor.",
+  "want": [
+   3.9598
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A bucket of water is whirled in a vertical circle of radius 0.9 m. What is the smallest speed at the top for the water to stay in the bucket?",
+  "want": [
+   2.96985
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A plane flying horizontally at 80 m/s at a height of 500 m releases a food parcel. How far before the target must it be let go?",
+  "want": [
+   808.12204
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A man in a lift going up at a steady 3 m/s drops his keys from 1.2 m above the lift floor. How long do they take to reach the floor of the lift?",
+  "want": [
+   0.49487
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A swimmer who can do 2 m/s in still water wants to go straight across a river flowing at 1.2 m/s. The river is 48 m wide. How long does she take?",
+  "want": [
+   30.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A ball is thrown vertically upwards and returns to the hand 3 s later. How high did it go and how fast was it thrown?",
+  "want": [
+   11.025,
+   14.7
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A chain of 5 railway wagons, each of 10 tonnes, is pulled with a force of 25 000 N and there is no friction. Find the acceleration.",
+  "want": [
+   0.5
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A pendulum bob on a 2 m string is released from the horizontal. Find its speed at the lowest point.",
+  "want": [
+   6.26099
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A jet of water leaves a garden hose at 10 m/s at 45° from a height of 1 m. How far away does it hit the lawn?",
+  "want": [
+   11.12158
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An octopus fires itself out of the sea at 8 m/s at 40° to the water. How far away does it splash back down?",
+  "want": [
+   6.4314
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A vending machine of mass 300 kg topples off a 12 m high roof and falls. With what speed does it hit the pavement?",
+  "want": [
+   15.33623
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A cow on roller skates of mass 500 kg is pushed along a level road by a steady force of 200 N from rest. There is no friction. How fast is it going after 10 s?",
+  "want": [
+   4.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A knight on horseback gallops at 12 m/s towards another knight who gallops at 10 m/s towards him. They start 110 m apart. How long before they clash?",
+  "want": [
+   5.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A meatball rolls off the edge of a dinner table 0.7 m high at 1.2 m/s. A dog is sitting 0.6 m from the table. How far from the table does the meatball land?",
+  "want": [
+   0.45356
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A snowman of mass 80 kg slides from rest down an icy roof that is 6 m long and slopes at 35°. How fast does he leave the edge of the roof?",
+  "want": [
+   8.21295
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "Two hot-air balloons are level with each other. One rises at 2 m/s and the other sinks at 3 m/s. How far apart are they vertically after 20 s?",
+  "want": [
+   100.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A lawnmower is catapulted over a hedge at 14 m/s at 60° above the horizontal from ground level. What is the greatest height it reaches?",
+  "want": [
+   7.5
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A mouse runs at 3 m/s and a cat 10 m behind it runs at 5 m/s. The mouse hole is 12 m ahead of the mouse. How long does the mouse take to reach the hole?",
+  "want": [
+   4.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A kangaroo hops off a skateboard: the kangaroo, 60 kg, jumps forwards at 3 m/s and the 5 kg skateboard shoots backwards. How fast does the skateboard go?",
+  "want": [
+   36.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "On Mars, where g = 3.7 m/s², a rover drives off a ledge 1.85 m high at 2 m/s. How far from the ledge does it land?",
+  "want": [
+   2.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A bowling ball is dropped from a helicopter that is hovering 122.5 m above a lake. How long does it take to reach the water?",
+  "want": [
+   5.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A sumo wrestler of mass 160 kg bounces on a trampoline and leaves it at 6 m/s upwards. How high does he rise and how long is he in the air?",
+  "want": [
+   1.83673,
+   1.22449
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A witch of mass 60 kg stands on bathroom scales in a lift which accelerates upwards at 2.2 m/s². What force do the scales read?",
+  "want": [
+   720.0
+  ]
+ }
+]
