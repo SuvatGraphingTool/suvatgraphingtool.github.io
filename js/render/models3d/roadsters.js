@@ -397,3 +397,92 @@ export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
   const spin = (d) => { const a = -d / R; for (const w of wheels) w.rotation.z = a; for (const r of rods) { r.position.y = yC + Math.sin(a) * 0.22; r.position.x = (xs[0] + xs[2]) / 2 + Math.cos(a) * 0.22; } };
   return { o: g, wheels, spin, r: R, L };
 }
+
+/**
+ * A river launch, about 8 m long: a white hull lofted from its sections — a fine bow, a flat run aft, a sheer that rises
+ * to the stem — with a coloured boot-top at the waterline, a varnished deck, a cabin forward with its windows and a
+ * canopy over the cockpit aft, a helmsman at the wheel, fenders along the side. Its waterline at y = 0, bow along +x.
+ * @returns { o, L }
+ */
+export function riverBoat(THREE, { color = 0x1f4f7a } = {}) {
+  const { std, phys, mesh, at } = kit(THREE);
+  const g = new THREE.Group(), L = 8, W = 2.5, D = 0.55, Fb = 0.75;
+  const white = phys({ color: 0xf3f1ea, roughness: 0.35, clearcoat: 0.6 }), hullC = phys({ color, roughness: 0.4, clearcoat: 0.5 });
+  const deckM = std({ color: 0xb98c5a, roughness: 0.6 }), glass = phys({ color: 0x1d2a36, roughness: 0.05, clearcoat: 1 }), dark = std({ color: 0x23262b, roughness: 0.6 });
+  // the hull: sections along x, each from the deck edge down to the keel and up the other side
+  const N = 28, ring = 7, pos = [], idx = [];
+  const half = (u) => { const x = u * L - L / 2; return x > L / 2 - 2.6 ? (W / 2) * Math.sqrt(Math.max(0, (L / 2 - x) / 2.6)) : x < -L / 2 + 0.6 ? W / 2 * (0.86 + 0.14 * (x + L / 2) / 0.6) : W / 2; };
+  const sheer = (u) => Fb + 0.28 * Math.pow(u, 3);
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, x = u * L - L / 2, hw = Math.max(half(u), 0.02), top = sheer(u), keel = -D * (u > 0.9 ? 1 - (u - 0.9) * 6 : 1);
+    for (let j = 0; j < ring; j++) {
+      const a = (j / (ring - 1)) * Math.PI, s = Math.cos(a), c = Math.sin(a);
+      pos.push(x, top - (top - keel) * Math.pow(c, 0.6) * (c > 0.98 ? 1 : 0.92 + 0.08 * c), s * hw * (0.55 + 0.45 * Math.pow(1 - c, 0.3)));
+    }
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < ring - 1; j++) { const a = i * ring + j, b = a + ring; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setIndex(idx); hg.computeVertexNormals();
+  const hull = mesh(hg, white); hull.material.side = THREE.DoubleSide; g.add(hull);
+  // the boot-top: the hull below the waterline band in its colour (the same hull, clipped short and a hair larger)
+  { const bp = pos.slice(); for (let k = 1; k < bp.length; k += 3) bp[k] = Math.min(bp[k], 0.12); for (let k = 2; k < bp.length; k += 3) bp[k] *= 1.004;
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bg.setIndex(idx); bg.computeVertexNormals(); const bt = mesh(bg, hullC, false); bt.material.side = THREE.DoubleSide; g.add(bt); }
+  // the deck, the cabin forward, the canopy aft, the wheel and the one at it
+  { const sh = new THREE.Shape(); for (let i = 0; i <= N; i++) { const u = i / N; sh[i ? 'lineTo' : 'moveTo'](u * L - L / 2, half(u) * 0.97); } for (let i = N; i >= 0; i--) { const u = i / N; sh.lineTo(u * L - L / 2, -half(u) * 0.97); }
+    const dg = new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2); const dk = mesh(dg, deckM, false); dk.position.y = Fb + 0.02; dk.material.side = THREE.DoubleSide; g.add(dk); }
+  const cab = mesh(new THREE.BoxGeometry(2.8, 0.95, W - 0.5), white); cab.position.set(0.9, Fb + 0.5, 0); g.add(cab);
+  g.add(at(mesh(new THREE.BoxGeometry(3.0, 0.08, W - 0.36), hullC), 0.9, Fb + 1.0, 0));
+  for (const sz of [-1, 1]) for (const x of [-0.2, 0.6, 1.4]) g.add(at(mesh(new THREE.BoxGeometry(0.6, 0.38, 0.02), glass, false), x, Fb + 0.6, sz * ((W - 0.5) / 2 + 0.005)));
+  g.add(at(mesh(new THREE.BoxGeometry(0.02, 0.4, W - 0.8), glass, false), 2.31, Fb + 0.62, 0));
+  for (const [x, z] of [[-1.0, -0.95], [-1.0, 0.95], [-3.4, -0.95], [-3.4, 0.95]]) g.add(at(mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 8), std({ color: 0xc8ccd0, metalness: 0.8, roughness: 0.3 })), x, Fb + 0.7, z));
+  g.add(at(mesh(new THREE.BoxGeometry(2.7, 0.06, W - 0.2), std({ color: 0x2f5a46, roughness: 0.8 })), -2.2, Fb + 1.42, 0));
+  const wheel = mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 18), dark); wheel.position.set(-1.3, Fb + 0.95, 0.4); wheel.rotation.y = Math.PI / 2; g.add(wheel);
+  { const man = new THREE.Group(), jacket = std({ color: 0xd8462c, roughness: 0.8 }), skin = std({ color: 0xd9a37f, roughness: 0.7 });
+    man.add(at(mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.62, 12), jacket), 0, 0.31, 0), at(mesh(new THREE.SphereGeometry(0.12, 14, 10), skin), 0, 0.76, 0), at(mesh(new THREE.SphereGeometry(0.125, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark), 0, 0.79, 0));
+    man.position.set(-1.65, Fb + 0.25, 0.4); g.add(man); }
+  // fenders along the side, a rail at the bow, a flag at the stern
+  for (const sz of [-1, 1]) for (const x of [-2.4, -0.6, 1.2]) g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.42, 10), dark), x, Fb - 0.3, sz * (W / 2 + 0.07)));
+  g.add(at(mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.1, 6), dark), -L / 2 + 0.25, Fb + 0.8, 0));
+  g.add(at(mesh(new THREE.BoxGeometry(0.45, 0.28, 0.01), std({ color: 0xc8302c, roughness: 0.7, side: THREE.DoubleSide })), -L / 2 + 0.03, Fb + 1.2, 0));
+  return { o: g, L };
+}
+
+/**
+ * A motorcycle with its rider, about 2.1 m long: two spoked wheels on their tyres, the fork raked forward, the frame, the
+ * tank and seat, the exhaust, a rider in leathers and a helmet crouched over the bars, feet on the pegs. Its wheels' feet
+ * at y = 0, nose along +x. @returns { o, wheels (turning about z), L }
+ */
+export function motorbike(THREE, { color = 0xc8302c } = {}) {
+  const { std, phys, mesh, at, bar } = kit(THREE);
+  const g = new THREE.Group(), R = 0.32, wb = 1.42, black = std({ color: 0x1a1b1e, roughness: 0.7 }), chrome = std({ color: 0xd8dce0, metalness: 0.95, roughness: 0.18 });
+  const paint = phys({ color, roughness: 0.3, clearcoat: 1 }), leather = std({ color: 0x24262b, roughness: 0.55 }), helmetM = phys({ color: 0xf2f2f0, roughness: 0.25, clearcoat: 1 });
+  const wheels = [];
+  for (const x of [-wb / 2, wb / 2]) {
+    const w = new THREE.Group(); w.position.set(x, R, 0);
+    w.add(mesh(new THREE.TorusGeometry(R - 0.05, 0.065, 10, 28), black));
+    w.add(mesh(new THREE.TorusGeometry(R - 0.12, 0.018, 6, 24), chrome));
+    for (let i = 0; i < 5; i++) { const sp = mesh(new THREE.BoxGeometry(0.03, R - 0.13, 0.02), chrome, false); sp.position.set(Math.cos((i * 2 * Math.PI) / 5) * (R - 0.13) / 2, Math.sin((i * 2 * Math.PI) / 5) * (R - 0.13) / 2, 0); sp.rotation.z = (i * 2 * Math.PI) / 5 - Math.PI / 2; w.add(sp); }
+    w.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12).rotateX(Math.PI / 2), chrome));
+    g.add(w); wheels.push(w);
+  }
+  // the fork, raked, and the bars; the swingarm to the back wheel
+  for (const z of [-0.07, 0.07]) g.add(bar([wb / 2, R, z], [wb / 2 - 0.28, R + 0.72, z], 0.045, chrome));
+  g.add(bar([wb / 2 - 0.3, R + 0.78, -0.33], [wb / 2 - 0.3, R + 0.78, 0.33], 0.03, black));
+  g.add(bar([-wb / 2, R, 0], [0.05, R + 0.12, 0], 0.07, black));
+  // the frame, the engine under the tank, the tank, the seat, the tail, the exhaust
+  g.add(at(mesh(new THREE.BoxGeometry(0.5, 0.36, 0.26), std({ color: 0x5a5e64, metalness: 0.6, roughness: 0.4 })), 0.08, R + 0.1, 0));
+  const tank = mesh(new THREE.SphereGeometry(0.26, 18, 12), paint); tank.scale.set(1.35, 0.62, 0.78); tank.position.set(0.2, R + 0.48, 0); g.add(tank);
+  g.add(at(mesh(new THREE.BoxGeometry(0.55, 0.08, 0.26), leather), -0.3, R + 0.44, 0));
+  { const tail = mesh(new THREE.BoxGeometry(0.4, 0.16, 0.2), paint); tail.position.set(-0.66, R + 0.5, 0); tail.rotation.z = 0.25; g.add(tail); }
+  { const fair = mesh(new THREE.SphereGeometry(0.22, 16, 10), paint); fair.scale.set(0.7, 1, 0.9); fair.position.set(wb / 2 - 0.24, R + 0.66, 0); g.add(fair); }
+  g.add(at(mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.04, 14).rotateZ(Math.PI / 2), std({ color: 0xfff6dc, emissive: 0xfff1c4, emissiveIntensity: 0.5 })), wb / 2 - 0.09, R + 0.66, 0));
+  g.add(bar([0.1, R - 0.05, 0.16], [-0.75, R + 0.15, 0.2], 0.08, chrome));
+  // the rider, crouched: legs to the pegs, the back along the tank, the arms to the bars, the helmet with its visor
+  const hip = [-0.32, R + 0.56, 0];
+  for (const z of [-0.17, 0.17]) { const knee = [0.12, R + 0.5, z * 1.3], foot = [-0.12, R + 0.08, z * 1.25]; g.add(bar([hip[0], hip[1], z * 0.7], knee, 0.13, leather), bar(knee, foot, 0.11, leather)); g.add(at(mesh(new THREE.BoxGeometry(0.22, 0.08, 0.1), black), foot[0] + 0.05, foot[1] - 0.02, foot[2])); }
+  const chest = [0.12, R + 0.92, 0];
+  { const torso = bar(hip, chest, 0.36, leather, 0.3); g.add(torso); g.add(bar([hip[0] + 0.05, hip[1] + 0.12, 0], [chest[0] - 0.05, chest[1] + 0.03, 0], 0.1, paint, 0.31)); }
+  for (const z of [-0.2, 0.2]) { const el = [0.28, R + 0.78, z * 1.25]; g.add(bar([chest[0] - 0.02, chest[1], z], el, 0.09, leather), bar(el, [wb / 2 - 0.3, R + 0.78, z * 1.5], 0.08, leather)); }
+  const helmet = mesh(new THREE.SphereGeometry(0.15, 18, 14), helmetM); helmet.position.set(chest[0] + 0.16, chest[1] + 0.16, 0); g.add(helmet);
+  { const visor = mesh(new THREE.SphereGeometry(0.152, 16, 10, -0.9, 1.8, 1.0, 0.75), phys({ color: 0x15181c, roughness: 0.05, clearcoat: 1 })); visor.position.copy(helmet.position); visor.rotation.y = Math.PI / 2; g.add(visor); }
+  return { o: g, wheels, L: wb + 2 * R };
+}

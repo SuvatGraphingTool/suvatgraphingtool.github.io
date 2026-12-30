@@ -74,6 +74,7 @@ export function familyOf(noun, { swings = false } = {}) {
       const key = Object.keys(VEHICLE).filter((k) => !/[A-Z]/.test(k)).sort((a, b) => b.length - a.length).find((k) => new RegExp(`\\b${k}s?\\b`).test(lo));
       if (key) return { family: VEHICLE[key], sprite: 'none' };
     } }
+  if (/\b(motorbike|motorcycle|motor bike|scooter|moped|dirt bike|stunt bike)s?$/.test(lo)) return { family: 'motorbike', sprite: 'none' };
   if (/\b(boat|launch|ferry|yacht|barge|narrowboat|motorboat|speedboat|riverboat|steamer|tug|lifeboat|dinghy)s?$/.test(lo)) return { family: 'boat', sprite: 'none' };
   if (CREATURE[lo]) return { family: 'creature', sprite: 'none' };
   if (/^(skier|snowboarder|ski[ -]?jumper|downhill skier|slalom skier)s?$/.test(lo)) return { family: 'skier', sprite: 'none' };
@@ -107,6 +108,7 @@ function sizeFor(family, o) {
     case 'plane': return { lift: 2, r: 9.5, top: 4.6 };
     case 'creature': { const C = CREATURE[o.noun] || CREATURE.goat; return { lift: C.H * 0.75, r: C.L * 0.7, top: C.H * 1.3 }; }
     case 'skier': return { lift: 0.9, r: 1, top: 1.75 };
+    case 'motorbike': return { lift: 1.75, r: 1.3, top: 1.8 };
     case 'boat': return { lift: 2.4, r: 4.2, top: 2.6 };   // (a river launch, 8 m: js/render/models3d/roadsters.js riverBoat)
     case 'block': return { lift: o.s / 2, r: o.s * 0.8, top: o.s * 1.15 };
     case 'parcel': return { lift: o.s * 0.36, r: o.s * 0.8, top: o.s * 0.85 };

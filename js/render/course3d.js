@@ -25,7 +25,7 @@
 
 import { makeScenery, paintTarmac, paintDash, paintPlanks, paintStoneWall, fracture } from './scenery3d.js';
 import { put, one } from './assets3d.js';
-import { sedan, coach, quadruped, locomotive } from './models3d/roadsters.js';
+import { sedan, coach, quadruped, locomotive, riverBoat, motorbike } from './models3d/roadsters.js';
 import { airliner, lightPlane } from './models3d/airliner.js';
 import { chunkFields, lumpFar, stillOf, mergeStill } from './chunk3d.js';
 import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
@@ -350,12 +350,15 @@ export function buildCourse(c, plan) {
     else if (f === 'plane') { if (b.airliner) airlinerMover(b); else plane(b); }
     else if (f === 'creature') creature(b);
     else if (f === 'skier') skier(b);
+    else if (f === 'boat') boatMover(b);
+    else if (f === 'motorbike') bikeMover(b);
     else if (f === 'block') blockMover(b);
     else if (f === 'parcel') parcelMover(b);
     else if (f === 'plank') plankMover(b);
     else if (f === 'bob') bobMover(b);
   }
   for (const r of plan.riders || []) if (r.spot === 'hand') rider(r);
+  if (plan.bridge) bridge(plan.bridge);
   trail(things[0]);
 
   /* ── shadows where things touch down, and what a landing throws up ─────────── */
@@ -551,7 +554,7 @@ export function buildCourse(c, plan) {
         list.push({ x, y: top, z, s });
       }
       for (let i = 0; i < (fin(bare.farm) ? 0 : Math.round(n / 40)); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); if (onCliffRoad(x, z)) continue; st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
-      c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));
+      if (!plan.bridge) c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));   // (none on a river under a bridge)
     }
     // behind: trees, close enough to read, back from the motion; bushes and undergrowth at their feet
     const trees = [], low = [], bush = [];
@@ -570,6 +573,7 @@ export function buildCourse(c, plan) {
     }
     const nLow = clamp(Math.round((fw + 24) * 2 * Math.min(back + 6, 36) * 0.22), 140, 900);
     for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (onCliffRoad(x, z)) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
+    if (plan.bridge) { const dry = (q) => q.z < -34 || q.z > 36; trees.splice(0, trees.length, ...trees.filter(dry)); bush.splice(0, bush.length, ...bush.filter(dry)); low.length = 0; }   // (the river under a bridge is open water)
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
@@ -2104,6 +2108,53 @@ export function buildCourse(c, plan) {
 
   /** A skier: the stage's own person, on skis, leaning into the air; the skis come round to the slope she lands on. */
   const SKI_AIR = { lean: -0.42, chest: 0.05, head: 0.35, hN: 0.95, hF: 0.95, kN: 1.15, kF: 1.15, fN: -0.25, fF: -0.25, sN: 0.55, sF: 0.55, aN: 0.18, aF: 0.18, eN: 0.55, eF: 0.55 };
+  /** A motorcycle and its rider: pitched along the way it is going, its wheels turning at its speed. */
+  function bikeMover(b) {
+    const M = motorbike(THREE, { color: 0xc8302c }), o = group(M.o), pitch = group(o); c.add(pitch);
+    o.position.y = 0;
+    c.live((t) => { const p = b.pos(t), v = b.vel ? b.vel(t) : { x: 1, y: 0 }, sp = Math.hypot(v.x, v.y), a = sp > 0.3 ? Math.atan2(v.y, Math.abs(v.x)) : 0;
+      pitch.position.set(p.x, p.y, p.z); pitch.rotation.set(0, v.x < 0 ? Math.PI : 0, clamp(a, -0.6, 0.6) * 0.8);
+      for (const w of M.wheels) w.rotation.z = -(p.x / 0.32); });
+  }
+  /** A boat on the water: a river launch, its bow the way it goes, a wake spreading behind it. */
+  function boatMover(b) {
+    const B = riverBoat(THREE, { color: 0x1f4f7a }), o = group(B.o); c.add(o);
+    const wakeT = painted('scene3d-wake', 256, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.75)'); q.fillStyle = gr;
+      q.beginPath(); q.moveTo(w, h / 2 - 10); q.lineTo(0, 0); q.lineTo(0, h); q.lineTo(w, h / 2 + 10); q.closePath(); q.fill(); });
+    const wake = mesh(new THREE.PlaneGeometry(14, 7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: wakeT, transparent: true, depthWrite: false, opacity: 0.8 }), false); wake.renderOrder = 2; c.add(wake);
+    c.live((t, done, now) => { const p = b.pos(t), q = b.pos(t + 0.05), back = q.x < p.x; o.position.set(p.x, p.y + 0.02 * Math.sin(now / 420), p.z); o.rotation.y = back ? Math.PI : 0; o.rotation.z = 0.012 * Math.sin(now / 610);
+      wake.position.set(p.x + (back ? 1 : -1) * (B.L / 2 + 6.5), p.y + 0.03, p.z); wake.rotation.y = back ? Math.PI : 0; });
+  }
+  /** A bridge across the river, its deck at h with the parapet rail at x (where what is dropped from it leaves): a
+      concrete beam on tapered stone piers standing in the water, the river's banks either side — the far one a wooded
+      valley side rising to the deck, the near one a low meadow. */
+  function bridge({ x, h }) {
+    const stone = std({ map: texOf('stone', 2, 8), color: 0xb8ab98, roughness: 0.9 }), conc = std({ map: texOf('sand', 30, 1), color: 0xc9c4ba, roughness: 0.85 }), steelR = std({ color: 0x4d5258, metalness: 0.6, roughness: 0.4 });
+    const dw = 6, x0 = x - dw, zA = -150, zB = 60;
+    // the deck: a beam 2.2 m deep, its fascia, the road on it, a rail along each side
+    c.add(at(mesh(new THREE.BoxGeometry(dw, 2.2, zB - zA), conc), x0 + dw / 2, h - 1.1, (zA + zB) / 2));
+    c.add(at(mesh(new THREE.BoxGeometry(0.3, 0.5, zB - zA), conc), x - 0.15, h - 2.3, (zA + zB) / 2));
+    for (const xr of [x - 0.1, x0 + 0.1]) {
+      c.add(at(mesh(new THREE.BoxGeometry(0.08, 0.08, zB - zA), steelR, false), xr, h + 1.05, (zA + zB) / 2));
+      c.add(at(mesh(new THREE.BoxGeometry(0.06, 0.06, zB - zA), steelR, false), xr, h + 0.55, (zA + zB) / 2));
+      const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1.05, 0.07), steelR, Math.ceil((zB - zA) / 2)), M4 = new THREE.Matrix4();
+      for (let i = 0; i < posts.count; i++) posts.setMatrixAt(i, M4.makeTranslation(xr, h + 0.52, zA + i * 2));
+      c.add(posts);
+    }
+    // the piers: tapered, in dressed stone, a cutwater upstream, standing in the water clear of the boat's line
+    for (const zp of [-24, -64, -104]) {   // (none on the near side: it would stand between the camera and the river)
+      const top = h - 2.2, pg = new THREE.CylinderGeometry(1.6, 2.4, top + 3, 4, 1); pg.rotateY(Math.PI / 4); pg.scale(1.2, 1, 2.2);
+      c.add(at(mesh(pg, stone), x0 + dw / 2, (top - 3) / 2, zp));
+      c.add(at(mesh(new THREE.BoxGeometry(dw + 0.6, 0.8, 7), stone), x0 + dw / 2, top - 0.4, zp));
+    }
+    // the far bank: a valley side rising from the water to the deck, wooded; the near: a low meadow by the water
+    const far = new THREE.PlaneGeometry(900, 150, 90, 30).rotateX(-Math.PI / 2), fp = far.attributes.position;
+    for (let i = 0; i < fp.count; i++) { const X = fp.getX(i) + x, Z = fp.getZ(i) - 105, d = -Z - 30; fp.setY(i, d <= 0 ? -1 : Math.min(h + 6, d * 0.85 + 2) + 5 * (noise2(X * 0.02, Z * 0.03) - 0.5) * Math.min(1, d / 10)); fp.setX(i, X); fp.setZ(i, Z); }
+    far.computeVertexNormals(); c.add(mesh(far, std({ map: texOf('grass', 40, 8), color: 0x86a062, roughness: 1 }), false));
+    const near = new THREE.PlaneGeometry(900, 120).rotateX(-Math.PI / 2); near.translate(x, 0.5, 34 + 60); c.add(mesh(near, std({ map: texOf('grass', 60, 8), color: 0x8aa766, roughness: 1 }), false));
+    const trees = []; for (let i = 0; i < 160; i++) { const X = x + (SC.rnd() - 0.5) * 500, Z = -40 - SC.rnd() * 90, d = -Z - 30, y = Math.min(h + 6, d * 0.85 + 2); trees.push({ x: X, y: y - 0.3, z: Z, h: 9 + SC.rnd() * 8 }); }
+    c.add(SC.broadleaf(trees));
+  }
   function skier(b) {
     const g = group(), fig = c.person(); fig.scale.setScalar(1.72); g.add(fig);
     const skis = group(), skiM = paint(0xd6342c, { roughness: 0.35 });
