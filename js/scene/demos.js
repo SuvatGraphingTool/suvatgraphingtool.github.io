@@ -91,4 +91,34 @@ export const DEMOS = {
       links: [{ id: 'cable', is: 'string', length: 12, angle: -40, holds: 'car', pivot: 'cliff.edge', above: 18 }],
       asks: [{ q: 'time', thing: 'car', at: 'lands' }] },
   },
+  'car-cliff': {
+    title: 'A ball thrown from a car on a cliff top into the sea',
+    prompt: 'A car is parked on top of a 100 m cliff. A ball is thrown from its window at 8 m/s at 40° above the horizontal, out over the sea. How long until it hits the water?',
+    scene: { course: [{ piece: 'cliff', height: 100 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.edge', along: -3 }, moves: { speed: 0 } },
+      { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' }, launch: { speed: 8, angle: 40 } }],
+      asks: [{ q: 'time', thing: 'ball' }] },
+  },
+  'plane-landing': {
+    title: 'A plane landing on a runway',
+    prompt: 'A plane is landing on a runway.',
+    scene: { course: [{ piece: 'ground', is: 'runway' }], things: [{ id: 'plane', is: 'plane', story: [{ do: 'land' }] }], set: [{ kind: 'runway' }], asks: [{ q: 'distance', thing: 'plane' }] },
+  },
+  'plane-night': {
+    title: 'A plane landing on a runway 30 m wide, at night',
+    prompt: 'A plane is landing on a runway. Make the runway 30 m wide and put it at night.',
+    scene: { course: [{ piece: 'ground', is: 'runway' }], things: [{ id: 'plane', is: 'plane', story: [{ do: 'land' }] }], set: [{ kind: 'runway', width: 30 }, { kind: 'sky', time: 'night' }], asks: [{ q: 'distance', thing: 'plane' }] },
+  },
+  'lane-road': {
+    title: 'A ball thrown from a car on a narrow road',
+    prompt: 'A car drives along a road 3 m wide at 20 m/s. A passenger throws a ball sideways out of the window at 5 m/s.',
+    scene: { course: [{ piece: 'ground', surface: 'road' }], things: [
+      { id: 'car', is: 'car', moves: { speed: 20 } },
+      { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window', when: 1 }, launch: { speed: 5, dir: 'sideways' } }],
+      set: [{ kind: 'road', width: 3, lanes: 1 }], asks: [{ q: 'time', thing: 'ball' }] },
+  },
+  'prop-takeoff': {
+    title: 'A propeller plane taking off from a runway',
+    prompt: 'A propeller plane takes off from the runway, 3000 N from the engine.',
+    scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway' }], things: [{ id: 'plane', is: 'propeller plane', story: [{ do: 'take off', thrust: 3000 }] }], asks: [{ q: 'distance', thing: 'plane' }] },
+  },
 };

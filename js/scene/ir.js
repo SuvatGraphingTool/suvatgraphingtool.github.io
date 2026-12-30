@@ -331,6 +331,9 @@ export function compile(S0) {
     const ok = s.on || (kind === 'fall' && point === 'top') || (kind === 'rise' && point === 'bottom' && L) || (kind === 'flat' && L && point !== 'end');
     return ok ? surfaces.find((q) => q.id === base) || null : null;
   };
+  // something that stands where it is put, and the ground under a point (it rests there, given no motion of its own)
+  const STANDS = /\b(car|bus|coach|lorry|truck|van|taxi|jeep|tractor|train|tram|crane|cannon|gun|catapult|trebuchet|tank|house|building|tower|tree|person|man|woman|boy|girl|child|student|teacher|archer|player|thrower|launcher|platform|table|wall)s?\b/i;
+  const restsOn = (p) => !!p && surfaces.some((q) => !q.behind && Math.abs(q.x2 - q.x1) > 1e-9 && p[0] >= Math.min(q.x1, q.x2) - 1e-6 && p[0] <= Math.max(q.x1, q.x2) + 1e-6 && Math.abs(q.y1 + ((p[0] - q.x1) * (q.y2 - q.y1)) / (q.x2 - q.x1) - p[1]) < 1e-6);
   // "at 30° to the plane": the angle of the surface it stands on, leading away, added to the one given
   const TO_SURFACE = /^(slope|surface|plane|incline|inclined plane|hill|ramp|the slope|the plane)$/i;
   const surfaceAngle = (p) => {
@@ -372,7 +375,8 @@ export function compile(S0) {
     } else if (launch) {
       steps = [{ kind: 'fly' }];
       vel[t.id] = throwVector(launch.speed ?? 0, launch.angle, launch.dir || 'forward', 1);
-    } else if ((pos[t.id]?.[1] ?? 0) > 1e-9) steps = [{ kind: 'fly' }];
+    } else if ((pos[t.id]?.[1] ?? 0) > 1e-9 && !(STANDS.test(String(t.is || t.id)) && restsOn(pos[t.id]))) steps = [{ kind: 'fly' }];
+    // (a car parked on a cliff top, a crane, a person standing there — given no motion — stays where it is: steps none, at rest)
     // bounces: off whatever it lands on, e from the thing or the course, as many times as asked (3 if only e is given)
     const eB = fin(t.e) ? t.e : S.course.map((p) => p.e).find(fin);
     const nB = fin(t.bounces) ? t.bounces : fin(eB) && steps.at(-1)?.kind === 'fly' ? 3 : 0;
@@ -581,7 +585,7 @@ export function answer(S, run, compiled) {
       }
       case 'drop': value = start.p[1] - E.p[1]; unit = 'm'; break;
       // at an impact with a floor, a wall, a trampoline: the speed as it strikes; at the bounce or rebound, the speed it leaves with
-      case 'speed': value = vec.len(E.kind === 'bounces' && E.vIn && (a.before || ['collision', 'collides', 'hit', 'impact', 'lands', 'land'].includes(at)) ? E.vIn : E.v); unit = 'm s^-1'; break;
+      case 'speed': value = vec.len(E.kind === 'bounces' && E.vIn && !a.after && (a.before || ['collision', 'collides', 'hit', 'impact', 'lands', 'land'].includes(at)) ? E.vIn : E.v); unit = 'm s^-1'; break;
       // below the horizontal as it lands or strikes; above it at the start, as it is fired (an elevation)
       case 'angle': value = (Math.atan2((at === 'start' || at === 'release' || at === 'leaves' ? 1 : -1) * E.v[1], Math.hypot(E.v[0], E.v[2])) * 180) / Math.PI; unit = '°'; break;
       case 'compression': value = E.compression; unit = 'm'; break;
@@ -641,6 +645,8 @@ function residual(S, g0, r) {
   const g = { ...g0 };
   for (const [k, q] of [['max height', 'max height'], ['maxHeight', 'max height'], ['range', 'range'], ['drop', 'drop']]) if (fin(g[k]) && !g.q) { g.q = q; g.value = g[k]; }
   const thing = g.thing || S.things?.[0]?.id;
+  // ("it bounces back at 2 m/s", the e to be found: the speed given is the one it leaves with, not the one it strikes at)
+  if (fin(g.speed) && !g.before && /"e":"\?"/.test(JSON.stringify(S.things || [])) && ['collision', 'collides', 'hit', 'impact', 'bounce', 'rebound'].includes(g.at)) g.after = true;
   const a = answer(S, r.run, r.compiled).length; void a;
   const [ans] = answer({ ...S, asks: [{ ...g, q: g.q || (fin(g.compression) ? 'compression' : fin(g.angle) ? 'angle' : fin(g.heard) ? 'heard' : g.time != null ? 'time' : g.distance != null ? 'distance' : fin(g.afterBounce) ? 'max height' : g.height != null ? 'height' : 'speed'), thing, at: g.at || (fin(g.afterBounce) ? undefined : fin(g.compression) ? 'compressed' : 'lands') }] }, r.run, r.compiled);
   if (!ans?.ok || !fin(ans.value)) return null;

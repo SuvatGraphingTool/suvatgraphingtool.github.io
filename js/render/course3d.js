@@ -26,6 +26,7 @@
 import { makeScenery, paintTarmac, paintDash, paintPlanks, paintStoneWall } from './scenery3d.js';
 import { put, one } from './assets3d.js';
 import { sedan, coach, quadruped, locomotive } from './models3d/roadsters.js';
+import { airliner, lightPlane } from './models3d/airliner.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -152,6 +153,8 @@ export function buildCourse(c, plan) {
   const paint = (color, o = {}) => P.paint(color, o), matt = (color, o = {}) => P.matt(color, o);
   const glass = phys({ color: 0x1b2632, roughness: 0.06, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
   const rubber = P.M.rubber, chrome = P.M.alu, steel = P.M.steel, black = P.M.black;
+  const night = plan.set?.some((q) => q.kind === 'sky' && q.time === 'night');
+  const lampLens = () => std({ color: 0xf4f1e6, emissive: 0xfff3d2, emissiveIntensity: night ? 2.4 : 0.3, roughness: 0.3 });
   const lamp = (color, power = 0.8) => std({ color, emissive: color, emissiveIntensity: power, roughness: 0.3 });
   const water = () => std({ color: 0x2c5f70, roughness: 0.12, metalness: 0.05, envMapIntensity: 1.1, bumpMap: texOf('waves', 0.6, 0.6), bumpScale: 0.25 });
   const rockMat = (snow) => std({ map: texOf('rock', 1, 1), color: snow ? 0x8d8a84 : 0x9b8f80, roughness: 0.95 });
@@ -159,9 +162,15 @@ export function buildCourse(c, plan) {
   const things = plan.things || [];
   const byKey = Object.fromEntries(things.map((b) => [b.key, b]));
   const groundAt = (x) => (plan.land ? Math.max(0, along(plan.land.pts, x)) : 0);
-  // a motorway's cross-section (z, m): lane one of carriageway A on z = 0, its near edge at A1, its offside edge at A0; the
-  // central barrier at mid; carriageway B from B0 to B1; the crash barriers at near and far
-  const MW = (() => { const lane = 3.65, A1 = lane / 2, A0 = A1 - 3 * lane, mid = A0 - 1.45, B0 = mid - 1.45, B1 = B0 - 3 * lane; return { A1, A0, mid, B0, B1, near: A1 + 3.3 + 0.6, far: B1 - 3.3 - 0.6 }; })();
+  // a motorway's cross-section (z, m), as the set has it (js/scene/set.js highway: its lanes, their width, the hard
+  // shoulder, the central barrier). Britain: traffic keeps left, so going along +x lane one — the vehicle's, on z = 0 — is
+  // on the −z side of its carriageway, by its hard shoulder; carriageway A runs from A1 (lane one's edge) to A0 (its
+  // offside edge), the central reservation round mid, carriageway B (the other way) from B0 to B1, towards the camera;
+  // the crash barriers at far (beyond A's hard shoulder) and near (beyond B's)
+  const HW = { lanes: 3, laneWidth: 3.65, centralBarrier: true, hardShoulder: true, crashBarrier: true, signs: true, lighting: true, traffic: 'light', ...(plan.road?.hw || {}) };
+  const MW = (() => { const n = HW.lanes, lane = HW.laneWidth, sh = HW.hardShoulder ? 3.3 : 0.6, res = HW.centralBarrier ? 1.45 : 1.0, A1 = -lane / 2, A0 = A1 + n * lane, mid = A0 + res, B0 = mid + res, B1 = B0 + n * lane; return { n, lane, sh, A1, A0, mid, B0, B1, far: A1 - sh - 0.6, near: B1 + sh + 0.6 }; })();
+  // (how far back from its straight line a cliff's edge bends, along it: the coast curving back to the land each side of the motion)
+  const coastBend = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
   const cliff0 = plan.standsUp && plan.shapes[0]?.piece === 'cliff' && (plan.shapes[0].is || 'cliff') === 'cliff' ? plan.shapes[0] : null;
 
   /* ── the land: the course's line, run across ─────────────────────────────── */
@@ -257,7 +266,12 @@ export function buildCourse(c, plan) {
   if (cliff0) cliff(cliff0);
 
   /* ── a road, a railway ─────────────────────────────────────────────────────── */
-  if (plan.road) { const ra = Math.max(plan.road.x0, plan.box.xLo - 600), rb = Math.min(plan.road.x1, plan.box.xHi + 600); c.add(plan.road.kind === 'motorway' ? motorway(ra, rb) : road(ra, rb, plan.road.z)); }
+  if (plan.road) {
+    const R = plan.road, ra = Math.max(R.x0, plan.box.xLo - 600), rb = Math.min(R.x1, plan.box.xHi + 600);
+    if (R.kind === 'runway') runway(R);
+    else if (R.cliff) cliffRoad(R);
+    else c.add(R.kind === 'motorway' ? motorway(ra, rb) : road(ra, rb, R.z, R));
+  }
   if (plan.rails) c.add(railway(Math.max(plan.rails.x0, plan.box.xLo - 400), Math.min(plan.rails.x1, plan.box.xHi + 400)));
 
   /* ── indoors: the sun through the room's windows, lying on the floor in their shapes ── */
@@ -286,7 +300,7 @@ export function buildCourse(c, plan) {
     if (f === 'car') carMover(b);
     else if (f === 'bus' || f === 'lorry') { const v = f === 'bus' ? coach(THREE, { L: 12, H: 3, color: 0xc8302c }) : lorry(10, 3.5, { flat: (plan.riders || []).some((r) => r.host === b.key && (r.spot === 'hand' || byKey[r.key]?.family === 'plank')) }); vehicle(b, v); }
     else if (f === 'train') train(b);
-    else if (f === 'plane') plane(b);
+    else if (f === 'plane') { if (b.airliner) airlinerMover(b); else plane(b); }
     else if (f === 'creature') creature(b);
     else if (f === 'skier') skier(b);
     else if (f === 'block') blockMover(b);
@@ -499,7 +513,10 @@ export function buildCourse(c, plan) {
     for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
-    if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(240, r * 3.4), h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
+    // (round an airfield, beyond the whole of the runway and its terminal)
+    const RW = plan.road?.kind === 'runway' ? plan.road : null;
+    if (RW) c.add(SC.treeline({ cx: RW.th + RW.rw.length / 2, cz: 0, r: RW.rw.length * 0.6 + 700, h: 22, color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
+    else if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(240, r * 3.4), h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
     const zr = -Math.max(plan.waterLow ? 2600 : 1600, r * 18);
     c.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
   }
@@ -643,10 +660,19 @@ export function buildCourse(c, plan) {
       bare.farm = MW.far - 12;
       return bare;
     }
+    // (an airfield: mown grass from the far side of its terminal to well this side of the runway, nothing grown on it; the farmland beyond)
+    if (plan.road?.kind === 'runway') { const W = plan.road.rw.width; bare.push([-(W / 2 + 300), W / 2 + 160]); bare.farm = -(W / 2 + 310); return bare; }
+    if (plan.road?.cliff) return bare;   // (an airfield's grass, a cliff top's: each its own — runway(), cliffRoad())
     if (plan.road) {
-      const z = plan.road.z, W = 7.2, n0 = z + W / 2, f0 = z - W / 2;
-      kerb(n0 + 0.08); footway(n0 + 0.16, n0 + 1.9); kerb(n0 + 1.95); mown(n0 + 1.9, n0 + 3.8);
-      kerb(f0 - 0.08); mown(f0 - 3.2, f0 - 0.16);
+      // the road's verges as the set has them: a kerb (or none), a footway on the near side (or none), mown grass or
+      // gravel (or nothing) beyond each edge
+      const R = plan.road, z = R.z, W = R.W ?? 7.2, n0 = z + W / 2, f0 = z - W / 2, kb = R.kerb !== false;
+      const verge = (z0, z1) => { if (R.verge === 'none') return; if (R.verge === 'gravel') strip(z0, z1, std({ map: texOf('sand', L / 2, (z1 - z0) / 2), color: 0xa89a80, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); else mown(z0, z1); };
+      let ne = n0 + (kb ? 0.16 : 0);
+      if (kb) kerb(n0 + 0.08);
+      if (R.pavement !== false) { footway(ne, ne + 1.74); ne += 1.74; if (kb) { kerb(ne + 0.05); ne += 0.1; } }
+      verge(ne, ne + 1.9);
+      if (kb) kerb(f0 - 0.08); verge(f0 - 3.2, f0 - (kb ? 0.16 : 0));
       hedge(f0 - 4.2, xa, xb, [plan.box.xHi + 14, plan.box.xHi + 18]); bare.farm = f0 - 5.2;
       // on the far verge, clear of the lamps: a pillar box and a fingerpost
       const px = plan.box.xLo + 9;
@@ -739,7 +765,7 @@ export function buildCourse(c, plan) {
     const wet = new THREE.Color(0x3b322b), moss = new THREE.Color(0x4c5a2a), soil = new THREE.Color(0x3e3022);
     const bandOf = (y) => Math.floor((y / H) * 11 + noise2(y * 0.2, 3) * 0.7);
     // the coast bends back towards the land on the near side, so the face is seen as a headland
-    const coast = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
+    const coast = coastBend;
     const off = (y, z) => {
       const band = bandOf(y), ledge = (noise2(band * 3.7, 1) - 0.5) * 1.8, rough = (noise2(y * 0.6, z * 0.25) - 0.5) * 1.1 + (noise2(y * 2.2, z * 0.9) - 0.5) * 0.35;
       const near = smooth(6, 2, Math.abs(z));   // (by the motion the face is never further out than the course's own)
@@ -1415,85 +1441,331 @@ export function buildCourse(c, plan) {
     for (const sx of [-1, 1]) for (const sz of [-0.6, 0.6]) w.add(at(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 14), P.M.satin), sx * (len / 2 + 0.12), F - 0.32, sz).rotateZ(Math.PI / 2));
     return w;
   }
-  /** A country road along x, 7.2 m across: worn tarmac, white lines (dashed down the middle, solid at the edges), a
-      grass verge with a kerb of gravel, and the made lamps along the far side where they came. */
-  function road(x0, x1, z) {
-    const g = group(), W = 7.2, L = x1 - x0, xm = (x0 + x1) / 2;
-    const tm = tintPeek(std({ map: tiledP(PT.tarmac(), L / 24, 1) || texOf('tarmac', L / 4, 2), color: 0xffffff, roughness: 0.86 }), [0.06, 0.065, 0.07]);
+  /** An airport runway along x, as the set has it (js/scene/set.js runway): its width and its length from the threshold,
+      its paint (full: the threshold's piano keys, the designation, the centre line dashed 30 m in 50, the aiming point,
+      the touchdown zone's bars and the edge lines; threshold: the keys, the number and the edges; none), its lights
+      (white edge lights every 60 m, amber over the last 600, green across the threshold and red across the end, the
+      approach lights reaching 900 m out before it with their crossbar, the PAPI beside the aiming point), a parallel
+      taxiway with its links, a terminal on its apron with airliners at the gates and a control tower, and a windsock.
+      The threshold is where like3d.js puts it: the aiming point 300 m in, where a landing plane touches down. */
+  function runway(R) {
+    const S = R.rw, W = S.width, Lr = S.length, th = R.th, x1 = th + Lr, xm = th + Lr / 2, z0 = R.z ?? 0, mk = S.markings, g = group();
+    const flat = (xa, xb, za, zb, mat, y = 0.05) => { const m = mesh(new THREE.PlaneGeometry(xb - xa, zb - za), mat, false); m.rotation.x = -Math.PI / 2; m.position.set((xa + xb) / 2, y, (za + zb) / 2); m.receiveShadow = true; g.add(m); return m; };
+    const asphalt = (rx, ry, tint = [0.05, 0.055, 0.06], col = 0xb8b8b8) => tintPeek(std({ map: tiledP(PT.tarmac(), rx, ry) || texOf('tarmac', rx * 6, ry * 6), color: col, roughness: 0.9 }), tint);
+    // the runway itself, its paved shoulders either side, the blast pad before its threshold and beyond its end
+    flat(th, x1, z0 - W / 2, z0 + W / 2, asphalt(Lr / 30, W / 30), 0.06);
+    for (const sz of [-1, 1]) flat(th - 60, x1 + 60, z0 + (sz < 0 ? -W / 2 - 7.5 : W / 2), z0 + (sz < 0 ? -W / 2 : W / 2 + 7.5), asphalt(Lr / 30, 0.3, [0.07, 0.07, 0.07], 0xcfcfcf), 0.045);
+    for (const [xa, xb] of [[th - 60, th], [x1, x1 + 60]]) flat(xa, xb, z0 - W / 2, z0 + W / 2, asphalt(2, W / 30, [0.07, 0.07, 0.07], 0xcfcfcf), 0.055);
+    const white = std({ color: 0xf3f2ee, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const yellow = std({ color: 0xf2c21b, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const bars = (list, mat) => { if (!list.length) return; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, list.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(); list.forEach(([x, zz, lx, lz], i) => im.setMatrixAt(i, M4.compose(V.set(x, 0.085, zz), Q, Sc.set(lx, 1, lz)))); im.receiveShadow = true; g.add(im); };
+    // (the blast pads: yellow chevrons pointing at the runway)
+    for (const [xa, dir] of [[th - 60, 1], [x1 + 60, -1]]) for (let k = 0; k < 3; k++) for (const sz of [-1, 1]) { const cm = mesh(new THREE.PlaneGeometry(Math.hypot(15, W / 2), 0.9).rotateX(-Math.PI / 2), yellow, false); const xc = xa + dir * (10 + k * 18); cm.position.set(xc, 0.075, z0 + sz * W / 4); cm.rotation.y = sz * dir * Math.atan2(15, W / 2) * -1; g.add(cm); }
+    if (mk !== 'none') {
+      const W2 = W / 2, list = [];
+      // the edge lines along both sides, the whole length
+      for (const sz of [-1, 1]) list.push([xm, z0 + sz * (W2 - 0.45), Lr, 0.9]);
+      // the threshold bar and its piano keys, 30 m long, by the runway's width; the same at the far end
+      const keys = W < 23 ? 4 : W < 30 ? 6 : W < 45 ? 8 : W < 60 ? 12 : 16, kw = 1.8, gap = (W - 6 - keys * kw) / (keys + 1);
+      for (const [xs, dir] of [[th, 1], [x1, -1]]) {
+        list.push([xs + dir * 1.5, z0, 1.8, W - 1.2]);
+        for (let i = 0; i < keys; i++) { const zz = -W2 + 3 + gap * (i + 1) + kw * (i + 0.5) + (i >= keys / 2 ? gap * 0.6 : -gap * 0.6) * 0.5; list.push([xs + dir * (6 + 15), z0 + zz, 30, kw]); }
+      }
+      if (mk === 'full') {
+        // the centre line: 30 m dashes, 20 m gaps, between the two designations
+        for (let x = th + 90; x < x1 - 90 - 30; x += 50) list.push([x + 15, z0, 30, 0.9]);
+        // the aiming point, 400 m in from each end: two broad blocks either side of the centre line
+        const aw = W >= 45 ? 10 : W >= 30 ? 6 : 4, inner = W >= 45 ? 9 : W * 0.2;
+        if (Lr >= 800) for (const [xs, dir] of [[th, 1], [x1, -1]]) for (const sz of [-1, 1]) list.push([xs + dir * (400 + 22.5), z0 + sz * (inner + aw / 2), 45, aw]);
+        // the touchdown zone: bars in pairs, three, three, two, two, one, every 150 m (not on the aiming point)
+        if (Lr >= 900) for (const [xs, dir] of [[th, 1], [x1, -1]]) for (const [d, k] of [[150, 3], [300, 3], [600, 2], [750, 2], [900, 1]]) {
+          if (d > Lr / 2 - 60) continue;
+          for (const sz of [-1, 1]) for (let i = 0; i < k; i++) list.push([xs + dir * (d + 11.25), z0 + sz * (inner + 1.5 + i * 3.3), 22.5, 1.8]);
+        }
+      }
+      bars(list, white);
+      // the designation: the runway's heading in tens of degrees, 9 m tall, read from the approach
+      const num = (txt, x, dir) => { const t = painted(`scene3d-rwy-${txt}`, 256, 384, (q, w, h) => { q.clearRect(0, 0, w, h); q.fillStyle = '#fff'; q.font = 'bold 300px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, w / 2, h / 2 + 10); });
+        if (!t) return; const m = mesh(new THREE.PlaneGeometry(Math.min(12, W * 0.32), 18).rotateX(-Math.PI / 2), std({ map: t, color: 0xf3f2ee, transparent: true, alphaTest: 0.4, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
+        m.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2; m.position.set(x, 0.085, z0); g.add(m); };
+      num('09', th + 54, 1); num('27', x1 - 54, -1);
+    }
+    // the lights: the fittings by day, and at night each one a glow
+    const glowT = painted('scene3d-glow', 64, 64, (q, w, h) => { const gr = q.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
+    const glows = (pts, color, size) => {
+      if (!pts.length) return;
+      const fit = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.16, 0.36, 8), std({ color: 0x9aa0a6, metalness: 0.5, roughness: 0.4 }), pts.length), lens = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 10, 6), std({ color, emissive: color, emissiveIntensity: night ? 4 : 0.7 }), pts.length), M4 = new THREE.Matrix4();
+      pts.forEach(([x, y, zz], i) => { fit.setMatrixAt(i, M4.makeTranslation(x, y + 0.18, zz)); lens.setMatrixAt(i, M4.makeTranslation(x, y + 0.4, zz)); }); g.add(fit, lens);
+      if (night && glowT) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([x, y, zz]) => [x, y + 0.45, zz]), 3)); const pp = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowT, color, size, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pp.raycast = () => {}; g.add(pp); }
+    };
+    if (S.lights) {
+      const edgeW = [], edgeA = [];
+      for (let x = th; x <= x1 + 1e-6; x += 60) for (const sz of [-1, 1]) (x > x1 - 600 ? edgeA : edgeW).push([x, 0, z0 + sz * (W / 2 + 1.5)]);
+      glows(edgeW, 0xfff4dc, 4); glows(edgeA, 0xffb02a, 4);
+      const across = (x) => { const q = []; for (let zz = -W / 2; zz <= W / 2 + 1e-6; zz += 3) q.push([x, 0, z0 + zz]); return q; };
+      glows(across(th - 1), 0x3cff6a, 4.5); glows(across(x1 + 1), 0xff3a2a, 4.5);
+      // the approach lights: a bar of five every 30 m out to 900 m before the threshold, on stands rising as the ground falls away, a crossbar at 300 m
+      const app = [];
+      for (let d = 30; d <= 900; d += 30) for (let k = -2; k <= 2; k++) app.push([th - d, 0.3 + d * 0.004, z0 + k * 1.05]);
+      for (let k = -7; k <= 7; k++) if (Math.abs(k) > 2) app.push([th - 300, 1.5, z0 + k * 1.5]);
+      glows(app, 0xfff6e6, 5);
+      const stands = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 1, 6), std({ color: 0xe8642a, roughness: 0.7 }), 30), M4 = new THREE.Matrix4(), Sc = new THREE.Vector3(1, 1, 1), Q = new THREE.Quaternion(), V = new THREE.Vector3();
+      for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; stands.setMatrixAt(i, M4.compose(V.set(th - d, h / 2, z0), Q, Sc.set(1, h, 1))); } g.add(stands);
+      // (the centre line's flush lights, every 15 m: seen only at night)
+      if (night) { const cl = []; for (let x = th + 15; x < x1; x += 15) cl.push([x, -0.3, z0]); glows(cl, 0xfffaf0, 2.2); }
+      // the PAPI: four boxes on the left of the approach beside the aiming point, two showing white and two red to a plane on the glide path
+      for (let k = 0; k < 4; k++) { const x = th + 300, zz = z0 - (W / 2 + 15 + k * 9), box_ = rbox(1.2, 0.7, 0.9, 0.05, matt(0x5a5e62)); box_.position.set(x, 0.55, zz); g.add(box_); glows([[x + 0.62, 0.15, zz]], k < 2 ? 0xffffff : 0xff3020, 5); }
+    }
+    // the taxiway: parallel, on the far side, joined to the runway at its ends and twice between; its yellow centre line and edges, its blue lights
+    const tz = z0 - (W / 2 + 110), tw = 23;
+    if (S.taxiway) {
+      const tarm = asphalt(Lr / 30, 1, [0.06, 0.065, 0.07], 0xc4c4c4);
+      flat(th - 30, x1 + 30, tz - tw / 2, tz + tw / 2, tarm, 0.04);
+      const ylist = [[xm, tz, Lr + 60, 0.15]];
+      for (const sz of [-1, 1]) for (const dd of [0.15, 0.45]) ylist.push([xm, tz + sz * (tw / 2 - dd), Lr + 60, 0.15]);
+      for (const x of [th, th + Lr * 0.38, th + Lr * 0.68, x1]) {
+        const za = tz + tw / 2, zb = z0 - W / 2 - 7.5;
+        flat(x - 11.5, x + 11.5, za, zb, tarm, 0.042);
+        ylist.push([x, (za + zb) / 2, 0.15, zb - za]);
+        // (the holding position: two solid lines and two dashed, across the link, short of the runway)
+        for (let k = 0; k < 4; k++) { const zz = zb - 30 - k * 0.45; if (k < 2) ylist.push([x, zz, 21, 0.15]); else for (let d = -10; d < 10; d += 2) ylist.push([x + d + 0.5, zz, 1, 0.15]); }
+      }
+      bars(ylist, yellow);
+      if (S.lights) { const blue = []; for (let x = th - 30; x <= x1 + 30; x += 60) for (const sz of [-1, 1]) blue.push([x, 0, tz + sz * (tw / 2 + 1)]); glows(blue, 0x2e6bff, 3); }
+    }
+    // the terminal on its apron beyond the taxiway: a long glass hall, jet bridges, airliners at the gates, the control tower
+    if (S.terminal) {
+      const ax0 = th + Lr * 0.42, ax1 = ax0 + 420, za = tz - tw / 2 - 4, zb = za - 120;
+      flat(ax0 - 20, ax1 + 20, zb - 10, za, std({ map: texOf('sand', 60, 20), color: 0xd2d0ca, roughness: 0.92 }), 0.035);
+      const ylist = []; for (let k = 0; k < 6; k++) { const x = ax0 + 40 + k * 64; ylist.push([x, za - 40, 0.15, 60]); ylist.push([x, za - 70, 22, 0.15]); } bars(ylist, yellow);
+      const hallT = painted('scene3d-terminal', 512, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9fb7c8'); gr.addColorStop(1, '#5f7686'); q.fillStyle = gr; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(30,40,48,0.55)'; for (let x = 0; x < w; x += 16) q.fillRect(x, 0, 2, h); q.fillRect(0, h * 0.48, w, 3); if (night) { q.fillStyle = 'rgba(255,226,160,0.55)'; for (let x = 4; x < w; x += 16) for (const y of [8, 70]) if ((x * 7 + y) % 5) q.fillRect(x, y, 10, 40); } });
+      const hd = 46, hh = 17, hz = zb - hd / 2 + 4;
+      const glassM = std({ color: 0xffffff, map: hallT ? tiled(hallT, 6, 1) : null, roughness: 0.15, metalness: 0.4, emissive: night ? 0x3a3020 : 0x000000, emissiveIntensity: 0.6 }), roofM = std({ color: 0xbfc3c7, metalness: 0.5, roughness: 0.45 });
+      g.add(at(mesh(new THREE.BoxGeometry(ax1 - ax0, hh, hd), [roofM, roofM, roofM, roofM, glassM, glassM]), (ax0 + ax1) / 2, hh / 2, hz));
+      { const roof = mesh(new THREE.CylinderGeometry(hd * 0.75, hd * 0.75, ax1 - ax0 + 6, 32, 1, false, -0.55, 1.1).rotateZ(Math.PI / 2), roofM); roof.position.set((ax0 + ax1) / 2, hh - hd * 0.75 * Math.cos(0.55) + 1.5, hz); g.add(roof); }
+      const livs = [0xb8322c, 0x1d7a5a, 0x3a3a8a, 0x1d4f91];
+      for (let k = 0; k < 4; k++) {
+        const x = ax0 + 60 + k * 96, bz = hz + hd / 2;
+        // the jet bridge: a corridor on a leg out to the plane's front door
+        const br = rbox(3, 3, 22, 0.2, std({ color: 0xc9ccd0, metalness: 0.4, roughness: 0.5 })); br.position.set(x + 10, 5, bz + 11); g.add(br);
+        g.add(at(rbox(0.5, 3.5, 0.5, 0.05, matt(0x55595e)), x + 10, 1.75, bz + 19));
+        const P2 = airliner(THREE, { paint: painted, livery: livs[k], night }), pg = group(P2.o); pg.rotation.y = Math.PI / 2; pg.position.set(x - 2.5, 0, bz + 31); g.add(pg);
+        if (night) c.live((t, done, now) => P2.lights(now + k * 377, false));
+      }
+      // the control tower: a tapering shaft, a glass cab, its roof and masts
+      { const tx = ax1 + 70, tzz = zb + 20, Ht = 48, tw_ = std({ color: 0xe4e1da, roughness: 0.8 });
+        g.add(at(mesh(new THREE.CylinderGeometry(3.2, 4.4, Ht, 20), tw_), tx, Ht / 2, tzz));
+        g.add(at(mesh(new THREE.CylinderGeometry(7.5, 5.8, 2.2, 10), tw_), tx, Ht + 1.1, tzz));
+        g.add(at(mesh(new THREE.CylinderGeometry(7.2, 6.6, 4.4, 10, 1, true), std({ color: 0x5c7a90, roughness: 0.08, metalness: 0.6, emissive: night ? 0x34503a : 0x000000, emissiveIntensity: 0.8, side: THREE.DoubleSide })), tx, Ht + 4.4, tzz));
+        g.add(at(mesh(new THREE.CylinderGeometry(8.2, 7.4, 1, 10), roofM), tx, Ht + 7.1, tzz));
+        g.add(at(mesh(new THREE.CylinderGeometry(0.12, 0.12, 9, 6), roofM), tx + 2, Ht + 11.5, tzz));
+        glows([[tx + 2, Ht + 15.6, tzz]], 0xff2a1a, 6); }
+      // a hangar beyond, its arched roof
+      { const hx = ax0 - 120, hzz = zb + 10; g.add(at(mesh(new THREE.BoxGeometry(90, 14, 60), std({ color: 0xa9b0a8, roughness: 0.7, metalness: 0.2 })), hx, 7, hzz)); const ar = mesh(new THREE.CylinderGeometry(46, 46, 60, 28, 1, false, -0.7, 1.4).rotateX(Math.PI / 2).rotateY(Math.PI / 2), std({ color: 0x9aa39c, metalness: 0.3, roughness: 0.6 })); ar.position.set(hx, 14 - 46 * Math.cos(0.7), hzz); ar.rotation.y = Math.PI / 2; g.add(ar); }
+    }
+    // the windsock: a pole, its ring and an orange-and-white cone streaming with the wind, near the threshold on the near side
+    if (S.windsock) {
+      const wx = th + 260, wz = z0 + W / 2 + 70, pole = std({ color: 0xd8d8d2, metalness: 0.4, roughness: 0.5 }), Hs = 6.5;
+      g.add(at(mesh(new THREE.CylinderGeometry(0.08, 0.1, Hs, 10), pole), wx, Hs / 2, wz));
+      const sockT = painted('scene3d-sock', 256, 32, (q, w, h) => { for (let i = 0; i < 5; i++) { q.fillStyle = i % 2 ? '#f6f4ee' : '#f06a1e'; q.fillRect((i * w) / 5, 0, w / 5 + 1, h); } });
+      const sock = mesh(new THREE.CylinderGeometry(0.45, 0.22, 3.6, 18, 1, true).rotateZ(Math.PI / 2), std({ map: sockT, color: 0xffffff, roughness: 0.8, side: THREE.DoubleSide }));
+      const sg = group(sock); sock.position.x = -1.8; sg.position.set(wx, Hs - 0.3, wz); sg.rotation.z = -0.18; sg.rotation.y = 0.4; g.add(sg);
+      c.live((t, done, now) => { sg.rotation.y = 0.4 + 0.08 * Math.sin(now / 900); sock.scale.y = 1 + 0.04 * Math.sin(now / 300); });
+      glows([[wx, Hs + 0.1, wz]], 0xff2a1a, 3);
+    }
+    c.add(g);
+  }
+
+  /** An airliner landing or taking off (js/render/models3d/airliner.js): at its own size, its main wheels on the
+      engine's point; pitched along its path and a little more, as a plane on the approach is (nose up 4°, a flare to 6°
+      over the last three seconds, the nose lowered onto the runway over two and a half after touchdown); its gear down,
+      folded away once it has climbed; its lights blinking, and its landing lights on below 300 m. */
+  function airlinerMover(b) {
+    // (a light one — a propeller plane, a light aircraft, a Cessna — is a high-winged single-engined plane of its own size)
+    const light = /propell?er|light|cessna|prop\b|small|glider|trainer/.test(String(b.noun || '').toLowerCase());
+    const A = (light ? lightPlane : airliner)(THREE, { paint: painted, night }), g = group(A.o); c.add(g);
+    const td = (plan.events || []).find((e) => e.body === b.key && e.kind === 'lands' && fin(e.t));
+    const lift = (b.segs || []).find((s, i) => i > 0 && b.pos(s.t0).y < 0.05 && b.pos(s.t1 ?? s.t0).y > 0.05);
+    const D = Math.PI / 180;
+    c.live((t, done, now) => {
+      const p = b.pos(t), v = b.vel(t), sp = Math.hypot(v.x, v.y), dir = (b.face ? b.face(t).dir : 1) < 0 ? -1 : 1;
+      const glide = sp > 1 ? Math.atan2(v.y, Math.abs(v.x)) : 0, up = p.y > 0.05;
+      let pitch = up ? glide + 4 * D : 0;
+      if (td) pitch = t < td.t ? glide + (4 + 2 * smooth(td.t - 3, td.t, t)) * D : 6 * D * (1 - smooth(td.t, td.t + 2.5, t));
+      g.position.set(p.x, p.y, p.z); g.rotation.set(0, dir < 0 ? Math.PI : 0, pitch);
+      const tUp = lift ? lift.t0 : Infinity;
+      A.gear(td ? 1 : 1 - smooth(tUp + 4, tUp + 7, t));
+      A.lights(now, p.y < 300); if (A.spin) A.spin(now);
+    });
+  }
+  /** A road along the top of a cliff, as the set has it (its width, its lanes, its surface, its lines, its lamps): it runs
+      along the edge and bends back with the coast, a verge and a crash barrier between it and the drop. A car stood
+      still on it is parked in the lane by the sea, side on to it (like3d.js: the window it is thrown from faces the sea). */
+  function cliffRoad(R) {
+    const C = R.cliff, W = R.W ?? 7.3, n = R.lanes ?? 2, w = W / n, y = C.y, mk = R.markings || 'centre';
+    // (the road's middle: the parked car's lane the seaward one, but never nearer the edge than its verge and barrier allow)
+    const xs = Math.min(C.cx + w / 2 - W / 2, C.edge - 2.2 - W / 2);
+    const zA = -250, zB = 66, N = 220, Z = (i) => zA + ((zB - zA) * i) / N;
+    const pt = (z) => { const e = 0.5, x = xs + coastBend(z), dx = (coastBend(z + e) - coastBend(z - e)) / (2 * e), k = Math.hypot(dx, 1); return { x, z, nx: 1 / k, nz: -dx / k, a: Math.atan2(dx, 1) }; };
+    const ribbon = (o0, o1, mat, dy = 0.012, uvL = 8) => {
+      const p = [], uv = [], ix = [];
+      for (let i = 0; i <= N; i++) { const q = pt(Z(i)); p.push(q.x + q.nx * o0, y + dy, q.z + q.nz * o0, q.x + q.nx * o1, y + dy, q.z + q.nz * o1); uv.push(0, Z(i) / uvL, (o1 - o0) / uvL, Z(i) / uvL); if (i < N) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gg.setIndex(ix); gg.computeVertexNormals();
+      const m = mesh(gg, mat, false); m.receiveShadow = true; c.add(m); return m;
+    };
+    const SURF = { concrete: [0xc9c6bf, 'sand'], gravel: [0xb3a68c, 'sand'], dirt: [0x8a7258, 'sand'], cobbles: [0x8d8a86, 'rock'], snow: [0xf3f6fa, 'sand'] }, sf = SURF[R.surface];
+    const tmT = sf ? null : PT.tarmac(); if (tmT) { tmT.wrapS = tmT.wrapT = THREE.RepeatWrapping; }
+    ribbon(-W / 2, W / 2, sf ? std({ map: texOf(sf[1], 1, 1), color: sf[0], roughness: 0.95, side: THREE.DoubleSide }) : tintPeek(std({ map: tmT || texOf('tarmac', 1, 1), color: 0xffffff, roughness: 0.86, side: THREE.DoubleSide }), [0.06, 0.065, 0.07]), 0.02, 24);
+    if (R.verge !== 'none') for (const sz of [-1, 1]) ribbon(sz * (W / 2), sz * (W / 2 + 0.6), std({ map: texOf('sand', 1, 1), color: 0x8c826e, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }), 0.016, 3);
+    // the lines: a dashed centre line between the two directions, solid edges on a road wide enough
+    const paintM = std({ color: 0xf2f0ea, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    if (mk !== 'none' && n > 1 && !['gravel', 'dirt', 'snow'].includes(R.surface)) {
+      const split = -W / 2 + Math.ceil(n / 2) * w, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), Yax = new THREE.Vector3(0, 1, 0), list = [];
+      for (let z = zA; z < zB - 3; z += 9) { const q = pt(z + 1.5); list.push([q.x + q.nx * split, q.z + q.nz * split, q.a]); }
+      const d = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 3).rotateX(-Math.PI / 2), paintM, list.length);
+      list.forEach(([x, z, a], i) => d.setMatrixAt(i, M4.compose(V.set(x, y + 0.03, z), Q.setFromAxisAngle(Yax, a), S1))); c.add(d);
+      if (W >= 5.5) for (const sz of [-1, 1]) ribbon(sz * (W / 2 - 0.3), sz * (W / 2 - 0.2), paintM, 0.028);
+    }
+    if (mk === 'double yellow') for (const sz of [-1, 1]) for (const dd of [0.25, 0.45]) ribbon(sz * (W / 2 - dd - 0.04), sz * (W / 2 - dd + 0.04), std({ color: 0xf2c21b, roughness: 0.6, side: THREE.DoubleSide }), 0.028);
+    // between the road and the drop: mown turf, and a galvanised crash barrier on posts — open where a car is parked against it
+    const ob = C.edge - 0.9 - xs, car = (plan.things || []).find((b) => b.key === C.car), gap = car && C.still && C.cx + 1.2 > xs + ob - 0.3 ? [C.cz - 4, C.cz + 4] : null;
+    const galv = std({ color: 0xaab0b4, metalness: 0.75, roughness: 0.38, side: THREE.DoubleSide });
+    { const runs = gap ? [[zA, gap[0]], [gap[1], zB]] : [[zA, zB]];
+      for (const [z0, z1] of runs) {
+        const p = [], ix = [], k = Math.max(2, Math.round((z1 - z0) / 1.5));
+        for (let i = 0; i <= k; i++) { const q = pt(z0 + ((z1 - z0) * i) / k); for (const yy of [0.45, 0.78]) p.push(q.x + q.nx * ob, y + yy, q.z + q.nz * ob); if (i < k) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+        const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gg.setIndex(ix); gg.computeVertexNormals(); c.add(mesh(gg, galv));
+        const posts = []; for (let z = z0 + 1; z < z1 - 0.5; z += 2) posts.push(pt(z));
+        const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.8, 0.14), galv, posts.length), M4 = new THREE.Matrix4();
+        posts.forEach((q, i) => pm.setMatrixAt(i, M4.makeTranslation(q.x + q.nx * (ob + 0.12), y + 0.4, q.z + q.nz * (ob + 0.12)))); pm.castShadow = true; c.add(pm);
+      } }
+    // lamps on the landward verge (if the set has them), every 40 m
+    if (R.lamps !== false) { const galvL = std({ color: 0x9aa0a4, metalness: 0.7, roughness: 0.45 }), lens = lampLens(), Hc = 7.5;
+      for (let z = Math.ceil(zA / 40) * 40; z < Math.min(zB - 6, C.cz - 12); z += 40) {   // (none between the car and the camera)
+        const q = pt(z), o = -W / 2 - 1.1, Lp = group(); Lp.position.set(q.x + q.nx * o, y, q.z + q.nz * o); Lp.rotation.y = -q.a;
+        Lp.add(at(mesh(new THREE.CylinderGeometry(0.075, 0.12, Hc, 14), galvL), 0, Hc / 2, 0));
+        const arm = mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), galvL); arm.rotation.z = Math.PI / 2; arm.position.set(0.7, Hc, 0); Lp.add(arm);
+        Lp.add(at(rbox(0.7, 0.14, 0.32, 0.04, galvL), 1.4, Hc - 0.05, 0)); Lp.add(at(mesh(new THREE.BoxGeometry(0.5, 0.03, 0.24), lens, false), 1.4, Hc - 0.13, 0));
+        c.add(Lp);
+      } }
+  }
+  /** A road along x, its middle on z, as the set has it (js/scene/set.js road): its width, its lanes (Britain: the
+      vehicle's direction on the −z side, kept left), its surface, its markings — a centre line dashed 3 m in 9 between
+      the two directions, lane lines between lanes, solid edge lines on a road wide enough to have them, double yellow
+      lines along the edges — and street lamps on the far verge (or none). A single-track lane has no lines at all. */
+  function road(x0, x1, z, R = {}) {
+    const g = group(), W = R.W ?? 7.2, n = R.lanes ?? 2, w = W / n, L = x1 - x0, xm = (x0 + x1) / 2, mk = R.markings || 'centre', f0 = z - W / 2;
+    const SURF = { tarmac: null, concrete: [0xc9c6bf, 'sand', 0.9], gravel: [0xb3a68c, 'sand', 1], dirt: [0x8a7258, 'sand', 1], cobbles: [0x8d8a86, 'rock', 0.95], snow: [0xf3f6fa, 'sand', 0.8] };
+    const sf = SURF[R.surface || 'tarmac'];
+    const tm = sf ? std({ map: texOf(sf[1], L / (sf[1] === 'rock' ? 1.2 : 3), W / (sf[1] === 'rock' ? 1.2 : 3)), color: sf[0], roughness: sf[2] })
+      : tintPeek(std({ map: tiledP(PT.tarmac(), L / 24, Math.max(0.4, W / 7.2)) || texOf('tarmac', L / 4, 2), color: 0xffffff, roughness: 0.86 }), [0.06, 0.065, 0.07]);
     const rd = mesh(new THREE.PlaneGeometry(L, W), tm, false); rd.rotation.x = -Math.PI / 2; rd.position.set(xm, 0.012, z); g.add(rd);
+    // (concrete in slabs: a joint across it every 5 m)
+    if (R.surface === 'concrete') { const k = Math.ceil(L / 5), j = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, W).rotateX(-Math.PI / 2), matt(0x8f8b84), k), M4 = new THREE.Matrix4(); for (let i = 0; i < k; i++) j.setMatrixAt(i, M4.makeTranslation(x0 + i * 5, 0.016, z)); g.add(j); }
+    const lined = mk !== 'none' && !['gravel', 'dirt', 'snow'].includes(R.surface) && n > 1;
     const paintM = std({ map: PT.dash(), color: 0xffffff, transparent: true, alphaTest: 0.3, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
-    // the middle: 3 m dashes, 6 m gaps; the edges solid
-    const n = Math.ceil(L / 9), dash = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 0.12).rotateX(-Math.PI / 2), paintM, n), M4 = new THREE.Matrix4();
-    for (let i = 0; i < n; i++) dash.setMatrixAt(i, M4.makeTranslation(x0 + i * 9 + 1.5, 0.02, z));
-    dash.receiveShadow = true; g.add(dash);
-    for (const sz of [-1, 1]) { const e = mesh(new THREE.PlaneGeometry(L, 0.1), paintM, false); e.rotation.x = -Math.PI / 2; e.position.set(xm, 0.02, z + sz * (W / 2 - 0.25)); g.add(e); }
-    // the verges: a strip of grit where tarmac gives way to grass
-    for (const sz of [-1, 1]) { const v = mesh(new THREE.PlaneGeometry(L, 0.6), std({ map: texOf('sand', L / 3, 0.3), color: 0x8c826e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }), false); v.rotation.x = -Math.PI / 2; v.position.set(xm, 0.008, z + sz * (W / 2 + 0.25)); g.add(v); }
+    const yellowM = std({ color: 0xf2c21b, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
+    const dashed = (zz, len = 3, every = 9, width = 0.12) => { const k = Math.ceil(L / every), d = new THREE.InstancedMesh(new THREE.PlaneGeometry(len, width).rotateX(-Math.PI / 2), paintM, k), M4 = new THREE.Matrix4(); for (let i = 0; i < k; i++) d.setMatrixAt(i, M4.makeTranslation(x0 + i * every + len / 2, 0.02, zz)); d.receiveShadow = true; g.add(d); };
+    const solid = (zz, width = 0.1, m = paintM) => { const e = mesh(new THREE.PlaneGeometry(L, width), m, false); e.rotation.x = -Math.PI / 2; e.position.set(xm, 0.02, zz); g.add(e); };
+    if (lined) {
+      // the two directions: the vehicle's lanes from the −z edge, the rest the other way
+      const mine = Math.ceil(n / 2), split = f0 + mine * w;
+      dashed(split, mk === 'lanes' ? 6 : 3, 9, 0.12);
+      if (mk === 'lanes') for (let j = 1; j < n; j++) if (j !== mine) dashed(f0 + j * w, 1, 6, 0.1);
+      if (W >= 5.5) for (const sz of [-1, 1]) solid(z + sz * (W / 2 - 0.25));
+    }
+    if (mk === 'double yellow') for (const sz of [-1, 1]) for (const dd of [0.25, 0.45]) solid(z + sz * (W / 2 - dd), 0.08, yellowM);
+    // the edges: a strip of grit where the surface gives way to the verge
+    if (R.verge !== 'none') for (const sz of [-1, 1]) { const v = mesh(new THREE.PlaneGeometry(L, 0.6), std({ map: texOf('sand', L / 3, 0.3), color: 0x8c826e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }), false); v.rotation.x = -Math.PI / 2; v.position.set(xm, 0.008, z + sz * (W / 2 + 0.25)); g.add(v); }
     // street lamps along the far verge, every 40 m: a galvanised column tapering up, a door at its foot, a swept
     // arm over the road and a lantern on its end with its lens underneath
-    { const galv = std({ color: 0x9aa0a4, metalness: 0.7, roughness: 0.45 }), lens = std({ color: 0xf4f1e6, emissive: 0xfff3d2, emissiveIntensity: 0.25, roughness: 0.3 });
+    if (R.lamps !== false) { const galv = std({ color: 0x9aa0a4, metalness: 0.7, roughness: 0.45 }), lens = lampLens(), reach = Math.min(1.3, W * 0.2);
       for (let x = Math.ceil((x0 + 6) / 40) * 40; x < x1 - 6; x += 40) {
-        const L = group(), Hc = 7.5; L.position.set(x, 0, z - W / 2 - 0.9);
-        L.add(at(mesh(new THREE.CylinderGeometry(0.075, 0.12, Hc, 14), galv), 0, Hc / 2, 0));
-        L.add(at(mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.9, 14), galv), 0, 0.45, 0));
-        L.add(at(mesh(new THREE.BoxGeometry(0.08, 0.45, 0.02), black, false), 0, 0.5, 0.17));
-        const arm = new THREE.CatmullRomCurve3([new THREE.Vector3(0, Hc - 0.2, 0), new THREE.Vector3(0, Hc + 0.25, 0.4), new THREE.Vector3(0, Hc + 0.35, 1.3)]);
-        L.add(mesh(new THREE.TubeGeometry(arm, 12, 0.05, 8), galv));
-        const head = rbox(0.32, 0.14, 0.7, 0.05, galv); head.position.set(0, Hc + 0.3, 1.6); head.rotation.x = -0.08; L.add(head);
-        L.add(at(mesh(new THREE.BoxGeometry(0.24, 0.03, 0.55), lens, false), 0, Hc + 0.22, 1.6));
-        g.add(L);
+        const Lp = group(), Hc = W < 5 ? 6 : 7.5; Lp.position.set(x, 0, f0 - 0.9);
+        Lp.add(at(mesh(new THREE.CylinderGeometry(0.075, 0.12, Hc, 14), galv), 0, Hc / 2, 0));
+        Lp.add(at(mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.9, 14), galv), 0, 0.45, 0));
+        Lp.add(at(mesh(new THREE.BoxGeometry(0.08, 0.45, 0.02), black, false), 0, 0.5, 0.17));
+        const arm = new THREE.CatmullRomCurve3([new THREE.Vector3(0, Hc - 0.2, 0), new THREE.Vector3(0, Hc + 0.25, reach * 0.3), new THREE.Vector3(0, Hc + 0.35, reach)]);
+        Lp.add(mesh(new THREE.TubeGeometry(arm, 12, 0.05, 8), galv));
+        const head = rbox(0.32, 0.14, 0.7, 0.05, galv); head.position.set(0, Hc + 0.3, reach + 0.3); head.rotation.x = -0.08; Lp.add(head);
+        Lp.add(at(mesh(new THREE.BoxGeometry(0.24, 0.03, 0.55), lens, false), 0, Hc + 0.22, reach + 0.3));
+        g.add(Lp);
       } }
     return g;
   }
-  /** A motorway along x, the vehicle's lane (lane one) on z = 0: three lanes each way, 3.65 m each, white lines dashed
-      between the lanes and solid at the edges, a hard shoulder on the near side, a central reservation with a concrete
-      step barrier and lamp columns, galvanised crash barriers along both outer edges, marker posts, a blue sign ahead,
-      and traffic on the far carriageway (scenery: it moves at its own pace, and claims nothing). */
+  /** A motorway along x, as the set has it: its lanes each way at their width, white lines dashed 2 m in every 9 m between
+      them and solid at the edges, a hard shoulder by lane one (or none), the central reservation with its concrete step
+      barrier (or none), galvanised crash barriers along both outer edges (or none), lamp columns (or none), marker posts,
+      a blue gantry over our carriageway and a sign on its verge (or none), and traffic (none, light or busy: scenery, at
+      its own pace, claiming nothing). Britain: our carriageway, going +x, keeps left — lane one on z = 0, by the −z edge. */
   function motorway(x0, x1) {
-    const g = group(), L = x1 - x0, xm = (x0 + x1) / 2, lane = 3.65;
+    const g = group(), L = x1 - x0, xm = (x0 + x1) / 2, { n, lane, A0, A1, B0, B1 } = MW;
     const tm = tintPeek(std({ map: tiledP(PT.tarmac(), L / 24, 3) || texOf('tarmac', L / 4, 6), color: 0xd8d8d8, roughness: 0.86 }), [0.06, 0.065, 0.07]);
     const flat = (z0, z1, mat, y = 0.012) => { const m = mesh(new THREE.PlaneGeometry(L, z1 - z0), mat, false); m.rotation.x = -Math.PI / 2; m.position.set(xm, y, (z0 + z1) / 2); m.receiveShadow = true; g.add(m); return m; };
-    const A0 = MW.A0, A1 = MW.A1, B0 = MW.B0, B1 = MW.B1;
-    flat(A0 - 0.7, MW.near - 0.4, tm); flat(MW.far + 0.4, B1 + 0.7, tm);
-    // the central reservation: a strip of grass with the barrier on it
-    flat(B1 + 0.7, A0 - 0.7, tintPeek(std({ map: texOf('grass', L / 3, 0.5), color: 0x7f9a5c, roughness: 1 }), [0.5, 0.6, 0.36]), 0.01);
+    // the two carriageways, each with its hard shoulder, out to the crash barriers; the reservation between them
+    flat(MW.far + 0.4, A0 + 0.7, tm); flat(B0 - 0.7, MW.near - 0.4, tm);
+    if (B0 - A0 > 1.6) flat(A0 + 0.7, B0 - 0.7, tintPeek(std({ map: texOf('grass', L / 3, 0.5), color: 0x7f9a5c, roughness: 1 }), [0.5, 0.6, 0.36]), 0.01);
     const paintM = std({ map: PT.dash(), color: 0xffffff, transparent: true, alphaTest: 0.3, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
     const solid = (z, w = 0.15) => { const e = mesh(new THREE.PlaneGeometry(L, w), paintM, false); e.rotation.x = -Math.PI / 2; e.position.set(xm, 0.02, z); g.add(e); };
-    const dashes = (z) => { const n = Math.ceil(L / 9), d = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 0.12).rotateX(-Math.PI / 2), paintM, n), M4 = new THREE.Matrix4(); for (let i = 0; i < n; i++) d.setMatrixAt(i, M4.makeTranslation(x0 + i * 9 + 1, 0.02, z)); d.receiveShadow = true; g.add(d); };
-    // carriageway A (ours): lanes from A1 (near edge of lane one) to A0 (the offside edge); the hard shoulder beyond A1
-    solid(A1, 0.2); solid(A0); dashes(A1 - lane); dashes(A1 - 2 * lane);
-    solid(B0); solid(B1, 0.2); dashes(B0 - lane); dashes(B0 - 2 * lane);
-    // the concrete step barrier down the middle
-    { const pr = new THREE.Shape(); pr.moveTo(-0.3, 0); pr.lineTo(-0.24, 0.08); pr.lineTo(-0.12, 0.33); pr.lineTo(-0.1, 0.9); pr.lineTo(0.1, 0.9); pr.lineTo(0.12, 0.33); pr.lineTo(0.24, 0.08); pr.lineTo(0.3, 0); pr.closePath();
-      const bg = new THREE.ExtrudeGeometry(pr, { depth: L, bevelEnabled: false }); bg.rotateY(Math.PI / 2); bg.translate(x0, 0, MW.mid);
-      g.add(mesh(bg, tintPeek(std({ map: texOf('sand', L / 6, 0.4), color: 0xc4c0b8, roughness: 0.92 }), [0.74, 0.72, 0.68]))); }
-    // galvanised W-beam crash barriers on posts along both outer edges
+    const dashes = (z) => { const k = Math.ceil(L / 9), d = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 0.12).rotateX(-Math.PI / 2), paintM, k), M4 = new THREE.Matrix4(); for (let i = 0; i < k; i++) d.setMatrixAt(i, M4.makeTranslation(x0 + i * 9 + 1, 0.02, z)); d.receiveShadow = true; g.add(d); };
+    // the edge by the hard shoulder a wide solid line, the offside edge a solid one, the lanes dashed between
+    solid(A1, 0.2); solid(A0); for (let j = 1; j < n; j++) dashes(A1 + j * lane);
+    solid(B1, 0.2); solid(B0); for (let j = 1; j < n; j++) dashes(B0 + j * lane);
+    // (a hard shoulder's own rumble: a darker strip of chippings along it)
+    if (HW.hardShoulder) for (const [z0, z1] of [[MW.far + 0.6, A1 - 0.15], [B1 + 0.15, MW.near - 0.6]]) flat(z0, z1, tintPeek(std({ map: tiledP(PT.tarmac(), L / 12, 1), color: 0xb4b0a8, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1 }), [0.05, 0.05, 0.05]), 0.014);
     const galv = std({ color: 0xaab0b4, metalness: 0.75, roughness: 0.38 });
-    for (const z of [MW.near, MW.far]) {
+    // the concrete step barrier down the middle, or a kerbed strip where there is none
+    if (HW.centralBarrier) {
+      const pr = new THREE.Shape(); pr.moveTo(-0.3, 0); pr.lineTo(-0.24, 0.08); pr.lineTo(-0.12, 0.33); pr.lineTo(-0.1, 0.9); pr.lineTo(0.1, 0.9); pr.lineTo(0.12, 0.33); pr.lineTo(0.24, 0.08); pr.lineTo(0.3, 0); pr.closePath();
+      const bg = new THREE.ExtrudeGeometry(pr, { depth: L, bevelEnabled: false }); bg.rotateY(Math.PI / 2); bg.translate(x0, 0, MW.mid);
+      g.add(mesh(bg, tintPeek(std({ map: texOf('sand', L / 6, 0.4), color: 0xc4c0b8, roughness: 0.92 }), [0.74, 0.72, 0.68])));
+    } else for (const z of [A0 + 0.75, B0 - 0.75]) g.add(at(rbox(L, 0.12, 0.15, 0.02, matt(0xbdb8ae, { roughness: 0.9 })), xm, 0.06, z));
+    // galvanised W-beam crash barriers on posts along both outer edges
+    if (HW.crashBarrier) for (const z of [MW.near, MW.far]) {
       const beam = new THREE.Shape(); beam.moveTo(0, -0.16); beam.quadraticCurveTo(0.07, -0.08, 0, 0); beam.quadraticCurveTo(0.07, 0.08, 0, 0.16); beam.lineTo(0.02, 0.16); beam.quadraticCurveTo(0.09, 0.08, 0.02, 0); beam.quadraticCurveTo(0.09, -0.08, 0.02, -0.16); beam.closePath();
       const wg = new THREE.ExtrudeGeometry(beam, { depth: L, bevelEnabled: false }); wg.rotateY(Math.PI / 2); if (z < 0) wg.rotateY(Math.PI); wg.translate(z < 0 ? x1 : x0, 0.6, z + (z > 0 ? -0.06 : 0.06));   // (its face to the road)
       g.add(mesh(wg, galv));
-      const n = Math.ceil(L / 2), posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.75, 0.15), galv, n), M4 = new THREE.Matrix4();
-      for (let i = 0; i < n; i++) posts.setMatrixAt(i, M4.makeTranslation(x0 + i * 2, 0.375, z + (z > 0 ? 0.08 : -0.08)));
+      const k = Math.ceil(L / 2), posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.75, 0.15), galv, k), M4 = new THREE.Matrix4();
+      for (let i = 0; i < k; i++) posts.setMatrixAt(i, M4.makeTranslation(x0 + i * 2, 0.375, z + (z > 0 ? 0.08 : -0.08)));
       posts.castShadow = true; g.add(posts);
     }
     // lamp columns in the central reservation, every 50 m, an arm over each carriageway
-    for (let x = Math.ceil((x0 + 10) / 50) * 50; x < x1 - 10; x += 50) {
+    if (HW.lighting) for (let x = Math.ceil((x0 + 10) / 50) * 50; x < x1 - 10; x += 50) {
       const H = 12; g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.15, H, 12), galv), x, H / 2, MW.mid));
       for (const sz of [-1, 1]) {
         const arm = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), galv); arm.rotation.x = Math.PI / 2; arm.position.set(x, H - 0.1, MW.mid + sz * 1.1); g.add(arm);
         g.add(at(rbox(0.7, 0.14, 0.32, 0.04, matt(0x3a3f44)), x, H - 0.2, MW.mid + sz * 2.2));
-        g.add(at(mesh(new THREE.BoxGeometry(0.5, 0.02, 0.24), std({ color: 0xf4f1e6, emissive: 0xfff3d2, emissiveIntensity: 0.3, roughness: 0.3 }), false), x, H - 0.28, MW.mid + sz * 2.2));
+        g.add(at(mesh(new THREE.BoxGeometry(0.5, 0.02, 0.24), lampLens(), false), x, H - 0.28, MW.mid + sz * 2.2));
       }
     }
-    // marker posts every 100 m on the near verge: white, a red reflector
-    for (let x = Math.ceil(x0 / 100) * 100; x < x1; x += 100) { g.add(at(rbox(0.12, 1, 0.12, 0.02, matt(0xf2f0ea)), x, 0.5, MW.near + 1.2)); g.add(at(mesh(new THREE.BoxGeometry(0.07, 0.12, 0.13), lamp(0xd02020, 0.4), false), x, 0.82, MW.near + 1.2)); }
-    // a blue direction sign on the near verge, well ahead of the motion
-    { const sx = plan.box.xHi + 30, signT = painted('scene3d-mwsign', 512, 300, (q, w, h) => { q.fillStyle = '#1f4aa8'; q.fillRect(0, 0, w, h); q.strokeStyle = '#fff'; q.lineWidth = 10; q.strokeRect(14, 14, w - 28, h - 28); q.fillStyle = '#fff'; q.font = 'bold 64px sans-serif'; q.textAlign = 'center'; q.fillText('Junction 12', w / 2, 112); q.font = 'bold 54px sans-serif'; q.fillText('1 mile', w / 2, 196); q.fillRect(w / 2 - 6, 222, 12, 46); q.beginPath(); q.moveTo(w / 2 - 26, 232); q.lineTo(w / 2, 206); q.lineTo(w / 2 + 26, 232); q.fill(); });
-      for (const dz of [-1.6, 1.6]) g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.2, 10), galv), sx, 2.1, MW.near + 3 + dz));
-      const sg = mesh(new THREE.BoxGeometry(0.06, 2.4, 4), [galv, galv, galv, galv, tintPeek(std({ map: signT, color: 0xffffff, roughness: 0.5 }), [0.2, 0.3, 0.65]), galv]); sg.rotation.y = -Math.PI / 2; sg.position.set(sx, 3.4, MW.near + 3); g.add(sg); }
-    // traffic: on the far carriageway, coming the other way; on ours, far ahead in lane two
-    const traffic = [[0x3a6ea5, B0 - lane * 0.5, -1, -30, 29], [0xe8e4dc, B0 - lane * 1.5, -1, 70, 25], [0x2b2d30, B0 - lane * 0.5, -1, 160, 31], [0x8a1f1f, A1 - lane * 1.5, 1, plan.box.xHi + 60, 28]];
+    // marker posts every 100 m on both verges: white, a red reflector facing the traffic
+    for (let x = Math.ceil(x0 / 100) * 100; x < x1; x += 100) for (const z of [MW.near + 1.2, MW.far - 1.2]) { g.add(at(rbox(0.12, 1, 0.12, 0.02, matt(0xf2f0ea)), x, 0.5, z)); g.add(at(mesh(new THREE.BoxGeometry(0.07, 0.12, 0.13), lamp(0xd02020, 0.4), false), x, 0.82, z)); }
+    if (HW.signs) {
+      // a gantry over our carriageway, well ahead of the motion: two lattice legs, a truss across, a blue sign over each lane
+      const gx = plan.box.xHi + 70, zl = MW.far - 0.9, zr = MW.mid + (HW.centralBarrier ? 0 : 0.4), Hg = 6.6, span = zr - zl;
+      for (const z of [zl, zr]) { g.add(at(rbox(0.5, Hg + 1.1, 0.5, 0.04, galv), gx, (Hg + 1.1) / 2, z)); g.add(at(rbox(0.8, 0.3, 0.8, 0.04, matt(0xb8b4ac)), gx, 0.15, z)); }
+      for (const y of [Hg, Hg + 1.0]) g.add(at(rbox(0.16, 0.16, span, 0.03, galv), gx, y, (zl + zr) / 2));
+      for (let z = zl; z < zr - 0.5; z += 1) { const d = mesh(new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(1, 1), 6), galv); d.position.set(gx, Hg + 0.5, z + 0.5); d.rotation.x = Math.PI / 4 * ((Math.round(z) % 2) ? 1 : -1); g.add(d); }
+      const lanesT = (j) => painted(`scene3d-gantry-${j}`, 512, 360, (q, w, h) => { q.fillStyle = '#1f4aa8'; q.fillRect(0, 0, w, h); q.strokeStyle = '#fff'; q.lineWidth = 10; q.strokeRect(12, 12, w - 24, h - 24);
+        q.fillStyle = '#fff'; q.textAlign = 'center'; q.font = 'bold 70px sans-serif';
+        const say = [['M6', 'The NORTH'], ['M6', 'Preston'], ['A58', 'Wigan']][j % 3];
+        q.fillText(say[1], w / 2, 150); q.fillStyle = '#fff'; q.fillRect(w / 2 - 80, 190, 160, 74); q.fillStyle = '#1f4aa8'; q.font = 'bold 60px sans-serif'; q.fillText(say[0], w / 2, 248);
+        q.fillStyle = '#fff'; q.fillRect(w / 2 - 7, 280, 14, 56); q.beginPath(); q.moveTo(w / 2 - 28, 296); q.lineTo(w / 2, 270); q.lineTo(w / 2 + 28, 296); q.fill(); });
+      for (let j = 0; j < Math.min(n, 3); j++) {
+        const z = A1 + (n - 1 - j + 0.5) * lane, sg = mesh(new THREE.BoxGeometry(0.08, 2.4, lane * 0.92), [galv, galv, galv, galv, tintPeek(std({ map: lanesT(j), color: 0xffffff, roughness: 0.5 }), [0.2, 0.3, 0.65]), galv]);
+        sg.rotation.y = -Math.PI / 2; sg.position.set(gx - 0.2, Hg + 0.5, z); g.add(sg);
+      }
+      // and a sign on our verge before it: the junction a mile off
+      const sx = plan.box.xHi + 30, signT = painted('scene3d-mwsign', 512, 300, (q, w, h) => { q.fillStyle = '#1f4aa8'; q.fillRect(0, 0, w, h); q.strokeStyle = '#fff'; q.lineWidth = 10; q.strokeRect(14, 14, w - 28, h - 28); q.fillStyle = '#fff'; q.font = 'bold 64px sans-serif'; q.textAlign = 'center'; q.fillText('Junction 12', w / 2, 112); q.font = 'bold 54px sans-serif'; q.fillText('1 mile', w / 2, 196); q.fillRect(w / 2 - 6, 222, 12, 46); q.beginPath(); q.moveTo(w / 2 - 26, 232); q.lineTo(w / 2, 206); q.lineTo(w / 2 + 26, 232); q.fill(); });
+      for (const dz of [-1.6, 1.6]) g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.2, 10), galv), sx, 2.1, MW.far - 3 + dz));
+      const sg = mesh(new THREE.BoxGeometry(0.06, 2.4, 4), [galv, galv, galv, galv, tintPeek(std({ map: signT, color: 0xffffff, roughness: 0.5 }), [0.2, 0.3, 0.65]), galv]); sg.rotation.y = -Math.PI / 2; sg.position.set(sx, 3.4, MW.far - 3); g.add(sg);
+    }
+    // traffic: ours going +x in the lanes beside lane one, the other carriageway's coming the other way
+    const laneA = (j) => A1 + (j - 0.5) * lane, laneB = (j) => B1 - (j - 0.5) * lane, hi = (j) => Math.min(j, n);
+    const few = [[0x3a6ea5, laneB(hi(2)), -1, -30, 29], [0xe8e4dc, laneB(1), -1, 70, 25], [0x2b2d30, laneB(hi(2)), -1, 160, 31], [0x8a1f1f, laneA(hi(2)), 1, plan.box.xHi + 60, 28]];
+    const more = [[0x6b7078, laneB(hi(3)), -1, 260, 33], [0xd8d2c0, laneA(hi(3)), 1, plan.box.xLo - 120, 34], [0x24508a, laneB(1), -1, 330, 24], [0xb0452c, laneA(hi(2)), 1, plan.box.xLo - 60, 30],
+      [0xf0eee8, laneB(hi(2)), -1, 420, 30], [0x3d5a3a, laneA(hi(3)), 1, plan.box.xHi + 150, 33], [0x9a9da2, laneB(1), -1, 520, 26], [0x5a3b6b, laneB(hi(3)), -1, 600, 34]];
+    const traffic = HW.traffic === 'none' ? [] : HW.traffic === 'busy' ? [...few, ...more] : few;
     for (const [col, z, dir, xs, v] of traffic) {
       const car = sedan(THREE, { color: col }), o = group(car.o); o.rotation.y = dir < 0 ? Math.PI : 0; g.add(o);
       c.live((t) => { const x = xs + dir * v * t; o.position.set(x, 0, z); if (car.spin) car.spin(dir * x); });
@@ -1550,6 +1822,8 @@ export function buildCourse(c, plan) {
     c.live((t) => {
       const p = b.pos(t), f = b.face(t);
       g.position.set(p.x, p.y, p.z); turn(g, hung ? { dir: f.dir, rz: 0 } : f);   // (hung from four slings it stays level, and falls so)
+      // (parked side on, its window to where the throw goes: turned about the window, which stays where the engine has it)
+      if (b.parked) { g.position.set(b.parked.x, p.y, b.parked.z); g.rotation.set(0, b.parked.turn, 0); }
       if (cc.spin) cc.spin(f.dir < 0 ? -p.x : p.x); else for (const w of cc.wheels) w.rotation.z = -(f.dir < 0 ? -p.x : p.x) / cc.r;
       if (arm) {
         const k = 1 - smooth(out.tRelease + 0.12, out.tRelease + 0.7, t), vis = k > 0.02;
