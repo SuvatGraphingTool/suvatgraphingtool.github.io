@@ -1,0 +1,578 @@
+[
+ {
+  "text": "a car speeds up from 10 m/s to 25 m/s in 6 s, how far does it go",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "train starts from rest, accelerates at 0.5 for 40 s, cruises 2 min, then brakes to rest in 30 s",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a ball is thrown straight up at 15 m/s from a 20 m tower, when does it hit the ground",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "stone dropped down a well, splash heard after 3.2 s, how deep (sound 340 m/s)",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "car A passes a parked police car at 30 m/s, the police car sets off at 3 m/s^2, when does it catch up",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "two balls, one dropped from 40 m and one thrown up from the ground at 20 m/s at the same time, when do they meet",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a lift goes up 3 s accelerating, 10 s steady, 3 s slowing, draw the v-t graph",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "cyclist brakes from 12 m/s to rest in 18 m, deceleration?",
+  "tags": [
+   "archetype",
+   "kinematics"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a particle moves with v = 3t^2 - 12t + 5, find when it is at rest and the distance in the first 4 s",
+  "tags": [
+   "archetype",
+   "variable acceleration"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "acceleration is 6t - 4, starts from rest at the origin, where is it after 3 s",
+  "tags": [
+   "archetype",
+   "variable acceleration"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a = 2 - 0.5v, from rest, terminal speed?",
+  "tags": [
+   "archetype",
+   "variable acceleration"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "football kicked at 20 m/s at 35 degrees, range and max height",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "ball thrown horizontally off a 45 m cliff at 12 m/s",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "golf ball hit at 40 m/s at 30° just clears a 10 m tree 80 m away?",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a stone thrown at 15 m/s at 40° up a 20° slope, how far up the slope does it land",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "dart thrown horizontally at a dartboard 2.4 m away hits 20 cm below where it was aimed, how fast was it thrown",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "basketball shot from 2 m high at 8 m/s, at what angle to go into a hoop 3.05 m high 5 m away",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a tennis ball served horizontally at 2.5 m, does it clear the net 0.91 m high 12 m away at 25 m/s",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "projectile fired from a moving train sideways",
+  "tags": [
+   "archetype",
+   "projectiles"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "5 kg box on a rough 30 degree slope, mu 0.4, does it slide",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a box is pulled along the floor by a rope at 25° with 50 N, friction 0.3, mass 8 kg, acceleration?",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "two blocks 3 kg and 5 kg connected by a string over a smooth pulley at the edge of a table, the 3 kg one on the table is smooth",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "Atwood machine 4 kg and 6 kg",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "car of mass 1200 kg towing a 600 kg trailer, driving force 3000 N, resistances 200 N and 100 N, find the tension in the tow bar",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a man of 70 kg stands on scales in a lift accelerating down at 1.5 m/s^2",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "block on a smooth slope connected over a pulley at the top to a hanging mass",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "particle in equilibrium under three forces 5 N, 7 N and P",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a box is pushed up a rough slope and then slides back down",
+  "tags": [
+   "archetype",
+   "forces"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a uniform ladder 5 m long rests against a smooth wall at 60°, rough ground, find the friction needed",
+  "tags": [
+   "archetype",
+   "moments"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a 4 m uniform plank of 20 kg rests on two supports, a 60 kg man walks along it, where does it tip",
+  "tags": [
+   "archetype",
+   "moments"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a seesaw with a 30 kg child 2 m from the pivot, where does a 40 kg child sit",
+  "tags": [
+   "archetype",
+   "moments"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a rod hinged at a wall held up by a string at 30°, find the tension",
+  "tags": [
+   "archetype",
+   "moments"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a 2 kg ball at 5 m/s hits a 3 kg ball at rest, they stick together",
+  "tags": [
+   "archetype",
+   "momentum"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "two trucks collide, e = 0.6, 1000 kg at 4 m/s and 1500 kg at 1 m/s",
+  "tags": [
+   "archetype",
+   "momentum"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a gun of 3 kg fires a 20 g bullet at 400 m/s, recoil speed",
+  "tags": [
+   "archetype",
+   "momentum"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "ball dropped from 5 m bounces with e 0.7, how high does it go",
+  "tags": [
+   "archetype",
+   "momentum"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a ball hits a wall at 10 m/s and comes back at 6 m/s, impulse if mass 0.2 kg",
+  "tags": [
+   "archetype",
+   "momentum"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "three particles in a line, successive collisions",
+  "tags": [
+   "archetype",
+   "momentum"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "an explosion splits a 5 kg shell moving at 20 m/s into two pieces",
+  "tags": [
+   "archetype",
+   "momentum"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a 60 kg skier goes down a 40 m high slope from rest, speed at the bottom, no friction",
+  "tags": [
+   "archetype",
+   "energy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a car of 1000 kg has max power 30 kW and resistance 600 N, max speed on level road",
+  "tags": [
+   "archetype",
+   "energy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a 2 kg block slides 5 m down a rough 25 degree slope, work done against friction",
+  "tags": [
+   "archetype",
+   "energy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a pump lifts 50 kg of water per second through 10 m, power",
+  "tags": [
+   "archetype",
+   "energy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "roller coaster loop: speed at the top of a 10 m loop if it starts 30 m up",
+  "tags": [
+   "archetype",
+   "energy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a car goes round a bend of radius 50 m at 15 m/s, friction needed",
+  "tags": [
+   "archetype",
+   "circular"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "conical pendulum: a 0.5 kg bob on a 1.2 m string moves in a horizontal circle at 40° to the vertical",
+  "tags": [
+   "archetype",
+   "circular"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a ball on a string whirled in a vertical circle of radius 0.8 m, min speed at the top",
+  "tags": [
+   "archetype",
+   "circular"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "banked track at 20° radius 100 m, speed with no friction",
+  "tags": [
+   "archetype",
+   "circular"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a particle moves on the inside of a smooth sphere and leaves the surface",
+  "tags": [
+   "archetype",
+   "circular"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "satellite orbiting the earth at 400 km, period",
+  "tags": [
+   "archetype",
+   "circular"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a 2 kg mass on a spring k = 200 N/m pulled down 10 cm and released, period and max speed",
+  "tags": [
+   "archetype",
+   "elastic and SHM"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "bungee jumper 70 kg, rope natural length 20 m, lambda 1400 N, how far does he fall",
+  "tags": [
+   "archetype",
+   "elastic and SHM"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "an elastic string, natural length 1 m, modulus 20 N, stretched to 1.5 m, energy stored",
+  "tags": [
+   "archetype",
+   "elastic and SHM"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a pendulum of length 2 m swings with small amplitude, period",
+  "tags": [
+   "archetype",
+   "elastic and SHM"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a particle has velocity (3i + 4j) m/s and acceleration (i - 2j), position after 5 s",
+  "tags": [
+   "archetype",
+   "vectors and relative"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "ship A at (2i + 3j) km moving at (4i - j) km/h and ship B, closest approach",
+  "tags": [
+   "archetype",
+   "vectors and relative"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a boat heads across a 50 m river at 2 m/s, the current is 1.5 m/s, where does it land",
+  "tags": [
+   "archetype",
+   "vectors and relative"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a plane flies north at 200 km/h with a wind from the west at 50 km/h",
+  "tags": [
+   "archetype",
+   "vectors and relative"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "find the centre of mass of an L-shaped lamina",
+  "tags": [
+   "archetype",
+   "centres of mass and rigid"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a uniform cylinder on a slope, when does it topple",
+  "tags": [
+   "archetype",
+   "centres of mass and rigid"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a wheel rolling down a slope without slipping",
+  "tags": [
+   "archetype",
+   "centres of mass and rigid"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "my mate jumped off a 3 m wall how fast was he going when he hit the ground",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "if i throw my phone up in a lift going up does it come back to my hand",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "how far does a car skid at 70 mph if it slams the brakes",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "bullet fired straight up comes down how fast",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "penalty kick at 30 m/s how long does the keeper have",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "dropping a bowling ball and a feather on the moon",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a skateboarder rolls off a ramp at 4 m/s at 30°",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "someone jumps off a moving bus",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a crane lifts a 2 tonne beam at 0.5 m/s^2, tension in the cable",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a kid on a swing at 2 m/s at the bottom, how high does it go",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ },
+ {
+  "text": "a parachutist falls 50 m then opens the chute and slows at 8 m/s^2",
+  "tags": [
+   "archetype",
+   "everyday messy"
+  ],
+  "source": "archetypes"
+ }
+]

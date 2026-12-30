@@ -360,7 +360,7 @@ export function parseReply(text) {
  */
 export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
   const log = [];
-  let kept = null;   // (a scene that ran but has a number the question never gave: kept in case its repair is worse)
+  let kept = null, drawable = null;   // (a scene that ran but has a number the question never gave: kept in case its repair is worse)
   // a follow-up to a scene drawn already: shown that scene, it may answer with only what changes
   const edits = !!(base?.scene && base.text);
   // (the question, now: what was asked, and what was said since — the numbers of both are the student's own)
@@ -380,7 +380,7 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
   const was = (path) => { const k = pathOf(path); return k ? k.reduce((o, x) => (o == null ? o : o[x]), base?.scene) : undefined; };
   const inventedNow = (scene) => invented(text, scene).filter((x) => !edits || was(x.path) !== x.value);
   for (let round = 0; ; round++) {
-    if (!reply) return kept || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
+    if (!reply) return kept || drawable || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
     if (typeof reply.chat === 'string' && !reply.scene && !reply.sketch) return { ok: false, chat: reply.chat.slice(0, 400), reply, rounds: round, log };
     let result;
     // NEVER "OUTSIDE" (the user, 31 Dec): anything at all is drawn — a course scene, or a sketch with its laws
@@ -392,6 +392,13 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
         if (!made.length || round >= repairs) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
         kept ||= { ok: true, reply, result, rounds: round, log, invented: made };
         result = { ok: false, errors: made.map((x) => ({ code: 'invented', path: x.path, hint: `${x.value} is not in the question. If the question truly leaves it out, keep it with "assumed": "why" (it is shown to the student as assumed); never work a number out yourself — that is what the laws are for.` })) };
+      } else if (!drawable && result.errors?.every((e) => e.code === 'unfixed')) {
+        // (still drawn, in the end, if no repair does better: the sketch with what its laws fix, the rest said to be not fixed)
+        const fixed = new Set((result.partial?.answers || []).filter((a) => a.ok).map((a) => `${a.ask.sym}@${a.ask.thing || ''}`));
+        const sk = reply.sketch, keep = (q) => q?.value !== '?' || fixed.has(`${q.sym}@${q.of || ''}`);
+        let part = null;
+        try { part = solveSketch({ ...sk, quantities: (sk.quantities || []).filter(keep), asks: (sk.asks || []).filter((a) => fixed.has(`${a?.sym}@${a?.of || ''}`)) }); } catch { /* none */ }
+        if (part?.ok) drawable = { ok: true, partial: true, reply, rounds: round, log, result: { ...part, answers: result.partial.answers } };
       }
     }
     else try { result = solve(reply.scene); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: '', hint: String(e.message) }] }; }
@@ -402,11 +409,15 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
       const made = inventedNow(reply.scene);
       if (!bad.length && (!made.length || round >= repairs)) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
       if (!bad.length) { kept ||= { ok: true, reply, result, rounds: round, log, invented: made }; result = { ok: false, errors: inventedErrors(made) }; }
-      else result = { ok: false, errors: bad.map((a) => ({ code: 'unanswered', path: `asks ${JSON.stringify(a.ask)}`, hint: a.why || 'the engine could not answer this ask' })) };
+      else {
+        // (the motion runs: drawn in the end, if no repair answers every ask, with the ones not found said so)
+        drawable ||= { ok: true, partial: true, reply, result, rounds: round, log };
+        result = { ok: false, errors: bad.map((a) => ({ code: 'unanswered', path: `asks ${JSON.stringify(a.ask)}`, hint: a.why || 'the engine could not answer this ask' })) };
+      }
     } else if (reply.scene) result.errors = [...result.errors, ...inventedErrors(inventedNow(reply.scene))];
     if (!result.ok && !result.errors?.length) result.errors = [{ code: 'not-drawn', path: '', hint: 'It could not be run: check it.' }];
     log.push({ errors: result.errors });
-    if (round >= repairs) return kept || { ok: false, reply, errors: result.errors, rounds: round, log };
+    if (round >= repairs) return kept || drawable || { ok: false, reply, errors: result.errors, rounds: round, log };
     reply = parseReply(await ask(repairPrompt(text, reply, result.errors), { text, reply, errors: result.errors }));
     log.push({ reply });
   }
