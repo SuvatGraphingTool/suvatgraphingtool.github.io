@@ -22,6 +22,7 @@ import { gAskHTML, parseG } from './gchoice.js';
 import { loadChats, getChat, saveChat, deleteChat, newChatRecord, titleOf, nameFrom, thumbOf, onChats } from './chats.js';
 import { plainOf } from '../notation.js';
 import { wantsOwn, saysNumber } from '../compose/sense.js';
+import { readScene, wantsScene } from './drawn.js';
 
 const $ = (id) => document.getElementById(id);
 const PDF_MAX = 4_000_000;          // the Worker's own limit, checked here first
@@ -34,8 +35,9 @@ const TXT_MAX = 2_000;
  * @param o.show(step)  go to a screen — 'chat' is this one's
  * @param o.scene(id)  a part's own composed scene, on the stage (js/compose/)
  * @param o.gravity(g)  the question read again with that g → the same as apply's answer
+ * @param o.drawn   the 3D screen a question read by the scene engine opens on (js/ai/drawn.js)
  */
-export function createAsk({ apply, run, edit, show, scene, gravity }) {
+export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
   const form = $('ask-form'), text = $('ask-text'), send = $('ask-send');
   const thread = $('ask-thread'), scroller = $('chat-scroll');
   const composer = $('ask-composer');
@@ -355,13 +357,37 @@ export function createAsk({ apply, run, edit, show, scene, gravity }) {
     // (a follow-up — "same but g = 9.8" — keeps the numbers typed before it; after a photo, none can be told)
     const said = history.filter((h) => h.role === 'user').map((h) => h.text);
     const opts = { graph: modes.graph, solve: modes.solve, asked, assume: wantsOwn(said.join('\n')), words: a || said.some((t) => t.startsWith('[sent ')) ? null : said.join('\n') };
-    const r = apply(res.extraction, opts);
-    // not one number to go on: it offers, rather than assumes or lists
-    if (r.ok && !r.runnable && !a && !said.some((t) => saysNumber(t))) {
-      r.noNumbers = true;
-      r.html = r.html.replace(/<div class="ro-engine" data-ok="false">[\s\S]*?<\/div>/, '<div class="ro-engine" data-ok="false"><b>I can set this up.</b> Would you like to give the numbers, or shall I use my own?</div>');
+    let r = apply(res.extraction, opts);
+    // NEVER STOPPED TO ASK FOR NUMBERS (the user, 31 Dec: "we don't say no"): what
+    // the question leaves out takes a sensible value, said in the reply, and it runs
+    if (r.ok && !r.runnable && !opts.assume) {
+      const own = apply(res.extraction, { ...opts, assume: true });
+      if (own.ok) { r = own; opts.assume = true; }
+    }
+    // What the app's own pieces cannot run, or would draw wrongly (a throw from a
+    // moving car keeps the car's speed only in the scene engine): read again as a
+    // scene and drawn in 3D, on a screen of its own (js/ai/drawn.js).
+    const asWords = a ? '' : said.join('\n').slice(-2000);
+    if (drawn && asWords && (!r.ok || !r.runnable || wantsScene(asWords))) {
+      busy = new AbortController(); sync();
+      const ctl2 = busy;
+      reply(thinkingHTML(false, '<p class="ask-wait">Drawing it in 3D…</p>'), { busy: true });
+      const d = await readScene(asWords, { signal: ctl2.signal });
+      if (gen !== my) return;
+      const stopped2 = ctl2.signal.aborted;
+      busy = null; sync();
+      if (stopped2) { reply('<p class="ro-sum">Stopped.</p>'); return; }
+      if (d.ok) {
+        if (chat) chat.last = null;
+        const acts = '<div class="ask-acts"><button type="button" class="fire sm ask-draw">Show me the scene</button></div>';
+        reply(d.html, { acts, before: (node) => node.querySelector('.ask-draw')?.addEventListener('click', () => drawn.open(d)) });
+        const mine2 = gen; setTimeout(() => { if (gen === mine2) drawn.open(d); }, 700);
+        return;
+      }
+      // the scene engine could not either: what the app's own pieces made of it, below
     }
     if (!r.ok) { reply(`<p${r.chat ? '' : ' class="ro-bad"'}>${esc(r.error)}</p>`); return; }
+    r.assumed = !!opts.assume;
     if (chat) chat.last = { extraction: res.extraction, opts, ran: !!r.runnable };
     reading(r);
     // A scene composed for this question is what they asked to see: the stage
@@ -388,6 +414,7 @@ export function createAsk({ apply, run, edit, show, scene, gravity }) {
     const opts = { ...chat.last.opts, assume: true };
     const r = apply(chat.last.extraction, opts);
     if (!r.ok) return false;
+    r.assumed = true;
     chat.last = { ...chat.last, opts, ran: !!r.runnable };
     for (const old of thread.querySelectorAll('.ask-acts')) old.remove();
     reading(r);
@@ -414,7 +441,7 @@ export function createAsk({ apply, run, edit, show, scene, gravity }) {
       </div>`
       : `<div class="ask-acts">
         ${r.noNumbers ? '<button type="button" class="ghost sm ask-give">I’ll give the numbers</button>' : ''}
-        <button type="button" class="fire sm ask-own">Use your own values</button>
+        ${r.assumed ? '' : '<button type="button" class="fire sm ask-own">Use your own values</button>'}
       </div>`;
     // The box keeps the focus, as in any chat: the next question is the
     // likelier next thing than the flight.
