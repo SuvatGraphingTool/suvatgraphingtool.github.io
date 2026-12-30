@@ -79,7 +79,7 @@ export const DEMOS = {
     prompt: 'A truck drives along a highway at 20 m/s. A plank is pushed sideways off its side at 4 m/s. How long does it fall?',
     scene: { course: [{ piece: 'ground', is: 'highway' }], things: [
       { id: 'truck', is: 'truck', moves: { speed: 20 } },
-      { id: 'plank', is: 'plank', start: { in: 'truck', spot: 'window' }, launch: { speed: 4, dir: 'sideways' } }],
+      { id: 'plank', is: 'plank', start: { in: 'truck', spot: 'deck' }, launch: { speed: 4, dir: 'sideways' } }],
       asks: [{ q: 'time', thing: 'plank' }] },
   },
   crane: {
