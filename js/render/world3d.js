@@ -268,7 +268,8 @@ function mover(b) {
     const fig = fine(() => KIT.monkey?.monkey(THREE), (v) => v.isObject3D) || at(mesh(new THREE.CapsuleGeometry(0.14, 0.3, 6, 12), std({ color: 0x6b4426, roughness: 0.9 })), 0, -0.3, 0);
     // (larger than life, as the banana is, so that it can be seen across the clearing: the scenario says so)
     const g = new THREE.Group(); g.add(fig); fig.scale.setScalar(2.1);
-    return { o: g, place(p, t = 0, now = 0) { g.position.set(p.x, p.y, 0); fig.userData.animate?.({ t, now, falling: t > 0 && t < (b.tEnd ?? Infinity), caught: t >= (b.tEnd ?? Infinity) - 1e-6 && t > 0 }); } };
+    return { o: g, place(p, t = 0, now = 0) { g.position.set(p.x, p.y, 0); const cAt = 'catchAt' in b ? (b.catchAt ?? Infinity) : (b.tEnd ?? Infinity), toGo = cAt - t;
+      fig.userData.animate?.({ t, now, falling: t > 0 && t < (b.tEnd ?? Infinity), caught: t >= cAt - 1e-6 && t > 0, reach: t > 0 && toGo < 0.16 ? clamp(1 - toGo / 0.16, 0, 1) : 0 }); } };
   }
   if (BALL[s]) {
     const m = mesh(SHAPE[s] ? SHAPE[s]() : new THREE.SphereGeometry(1, 40, 28), BALL[s]());
@@ -859,7 +860,7 @@ export async function make(opts = {}) {
       if (c.floor) Pp.y = Math.max(Pp.y, c.floor(Pp.x, Pp.z));
       cam.position.copy(Pp); cam.up.set(0, 1, 0); cam.lookAt(L);
       cam.fov = c.fov; cam.aspect = vw / vh; cam.near = c.near || 0.2; cam.far = c.far || 6000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-      wideNow = !f.scene.shoulder;
+      wideNow = f.scene.cam?.place ? !!o.wide : !f.scene.shoulder;
       return r0;
     }
     const yawD = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim), pitchD = clamp(S.pitch + (u.pitch || 0), -3, 62);

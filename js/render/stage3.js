@@ -20,6 +20,8 @@ import { filmOf, rateAt } from './shots.js';
 import { kitLike } from './kits3d.js';
 import { dressRecipe } from './recipe3d.js';
 import { BRANCHES, TREE, nearestBranch } from './backdrops.js';
+import { T as Tx, num } from '../notation.js';
+const TAU = Math.PI * 2;
 
 const fin = (x) => typeof x === 'number' && isFinite(x);
 const PERSON = /runner|athlete|sprinter|girl|boy|man|woman|child|walker|jogger|skater|swimmer|diver|student|cyclist/i;
@@ -95,16 +97,110 @@ function pairOf(traj, second, scenario) {
   const h = traj.pos(0).y, props = gun ? [{ kind: 'rifle', x: 0, h }] : [{ kind: 'person', x: -0.5 }];
   if (gun) return { kind: 'lab', any3: true, id: `any:${scenario.id}`, tMax, bodies, units: ['m'], title: '',
     scene: { backdrop: 'range', views: second ? 'each' : undefined, box: { xLo: xLo - 3, xHi: xHi + 4, yLo: 0, yHi: yHi + 2 }, props } };
-  // The monkey: one tree with every branch the flat stage has (js/render/backdrops.js BRANCHES), in a frame that does
-  // not move when the monkey does. Each branch is a place to put it (a tap, or the monkey dragged); the aim is the
-  // line from the hand to the monkey, and in flight each is shown below where it would be with no gravity.
-  const q = second ? second.pos(0) : traj.pos(0), v0 = traj.vel(0), p0 = traj.pos(0);
-  return { kind: 'lab', any3: true, id: `any:${scenario.id}`, tMax, bodies, units: ['m'], title: '',
-    scene: { backdrop: 'field', box: { xLo: -3, xHi: TREE.x + 2, yLo: 0, yHi: TREE.top + 1 }, props,
-      branches: BRANCHES, trunk: TREE.x,
-      handles: second ? BRANCHES.map((b) => ({ key: 'branch', x: b.x, y: b.y, pick: true, on: Math.hypot(b.x - q.x, b.y - q.y) < 0.05 })) : undefined,
-      drag: (key, x, y) => nearestBranch(x, y),
-      aim: second ? { x0: p0.x, y0: p0.y, x1: q.x, y1: q.y, ux: v0.x, uy: v0.y } : null } };
+  return monkeyLike(traj, second, scenario, bodies, tMax);
+}
+
+/* MONKEY VS HUNTER. The hunter at the left with the banana, the monkey on a branch of the one tree. Before the throw the
+   line of sight is the thing to take hold of: a gold sight on it, dragged, turns the aim (the engine solves again, rule 4),
+   and it settles on the monkey when it comes close. The camera stands behind the hunter while the aim is set, goes
+   side-on as the banana flies, so the two falls can be seen to be the same, and closes in on the monkey as it catches. */
+const smooth3 = (a, b, x) => { const u = Math.min(Math.max((x - a) / (b - a || 1e-9), 0), 1); return u * u * (3 - 2 * u); };
+const mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+function monkeyLike(traj, second, scenario, bodies, T) {
+  const p0 = traj.pos(0), v0 = traj.vel(0), q = second ? second.pos(0) : { x: p0.x + 8, y: p0.y + 6 }, th = Math.atan2(v0.y, v0.x);
+  const b1 = traj.pos(T), m1 = second ? second.pos(Math.min(T, second.tMax ?? T)) : b1;
+  const caught = !!second && Math.abs((second.tMax ?? T) - T) < 1e-6 && Math.hypot(b1.x - m1.x, b1.y - m1.y) < 0.75;
+  const onMonkey = !!second && Math.abs(th - Math.atan2(q.y - p0.y, q.x - p0.x)) < 0.004;
+  const [ban, mon] = bodies;
+  ban.size = { lift: 0.24, r: 0.3, top: 0.5 };
+  if (mon) mon.catchAt = caught ? T : null;
+  if (caught && mon) {
+    // (the last few centimetres into its hands: the engine says they touch, within the monkey's own size)
+    const fly = ban.pos, held = (t) => { const m = mon.pos(t); return { x: m.x, y: m.y - 0.24 }; };
+    ban.pos = (t) => { const k = smooth3(T - 0.07, T, t), a = fly(t); if (k <= 0) return a; const b = held(t); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; };
+  }
+  const C = caught ? m1 : b1, xEnd = Math.max(q.x, b1.x);
+  let yTop = Math.max(q.y, p0.y); for (let j = 0; j <= 40; j++) yTop = Math.max(yTop, traj.pos((T * j) / 40).y);
+  const box = { xLo: -2.5, xHi: xEnd + 2.5, yLo: 0, yHi: yTop + 2.2 };
+  const view = (aspect) => {
+    const bw = box.xHi - box.xLo, bh = box.yHi, fov = 44, k = 1 / (2 * Math.tan((fov * Math.PI) / 360)), d = Math.max(bw / Math.max(aspect, 0.6), bh) * k * 1.02 + 2;
+    const cx = (box.xLo + box.xHi) / 2, cy = bh * 0.5;
+    return { pos: [cx - d * 0.2, cy + d * 0.02, d * 1.16], look: [cx, cy, 0], fov };
+  };
+  const cam = { place({ aspect = 1.6, t = 0, wide } = {}) {
+    const side = view(aspect);
+    if (wide) return side;
+    const up = Math.max(q.y - p0.y, 1);
+    const behind = { pos: [-4.4, p0.y + 1.9, 7.4], look: [q.x * 0.5, p0.y + up * 0.4, -0.4], fov: 52 };
+    const fl = Math.max(q.y - C.y, 0), cy = C.y + fl * 0.42;   // (the branch it let go of in the picture too, and the fall)
+    const close = { pos: [C.x - 2.2, cy + 0.3, 4.3 + fl * 0.75], look: [C.x - 0.1, cy, 0], fov: 40 };
+    const e1 = t <= 0 ? 0 : smooth3(0, Math.min(0.45, T * 0.4), t), e2 = caught ? smooth3(T * 0.6, T, t) : 0;
+    const a = { pos: mix3(behind.pos, side.pos, e1), look: mix3(behind.look, side.look, e1), fov: behind.fov + (side.fov - behind.fov) * e1 };
+    return { pos: mix3(a.pos, close.pos, e2), look: mix3(a.look, close.look, e2), fov: a.fov + (close.fov - a.fov) * e2 };
+  } };
+  // the sight sits on the line of sight, part of the way out; the line can be taken anywhere along it
+  const R = Math.max(q.x - p0.x, 2) / Math.max(Math.cos(th), 0.2), along = (s) => ({ x: p0.x + Math.cos(th) * s, y: p0.y + Math.sin(th) * s });
+  const sightAt = Math.min(R * 0.5, 6.5), sight = along(sightAt);
+  const lim = scenario.theta || { min: -80, max: 85 };
+  const handles = [{ key: 'theta', ...sight, sight: true }, ...[0.25, 0.7, 0.9].map((f) => ({ key: 'theta', ...along(R * f) }))];
+  if (second) for (const b of BRANCHES) if (Math.hypot(b.x - q.x, b.y - q.y) > 0.05) handles.push({ key: 'branch', x: b.x, y: b.y, pick: true });
+  const fall = caught ? q.y - m1.y : null;
+  const over = (g, t, { at, L, flown, num: nm }) => {
+    const aiming = !(flown && t > 0), a0 = at(p0.x, p0.y);
+    if (aiming && !a0.seen) return;
+    g.save();
+    if (aiming) {
+      // the line of sight, out past the monkey's tree, and the angle it makes with the level at the hand
+      const e = along(R * 1.12), a1 = at(e.x, e.y), h1 = at(p0.x + 1.6, p0.y);
+      if (a1.seen) { g.setLineDash([10, 7]); g.lineWidth = 2.4; g.strokeStyle = 'rgba(255,214,102,0.95)'; g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.stroke(); }
+      if (h1.seen && a1.seen) {
+        g.setLineDash([4, 5]); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(h1.x, h1.y); g.stroke(); g.setLineDash([]);
+        const s0 = Math.atan2(h1.y - a0.y, h1.x - a0.x), s1 = Math.atan2(a1.y - a0.y, a1.x - a0.x), r = 46;
+        g.lineWidth = 2.4; g.strokeStyle = '#ffd666'; g.beginPath(); g.arc(a0.x, a0.y, r, s0, s1, s1 < s0); g.stroke();
+        const sm = (s0 + s1) / 2;
+        L.add(Tx`${num((th * 180) / Math.PI, 1)}°`, a0.x + Math.cos(sm) * (r + 12), a0.y + Math.sin(sm) * (r + 12), { color: '#ffd666', size: 17, weight: 800, align: Math.cos(sm) < 0 ? 'right' : 'left', pri: 10, maxPush: 20 });
+      }
+      g.setLineDash([]);
+      const s = at(sight.x, sight.y), hot = lab.rig.drag === 'theta';
+      if (s.seen) {
+        g.fillStyle = hot ? 'rgba(255,214,102,0.5)' : 'rgba(255,214,102,0.28)'; g.strokeStyle = '#ffd666'; g.lineWidth = 2.6;
+        g.beginPath(); g.arc(s.x, s.y, hot ? 17 : 15, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(s.x - 7, s.y); g.lineTo(s.x + 7, s.y); g.moveTo(s.x, s.y - 7); g.lineTo(s.x, s.y + 7); g.stroke();
+        const nx = -Math.sin(th), ny = Math.cos(th), up = at(sight.x + nx * 0.7, sight.y + ny * 0.7);
+        if (up.seen && !hot) { const ux = up.x - s.x, uy = up.y - s.y, ul = Math.hypot(ux, uy) || 1; for (const sg of [1, -1]) { const cx = s.x + (ux / ul) * 27 * sg, cy = s.y + (uy / ul) * 27 * sg; g.fillStyle = '#ffd666'; g.beginPath(); g.moveTo(cx + (ux / ul) * 6 * sg, cy + (uy / ul) * 6 * sg); g.lineTo(cx - (uy / ul) * 6, cy + (ux / ul) * 6); g.lineTo(cx + (uy / ul) * 6, cy - (ux / ul) * 6); g.fill(); } }
+        L.add(onMonkey ? 'aimed straight at the monkey' : 'drag to aim', s.x + 24 * (Math.sin(th) > 0.85 ? 1 : 0.2), s.y - 30, { color: '#ffd666', size: 14, weight: 800, align: 'center', pri: 9, maxPush: 30 });
+      }
+      // the other branches, as places to move the monkey to
+      for (const hd of handles) if (hd.pick) { const b = at(hd.x, hd.y); if (!b.seen) continue; g.fillStyle = 'rgba(255,255,255,0.22)'; g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(b.x, b.y, 7, 0, TAU); g.fill(); g.stroke(); }
+    } else {
+      // in flight: where each would be with no gravity — the banana on the line of sight, the monkey still on its branch —
+      // and how far each has fallen below that. The two are the same, all the way.
+      const tt = Math.min(t, T), e = { x: q.x, y: p0.y + Math.tan(th) * (q.x - p0.x) }, a1 = at(e.x, e.y);
+      if (a1.seen && a0.seen) { g.setLineDash([10, 7]); g.lineWidth = 2; g.strokeStyle = 'rgba(255,214,102,0.5)'; g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.stroke(); g.setLineDash([]); }
+      const gb = { x: p0.x + v0.x * tt, y: p0.y + v0.y * tt }, pairs = [[gb, traj.pos(tt), 'banana']];
+      if (mon) pairs.push([q, second.pos(Math.min(tt, second.tMax ?? T)), 'monkey']);
+      pairs.forEach(([gh, bd, who], i) => {
+        const s0 = at(gh.x, gh.y), s1 = at(bd.x, bd.y), fl = gh.y - bd.y;
+        if (!s0.seen || !s1.seen || !(fl > 0.03)) return;
+        g.strokeStyle = '#ffd666'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(s1.x, s1.y); g.stroke();
+        g.fillStyle = 'rgba(20,16,8,0.45)'; g.lineWidth = 1.8; g.beginPath(); g.arc(s0.x, s0.y, 6, 0, TAU); g.fill(); g.stroke();
+        if (!(caught && t >= T)) L.add(Tx`${num(fl, 2)} [m]`, (s0.x + s1.x) / 2 + (i ? 12 : -12), (s0.y + s1.y) / 2, { color: '#ffd666', size: 14, weight: 800, align: i ? 'left' : 'right', pri: 8, maxPush: 26 });
+      });
+      if (caught && t >= T - 1e-6) {
+        const top = at(q.x, q.y), m = at(m1.x, m1.y);
+        if (m.seen) {
+          L.add('Caught!', m.x + 64, m.y + 10, { color: '#ffd666', size: 26, weight: 800, align: 'left', pri: 12, maxPush: 30 });
+          L.add(`both fell ${Tx`${num(fall, 2)} [m]`} below the line`, m.x + 64, m.y + 40, { color: '#ffffff', size: 15, weight: 800, align: 'left', pri: 11, maxPush: 30 });
+        }
+        if (top.seen) L.add('where both would be with no gravity', top.x + 14, top.y - 4, { color: '#ffd666', size: 13, weight: 700, align: 'left', pri: 7, maxPush: 30 });
+      }
+    }
+    g.restore();
+  };
+  return { kind: 'lab', any3: true, id: `any:${scenario.id}`, tMax: T, bodies, units: ['m'], title: '', moments: [T],
+    scene: { backdrop: 'field', box, props: [{ kind: 'person', x: -0.5 }], branches: BRANCHES, trunk: TREE.x, noVel: true, cam, over, handles,
+      drag: (key, x, y) => key === 'branch' ? nearestBranch(x, y) : Math.round(Math.min(Math.max((Math.atan2(y - p0.y, Math.max(x - p0.x, 0.3)) * 180) / Math.PI, lim.min ?? -80), lim.max ?? 85) * 10) / 10,
+      hint: second ? 'drag the gold sight to aim · tap a branch to move the monkey · Space throws' : null } };
 }
 
 /* HAMMER AND FEATHER on the Moon: an astronaut facing the student, an arm out to each side, the hammer in the near

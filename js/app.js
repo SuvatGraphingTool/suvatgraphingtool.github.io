@@ -2174,7 +2174,7 @@ function launch() {
   // AN EXPERIMENT HAS ONE CARD, ITS GATE. "Start experiment" was followed by "How fast should it go?" — two
   // screens before the student could do anything. It plays at the pace its flight calls for (the bar's slider
   // still changes it), and waits on the stage for the student's own hand.
-  if (isFun()) { monkeyWait = true; runFlight(); return; }
+  if (isFun()) { if (scenario.rate) { state.rate = scenario.rate; syncRate(); } monkeyWait = true; runFlight(); return; }
   openPace();
 }
 
@@ -3326,7 +3326,8 @@ function frame(now) {
       state.t = tStop; state.playing = false; setPlayIcon(false);
       // a kit whose landing plays on after the motion stops (a composed
       // scene's splash) opens the ending once it has, not over it
-      const settle = kit()?.settle;
+      // (and the monkey's catch is held a moment, close up, before the going-over takes the stage back to the start)
+      const settle = kit()?.settle ?? (scenario?.id === 'monkey' && state.caught && stage3.drew3() ? 2.6 : 0);
       if (settle) setTimeout(() => { if (!state.playing && state.t >= tStop && !kit()?.busy?.()) showEnding(); }, settle * 1000);
       else showEnding();                // only ever on a flight that ran its course
     }
@@ -3668,6 +3669,13 @@ scene.attachControls($('scene'), cam, () => { dirty = true; },
 
 // a branch chosen in the 3D place: the same snap, the same re-solve, as the flat stage's drag
 stage3.onSet((v) => {
+  // the aim, dragged on the line of sight: the angle is the student's now, unless it comes back onto the monkey
+  if (Number.isFinite(v?.theta) && scenario?.aimAtTarget) {
+    const to = aimAngle(), on = Number.isFinite(to) && Math.abs(v.theta - to) < 1.2;
+    if (on === state.aimed && (on || Math.abs(v.theta - state.theta) < 0.05)) return;
+    state.aimed = on; if (!on) state.theta = v.theta;
+    recompute(); dirty = true; return;
+  }
   if (!v?.branch || !scenario?.branches || !state.markers?.target) return;
   if (state.markers.target.x === v.branch.x && state.markers.target.y === v.branch.y) return;
   state.markers.target.x = v.branch.x; state.markers.target.y = v.branch.y;

@@ -11316,6 +11316,11 @@ export default {
   "Twice the speed, four times as far.": "ضعف السرعة، أربعة أضعاف المسافة.",
   "The speed is squared. The same square is in a circuit:": "السرعة مربّعة. والمربّع نفسه في الدائرة الكهربائية:",
   "twice the current, four times the heat, {0}.": "ضعف التيار، أربعة أضعاف الحرارة، {0}.",
+  "drag the gold sight to aim · tap a branch to move the monkey · Space throws": "اسحب المنظار الذهبي لتصوّب · انقر غصنًا لتنقل القرد · المسافة ترمي",
+  "drag to aim": "اسحب لتصوّب",
+  "Caught!": "أمسكها!",
+  "both fell {0} below the line": "سقط كلاهما {0} تحت الخط",
+  "where both would be with no gravity": "حيث يكون كلاهما لولا الجاذبية",
 };
 
 /**
