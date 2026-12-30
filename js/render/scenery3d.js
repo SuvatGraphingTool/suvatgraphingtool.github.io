@@ -436,39 +436,85 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
     return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));   // (its haze is in its colour: the scene's fog would wash it out at that distance)
   }
-  /** Fields seen from the air: a patchwork of crops and pasture with hedges between, over x0..x1 and z0..z1, on y = 0. */
-  function farmland({ x0, x1, z0, z1, cell = 90, river = null, road = null }) {
-    const C2 = new THREE.Color(), g = new THREE.Group(), pos = [], col = [], idx = [], crops = [0x6f9a4a, 0x86a94e, 0xc4b46a, 0x8c9a42, 0x5f8a44, 0xa7b46a, 0xd2bc78, 0x7a8f48, 0x9a7a4a, 0x6a8a3c];
+  /** Fields seen from the air: a patchwork of crops and pasture over x0..x1 and z0..z1, on y = 0 — every field with a
+      hedgerow round it and its crop in rows, lanes winding between them with hedges along them, a river with trees
+      along its banks, and a village where a lane crosses it: houses with their roofs, a church tower, gardens. */
+  function farmland({ x0, x1, z0, z1, cell = 90, river = null, road = null, lanes = [], village = null }) {
+    const C2 = new THREE.Color(), g = new THREE.Group(), pos = [], col = [], uv = [], idx = [], crops = [0x6f9a4a, 0x86a94e, 0xc4b46a, 0x8c9a42, 0x5f8a44, 0xa7b46a, 0xd2bc78, 0x7a8f48, 0x9a7a4a, 0x6a8a3c];
     const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell);
     const jit = (i, j) => [x0 + i * cell + (i > 0 && i < nx ? (noise2(i * 3.1, j * 1.7) - 0.5) * cell * 0.5 : 0), z0 + j * cell + (j > 0 && j < nz ? (noise2(i * 1.3, j * 2.9) - 0.5) * cell * 0.5 : 0)];
     const hedges = [];
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const a = jit(i, j), b = jit(i + 1, j), cc = jit(i + 1, j + 1), d = jit(i, j + 1), k = pos.length / 3;
       for (const q of [a, b, cc, d]) pos.push(q[0], 0.02, q[1]);
-      // (each corner leans a little towards the fields round it, so the patchwork is soft-edged, as from height)
+      // (its rows run one way or the other, field by field: the uv turned with them)
+      const ang = noise2(i * 2.3, j * 4.1) * Math.PI, ca = Math.cos(ang), sa = Math.sin(ang);
+      for (const q of [a, b, cc, d]) uv.push((q[0] * ca - q[1] * sa) / 14, (q[0] * sa + q[1] * ca) / 14);
       const crop = (p, q) => C2.setHex(crops[Math.floor(noise2(p * 7.7, q * 5.3) * crops.length * 0.999)]);
       crop(i, j); C.copy(C2);
-      [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([di, dj], v) => { const s = 0.92 + 0.12 * noise2(i + v, j); const n = C.clone().lerp(crop(i + (di ? 1 : -1), j + (dj ? 1 : -1)), 0.22); col.push(n.r * s, n.g * s, n.b * s); });
+      [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([di, dj], v) => { const s = 0.92 + 0.12 * noise2(i + v, j); const n = C.clone().lerp(crop(i + (di ? 1 : -1), j + (dj ? 1 : -1)), 0.12); col.push(n.r * s, n.g * s, n.b * s); });
       idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
-      if (rnd() < 0.5) hedges.push([a, b]); if (rnd() < 0.5) hedges.push([a, d]);
+      // (a hedge on every side: from the air the hedgerows are what make it farmland and not a quilt)
+      hedges.push([a, b], [a, d]); if (i === nx - 1) hedges.push([b, cc]); if (j === nz - 1) hedges.push([d, cc]);
     }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const fm = new THREE.Mesh(geo, std({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); fm.receiveShadow = true; g.add(fm);
-    // the hedges, and trees standing in them
-    const hm = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: 0x4c6a3c, roughness: 1 }), hedges.length), trees = [];
-    hedges.forEach(([a, b], i) => {
-      const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
-      hm.setMatrixAt(i, M4.compose(V.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2), Q.setFromEuler(E.set(0, -Math.atan2(dz, dx), 0)), SC.set(L, 1.6, 2.2)));
-      const nT = Math.floor(L / 40 * rnd()); for (let q = 0; q < nT; q++) { const u = rnd(); trees.push({ x: a[0] + dx * u, y: 0, z: a[1] + dz * u, h: R(9, 15) }); }
-    });
-    done(hm); g.add(hm, broadleaf(trees, { far: true }));
-    if (road) { const rm = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, road.w || 8), std({ color: 0x4a4b4f, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3 })); rm.rotation.x = -Math.PI / 2; rm.position.set((x0 + x1) / 2, 0.05, road.z); rm.receiveShadow = true; g.add(rm); }
+    const rowsT = tex('scenery-croprows', 64, 64, (q, w, h) => { q.fillStyle = '#ffffff'; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(60,50,30,0.22)'; for (let y = 0; y < h; y += 8) q.fillRect(0, y, w, 3); });
+    if (rowsT) { rowsT.wrapS = rowsT.wrapT = THREE.RepeatWrapping; rowsT.needsUpdate = true; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const fm = new THREE.Mesh(geo, std({ vertexColors: true, map: rowsT, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); fm.receiveShadow = true; g.add(fm);
+    // a ribbon along a wandering line: a lane, a river
+    const ribbon = (pts, w, mat, y) => {
+      const curve = new THREE.CatmullRomCurve3(pts), rp = [], ri = [], n = Math.max(60, pts.length * 12);
+      for (let i = 0; i <= n; i++) { const q = curve.getPoint(i / n), tg = curve.getTangent(i / n), nxv = -tg.z, nzv = tg.x; rp.push(q.x + nxv * w / 2, y, q.z + nzv * w / 2, q.x - nxv * w / 2, y, q.z - nzv * w / 2); if (i < n) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals();
+      const m = new THREE.Mesh(rg, mat); m.receiveShadow = true; g.add(m); return curve;
+    };
+    const wander = (za, amp, ph, k = 5) => { const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push(new THREE.Vector3(x0 + (x1 - x0) * u, 0, za + Math.sin(u * k + ph) * amp + Math.sin(u * k * 2.7 + ph * 2) * amp * 0.3)); } return pts; };
+    const near = []; // (lanes and the river: no hedge across them)
+    const laneM = std({ color: 0x9a948a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3 });
+    const hedgeLine = [], treesAlong = [];
+    for (const ln of lanes) {
+      const pts = ln.pts ? ln.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)) : wander(ln.z, ln.amp ?? 40, ln.ph ?? 1);
+      const cv = ribbon(pts, ln.w || 6, laneM, 0.06); near.push(cv);
+      // hedges along both sides of it, trees in them
+      for (let i = 0; i < 160; i++) { const u = i / 160, q = cv.getPoint(u), tg = cv.getTangent(u); for (const s2 of [-1, 1]) hedgeLine.push([q.x - tg.z * s2 * ((ln.w || 6) / 2 + 2), q.z + tg.x * s2 * ((ln.w || 6) / 2 + 2), Math.atan2(tg.z, tg.x), cv.getLength() / 160 + 1]); if (rnd() < 0.08) treesAlong.push({ x: q.x - tg.z * 7, y: 0, z: q.z + tg.x * 7, h: R(9, 14) }); }
+    }
+    if (road) near.push(ribbon(wander(road.z, 0, 0), road.w || 8, std({ color: 0x4a4b4f, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }), 0.05));
     if (river) {
-      const pts = []; for (let i = 0; i <= 60; i++) { const u = i / 60; pts.push(new THREE.Vector3(x0 + (x1 - x0) * u, 0.08, river.z + Math.sin(u * 7) * river.amp)); }
-      const curve = new THREE.CatmullRomCurve3(pts), rp = [], ri = [];
-      for (let i = 0; i <= 200; i++) { const q = curve.getPoint(i / 200), tg = curve.getTangent(i / 200), nxv = -tg.z, nzv = tg.x; rp.push(q.x + nxv * river.w / 2, 0.08, q.z + nzv * river.w / 2, q.x - nxv * river.w / 2, 0.08, q.z - nzv * river.w / 2); if (i < 200) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-      const rgeo = new THREE.BufferGeometry(); rgeo.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rgeo.setIndex(ri); rgeo.computeVertexNormals();
-      g.add(new THREE.Mesh(rgeo, std({ color: 0x3f6f8a, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })));
+      const cv = ribbon(wander(river.z, river.amp, 0.4, 7), river.w, std({ color: 0x3a6a86, roughness: 0.12, metalness: 0.15, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }), 0.08); near.push(cv);
+      // its banks: willows and alders all along, close together
+      for (let i = 0; i < 260; i++) { const u = rnd(), q = cv.getPoint(u), tg = cv.getTangent(u), s2 = rnd() < 0.5 ? -1 : 1, d = river.w / 2 + R(3, 12); treesAlong.push({ x: q.x - tg.z * s2 * d, y: 0, z: q.z + tg.x * s2 * d, h: R(8, 14) }); }
+    }
+    // (the field hedges stop where a lane or the river runs through them)
+    const clear = (x, z) => near.every((cv) => { for (let i = 0; i <= 80; i++) { const q = cv.getPoint(i / 80); if (Math.abs(q.x - x) < 40 && Math.abs(q.z - z) < 14) return false; } return true; });
+    const hs = hedges.filter(([a, b]) => clear((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+    const hm = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: 0x3a5a2e, roughness: 1 }), hs.length + hedgeLine.length), trees = [...treesAlong];
+    hs.forEach(([a, b], i) => {
+      const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+      hm.setMatrixAt(i, M4.compose(V.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2), Q.setFromEuler(E.set(0, -Math.atan2(dz, dx), 0)), SC.set(L, 2.6, 3.6)));
+      const nT = Math.floor((L / 30) * rnd() + 0.4); for (let q = 0; q < nT; q++) { const u = rnd(); trees.push({ x: a[0] + dx * u, y: 0, z: a[1] + dz * u, h: R(9, 15) }); }
+    });
+    hedgeLine.forEach(([x, z, a2, L], i) => hm.setMatrixAt(hs.length + i, M4.compose(V.set(x, 0, z), Q.setFromEuler(E.set(0, -a2, 0)), SC.set(L, 2.4, 3))));
+    done(hm); g.add(hm, broadleaf(trees, { far: true }));
+    // the village: houses along its lanes in their gardens, red-tiled and slated, a church with its tower, a green
+    if (village) {
+      const rv = (() => { let sd = 77; return () => (sd = (sd * 16807) % 2147483647) / 2147483647; })(), n = village.n || 40, wallC = [0xe8dcc4, 0xd8c8a8, 0xc9a27a, 0xefe8da, 0xb88a64], roofC = [0x9a4a32, 0x7a3a2a, 0x5a5e66, 0x8a5038, 0x4a4e56];
+      const body = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: 0xffffff, roughness: 0.9 }), n), roofG = (() => { const sh = new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]); const q = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); q.translate(0, 0, -0.5); q.rotateY(Math.PI / 2); return q; })(), roof = inst(roofG, std({ color: 0xffffff, roughness: 0.8, flatShading: true }), n);
+      const garden = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: 0x5e8a40, roughness: 1 }), n);
+      for (let i = 0; i < n; i++) {
+        const a2 = rv() * TAU, d = Math.sqrt(rv()) * (village.r || 140), x = village.x + Math.cos(a2) * d, z = village.z + Math.sin(a2) * d * 0.7, w = 6 + rv() * 5, l = 8 + rv() * 8, h = 5 + rv() * 3, rot = Math.round(a2 / (Math.PI / 2)) * (Math.PI / 2) + (rv() - 0.5) * 0.3;
+        body.setMatrixAt(i, M4.compose(V.set(x, 0, z), Q.setFromEuler(E.set(0, rot, 0)), SC.set(l, h, w))); body.setColorAt(i, C.setHex(wallC[i % wallC.length]));
+        roof.setMatrixAt(i, M4.compose(V.set(x, h, z), Q.setFromEuler(E.set(0, rot, 0)), SC.set(l + 0.8, w * 0.45, w + 1))); roof.setColorAt(i, C.setHex(roofC[(i * 7) % roofC.length]));
+        garden.setMatrixAt(i, M4.compose(V.set(x - Math.sin(rot) * (w + 6), 0, z + Math.cos(rot) * (w + 6)), Q.setFromEuler(E.set(0, rot, 0)), SC.set(l + 4, 0.15, 12))); garden.setColorAt(i, C.setHex(i % 3 ? 0x5e8a40 : 0x6f9a4a));
+      }
+      done(body, roof, garden); g.add(body, roof, garden);
+      const church = new THREE.Group(), stone = std({ color: 0xbfb29a, roughness: 0.9 }), slate = std({ color: 0x4a4e56, roughness: 0.7, flatShading: true });
+      church.add(new THREE.Mesh(new THREE.BoxGeometry(26, 9, 11).translate(0, 4.5, 0), stone));
+      const cr = new THREE.Mesh(roofG.clone(), slate); cr.scale.set(27, 6, 12); cr.position.y = 9; church.add(cr);
+      church.add(new THREE.Mesh(new THREE.BoxGeometry(7, 22, 7).translate(-16, 11, 0), stone));
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(4.6, 12, 4).rotateY(Math.PI / 4), slate); sp.position.set(-16, 28, 0); church.add(sp);
+      church.position.set(village.x, 0, village.z); church.rotation.y = 0.2; church.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); g.add(church);
+      const trees2 = []; for (let i = 0; i < 70; i++) { const a2 = rv() * TAU, d = Math.sqrt(rv()) * (village.r || 140) * 1.1; trees2.push({ x: village.x + Math.cos(a2) * d, y: 0, z: village.z + Math.sin(a2) * d * 0.7, h: R(7, 13) }); }
+      g.add(broadleaf(trees2, { far: true }));
     }
     return g;
   }
