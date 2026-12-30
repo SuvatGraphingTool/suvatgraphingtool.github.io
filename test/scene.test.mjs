@@ -659,5 +659,49 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(mb.vy(tb) > 0 && mb.vy(tb - 1e-3) < 0 && near(mb.ay(tb), -9.8, 1e-6), 'motion: a bounce flips the velocity, and the acceleration stays −g');
 }
 
+
+// ── the set: the place as parameters, checked, never read by the engine ──
+{
+  const S = await import('../js/scene/set.js');
+  const { applyEdit, pathOf } = await import('../js/scene/patch.js');
+  const { read } = await import('../js/scene/reader.js');
+  const truck = { course: [{ piece: 'ground', is: 'highway' }], things: [{ id: 'truck', is: 'truck', moves: { speed: 20 } }, { id: 'ball', is: 'ball', start: { in: 'truck', spot: 'window' }, launch: { speed: 5, angle: 30 } }], asks: [{ q: 'time', thing: 'ball' }] };
+  const plain = solve(truck), narrow = solve({ ...truck, set: [{ kind: 'road', width: 3, lanes: 1 }] });
+  ok(narrow.ok && near(narrow.answers[0].value, plain.answers[0].value, 1e-12), 'set: a road 3 m wide changes the drawing, never a number');
+  const bad = solve({ ...truck, set: [{ kind: 'road', width: 300, colr: 1 }, { kind: 'spaceport' }] });
+  ok(!bad.ok && bad.errors.length === 3 && bad.errors.every((e) => e.code === 'set' && e.hint), 'set: an impossible width, an unknown value and an unknown kind each come back with a hint');
+  ok(S.normaliseSet(truck)[0].kind === 'highway' && S.normaliseSet(truck)[0].lanes === 3, 'set: none given, a highway in the words is a highway, with its real lanes');
+  ok(S.normaliseSet({ ...truck, course: [{ piece: 'ground' }] })[0].kind === 'road', 'set: a truck with no place named is on a road, never in a park');
+  ok(S.defaultSet({ things: [{ id: 'p', is: 'plane' }], course: [{ piece: 'ground' }] }, 'a plane landing on a runway')[0].kind === 'runway', 'set: a plane landing is on a runway');
+  const n = S.normaliseSet({ set: [{ kind: 'road', width: 3 }] })[0];
+  ok(n.width === 3 && n.lanes === 2 && n.surface === 'tarmac', 'set: what is said is kept, the rest is the real default');
+  ok(S.sizeOf('red sports car')[0] === 4.5 && S.sizeOf('Boeing plane')[1] > 30, 'set: a thing\'s real size, by the last word of its name');
+  ok(S.checkSet([{ kind: 'assembly', name: 'goalpost', parts: [{ shape: 'cylinder', size: [0.12, 2.44, 0.12], at: [0, 1.22, -3.66] }] }]).length === 0 && S.checkSet([{ kind: 'assembly', parts: [{ shape: 'blob', size: [1] }] }]).length === 2, 'set: an assembly of real shapes passes; a made-up shape and a bad size do not');
+  // edits: one value changed, on a copy
+  const base = { ...truck, set: [{ kind: 'highway' }] };
+  const e1 = applyEdit(base, [{ op: 'set', path: 'set[0]', value: { kind: 'road', width: 3 } }, { op: 'add', path: 'set', value: { kind: 'sky', time: 'night' } }, { op: 'set', path: 'things[0].moves.speed', value: 30 }]);
+  ok(e1.ok && e1.scene.set[0].width === 3 && e1.scene.set[1].time === 'night' && e1.scene.things[0].moves.speed === 30 && base.set[0].kind === 'highway' && base.things[0].moves.speed === 20, 'edit: the road made 3 m wide, night added, the truck faster — on a copy');
+  ok(applyEdit(base, [{ op: 'remove', path: 'set[0]' }]).scene.set.length === 0, 'edit: one taken out of a list');
+  ok(!applyEdit(base, [{ op: 'set', path: '__proto__.x', value: 1 }]).ok && !applyEdit(base, [{ op: 'set', path: 'window.x', value: 1 }]).ok && pathOf('things[0].constructor') === null, 'edit: only the scene\'s own paths, never a prototype');
+  ok(!applyEdit(base, [{ op: 'remove', path: 'set[5]' }]).ok && !applyEdit(base, []).ok, 'edit: nothing there, or no edits, is an error to mend');
+  // the reader: a follow-up shown the scene drawn now, answered with an edit, run by the engine
+  const asked = [];
+  const fake = async (prompt, ctx) => { asked.push({ prompt, ctx }); return JSON.stringify({ edit: [{ op: 'set', path: 'set[0]', value: { kind: 'road', width: 3 } }], restate: 'A ball thrown from a truck on a road 3 m wide' }); };
+  const r = await read('make the road 3 m wide', fake, { base: { text: 'a ball is thrown at 5 m/s at 30 degrees from a truck doing 20 m/s on the highway', scene: base } });
+  ok(r.ok && r.reply.scene.set[0].width === 3 && r.reply.edited && asked.length === 1 && /THE SCENE DRAWN NOW/.test(asked[0].prompt) && asked[0].ctx.base, 'edit: "make the road 3 m wide" is one call, the scene drawn again with the road changed');
+  ok(near(r.result.answers[0].value, plain.answers[0].value, 1e-12), 'edit: and the engine\'s answer is the same as before');
+  const r2 = await read('make it 2 lanes', async () => JSON.stringify({ edit: [{ op: 'remove', path: 'set[7]' }] }), { repairs: 0, base: { text: 'q', scene: base } });
+  ok(!r2.ok && r2.errors?.[0]?.code === 'bad-edit', 'edit: one that cannot be made is mended, not drawn as if it were');
+  const { looksLikeEdit } = await import('../js/ai/drawn.js').catch(() => ({}));
+  if (looksLikeEdit) ok(['make the road 3 m wide', 'the road is 3 metres wide', 'at night', 'two lanes', 'now make it faster'].every(looksLikeEdit) && !['a ball is dropped from a 20 m tower', 'yo', 'a crane swings a car off a cliff'].some(looksLikeEdit), 'edit: a change is told from a new question');
+  // the engine: a vehicle at a heading — a plane on its glide path, down to the runway and braking to a stop
+  const plane = solve({ course: [{ piece: 'ground', is: 'runway' }], things: [{ id: 'plane', is: 'plane', start: { height: 50 }, moves: { speed: 70, angle: -3 }, story: [{ do: 'drive', angle: -3, until: { height: 0 } }, { do: 'drive', dir: 'forward', accel: -2.5, until: 'stops' }] }], asks: [{ q: 'time', thing: 'plane', at: 'lands' }, { q: 'time', thing: 'plane', at: 'stops' }, { q: 'distance', thing: 'plane', at: 'stops', along: 'ground' }] });
+  const sink = 70 * Math.sin(3 * Math.PI / 180), run = 70 * Math.cos(3 * Math.PI / 180);
+  ok(plane.ok && near(plane.answers[0].value, 50 / sink, 1e-9), 'heading: down a −3° glide path from 50 m at 70 m/s, it touches down at 50 ÷ (70 sin 3°)');
+  ok(near(plane.answers[1].value - plane.answers[0].value, run / 2.5, 1e-9), 'heading: on the runway it keeps its speed along the ground, and stops after v ÷ 2.5');
+  ok(near(plane.answers[2].value, 50 / Math.tan(3 * Math.PI / 180) + run * run / 5, 1e-6), 'heading: over the ground, the glide path and then the roll');
+  ok(!solve({ course: [{ piece: 'ground' }], things: [{ id: 'c', is: 'car', moves: { speed: 5, angle: 95 } }], asks: [] }).ok, 'heading: past straight up is an error');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

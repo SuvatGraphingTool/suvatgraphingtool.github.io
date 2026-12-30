@@ -22,6 +22,7 @@
 // a reader can be sent back with; solve() runs it and answers the asks.
 
 import { runWorld, vec } from './engine.js';
+import { checkSet } from './set.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const rad = Math.PI / 180;
@@ -74,6 +75,15 @@ function throwVector(speed, angle, dir, forward) {
   }
 }
 
+/** which way a vehicle goes: forward, back, up, down — or forward at an angle, a plane on its glide
+ *  path at −3° (below the horizontal), a lift up a slope at 20° */
+function heading(dir, angle) {
+  if (dir === 'up') return [0, 1, 0];
+  if (dir === 'down' && !fin(angle)) return [0, -1, 0];
+  const a = (fin(angle) ? angle : 0) * rad * (dir === 'down' && angle > 0 ? -1 : 1), f = /^(back|backward|backwards|left)$/.test(dir || '') ? -1 : 1;
+  return [f * Math.cos(a), Math.sin(a), 0];
+}
+
 // ---------------------------------------------------------------- check
 
 /**
@@ -117,6 +127,8 @@ export function check(S) {
       if (L.angle != null && !isQ(L.angle) && !(fin(L.angle) && L.angle >= -90 && L.angle <= 90)) E('out-of-range', `things[${i}].launch.angle`, 'A launch angle is from −90° (straight down) to 90° (straight up).');
     }
     if (t.moves && t.moves.speed != null && !isQ(t.moves.speed) && !fin(t.moves.speed)) E('not-a-number', `things[${i}].moves.speed`, 'A speed is a number.');
+    if (t.moves?.angle != null && !isQ(t.moves.angle) && !(fin(t.moves.angle) && t.moves.angle > -90 && t.moves.angle < 90)) E('out-of-range', `things[${i}].moves.angle`, 'A heading is between −90° and 90°: below the horizontal is negative (a plane on its glide path, −3°).');
+    (t.story || []).forEach((st, j) => { if (st?.do === 'drive' && st.angle != null && !(fin(st.angle) && st.angle > -90 && st.angle < 90)) E('out-of-range', `things[${i}].story[${j}].angle`, 'A heading is between −90° and 90°: below the horizontal is negative.'); });
   });
   (S.links || []).forEach((l, i) => {
     if (!['string', 'rod', 'spring'].includes(l?.is)) E('unknown-link', `links[${i}].is`, 'A link is a "string", a "rod" or a "spring".');
@@ -129,6 +141,8 @@ export function check(S) {
   // (one unknown written in two places counts once, as solve() ties them)
   if (qs.length > given.length) { const k = new Set(); for (const p of qs.slice()) { const n = p.split('.').at(-1); if (k.has(n)) qs.splice(qs.indexOf(p), 1); else k.add(n); } }
   if (qs.length > given.length) E('unknown-without-fact', qs[given.length], `“${qs[given.length]}” is "?" but no fact fixes it: add one to given, or give the number.`);
+  // the set: what the place is, every value in range (js/scene/set.js); it never changes a number
+  err.push(...checkSet(S.set));
   return err;
 }
 
@@ -272,8 +286,8 @@ export function compile(S0) {
       vel[t.id] = [0, 0, 0];
     }
     if (t.moves) {
-      const sp = fin(t.moves.speed) ? t.moves.speed : 0, f = t.moves.dir === 'back' || t.moves.dir === 'left' || t.moves.dir === 'down' ? -1 : 1;
-      vel[t.id] = /^(up|down)$/.test(t.moves.dir || '') ? [0, f * sp, 0] : [f * sp, 0, 0];
+      const sp = fin(t.moves.speed) ? t.moves.speed : 0;
+      vel[t.id] = heading(t.moves.dir, t.moves.angle).map((c) => c * sp);
     }
   }
   for (const sh of shapes) if (sh.piece === 'spring') links[sh.id] = { kind: 'spring', k: sh.k };   // a spring in the course is its own link
@@ -333,8 +347,8 @@ export function compile(S0) {
       if (launch && !host && !t.start?.hangs && fin(launch.speed)) vel[t.id] = throwVector(launch.speed, launch.angle, launch.dir || 'forward', 1);
     }
     else if (t.moves && !launch) {
-      const ac = fin(t.moves.accel) ? (/^(back|left|down)$/.test(t.moves.dir || '') ? -1 : 1) * t.moves.accel : 0;
-      steps = [{ kind: 'drive', a: /^(up|down)$/.test(t.moves.dir || '') ? [0, ac, 0] : [ac, 0, 0], ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : {}) }];
+      const ac = fin(t.moves.accel) ? t.moves.accel : 0;
+      steps = [{ kind: 'drive', a: heading(t.moves.dir, t.moves.angle).map((c) => c * ac), ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : {}) }];
       // a rocket whose fuel runs out, a lift whose cable snaps: after its powered time it is free (unless on the ground)
       if (fin(t.moves.until) && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
     }
@@ -366,6 +380,7 @@ export function compile(S0) {
     if (when > 0) { const v0 = vel[t.id] || [0, 0, 0]; steps.unshift({ kind: 'wait', until: { t: when } }, { kind: 'release', throw: v0 }); vel[t.id] = [0, 0, 0]; }
     bodies[t.id] = { m: fin(t.mass) ? t.mass : 1, p: pos[t.id] || [0, 0, 0], v: vel[t.id] || [0, 0, 0], steps, is: t.is };
   }
+  for (const t of S.things || []) for (const n of t?.notes || []) say(assumed, `the ${t.is || t.id}: ${n}`);
   return { world: { g: fin(S.g) ? S.g : 9.8, surfaces, links, bodies }, anchors, shapes, assumed };
 }
 
@@ -382,8 +397,10 @@ function stageOf(st, t, byId, links, host, vel) {
     }
     case 'fly': return { kind: 'fly', until: until(st.until) };
     case 'drive': {
-      const dir = st.dir || t.moves?.dir || 'forward', ac = (fin(st.accel) ? st.accel : 0) * (/^(back|left|down)$/.test(dir) ? -1 : 1);
-      return { kind: 'drive', a: /^(up|down)$/.test(dir) ? [0, ac, 0] : [ac, 0, 0], until: until(st.until) };
+      // (its own heading where it says one — down the glide path, then level along the runway — else the vehicle's)
+      const own = st.dir != null || st.angle != null;
+      const d = heading(own ? st.dir || 'forward' : t.moves?.dir, own ? st.angle : t.moves?.angle), ac = fin(st.accel) ? st.accel : 0;
+      return { kind: 'drive', a: d.map((c) => c * ac), ...(own ? { along: d } : {}), until: until(st.until) };
     }
     case 'slide': return { kind: 'slide', on: st.on, mu: st.mu, until: until(st.until) };
     case 'swing': return { kind: 'swing', link: st.on, until: until(st.until) || { bottom: true } };
@@ -622,11 +639,43 @@ export function normalise(S0) {
     for (const k of ['length', 'height']) if (q[k] === 0) delete q[k];
     return q;
   });
+  // LANDING AND TAKING OFF: a plane's two usual stages, in the five's own terms — down a glide path to
+  // the runway, then braking to a stop; or speeding up along the runway, then climbing away. What the
+  // question leaves out takes the usual value, and is said.
+  if (Array.isArray(S.things)) S.things = S.things.map((t) => {
+    if (!t || !Array.isArray(t.story) || !t.story.some((st) => /^(land|landing|take ?off|takeoff)$/.test(st?.do || ''))) return t;
+    // (the stages are its whole motion: a burn time or an acceleration written on "moves" as well is the stage's own)
+    const { until: _u, accel: _a, ...mv } = t.moves || {};
+    const q = { ...t, moves: mv, start: { ...(t.start || {}) } }, notes = [...(t.notes || [])], story = [];
+    for (const st of t.story) {
+      if (/^(land|landing)$/.test(st?.do || '')) {
+        const ang = fin(st.angle) ? -Math.abs(st.angle) : (notes.push('a glide path of 3°, the usual one (not given)'), -3);
+        if (!story.length) {
+          if (!fin(q.moves.speed)) { q.moves.speed = 70; notes.push('it comes in at 70 m/s (not given)'); }
+          q.moves.angle = ang;
+          if (!fin(q.start.height) && !fin(q.start.air) && !q.start.at && !q.start.in) { q.start.height = 50; notes.push('it is 50 m up when it is first drawn (not given)'); }
+        }
+        const brake = fin(st.decel) ? Math.abs(st.decel) : fin(st.accel) ? Math.abs(st.accel) : (notes.push('it brakes at 2 m/s² along the runway (not given)'), 2);
+        story.push({ do: 'drive', angle: ang, until: { height: 0 } }, { do: 'drive', dir: 'forward', accel: -brake, until: 'stops' });
+      } else if (/^(take ?off|takeoff)$/.test(st?.do || '')) {
+        if (!story.length && !fin(q.moves.speed)) q.moves.speed = 0;
+        if (!story.length && !fin(q.start.height) && !fin(q.start.air) && !q.start.at && !q.start.in) q.start.height = 0;   // (on the runway, not up at a cruising height)
+        const a = fin(st.accel) ? Math.abs(st.accel) : (notes.push('it speeds up at 2.5 m/s² along the runway (not given)'), 2.5);
+        const vr = fin(st.speed) ? st.speed : (notes.push('it lifts off at 80 m/s (not given)'), 80);
+        const climb = fin(st.angle) ? Math.abs(st.angle) : (notes.push('it climbs away at 8° (not given)'), 8);
+        const h = fin(st.height) ? st.height : (notes.push('it is followed until it is 100 m up'), 100);
+        const u0 = story.length ? 0 : q.moves.speed || 0;
+        if (vr > u0) story.push({ do: 'drive', dir: 'forward', accel: a, until: { time: (vr - u0) / a } });
+        story.push({ do: 'drive', angle: climb, until: { height: h } });
+      } else story.push(st);
+    }
+    return { ...q, story, notes };
+  });
   if (Array.isArray(S.things)) S.things = S.things.map((t) => {
     if (!t || !Array.isArray(t.story) || !t.story.length) return t;
     let story = t.story.slice();
     if (t.moves && !t.launch && !t.start?.in && story[0]?.do !== 'drive' && (fin(t.moves.until) || t.moves.until === 'stops')) {
-      story.unshift({ do: 'drive', accel: t.moves.accel, dir: t.moves.dir, until: fin(t.moves.until) ? { time: t.moves.until } : 'stops' });
+      story.unshift({ do: 'drive', accel: t.moves.accel, dir: t.moves.dir, ...(fin(t.moves.angle) ? { angle: t.moves.angle } : {}), until: fin(t.moves.until) ? { time: t.moves.until } : 'stops' });
     }
     const hit = (st) => st && ['hit', 'bounce', 'collide'].includes(st.do) && !(S.things || []).some((o) => o?.id === st.thing);
     const aloft = fin(t.start?.height) && t.start.height > 0 || fin(t.start?.air);

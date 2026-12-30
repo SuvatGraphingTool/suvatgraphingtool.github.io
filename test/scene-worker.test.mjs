@@ -29,6 +29,11 @@ console.log('\nDraw anything: the reader\'s Worker');
   ok(m.turn && m.turn.includes('THE ENGINE COULD NOT RUN IT') && m.turn.includes('never-landsscript') && !m.turn.includes('x'.repeat(301)), 'a repair carries the engine\'s complaints, each cut to size');
   ok(sceneTurn({ text: 'q', reply: { scene }, errors: [] }).error && sceneTurn({ text: '' }).error && sceneTurn({ text: 'q'.repeat(2001) }).status === 413 && sceneTurn({ text: 'q', reply: [1] }).error, 'an empty, overlong or malformed request reaches no model');
 
+  // a follow-up: shown the scene drawn now, so it can answer with an edit; a bad base reaches no model
+  const ed = sceneTurn({ text: 'make the road 3 m wide', base: { text: 'a ball off a truck', scene } });
+  ok(ed.turn && ed.turn.includes('THE SCENE DRAWN NOW') && ed.turn.includes('make the road 3 m wide') && ed.turn.endsWith('REPLY:'), 'a follow-up is sent with the scene drawn now');
+  ok(sceneTurn({ text: 'x', base: { text: 'q', scene: [1] } }).error && sceneTurn({ text: 'x', base: { scene } }).error && sceneTurn({ text: 'x', base: { text: 'q', scene: { big: 'y'.repeat(13000) } } }).error, 'a base that is not a scene, has no question, or is too big reaches no model');
+
   // the page's read() through the Worker: asked once, the engine runs it
   const viaWorker = async (prompt, ctx) => { const res = await out(await worker.fetch(post(ctx), env, {})); return JSON.stringify(res.reply); };
   const got = await read('a ball rolls off a 20 m cliff at 10 m/s, how far out does it land?', viaWorker);

@@ -17,6 +17,8 @@ import { BANK, pick } from './examples.js';
 import { invented, inventedErrors, inventedInSketch } from './invented.js';
 import { solveSketch } from './sketch.js';
 import { LAWS } from './laws.js';
+import { setLines } from './set.js';
+import { applyEdit, pathOf } from './patch.js';
 
 const lawLines = Object.entries(LAWS).map(([k, L]) => `  ${k}: ${L.says.replace(/\^2/g, '²')}   (${L.what}; letters ${L.vars.join(', ')})`).join('\n');
 const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
@@ -73,13 +75,15 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
   — "back": thrown backwards relative to the vehicle: dir "back" and the speed as a positive number. Below the horizontal: a NEGATIVE angle.
   — "to": "plane": the angle is measured from the slope it stands on, not the horizontal ("projected at 30° to an inclined plane": angle 30, to "plane"). Ask the range along it with "along": that piece's id.
   — a launch with NO angle from a point on a floor, slope or incline (not an edge) sends it ALONG that surface: "projected up the incline at 6 m/s", "given a push along the floor at 3 m/s". It then follows the course on its own: round joins, off edges, back down a slope it cannot stay on.
- moves: {"speed", "accel"?, "dir"?: "forward|back|up|down", "until"?: seconds | "stops"}  (a rocket's burn time: until 3, and after it, it flies free) — a vehicle, a runner, a lift, a balloon: anything that moves under its own power, at a steady speed or a steady acceleration (negative = braking). "from rest" = speed 0. A lift or a rising balloon: dir "up".
+ moves: {"speed", "accel"?, "dir"?: "forward|back|up|down", "angle"?: degrees, "until"?: seconds | "stops"}  — "angle" is a heading above the horizontal (negative = descending: a plane on its glide path, -3; a car up a 10° hill, 10)  (a rocket's burn time: until 3, and after it, it flies free) — a vehicle, a runner, a lift, a balloon: anything that moves under its own power, at a steady speed or a steady acceleration (negative = braking). "from rest" = speed 0. A lift or a rising balloon: dir "up".
  "e" and "bounces": a thing that bounces: e (if the question gives it on the thing) and how many bounces to follow (default 3 when e is given).
  story: the stages, ONLY when the obvious ones are not enough. Each stage: {"do": ...}
   "ride" {"on","until": seconds}     carried by "on"
   "release" {"speed"?, "angle"?, "dir"?}   let go / thrown off what carried or held it (speed relative to it)
   "fly" {"until"?: "lands" | "top" | {"height": h, "dir": "up|down"}}
-  "drive" {"accel", "dir"?, "until": {"time"|"distance"} | "stops"}   (braking: a negative accel, until "stops")
+  "drive" {"accel", "dir"?, "angle"?, "until": {"time"|"distance"|"height"} | "stops"}   (braking: a negative accel, until "stops"; a plane gliding down to the runway: angle -3, until {"height": 0}, then a level drive with "dir": "forward" braking until "stops")
+  "land" {"angle"?, "decel"?}        a plane coming in to land: down its glide path to the runway, then braking to a stop (leave out what is not given: the engine takes the usual 3°, 70 m/s, 2 m/s² and says so)
+  "take off" {"accel"?, "speed"?, "angle"?, "height"?}   a plane speeding up along the runway to lift-off speed, then climbing away
   "slide" {"on": piece id, "mu"?, "until"?: "end"|"stops"|{"distance"}}
   "swing" {"on": link id, "until": "bottom"|"top"|"turn"|{"angle"}}
   "spring" {"on": spring id, "until"?: "leaves"}   into a spring until it is most compressed; with until "leaves", back out again (the speed it bounces back with)
@@ -89,6 +93,13 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
   Without a story: a thing in a vehicle rides, is released (with its launch) and flies; a thing hanging swings to the bottom; a thing at a slope's top slides; a launched thing flies; a thing up in the air falls.
 
 LINKS: {"id","is": "string|rod|spring", "length"?, "angle"?: degrees from straight down (positive = the way the course runs), "holds": thing id, "pivot"?: an anchor it stands above, "above"?: the pivot's height above that anchor (or above the ground, with no pivot), "clear"?: how high the lowest point of the swing is above the ground, "k"?: N/m for a spring}
+
+THE SET (what the place looks like; optional; the engine never reads it, the drawing does)
+ "set": [{"kind", ...its own values}] — every detail of the place the question gives goes here: "a road 3 m wide" = {"kind":"road","width":3}; "a three-lane motorway" = {"kind":"highway","lanes":3}; "at night" = {"kind":"sky","time":"night"}. Leave out what is not said: each kind has real sizes already. "along": [from, to] in metres along the course, "side": near|far|both|under|behind|ahead, "at": [along, up, across].
+ Kinds and their values:
+${setLines()}
+ Anything not in the list: {"kind":"assembly","name":"goalpost","parts":[{"shape":"box|cylinder|sphere|cone|wedge|torus|capsule|plane","size":[length,height,width],"at":[along,up,across],"colour":"#rrggbb"}]} at real sizes in metres.
+ Pick the kind the words mean, with common sense: a car or truck goes on a "road" (a "highway" for a motorway or dual carriageway), a plane on a "runway", a train on a "railway"; never a park for a car.
 
 ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
@@ -126,7 +137,14 @@ RULES
 - A question about energy or work done is still a scene when something moves along a course: "a cart at 3 m/s climbs a 5 m high smooth incline, its speed at the top" = a ramp with height 5 and the cart launched along it; the engine finds the speed. When a force in newtons must be used, it is a sketch.
 - A number the question does not give is left out (the engine takes a sensible one and says so). A question with no numbers at all is still drawn, never refused.
 - When it is not a motion along a course, reply with a "sketch", NOT a forced scene: pulleys and connected particles; motion in a circle (loops, bends, humpback bridges, conical pendulums); a force pulling or pushing (tension, thrust, a driving force, a resistance in newtons) that the question wants you to use; equilibrium and moments; v or a given as a function of t (calculus); vectors in i and j; rolling without slipping; air resistance; relative velocity of ships or rivers; impulse and momentum with no motion to draw; and anything else at all, beyond mechanics too (electric and magnetic fields, gravitation, pressure). Never refuse.
+- A follow-up that changes the drawing ("make the road 3 m wide", "put it at night", "two lanes, not three") changes only that: see EDITS.
 - Words, not physics, decide the pieces: "off a cliff into the sea" = cliff + water; "off a table" = cliff with is "table"; "lands on a slope" = slope after the edge; "down a well" = well.
+
+EDITS (a follow-up about the scene drawn now)
+When you are shown THE SCENE DRAWN NOW and the student's next words change it — a size, a speed, the place, the time of day, one thing more or one less — reply with only what changes:
+ {"edit": [{"op":"set","path":"set[0].width","value":3}, {"op":"add","path":"set","value":{"kind":"sky","time":"night"}}, {"op":"remove","path":"set[2]"}], "restate": "the question, as it is now"}
+ Paths are the scene's own: "set[0].lanes", "things[1].moves.speed", "things[0].launch.angle", "course[0].height". A value the drawing has only as a default (no such key yet) is set all the same: "set[0].width". A place that is a different kind ("on a runway, not a road") is a "set" of that whole entry: {"op":"set","path":"set[0]","value":{"kind":"runway"}}.
+ If the words are a new question, not a change to this one, reply with a whole new "scene" or "sketch" as usual.
 
 THE SKETCH (for everything that is not a motion along a course)
 {
@@ -152,7 +170,17 @@ export const EXAMPLES = [
   {
     text: 'A ball is dropped out of the window of a car moving at 20 m/s. How long until it hits the road, and how far does it travel?',
     reply: { restate: 'A car drives along a road at 20 m/s. A ball is let go from its window with no speed relative to the car, so it starts with the car’s 20 m/s forward and falls to the road. Window height not given.',
-      scene: { course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'car', is: 'car', moves: { speed: 20 } }, { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' } }], asks: [{ q: 'time', thing: 'ball' }, { q: 'distance', thing: 'ball', along: 'ground' }] } },
+      scene: { course: [{ piece: 'ground', is: 'road' }], set: [{ kind: 'road' }], things: [{ id: 'car', is: 'car', moves: { speed: 20 } }, { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' } }], asks: [{ q: 'time', thing: 'ball' }, { q: 'distance', thing: 'ball', along: 'ground' }] } },
+  },
+  {
+    text: 'A plane comes in to land on a 45 m wide runway at night, touching down at 75 m/s. How far does it roll before it stops?',
+    reply: { restate: 'A plane glides down to a runway 45 m wide, at night. It touches down at 75 m/s and brakes to a stop; how far it rolls is asked. Its braking and its glide path are not given.',
+      scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway', width: 45 }, { kind: 'sky', time: 'night' }], things: [{ id: 'plane', is: 'plane', moves: { speed: 75 }, story: [{ do: 'land' }] }], asks: [{ q: 'distance', thing: 'plane', at: 'stops', fromLanding: 1, along: 'ground' }, { q: 'time', thing: 'plane', at: 'stops' }] } },
+  },
+  {
+    text: 'A jet accelerates from rest along a runway and takes off. How long a runway does it need?',
+    reply: { restate: 'A jet speeds up from rest along the runway until it lifts off, then climbs away. The runway it needs is how far it goes before it leaves the ground. Its acceleration and lift-off speed are not given.',
+      scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway' }], things: [{ id: 'jet', is: 'jet', story: [{ do: 'take off' }] }], asks: [{ q: 'distance', thing: 'jet', at: { height: 0.01, dir: 'up' }, along: 'ground' }, { q: 'time', thing: 'jet', at: 'end' }] } },
   },
   {
     text: 'A man on a train moving at 15 m/s throws a ball straight up at 8 m/s. Where does it land?',
@@ -279,6 +307,11 @@ export function repairTurn(text, reply, errors) {
   return `QUESTION: ${String(text).trim()}\n\nYOUR LAST REPLY:\n${fence(reply)}\n\nTHE ENGINE COULD NOT RUN IT:\n${list}\n\nMend it: a "scene", or a "sketch" if it is not a motion along a course. Never "outside". Reply with the whole corrected JSON object only.\nREPLY:`;
 }
 
+/** a follow-up shown with the scene drawn now: a change to it, or a new question */
+export function editTurn(text, base) {
+  return `THE SCENE DRAWN NOW (for: ${String(base?.text || '').trim()}):\n${fence({ scene: base?.scene })}\n\nTHE STUDENT NOW SAYS: ${String(text).trim()}\n\nIf this changes the scene drawn now, reply {"edit": [...], "restate": "..."} with only what changes. If it is a new question, reply with a whole "scene" or "sketch".\nREPLY:`;
+}
+
 /** the whole prompt for one question, as one text */
 export function readerPrompt(text, { examples } = {}) {
   return `${readerSystem({ examples, text })}\n\n${readerTurn(text)}`;
@@ -306,12 +339,27 @@ export function parseReply(text) {
  * @param {(prompt: string) => Promise<string>} ask   the model
  * @returns {{ ok, reply, result?, errors?, invented?, rounds, log }}
  */
-export async function read(text, ask, { repairs = 2, examples } = {}) {
+export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
   const log = [];
   let kept = null;   // (a scene that ran but has a number the question never gave: kept in case its repair is worse)
+  // a follow-up to a scene drawn already: shown that scene, it may answer with only what changes
+  const edits = !!(base?.scene && base.text);
+  // (the question, now: what was asked, and what was said since — the numbers of both are the student's own)
+  const text = edits ? `${String(base.text).slice(0, 1000)}\n${String(text0).slice(0, 900)}` : text0;
   // (the model is told the prompt as one text; a caller that builds its own, as the reader's Worker does, has the parts)
-  let reply = parseReply(await ask(readerPrompt(text, { examples }), { text }));
+  let reply = parseReply(edits
+    ? await ask(`${readerSystem({ examples, text: text0 })}\n\n${editTurn(text0, base)}`, { text: text0, base })
+    : await ask(readerPrompt(text, { examples }), { text }));
+  if (edits && reply && Array.isArray(reply.edit) && !reply.scene && !reply.sketch) {
+    const made = applyEdit(base.scene, reply.edit);
+    log.push({ edit: reply.edit, ...(made.ok ? {} : { errors: made.errors }) });
+    // (an edit that cannot be made is mended like any reply: the whole scene, with what was wrong)
+    reply = made.ok ? { scene: made.scene, restate: reply.restate || base.restate, edited: reply.edit } : { scene: base.scene, restate: reply.restate, badEdit: made.errors };
+  }
   log.push({ reply });
+  // (after an edit, a number the scene drawn before already had is not new: only what the edit brought is checked)
+  const was = (path) => { const k = pathOf(path); return k ? k.reduce((o, x) => (o == null ? o : o[x]), base?.scene) : undefined; };
+  const inventedNow = (scene) => invented(text, scene).filter((x) => !edits || was(x.path) !== x.value);
   for (let round = 0; ; round++) {
     if (!reply) return kept || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
     if (typeof reply.chat === 'string' && !reply.scene && !reply.sketch) return { ok: false, chat: reply.chat.slice(0, 400), reply, rounds: round, log };
@@ -328,14 +376,15 @@ export async function read(text, ask, { repairs = 2, examples } = {}) {
       }
     }
     else try { result = solve(reply.scene); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: '', hint: String(e.message) }] }; }
+    if (reply.badEdit) { result = { ok: false, errors: reply.badEdit }; const { badEdit, ...rest } = reply; reply = rest; }
     if (reply.sketch && !reply.scene) { /* (a sketch's errors are already in result) */ }
     else if (result.ok) {
       const bad = result.answers.filter((a) => !a.ok);
-      const made = invented(text, reply.scene);
+      const made = inventedNow(reply.scene);
       if (!bad.length && (!made.length || round >= repairs)) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
       if (!bad.length) { kept ||= { ok: true, reply, result, rounds: round, log, invented: made }; result = { ok: false, errors: inventedErrors(made) }; }
       else result = { ok: false, errors: bad.map((a) => ({ code: 'unanswered', path: `asks ${JSON.stringify(a.ask)}`, hint: a.why || 'the engine could not answer this ask' })) };
-    } else if (reply.scene) result.errors = [...result.errors, ...inventedErrors(invented(text, reply.scene))];
+    } else if (reply.scene) result.errors = [...result.errors, ...inventedErrors(inventedNow(reply.scene))];
     if (!result.ok && !result.errors?.length) result.errors = [{ code: 'not-drawn', path: '', hint: 'It could not be run: check it.' }];
     log.push({ errors: result.errors });
     if (round >= repairs) return kept || { ok: false, reply, errors: result.errors, rounds: round, log };
