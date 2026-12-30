@@ -455,13 +455,13 @@ export function buildCourse(c, plan) {
       // a mountainside: pines on it behind and below, ridges against the sky
       const trees = [];
       const wide = Math.max(fw * 2.2, 120);
-      for (const [x, z] of clumps(220, { x0: cx - 1.4 * wide, x1: cx + 1.4 * wide, z0: -160, z1: -10, k: 14, spread: 0.06, seed: 41 })) {
+      for (const [x, z] of clumps(220, { x0: cx - 1.4 * wide, x1: cx + 1.4 * wide, z0: -160, z1: -21, k: 14, spread: 0.06, seed: 41 })) {
         const y = landY(x, z);
         if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 4 * 1.6) continue;   // (not on a face)
         trees.push({ x, y: y - 0.3, z, h: R(7, 16) });
       }
       // pines along the run, just behind its net, in clumps: the run reads against them
-      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -50, z1: -15, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
+      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -56, z1: -21, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
       c.add(SC.conifers(trees));
       fence(F);
       // on the near side of the run, below its line: rocks through the snow, capped with it, and dwarf scrub
@@ -496,8 +496,8 @@ export function buildCourse(c, plan) {
             if (idx.length) { const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setIndex(idx); const tk = new THREE.Mesh(tg, tm); tk.renderOrder = 1; c.add(tk); }
           }
         } }
-      // young spruce coming up through the snow at the near corners, short enough not to stand in front of the run
-      { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
+      // (no young spruce on the near side: on a groomed piste they read as trees in the middle of the run)
+      if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
         if (yt.length) c.add(SC.conifers(yt)); }
       const ref = along(plan.land.pts, cx);
       // (the ridges stand from well below the lowest of the land, so the sky never shows under them where it falls away)
@@ -859,7 +859,7 @@ export function buildCourse(c, plan) {
   function fence(F) {
     // (from a few metres past the kicker's lip on: along the in-run and the lip it would be seen through the take-off)
     const kick = (plan.shapes || []).find((q) => q.piece === 'ramp'), xk = kick ? Math.max(kick.from[0], kick.to[0]) + 4 : -Infinity;
-    const pts = plan.land.pts, x0 = Math.max(F.x0 - (F.x1 - F.x0) * 0.6, xk), x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -11, H = 1.1, post = [], pos = [], idx = [];
+    const pts = plan.land.pts, x0 = Math.max(F.x0 - (F.x1 - F.x0) * 0.6, xk), x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -17, H = 1.1, post = [], pos = [], idx = [];
     const xs = []; for (let x = x0; x <= x1; x += 0.5) xs.push(x);
     for (const p of pts) if (p[0] > x0 && p[0] < x1) xs.push(p[0] - 1e-3, p[0] + 1e-3);
     xs.sort((a, b) => a - b);
