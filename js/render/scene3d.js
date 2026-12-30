@@ -54,6 +54,13 @@ function resolve(input) {
 }
 
 /** A scene description, solved on the step-by-step engine and laid out for the stage (loaded only when one is asked for). */
+/** a solved sketch (js/scene/sketch.js), stood up in 3D by js/render/sketch3d.js */
+async function stood(input) {
+  const { sketchLike } = await import('./sketch3d.js'), title = String(input.title || '').slice(0, 120);
+  const like = sketchLike(input.sketch, { title, text: input.text || '' });
+  if (!like) return { ok: false, reason: 'That sketch has nothing in it to stand up.' };
+  return { ok: true, scenario: { id: 'sketch', name: title || 'A scene', direction: {} }, kit: null, like };
+}
 async function described(input) {
   const [{ solve }, { sceneLike }] = await Promise.all([import('../scene/ir.js'), import('../scene/like3d.js')]);
   let res;
@@ -82,7 +89,11 @@ export async function openScene(input, container, opts = {}) {
     const { learnLooks } = await import('../scene/looks.js'), asked = learnLooks(input.scene);
     if (asked) { veil.label(String(input.title || '').slice(0, 120)); veil.hold(asked, container); await asked; }
   }
-  const r = input?.scene && typeof input.scene === 'object' ? await described(input) : resolve(input);
+  if (input?.sketch) {
+    const { learnLooks } = await import('../scene/looks.js'), asked = learnLooks(input.sketch);
+    if (asked) { veil.label(String(input.title || '').slice(0, 120)); veil.hold(asked, container); await asked; }
+  }
+  const r = input?.sketch ? await stood(input) : input?.scene && typeof input.scene === 'object' ? await described(input) : resolve(input);
   if (!r.ok) return r;
   const { scenario, kit: K } = r;
   let solved;

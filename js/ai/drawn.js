@@ -156,7 +156,7 @@ function present({ restate, scene, result: res, invented = [], edited = false, t
   const pills = [...fills.map((f) => pill(f, f.word || f.path)), ...inv.map((x) => pill({ path: x.path, value: x.value }, sayTaken(scene, x.path, null).replace(/, $/, '').replace(/, null.*$/, '')))];
   const said = [...(res.assumed || []).filter((a) => !filled.has(a)).map((a) => esc(a)),
     ...(res.sketch ? invented.map((x) => esc(sayTaken(scene, x.path, x.value))) : [])];
-  const html = `<p class="ro-eyebrow">${changed ? `Worked out again with ${changed}` : edited ? 'Changed, and drawn again' : `Drawn for your question${res.sketch ? '' : ', in 3D'}`}</p><h3 class="ro-name">${esc(title)}</h3>`
+  const html = `<p class="ro-eyebrow">${changed ? `Worked out again with ${changed}` : edited ? 'Changed, and drawn again' : `Drawn for your question${', in 3D'}`}</p><h3 class="ro-name">${esc(title)}</h3>`
     + (found ? `<div class="ro-engine" data-ok="true"><ul class="dr-found">${found}</ul></div>` : '') + how
     + (pills.length ? `<div class="dr-took"><p class="dr-took-h">What I took, as the question does not say — press one to change it:</p><div class="dr-pills">${pills.join('')}</div></div>` : '')
     + (said.length ? `<p class="ro-note">${pills.length ? 'Also' : 'What I took, as the question does not say'}: ${said.join('; ')}.</p>` : '');
@@ -240,7 +240,18 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
     let s;
     // (a pulley, a collision, a car at full power: the app's own kit, moving, in 3D — the sketch where that cannot be)
     if (d.kit && kitOpen?.(d.kit)) return;
-    if (d.sketch) { const { openSketch } = await import('../render/sketch2d.js'); s = openSketch(d.sketch, stage, { title: d.title }); }
+    if (d.sketch) {
+      // (stood up in 3D, with the sketch itself beside it as the 2D; the sketch alone where 3D cannot be)
+      const [{ openSketch }, { openScene }] = await Promise.all([import('../render/sketch2d.js'), import('../render/scene3d.js')]);
+      s = await openScene({ sketch: d.sketch, title: d.title, text: d.text }, stage).catch((e) => { console.error('sketch in 3D', e); return null; });
+      if (my !== opening) { s?.destroy?.(); return; }
+      if (s?.ok) {
+        const side = $('dr-side'), box = document.createElement('div'); box.className = 'st-sketch'; side.replaceChildren(box);
+        $('dr-2d-btn').hidden = false; show.two = true; show.graphs = false; sideOn();
+        const flat = openSketch(d.sketch, box, { title: d.title });
+        studio = { setTime() {}, destroy() { flat.destroy?.(); box.remove(); } };
+      } else { stage.replaceChildren(); s = openSketch(d.sketch, stage, { title: d.title }); }
+    }
     else {
       const { openScene } = await import('../render/scene3d.js');
       s = await openScene({ scene: d.scene, title: d.title }, stage, { onTime: (t) => studio?.setTime(t) });

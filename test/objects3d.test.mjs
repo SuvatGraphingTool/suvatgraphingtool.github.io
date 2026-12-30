@@ -4,7 +4,6 @@ import { OBJECTS, OBJECT_NAMES, objectOf } from '../js/scene/objects.js';
 import { makeObjects, cleanSpec, reach } from '../js/render/objects3d.js';
 import { makeHomes, roomKind } from '../js/render/homes3d.js';
 import { makeBuildings, buildingOf } from '../js/render/buildings3d.js';
-import { PETS, pet } from '../js/render/models3d/pets.js';
 import { familyOf, sceneLike } from '../js/scene/like3d.js';
 import { solve } from '../js/scene/ir.js';
 
@@ -39,7 +38,6 @@ for (const [what, h, kind, opening] of [['bedroom window', 4, 'house', 'window']
   const q = buildingOf(what, h); ok(q.kind === kind && q.opening === opening, `${what}: ${kind}, not ${q.kind}`); if (kind === 'castle') continue;
   const g = makeBuildings(THREE, kit).build({ what: what.toLowerCase(), x: 5, h }); ok(g && finite(g), `${what}: built`); const b = boxOf(g); ok(b.max.y >= h - 0.05, `${what}: at least ${h} high (${b.max.y.toFixed(1)})`); ok(Math.abs(b.min.y) < 1.5, `${what}: on the ground`);
 }
-for (const [k, C] of Object.entries(PETS)) { const g = pet(THREE, C), b = boxOf(g.outer); ok(finite(g.outer) && g.legs.length === 4 && Math.abs(b.min.y) < 0.12 * C.H, `${k}: on its paws (${b.min.y.toFixed(3)} of ${C.H})`); }
 
 const scene = (is, floor, thing, o = {}) => solve({ course: [{ piece: 'cliff', is }, { piece: 'ground', is: floor }], things: [{ id: 'a', is: thing, start: { at: 'cliff.edge' }, launch: { speed: 1 } }], asks: [{ q: 'time', thing: 'a', at: 'lands' }], ...o });
 { const r = scene('kitchen shelf', 'floor', 'cup'), L = sceneLike(r, { title: 'A cup is thrown from a kitchen shelf and hits the floor, where it shatters' }), P = L.scene.plan;

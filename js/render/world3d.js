@@ -690,7 +690,7 @@ function build(o, envFor, sets) {
       put(at(mesh(new THREE.BoxGeometry(0.16, E + 0.2, 0.16), std({ map: TEX.wood(), color: 0x9b7a55, roughness: 0.8 })), p.x - 0.1, (E + 0.2) / 2, 0.12));
       if (p.nail) put(at(mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 6).rotateZ(Math.PI / 2), steel), p.x - 0.2, p.nail, 0.04));
     } else if (p.kind === 'person') {
-      const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, p.z || 0); put(g, p.when);
+      const g = person(f.scene.mood === 'moon' || f.scene.mood === 'mars'); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, p.z || 0); put(g, p.when);   // (nobody stands on the Moon without a suit)
       const mine = f.bodies.filter((b) => (BALL[b.sprite] || b.sprite === 'banana') && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5 && (p.z == null || Math.abs((b.z || 0) - p.z) < 0.6));
       if (g.userData.animate && mine.length) {
         const angs = mine.map((b) => { const v = b.vel((b.t0 || 0) + 1e-4); return Math.atan2(v.y, Math.max(Math.abs(v.x), 1e-6) * Math.sign(v.x || 1)); }).sort((a, c) => a - c);
@@ -778,7 +778,7 @@ function build(o, envFor, sets) {
     const P = parts();
     // (the grass the course lays is grass, by the sea as well: the sea's own blue is its water's, never its turf's)
     const turf = kind === 'sea' && !o.ground && !f.scene.ground ? new THREE.Color('#6f9a55') : far;
-    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: (suit) => person(!!suit), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
   }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.

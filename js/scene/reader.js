@@ -14,13 +14,14 @@
 
 import { PIECES, solve } from './ir.js';
 import { BANK, pick } from './examples.js';
-import { invented, inventedErrors, inventedInSketch } from './invented.js';
+import { invented, inventedErrors, inventedInSketch, forgotten } from './invented.js';
 import { solveSketch } from './sketch.js';
 import { LAWS } from './laws.js';
 import { SETUPS, setupFrom } from './setups.js';
 import { setLines } from './set.js';
 import { applyEdit, pathOf } from './patch.js';
 
+const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const setupLines = Object.entries(SETUPS).map(([k, S]) => `  ${k}: ${S.what}; letters ${S.letters.join(', ')}`).join('\n');
 const lawLines = Object.entries(LAWS).map(([k, L]) => `  ${k}: ${L.says.replace(/\^2/g, '²')}   (${L.what}; letters ${L.vars.join(', ')})`).join('\n');
 const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
@@ -107,9 +108,9 @@ ${setLines()}
  Anything not in the list: {"kind":"assembly","name":"goalpost","parts":[{"shape":"box|cylinder|sphere|cone|wedge|torus|capsule|plane","size":[length,height,width],"at":[along,up,across],"colour":"#rrggbb"}]} at real sizes in metres.
  Pick the kind the words mean, with common sense: a car or truck goes on a "road" (a "highway" for a motorway or dual carriageway), a plane on a "runway", a train on a "railway"; never a park for a car.
 
-ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
+ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance|lead|average speed", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
- — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}.
+ — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}. "by how many seconds does it win the 50 m race" = q "lead", "with" the other, at {"distance": 50} (from the start line).
  — "when it is 1.8 m above the ground" = at {"height": 1.8} (on the way down; add "dir":"up" for the way up).
  — "how far has the boat gone when the stone lands" = thing "boat", at "lands", "of": "stone".
  — "at the end" of a story (the angle a swing reaches, the distance a drive covers) = at "end": the last thing that happens to it.
@@ -371,6 +372,9 @@ export function parseReply(text) {
 }
 /* what belongs in the scene, written beside it */
 function tidy(r) {
+  // (a scene or a sketch written with nothing round it, and gravity written beside what it belongs to)
+  if (r && typeof r === 'object' && !r.scene && !r.sketch && Array.isArray(r.things) && !Array.isArray(r.course) && (Array.isArray(r.quantities) || Array.isArray(r.laws))) { const { restate, ...sketch } = r; r = { restate, sketch }; }
+  if (r && typeof r === 'object' && typeof r.g === 'number') for (const k of ['scene', 'sketch']) if (r[k] && typeof r[k] === 'object' && r[k].g == null) r[k].g = r.g;
   if (r && typeof r === 'object' && r.scene && typeof r.scene === 'object') for (const k of ['set', 'asks', 'given', 'links']) if (r[k] != null && r.scene[k] == null) { r.scene[k] = r[k]; delete r[k]; }
   if (r && typeof r === 'object' && !r.scene && !r.sketch && Array.isArray(r.course) && Array.isArray(r.things)) { const { restate, ...scene } = r; return { restate, scene }; }
   return r;
@@ -388,8 +392,8 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
   if (!base) {
     const known = setupFrom(text0);
     if (known) try {
-      const result = solveSketch(known.sketch);
-      if (result.ok) return { ok: true, reply: { restate: String(text0).trim(), sketch: known.sketch }, result, rounds: 0, log: [{ setup: known.setup }], setup: known.setup };
+      const result = known.scene ? solve(known.scene) : solveSketch(known.sketch);
+      if (result.ok && (!known.scene || result.answers.every((a) => a.ok))) return { ok: true, reply: { restate: String(text0).trim(), ...(known.scene ? { scene: known.scene } : { sketch: known.sketch }) }, result, rounds: 0, log: [{ setup: known.setup }], setup: known.setup };
     } catch { /* read as any other */ }
   }
   let kept = null, drawable = null;   // (a scene that ran but has a number the question never gave: kept in case its repair is worse)
@@ -411,6 +415,15 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
   // (after an edit, a number the scene drawn before already had is not new: only what the edit brought is checked)
   const was = (path) => { const k = pathOf(path); return k ? k.reduce((o, x) => (o == null ? o : o[x]), base?.scene) : undefined; };
   const inventedNow = (scene) => invented(text, scene).filter((x) => !edits || was(x.path) !== x.value);
+  // once: a number of the question's with no place in the drawing, or a tension, a force, a speed that comes out as nothing.
+  // The reply it has is kept, in case the second is worse.
+  let looked = edits;
+  const lookAgain = (reply, result, round) => {
+    if (looked || round >= repairs) return null; looked = true;
+    const lost = forgotten(text, reply), nil = (result.answers || []).filter((a) => a.ok && fin(a.value) && Math.abs(a.value) < 1e-9 && /tension|force|speed|velocity|height|distance|thrust|power|energy|work/.test(String(a.ask?.q || '')));
+    if (!lost.length && !nil.length) return null; kept ||= { ok: true, reply, result, rounds: round, log };
+    return { ok: false, errors: [...lost.map((x) => ({ code: 'forgotten', path: '', hint: `The question says “${x.near}” and nothing in your reply uses it. Give it its place: how long a stage lasts ("until": {"time": …}), how far, how fast, a distance given. If this cannot be a scene, reply with a sketch whose laws use it. If it truly changes nothing, send the same reply again.` })), ...nil.map((a) => ({ code: 'comes-to-nothing', path: `asks ${JSON.stringify(a.ask)}`, hint: `This came out as 0, so what makes it is missing: the force, the launch, the thing it is joined to, or the moment it is asked at. If a scene cannot hold it, reply with a sketch and its laws.` }))] };
+  };
   for (let round = 0; ; round++) {
     if (!reply) return kept || drawable || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
     if (typeof reply.chat === 'string' && !reply.scene && !reply.sketch) return { ok: false, chat: reply.chat.slice(0, 400), reply, rounds: round, log };
@@ -421,9 +434,10 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
       try { result = solveSketch(reply.sketch); } catch (e) { result = { ok: false, errors: [{ code: 'crashed', path: 'sketch', hint: String(e.message) }] }; }
       if (result.ok) {
         const made = inventedInSketch(text, reply.sketch);
-        if (!made.length || round >= repairs) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
-        kept ||= { ok: true, reply, result, rounds: round, log, invented: made };
-        result = { ok: false, errors: made.map((x) => ({ code: 'invented', path: x.path, hint: `${x.value} is not in the question. If the question truly leaves it out, keep it with "assumed": "why" (it is shown to the student as assumed); never work a number out yourself — that is what the laws are for.` })) };
+        const again = made.length ? null : lookAgain(reply, result, round);
+        if (!again && (!made.length || round >= repairs)) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
+        if (!again) kept ||= { ok: true, reply, result, rounds: round, log, invented: made };
+        result = again || { ok: false, errors: made.map((x) => ({ code: 'invented', path: x.path, hint: `${x.value} is not in the question. If the question truly leaves it out, keep it with "assumed": "why" (it is shown to the student as assumed); never work a number out yourself — that is what the laws are for.` })) };
       } else if (!drawable && result.errors?.every((e) => e.code === 'unfixed')) {
         // (still drawn, in the end, if no repair does better: the sketch with what its laws fix, the rest said to be not fixed)
         const fixed = new Set((result.partial?.answers || []).filter((a) => a.ok).map((a) => `${a.ask.sym}@${a.ask.thing || ''}`));
@@ -439,8 +453,10 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
     else if (result.ok) {
       const bad = result.answers.filter((a) => !a.ok);
       const made = inventedNow(reply.scene);
-      if (!bad.length && (!made.length || round >= repairs)) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
-      if (!bad.length) { kept ||= { ok: true, reply, result, rounds: round, log, invented: made }; result = { ok: false, errors: inventedErrors(made) }; }
+      const again = bad.length || made.length ? null : lookAgain(reply, result, round);
+      if (!again && !bad.length && (!made.length || round >= repairs)) return { ok: true, reply, result, rounds: round, log, ...(made.length ? { invented: made } : {}) };
+      if (again) result = again;
+      else if (!bad.length) { kept ||= { ok: true, reply, result, rounds: round, log, invented: made }; result = { ok: false, errors: inventedErrors(made) }; }
       else {
         // (the motion runs: drawn in the end, if no repair answers every ask, with the ones not found said so)
         drawable ||= { ok: true, partial: true, reply, result, rounds: round, log };

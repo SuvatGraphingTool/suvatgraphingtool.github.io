@@ -96,7 +96,7 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
    * A whole room. room: { home: kind, x0, x1, back, front, h, stand: { what, x, h, L } | null, clear: [a, b] }
    * — clear: the stretch the motion crosses, kept free of anything in front of the back wall's furniture.
    */
-  function home({ home: kind = 'living', x0, x1, back = -2.2, front = 4, h = 2.7, stand = null }) {
+  function home({ home: kind = 'living', x0, x1, back = -2.2, front = 4, h = 2.7, stand = null, things = [], tMax = 3 }) {
     const g = new THREE.Group(), S = STYLE[kind] || STYLE.living;
     const wallShelf = stand && /shelf|shelves|ledge|mantel|sill|cupboard/.test(stand.what);
     const has = (re) => !!stand && re.test(stand.what);
@@ -136,6 +136,9 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
       const bar = boards(1, 1, 0xd8a468); for (let x = L + 0.8; x < R - 0.8; x += 1.05) { for (const s of [-0.46, 0.46]) g.add(box(0.05, 2.4, 0.12, x + s, 1.2, back + 0.1, bar)); for (let y = 0.2; y < 2.4; y += 0.2) g.add(at(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8).rotateZ(Math.PI / 2), bar), x, y, back + 0.13)); }
       for (let x = L + 1.4; x < R - 0.8; x += 2.4) if (h > 3.6) window_(g, x, h - 0.75, 1.7, 0.75, back);
       const line = matt(0xf4f4f0); g.add(box(w, 0.004, 0.05, mid, 0.004, 1.1, line, false), box(w, 0.004, 0.05, mid, 0.004, -1.3, matt(0x2f6fb0), false), at(mesh(new THREE.RingGeometry(1.75, 1.8, 64).rotateX(-Math.PI / 2), matt(0xc8302c), false), mid, 0.005, 1.1));
+      // (basketball: the ring stands where the engine has the ball come down through its height, or past where it lands)
+      const bb = things.find((q) => /basketball|netball/.test(q.noun || ''));
+      if (bb) { const n = 160, ps = Array.from({ length: n + 1 }, (_, i) => bb.pos((tMax * i) / n)), j = ps.findIndex((q, i) => i && ps[i - 1].y > 3.05 && q.y <= 3.05), hoop = thing('basketball hoop', 0, 0, 0, -Math.PI / 2, 1); hoop.position.set((j > 0 ? ps[j].x : ps[n].x + 1.2) + 0.42, 0, 0); g.add(hoop); }
       g.add(soft(1.9, 0.12, 0.9, R - 1.3, 0.06, back + 0.85, 'cloth', '#2a5f9e', 0.04), soft(1.9, 0.12, 0.9, R - 1.3, 0.18, back + 0.85, 'cloth', '#2a5f9e', 0.04));
     } else {
       // racking with crates and barrels, a strip of hazard paint
@@ -163,6 +166,14 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
     if (/counter|worktop|worksurface|work surface|sink|cooker|sideboard/.test(what)) {
       const W = 1.8; g.add(soft(L, 0.04, W, x - L / 2, h - 0.02, -0.25, 'marble', '#efece6', 0.01), box(L - 0.06, h - 0.14, W - 0.06, x - L / 2 - 0.02, (h - 0.04) / 2 + 0.05, -0.25, matt(0x476257)), box(L - 0.14, 0.1, W - 0.14, x - L / 2 - 0.02, 0.05, -0.25, matt(0x2c2f33)));
       const n = Math.max(1, Math.round(L / 0.55)), fw = (L - 0.06) / n; for (let i = 0; i < n; i++) g.add(soft(fw - 0.02, h - 0.2, 0.02, x - L + 0.01 + fw * (i + 0.5), h / 2 + 0.03, -0.25 + W / 2 - 0.022, 'paint', '#577668', 0.005), box(0.012, 0.12, 0.02, x - L + 0.01 + fw * (i + 0.5) + fw * 0.36, h * 0.68, -0.25 + W / 2, std({ color: 0xcaa25a, metalness: 0.9, roughness: 0.3 })));
+      return g;
+    }
+    if (/machine|launcher|server/.test(what)) {
+      // a ball machine: a wheeled case, a hopper of balls on it, and the barrel they come out of, its mouth at the edge
+      const w = 0.5, c0 = matt(0x23508c, { roughness: 0.5 }), dk = matt(0x24262a), yl = std({ color: 0xd7e84a, roughness: 0.8 }), q = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 24, 1, true).rotateZ(Math.PI / 2), std({ color: 0x1b1d22, roughness: 0.5, side: THREE.DoubleSide })); q.position.set(x - 0.17, h + 0.03, 0); q.castShadow = true;
+      g.add(soft(w, h - 0.02, 0.5, x - 0.17 - w / 2 + 0.05, (h - 0.02) / 2 + 0.1, 0, c0, undefined, 0.05), soft(w + 0.1, 0.05, 0.6, x - 0.17 - w / 2 + 0.05, h + 0.14, 0, dk, undefined, 0.02), q);
+      for (const s of [-1, 1]) for (const d of [0.05, 0.4]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 24).rotateX(Math.PI / 2), dk); t.position.set(x - 0.13 - d, 0.08, s * 0.24); t.castShadow = true; g.add(t); }
+      for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), yl); const a = i * 2.4, r = 0.2 * Math.sqrt((i % 13) / 13); b.position.set(x - 0.37 + Math.cos(a) * r, h + 0.2 + (i > 12 ? 0.045 : 0), Math.sin(a) * r); b.castShadow = true; g.add(b); }
       return g;
     }
     if (/conveyor|belt/.test(what)) {

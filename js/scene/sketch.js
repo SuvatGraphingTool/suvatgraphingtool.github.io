@@ -23,6 +23,7 @@
 import { massOf } from './set.js';
 import { LAWS, solveLaws, keyOf } from './laws.js';
 import { SETUPS } from './setups.js';
+import { MORE } from './setups-more.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const DIRS = { right: 0, left: 180, up: 90, down: 270, forward: 0, back: 180, backward: 180 };
@@ -31,6 +32,7 @@ const KINDS = new Set(['force', 'velocity', 'acceleration', 'impulse', 'momentum
 /** units a symbol is usually in, when the sketch does not say */
 const UNIT_OF = { F: 'N', W: 'N', R: 'N', T: 'N', P: 'W', m: 'kg', a: 'm s^-2', g: 'm s^-2', v: 'm s^-1', u: 'm s^-1', s: 'm', h: 'm', x: 'm', d: 'm', r: 'm', l: 'm',
   t: 's', E: 'J', I: 'N s', p: 'kg m s^-1', k: 'N m^-1', mu: '', e: '', theta: '°', M: 'N m', q: 'C', B: 'T', omega: 'rad s^-1', rho: 'kg m^-3', V: 'm^3', A: 'm^2', lambda: 'N' };
+const defaultUnit = (sym) => unitOf(sym);
 export const unitOf = (sym, given) => (typeof given === 'string' ? given : UNIT_OF[String(sym).replace(/_?\d+$/, '').replace(/^([A-Za-z]+).*$/, '$1')] ?? UNIT_OF[String(sym)[0]] ?? '');
 
 /** where a direction points, in degrees anticlockwise from the right; into/out are across the page */
@@ -68,12 +70,23 @@ export function checkSketch(sk) {
   return errors;
 }
 
+/** "v2 is v1": a quantity given as another one's name is that one, wherever it is written */
+function sameAs(sk) {
+  const qs = Array.isArray(sk?.quantities) ? sk.quantities : [], to = new Map();
+  for (const q of qs) if (typeof q?.value === 'string' && /^[a-zA-Z]+_?\d+(?:@\w+)?$/.test(q.value)) { const [sym, of] = q.value.split('@'), o = qs.find((x) => x !== q && x?.sym === sym && (!of || x.of === of)); if (o) to.set(q, o); }
+  if (!to.size) return sk;
+  const swap = (sym, of) => { for (const [a, b] of to) if (a.sym === sym && (!of || !a.of || a.of === of)) return b; return null; }, bound = (s) => { const [sym, of] = String(s).split('@'), b = swap(sym, of); return b ? (b.of ? `${b.sym}@${b.of}` : b.sym) : s; };
+  const point = (x) => { const b = x && swap(x.sym, x.of); return b ? { ...x, sym: b.sym, ...(b.of ? { of: b.of } : {}) } : x; };
+  return { ...sk, quantities: qs.filter((q) => !to.has(q)), laws: (sk.laws || []).map((L) => (L?.bind ? { ...L, bind: Object.fromEntries(Object.entries(L.bind).map(([k, s]) => [k, bound(s)])) } : L)), asks: Array.isArray(sk.asks) ? sk.asks.map(point) : sk.asks };
+}
+
 /**
  * Solve a sketch: every quantity the laws fix, the answers to its asks, what it took
  * as assumed, and how each thing moves.
  * @returns {{ ok: true, answers, assumed, steps, values, motion, unknown } | { ok: false, errors }}
  */
-export function solveSketch(sk) {
+export function solveSketch(sk0) {
+  const sk = sameAs(sk0);
   // masses (or lengths, speeds) given as a letter — "masses m and 2m": solve at m = 1 and m = 2; an answer that
   // does not change does not depend on m, one that doubles is so much times m, and is said so
   const LET = /^\s*(\d+(?:\.\d+)?)?\s*\*?\s*([a-zA-Z])\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*$/;
@@ -101,6 +114,8 @@ function solveFixed(sk) {
   const g = fin(sk.g) ? sk.g : 9.8;
   const qs = sk.quantities || [];
   const solved = solveLaws(qs, sk.laws || [], { g });
+  // (an arrangement's own letters keep its own units: the V of a journey is a speed, not a volume)
+  const own = MORE[(sk.laws || []).find((L) => MORE[L?.law])?.law]?.letters, unitOf = (sym, given) => (typeof given === 'string' ? given : own?.[sym] ? own[sym][0] : defaultUnit(sym));
   if (solved.errors.length) return { ok: false, errors: solved.errors };
   const V = solved.values, val = (sym, of) => V.get(keyOf(sym, of)) ?? V.get(keyOf(sym));
   const meta = new Map(qs.map((q) => [keyOf(q.sym, q.of), q]));
@@ -137,7 +152,7 @@ function solveFixed(sk) {
     return { of: mo.of, kind: 'still' };
   }).filter(Boolean);
   // the arrows, each with its size where one is known
-  const arrows = (sk.arrows || []).map((a) => { const v = val(a.sym, a.of); return { ...a, value: v ? v.value : null, unit: unitOf(a.sym, meta.get(keyOf(a.sym, a.of))?.unit), angle: angleOf(a.dir) }; });
+  const arrows = (sk.arrows || []).map((a) => { const v = val(a.sym, a.of); return { ...a, value: v ? v.value : null, unit: unitOf(a.sym, (meta.get(keyOf(a.sym, a.of)) ?? meta.get(keyOf(a.sym)))?.unit), angle: angleOf(a.dir) }; });
   const values = [...V].map(([k, v]) => { const [sym, of] = k.split('@'); return { sym, of: of || null, value: v.value, also: v.also, given: !!v.given, assumed: v.assumed || null, unit: unitOf(sym, meta.get(k)?.unit), from: v.from || null }; });
   return { ok: true, sketch: true, setup: (sk.laws || []).find((L) => SETUPS[L?.law])?.law || null, answers, assumed, steps: solved.steps, values, motion, arrows, things: sk.things, field: sk.field || null, unknown: solved.unknown };
 }

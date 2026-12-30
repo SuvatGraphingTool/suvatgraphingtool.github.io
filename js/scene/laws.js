@@ -63,6 +63,7 @@ export const LAWS = {
   // circles
   centripetal: { vars: ['a', 'v', 'r'], f: (q) => q.a * q.r - q.v * q.v, says: 'a = v^2/r', what: 'acceleration towards the centre' },
   angular:   { vars: ['v', 'omega', 'r'], f: (q) => q.v - q.omega * q.r, says: 'v = omega r', what: 'speed round a circle' },
+  rpm:       { vars: ['omega', 'N'], f: (q) => 60 * q.omega - 2 * Math.PI * q.N, says: 'omega = (2 pi N)/60', what: 'N turns a minute, as an angular speed' },
   period:    { vars: ['T', 'r', 'v'], f: (q) => q.T * q.v - 2 * Math.PI * q.r, says: 'T = (2 pi r)/v', what: 'the time for one turn' },
   // turning
   moment:    { vars: ['M', 'F', 'd'], f: (q) => q.M - q.F * q.d, says: 'M = Fd', what: 'moment of a force about a point' },

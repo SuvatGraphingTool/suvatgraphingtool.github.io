@@ -1,0 +1,340 @@
+[
+ {
+  "text": "A car of mass 1500 kg speeds up from 10 m/s to 25 m/s in 6 s. Find the resultant force on it.",
+  "kind": "gcse",
+  "want": [
+   3750
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A spring stretches by 0.04 m when a 6 N force pulls it. Work out the spring constant.",
+  "kind": "gcse",
+  "want": [
+   150
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A rocket of mass 2000 kg has a thrust of 30 000 N at lift-off. Taking g = 10 N/kg, find its initial acceleration.",
+  "kind": "gcse",
+  "want": [
+   5
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A golf ball of mass 0.045 kg is hit from rest and leaves the club at 60 m/s. The club touches it for 0.0005 s. Find the average force.",
+  "kind": "gcse",
+  "want": [
+   5400
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A crate is pushed 8 m across a floor with a steady force of 150 N in 12 s. Find the work done and the power.",
+  "kind": "gcse",
+  "want": [
+   1200,
+   100
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "An electron (mass 9.11 x 10^-31 kg, charge 1.6 x 10^-19 C) moves at 2 x 10^6 m/s at right angles to a magnetic field of 0.01 T. Find the radius of its path.",
+  "kind": "alevel",
+  "want": [
+   0.00113875
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A proton (mass 1.67 x 10^-27 kg, charge 1.6 x 10^-19 C) is in a uniform electric field of 500 N/C. Find its acceleration.",
+  "kind": "alevel",
+  "want": [
+   47900000000.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A satellite goes round the Earth in a circle of radius 4.2 x 10^7 m once every 86400 s. Find its speed.",
+  "kind": "alevel",
+  "want": [
+   3054.3261909900766
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 5 kg block is pulled along a rough horizontal floor by a 40 N force at 30° above the horizontal. The coefficient of friction is 0.2. Find its acceleration.",
+  "kind": "alevel",
+  "want": [
+   5.768
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A uniform plank AB of length 6 m and mass 20 kg rests horizontally on two supports, one at A and one at C where AC = 4 m. Find the reaction at each support.",
+  "kind": "alevel",
+  "want": [
+   147,
+   49
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A stone on a light string of length 0.8 m is whirled in a vertical circle. Find the least speed it can have at the top if the string is to stay taut.",
+  "kind": "alevel",
+  "want": [
+   2.8
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A train 120 m long goes past a platform 180 m long at 20 m/s. How long does it take to pass it completely?",
+  "kind": "weird",
+  "want": [
+   15
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A parcel rests on the flat floor of a lorry. The coefficient of friction is 0.35. What is the greatest deceleration the lorry can have without the parcel slipping?",
+  "kind": "alevel",
+  "want": [
+   3.43
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A bullet of mass 0.02 kg travelling at 400 m/s embeds itself in a 1.98 kg block of wood at rest on a smooth table. Find their speed afterwards.",
+  "kind": "alevel",
+  "want": [
+   4
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A particle starts from rest and its acceleration at time t seconds is a = 6t - 2 m/s². Find its velocity when t = 3.",
+  "kind": "alevel",
+  "want": [
+   21
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 10 kg box is pulled up a smooth slope at 25° to the horizontal at constant speed by a rope parallel to the slope. Find the tension in the rope.",
+  "kind": "book",
+  "want": [
+   41.42
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "Two tugs pull a barge, each with a force of 5000 N. Their ropes are 20° either side of the way the barge moves. Find the resultant pull.",
+  "kind": "book",
+  "want": [
+   9397
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 150 kg sumo wrestler running at 4 m/s grabs a 50 kg ballerina who is standing still. How fast do they move off together?",
+  "kind": "weird",
+  "want": [
+   3
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A flea jumps 0.2 m straight up. How fast does it leave the ground?",
+  "kind": "weird",
+  "want": [
+   1.98
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A cheetah running at 30 m/s chases an antelope running at 22 m/s that is 40 m ahead. How long until it catches it?",
+  "kind": "weird",
+  "want": [
+   5
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A pirate steps off the plank and falls 5 m into the sea. How long is he in the air?",
+  "kind": "weird",
+  "want": [
+   1.0102
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A drone hovering 45 m up lets go of a pizza. How fast is the pizza going when it hits the ground?",
+  "kind": "weird",
+  "want": [
+   29.7
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "Humpty Dumpty falls off a wall 3 m high. How fast is he going when he hits the ground?",
+  "kind": "weird",
+  "want": [
+   7.668
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A spider of mass 0.002 kg pulls itself up its thread with an acceleration of 1 m/s². Find the tension in the thread.",
+  "kind": "weird",
+  "want": [
+   0.0216
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 6000 kg dinosaur sits 2 m from the pivot of a giant seesaw. How far from the pivot must a 4000 kg elephant sit to balance it?",
+  "kind": "weird",
+  "want": [
+   3
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A hot-air balloon is rising at 5 m/s when a sandbag falls from it, 60 m above the ground. How long does the sandbag take to reach the ground?",
+  "kind": "weird",
+  "want": [
+   4.0464
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "On the Moon, where g = 1.6 m/s², a cow jumps straight up at 6 m/s. How high does it get?",
+  "kind": "weird",
+  "want": [
+   11.25
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A cyclist and bike of total mass 80 kg are moving at 9 m/s. The brakes give a force of 240 N. How far do they go before stopping?",
+  "kind": "gcse",
+  "want": [
+   13.5
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A lift of mass 600 kg accelerates upwards at 1.5 m/s². Find the tension in its cable.",
+  "kind": "gcse",
+  "want": [
+   6780
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A ball is dropped from 4 m onto the floor. The coefficient of restitution is 0.5. How high does it bounce?",
+  "kind": "alevel",
+  "want": [
+   1
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A ball is thrown from a height of 1.5 m at 12 m/s at 35° above the horizontal towards a wall 8 m away. How high up the wall does it hit?",
+  "kind": "alevel",
+  "want": [
+   3.856
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A tram starts from rest and reaches 20 m/s in 8 s, holds that speed for 30 s, then slows to rest in 10 s. Find the total distance.",
+  "kind": "alevel",
+  "want": [
+   780
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A gun of mass 3 kg fires a 0.01 kg bullet at 600 m/s. Find the speed at which the gun recoils.",
+  "kind": "book",
+  "want": [
+   2
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A tennis machine 1 m above the court fires a ball horizontally at 20 m/s. How far away does the ball land?",
+  "kind": "book",
+  "want": [
+   9.035
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A shark swims at 10 m/s towards a swimmer 60 m away who is swimming towards it at 2 m/s. How long until they meet?",
+  "kind": "weird",
+  "want": [
+   5
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A snowboarder slides from rest 50 m down a smooth 20° slope. How fast is she going?",
+  "kind": "weird",
+  "want": [
+   18.308
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "Tarzan swings on an 8 m vine from 60° to the vertical, starting from rest. How fast is he going at the bottom?",
+  "kind": "weird",
+  "want": [
+   8.854
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A person of mass 70 kg stands in a lift that is accelerating downwards at 2 m/s². Find the force of the floor on the person.",
+  "kind": "alevel",
+  "want": [
+   546
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 3 kg block is held at rest on a smooth plane inclined at 30° by a horizontal force. Find the size of the force.",
+  "kind": "alevel",
+  "want": [
+   16.974
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A scrapyard magnet moving along at 3 m/s lets go of a car 20 m above the ground. How far does the car travel horizontally before it lands?",
+  "kind": "weird",
+  "want": [
+   6.061
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A box weighing 600 N stands on a base of area 0.5 m². Find the pressure on the floor.",
+  "kind": "gcse",
+  "want": [
+   1200
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A penguin slides off an icy ledge 2.5 m high at 3 m/s into the sea. How far from the ledge does it splash down?",
+  "kind": "weird",
+  "want": [
+   2.143
+  ],
+  "source": "written here, answers worked by hand"
+ }
+]

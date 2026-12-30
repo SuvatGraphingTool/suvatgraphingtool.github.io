@@ -5,6 +5,7 @@ import { solveSketch } from '../js/scene/sketch.js';
 import { solveLaws } from '../js/scene/laws.js';
 import { parseReply } from '../js/scene/reader.js';
 import { solve } from '../js/scene/ir.js';
+import { forgotten } from '../js/scene/invented.js';
 
 let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) { bad++; console.log(`  ✗ ${what}`); } };
@@ -27,6 +28,32 @@ const Q = [
   ['hanging_spring', 'A load of mass 0.4 kg hangs at rest on a spring of stiffness 20 N/m. Find the extension.', { x: 0.196 }],
   ['seesaw', 'Two children balance on a seesaw. One weighs 250 N and sits 1.6 m from the pivot. The other weighs 400 N. How far from the pivot does the second child sit?', { d2: 1 }],
   ['climb', 'A crane lifts a load of mass 500 kg through 12 m in 20 s. Find its power.', { P: 2940 }],
+  ['pull', 'A 5 kg block is pulled along a rough horizontal floor by a 40 N force at 30° above the horizontal. The coefficient of friction is 0.2. Find its acceleration.', { a: 5.768 }],
+  ['slope_pull', 'A 10 kg box is pulled up a smooth slope at 25° to the horizontal at constant speed by a rope parallel to the slope. Find the tension in the rope.', { T: 41.42 }],
+  ['beam', 'A uniform plank AB of length 6 m and mass 20 kg rests horizontally on two supports, one at A and one at C where AC = 4 m. Find the reaction at each support.', { R1: 49, R2: 147 }],
+  ['vertical_circle', 'A stone on a light string of length 0.8 m is whirled in a vertical circle. Find the least speed it can have at the top if the string is to stay taut.', { v: 2.8 }],
+  ['floor_grip', 'A parcel rests on the flat floor of a lorry. The coefficient of friction is 0.35. What is the greatest deceleration the lorry can have without the parcel slipping?', { a: 3.43 }],
+  ['combine', 'A bullet of mass 0.02 kg travelling at 400 m/s embeds itself in a 1.98 kg block of wood at rest on a smooth table. Find their speed afterwards.', { v: 4 }],
+  ['pulley_lands', 'Two particles of mass 3 kg and 5 kg hang over a smooth pulley, 2 m above the floor. Find the speed at which the heavier hits the floor.', { v: 3.1305 }],
+  ['elastic_drop', 'A bungee jumper of mass 70 kg on an elastic rope of natural length 20 m and modulus 1500 N falls. How far does she fall?', { D: 50.349 }],
+  ['rest_to_rest', 'A tram starts from rest and accelerates at 1.5 m/s² to a speed of 12 m/s. It travels at this constant speed and then brakes at 2 m/s² to rest. The stops are 300 m apart. Find the time taken.', { T: 32 }],
+  ['full_power', 'A car of mass 900 kg has an engine of power 24 kW and meets a constant resistance of 600 N on a level road. Find its acceleration at 10 m/s and its maximum speed.', { a: 2, V: 40 }],
+  ['varying', 'A particle moves in a straight line with velocity v = 2t + 3t² m/s. Find its acceleration when t = 2.', { a: 14 }],
+  ['varying', 'The displacement of a particle is s = t³ - 2t² + 5t metres. Find its velocity when t = 3.', { v: 20 }],
+  ['vector_forces', 'Forces (3i - 2j) N and (5i + 8j) N act on a particle of mass 2 kg. Find the magnitude of the acceleration.', { a: 5 }],
+  ['vector_path', 'A boat has position vector (4i + 3j) km at noon and a constant velocity of (2i + 5j) km/h. Find its distance from the origin after 1 hour.', { d: 10 }],
+  ['shm', 'A piston moves with simple harmonic motion of amplitude 0.05 m and frequency 10 Hz. Find its maximum speed.', { v: 3.1416 }],
+  ['hinged_rod', 'A uniform beam of mass 10 kg is freely hinged at one end and held horizontal by a cable at 40° to the beam at the other. Find the tension.', { T: 76.23 }],
+  ['chain', 'Four wagons, each of mass 500 kg, are pulled along a smooth level track by a force of 4000 N. Find the tension in the coupling between the first and second wagons.', { T: 3000 }],
+  ['average_force', 'A football of mass 0.4 kg hits a wall at 15 m/s and rebounds at 10 m/s. It is in contact for 0.05 s. Find the average force.', { F: 200 }],
+  ['sticks_energy', 'A 3 kg block moving at 4 m/s hits a 1 kg block at rest and they stick together. How much kinetic energy is lost?', { E: 6 }],
+  ['friction_on_slope', 'A sledge of mass 20 kg slides 30 m down a rough hill at 15° to the horizontal, starting from rest, and reaches 8 m/s. Find the work done against friction.', { W: 881.9 }],
+  ['efficiency', 'A crane lifts a 500 kg load through 10 m using 70 kJ of energy. Find its efficiency.', { eff: 70 }],
+  ['depth_pressure', 'Find the pressure at a depth of 5 m in water of density 1000 kg/m³.', { p: 49000 }],
+  ['lift_man', 'A lift of mass 600 kg carries a woman of mass 60 kg. It accelerates upwards at 0.5 m/s². Find the tension in the cable and the force between the woman and the floor.', { T: 6798, R: 618 }],
+  ['river_across', 'A boat is rowed straight across a river 90 m wide at 3 m/s. The river flows at 1.2 m/s. How long does it take, and how far downstream is it carried?', { t: 30, s: 36 }],
+  ['rim_speed', 'A grindstone turns at 300 rpm. Find the speed of a point 0.1 m from its axis.', { v: 3.1416 }],
+  ['two_forces', 'Two tugs pull a barge, each with a force of 5000 N. Their ropes are 20° either side of the way the barge moves. Find the resultant pull.', { R: 9397 }],
 ];
 for (const [name, text, want] of Q) {
   const s = setupFrom(text), r = s && solveSketch(s.sketch);
@@ -35,12 +62,26 @@ for (const [name, text, want] of Q) {
 }
 // ── left for the reader: a number with no place, a step more than the arrangement has ──
 for (const text of [
-  'Two particles of mass 3 kg and 5 kg hang over a smooth pulley, 2 m above the floor. Find the speed at which the heavier hits the floor.',
   'A ball is thrown at 20 m/s at 30° above the horizontal. Find its range.',
   'A ladder of mass 20 kg and length 5 m rests at 60° on rough ground against a smooth wall. A man of mass 80 kg climbs 3 m up it. Find the friction force.',
   'A car goes round a bend of radius 40 m, then brakes at 3 m/s² to rest from 14 m/s. Friction is 0.4. How far does it go?',
-  'A bungee jumper of mass 70 kg on an elastic rope of natural length 20 m and modulus 1500 N falls. How far does she fall?',
 ]) ok(setupFrom(text) === null, `left for the reader: ${text.slice(0, 60)}… (${setupFrom(text)?.setup})`);
+
+// ── a race: a scene, both of them in it, the lead from the engine ──
+{ const s = setupFrom('A flamingo and a penguin race over 50 m. The flamingo runs at 5 m/s and the penguin at 2 m/s, but the penguin has a 20 m start. By how many seconds does the winner win?'), r = s?.scene && solve(s.scene); ok(r?.ok && near(r.answers[0].value, 5) && r.answers[0].first === 'flamingo', `race: ${r?.answers?.[0]?.value} s, ${r?.answers?.[0]?.first}`); }
+{ const at = (text) => { const k = setupFrom(text), r = k?.scene && solve(k.scene); return r?.ok ? r.answers[0].value : null; };
+  ok(near(at('A runner covers 200 m in 25 s, rests for 15 s, then runs 400 m in 60 s. Find the average speed.'), 6), 'legs and a rest: the average speed over all of it');
+  ok(near(at('A van travelling at 20 m/s has a thinking distance of 14 m. It then brakes at 5 m/s². Find the total stopping distance.'), 54), 'thinking, then braking'); }
+// ── what a reader means: a height said twice, a slide from the bottom ──
+{ const a = (scene) => solve(scene).answers?.[0]?.value;
+  ok(near(a({ course: [{ piece: 'cliff', height: 24.5 }, { piece: 'ground' }], things: [{ id: 's', is: 'stone', start: { at: 'cliff.edge', height: 24.5 }, launch: { speed: 19.6, angle: 90 } }], asks: [{ q: 'time', thing: 's', at: 'lands' }] }), 5), 'the cliff’s height is not added twice');
+  ok(near(a({ course: [{ piece: 'ramp', angle: 20, length: 4, mu: 0.1 }, { piece: 'ground' }], things: [{ id: 'p', is: 'piano', start: { at: 'ramp.bottom' }, story: [{ do: 'slide', on: 'ramp', until: 'end' }] }], asks: [{ q: 'speed', thing: 'p', at: 'end' }] }), 4.4099), 'from rest, a slide begins at the top');
+  ok(near(a({ course: [{ piece: 'ground' }], things: [{ id: 'l', is: 'lift', mass: 580, moves: { speed: 0, dir: 'down', accel: 1.2 } }], asks: [{ q: 'tension', thing: 'l' }] }), 4988), 'a cable pulls up, going down or not'); }
+// ── the numbers a reply leaves out ──
+{ const t = 'A car starts from rest and accelerates at 2 m/s² for 8 s. It brakes to rest in 5 s.', sc = (o) => ({ scene: { things: [{ id: 'car', is: 'car', story: o }] } });
+  ok(forgotten(t, sc([{ accel: 2, until: { time: 8 } }, { accel: -2, until: 'stops' }])).map((x) => x.value).join() === '5', 'the 5 s with no place in it is found');
+  ok(!forgotten(t, sc([{ accel: 2, until: { time: 8 } }, { accel: '?', until: { time: 5 } }])).length, 'and none when every number has one');
+  ok(!forgotten('Thrown at 36 km/h at 60° to the vertical from 50 cm. Take g = 10 m/s².', { scene: { things: [{ launch: { speed: 10, angle: 30 }, start: { height: 0.5 } }] } }).length, 'in other units, and an angle from the other axis'); }
 
 // ── named as a law in a reader's sketch, its letters bound to the sketch's own quantities ──
 {
