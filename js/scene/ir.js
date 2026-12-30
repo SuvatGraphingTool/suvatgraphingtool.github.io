@@ -61,6 +61,8 @@ const ABOARD = (is) => OPEN.test(is || '') || (FLIES.test(is || '') && !/\b(lift
 const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !ABOARD(is)) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
 const WATERS = /\b(river|stream|brook|canal|ditch|creek|lake|pond|harbour|sea)\b/i;   // (a gap with water in it)
+/** coming down through the air under its own steady way, nothing said of when it stops: it does when it is down */
+const comesDown = (t, m, ac) => !CABLED.test(t.is || '') && heading(m?.dir, m?.angle)[1] < -1e-9 && !(ac < 0);
 const CABLED = /\b(lift|elevator|cage|hoist|gondola|cable ?car)\b/i;   // (held by a cable: it never falls free of its own accord)
 
 // "it never …", in words
@@ -385,10 +387,12 @@ export function compile(S0) {
       const skid = !fin(t.moves.accel) && t.moves.until === 'stops' && !fin(t.moves.force) && !fin(t.moves.resistance)
         ? (S.course || []).find((p) => PIECES[p?.piece]?.kind === 'flat' && fin(p.mu))?.mu : null;
       const ac = fin(t.moves.accel) ? t.moves.accel : fin(skid) ? -skid * (fin(S.g) ? S.g : 9.8) : 0;
-      steps = [{ kind: 'drive', a: heading(t.moves.dir, t.moves.angle).map((c) => c * ac), ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : {}) }];
+      steps = [{ kind: 'drive', a: heading(t.moves.dir, t.moves.angle).map((c) => c * ac), ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : comesDown(t, t.moves, ac) ? { until: { hit: 'any' } } : {}) }];
+      // (a cow in a UFO's beam, a crate on a hoist: what lifts it holds on, unless the question goes on to its top or its landing)
+      const heldUp = t.moves.dir === 'up' && !/rocket|missile|firework|balloon|drone|helicopter|plane|jet|space|ball\b/i.test(t.is || '') && !(S.asks || []).some((q) => /lands|land|top|highest|max/.test(`${typeof q?.at === 'string' ? q.at : ''} ${q?.q}`) || q?.q === 'time') && (S.asks || []).some((q) => q?.at && typeof q.at === 'object' && q.at.time === t.moves.until);
       // a rocket whose fuel runs out: after its powered time it is free (unless on the ground). A lift is held by its
       // cable, so its story ends there, where the question's timed stage ends ("the cable snaps" is a story of its own)
-      if (fin(t.moves.until) && !CABLED.test(t.is || '') && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
+      if (fin(t.moves.until) && !CABLED.test(t.is || '') && !heldUp && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
     }
     else if (host && !launch && !fin(t.start.when) && !(t.start.height > 0) && /^(floor|seat|deck|bed|back|boot|roof|trailer)$/.test(t.start.spot || '')) {
       // put down on its floor or a seat, never thrown or let go: it goes where the vehicle goes
@@ -607,8 +611,8 @@ export function answer(S, run, compiled) {
       out.push({ ask: a, ok: false, why: `nothing called “${thing}”` }); continue;
     }
     const start = run.events.find((e) => e.body === thing && e.kind === 'released') || { t: 0, ...b.at(0) };
-    const DRIVING = ['driving force', 'tension', 'thrust', 'lift', 'engine force', 'braking force'];
-    const at = a.at || (['angle', 'acceleration', 'force', ...DRIVING].includes(a.q) ? 'start' : /^(?:average|mean) speed$/.test(a.q) ? 'end' : 'lands');   // ("at what angle must it be fired": the launch; "its acceleration": as it sets off)
+    const DRIVING = ['driving force', 'tension', 'thrust', 'lift', 'engine force', 'braking force', ...(a.q === 'power' && Math.hypot(...(b.at(0)?.v || [0])) > 1e-9 ? ['power'] : [])];
+    const at = a.at || (['angle', 'acceleration', 'force', ...DRIVING].includes(a.q) ? 'start' : /^(?:average|mean) speed$/.test(a.q) ? 'end' : /^(?:power|work)$/.test(a.q) ? 'driven' : 'lands');   // ("at what angle must it be fired": the launch; "its acceleration": as it sets off)
     // by how long one beats another over the same course: when each gets to the place, from the same start
     if (a.q === 'lead') {
       const o = run.bodies[a.with || a.other], d = at && typeof at === 'object' ? at.distance : null; if (!o || !fin(d)) { out.push({ ask: a, ok: false, why: 'say who against, and how long the race is' }); continue; }
@@ -625,13 +629,14 @@ export function answer(S, run, compiled) {
     const E = at === 'start' || (at === 'release' && !run.events.some((e) => e.body === thing && e.kind === 'released')) ? { t: start.t, p: start.p, v: start.v }
       : at === 'meet' || at === 'meets' || at === 'catch' ? meeting(run, thing, a.with || a.other, start.t)
       : at && typeof at === 'object' && (at.meet || at.meets || at.with) ? meeting(run, thing, at.meet || at.meets || at.with, start.t)
-      : typeof at === 'string' && !eventFor(run, thing, at, a.n) && !['meet', 'meets', 'catch', 'start', 'end', 'release'].includes(at) && (() => { const who = [...new Set(run.events.filter((e) => e.body !== thing && eventFor(run, e.body, at, a.n)).map((e) => e.body))]; return who.length === 1; })()
+      : typeof at === 'string' && !eventFor(run, thing, at, a.n) && !['meet', 'meets', 'catch', 'start', 'end', 'driven', 'release'].includes(at) && (() => { const who = [...new Set(run.events.filter((e) => e.body !== thing && eventFor(run, e.body, at, a.n)).map((e) => e.body))]; return who.length === 1; })()
         ? (() => { const o = run.events.find((e) => e.body !== thing && eventFor(run, e.body, at, a.n)); const ev = eventFor(run, o.body, at, a.n); const q = b.at(ev.t); return { t: ev.t, p: q.p, v: q.v, kind: 'of' }; })()
       : a.of && run.bodies[a.of] ? (() => { const o = at === 'meet' ? null : eventFor(run, a.of, at, a.n); if (!o) return null; const q = b.at(o.t); return { t: o.t, p: q.p, v: q.v, kind: 'of' }; })()
       // a moment by the clock: "after 2 s", from when it set off
       : at && typeof at === 'object' && fin(at.time) ? (() => { const q = b.at(start.t + at.time); return q ? { t: start.t + at.time, p: q.p, v: q.v, kind: 'time' } : null; })()
       : at && typeof at === 'object' && fin(at.distance) ? atDistance(run, thing, start.p, at.distance)
       : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height < 0 || at.from === 'start' ? start.p[1] + at.height : at.height, at.dir, start.t)
+      : at === 'driven' ? run.events.find((e) => e.body === thing) || null   // (as the engine's own stage ends, before it is let go)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
       : eventFor(run, thing, at, a.n) || passes(run, thing, at, compiled, start.t);
     if (E?.kind === 'meets' && fin(E.t) && E.t > (run.end || 0) && E.t < 1e7) run.end = E.t;   // (played as far as the moment asked about)
@@ -644,7 +649,10 @@ export function answer(S, run, compiled) {
       case 'time': value = E.t - (a.from === 'start' ? 0 : start.t); unit = 's'; break;
       // the whole way there over the whole time, its rests included
       case 'average speed': case 'mean speed': {
-        const T = E.t - start.t, N = 2000; let L = 0, q0 = b.at(start.t)?.p; for (let i = 1; i <= N && q0; i++) { const q = b.at(start.t + (T * i) / N)?.p; if (!q) break; L += vec.len(vec.sub(q, q0)); q0 = q; }
+        const T = E.t - start.t, N = 2000; let L = 0, q0 = b.at(start.t)?.p;
+        // (each stage's own ends among the steps, so a turn between two of them is not cut across)
+        const ts = [...Array.from({ length: N }, (_, i) => start.t + (T * (i + 1)) / N), ...(run.bodies?.[a.thing]?.segs || b.segs || []).map((s) => s.t1).filter((x) => x > start.t && x < E.t)].sort((x, y) => x - y);
+        for (const x of q0 ? ts : []) { const q = b.at(x)?.p; if (!q) break; L += vec.len(vec.sub(q, q0)); q0 = q; }
         value = T > 0 ? +(L / T).toPrecision(9) : null; unit = 'm s^-1'; break;
       }
       case 'distance': case 'range': {
@@ -723,14 +731,22 @@ export function answer(S, run, compiled) {
         else { value = massFor(thing) * acc; unit = 'N'; }
         break;
       }
-      case 'driving force': case 'tension': case 'thrust': case 'lift': case 'engine force': case 'braking force': {
+      case 'power': case 'work': case 'driving force': case 'tension': case 'thrust': case 'lift': case 'engine force': case 'braking force': {
         // what the engine, the cable or the brakes must supply: m a along the way it goes, and its weight's share of that way
         const h = 1e-4, [t0, t1] = E.t >= 2 * h ? [E.t - 2 * h, E.t - h] : [E.t + h, E.t + 2 * h];
         const v0 = b.at(t0)?.v, v1 = b.at(t1)?.v;
         if (!v0 || !v1) { value = null; break; }
         const av = vec.sub(v1, v0).map((c) => c / (t1 - t0)), vv = vec.len(v1) > 1e-9 ? v1 : av;
         const L = vec.len(vv) || 1, u = vv.map((c) => c / L), m = massFor(thing);
-        value = m * (av[0] * u[0] + av[1] * u[1] + av[2] * u[2]) + m * (compiled.world.g ?? 9.8) * u[1];
+        // (and what resists it, in the stage it is in then: the question's own newtons)
+        const T = (S.things || []).find((q) => q.id === thing) || {}, st = Array.isArray(T.story) && T.story.length === b.segs?.length ? T.story[b.segs.findIndex((q) => t0 >= q.t0 - 1e-9 && t0 < q.t1)] : null, against = [st?.resists, st?.resistance, T.moves?.resists, T.moves?.resistance].find(fin) ?? 0;
+        const D = m * (av[0] * u[0] + av[1] * u[1] + av[2] * u[2]) + m * (compiled.world.g ?? 9.8) * u[1] + Math.abs(against); value = D;
+        if (a.q === 'power') { value = D * vec.len(b.at(E.t)?.v || v1); unit = 'W'; break; }
+        if (a.q === 'work') {
+          // (over the way it has gone; for one that pulls the same all the way, which is what one stage is)
+          const p0 = b.at(start.t)?.p, p1 = E.p || b.at(E.t)?.p; if (!p0 || !p1 || (b.segs || []).filter((q) => q.t0 < E.t - 1e-9).length > 1) { value = null; break; }
+          value = D * vec.len(vec.sub(p1, p0)); unit = 'J'; break;
+        }
         // (a cable only ever pulls up, whichever way the lift on it is going)
         if (['tension', 'lift'].includes(a.q) && Math.abs(u[1]) > 0.999) value = Math.abs(value);
         if (a.q === 'braking force') value = -value;
@@ -837,6 +853,9 @@ export function meant(S0) {
   if (typeof S.asks === 'string') S.asks = [{ q: S.asks }];
   if (Array.isArray(S.asks)) S.asks = S.asks.map((a) => (typeof a === 'string' ? { q: a } : a)).filter(Boolean);
   if (!Array.isArray(S.course) || !Array.isArray(S.things)) return S;
+  // (a stage by another name: falls, descends, climbs, brakes)
+  const STAGE = { fall: 'fly', 'free fall': 'fly', freefall: 'fly', drop: 'fly', falls: 'fly', descend: 'drive', sink: 'drive', climb: 'drive', rise: 'drive', move: 'drive', travel: 'drive', brake: 'drive', cruise: 'drive', float: 'drive' };
+  for (const t of S.things) if (Array.isArray(t?.story)) t.story = t.story.map((st) => { const to = STAGE[String(st?.do || '').toLowerCase()]; return to ? { ...(to === 'drive' && /^(descend|sink|float)$/.test(st.do) && !st.dir && !fin(st.angle) ? { dir: 'down' } : to === 'drive' && /^(climb|rise)$/.test(st.do) && !st.dir && !fin(st.angle) ? { dir: 'up' } : {}), ...st, do: to } : st; });
   const refs = (from, to) => { for (const o of [...S.things.map((t) => t?.start), ...(S.asks || [])]) for (const k of ['at', 'on', 'from', 'along']) if (o?.[k] === from) o[k] = to; };
   for (const t of S.things) {
     if (!t || typeof t !== 'object') continue;
@@ -989,11 +1008,11 @@ export function normalise(S0) {
       const th = level && fin(dirOf.angle) && dirOf.angle > 0 && dirOf.angle < 90 ? (dirOf.angle * Math.PI) / 180 : 0, mu = level && fin(floor?.mu) ? floor.mu : 0, N = m * g - F * Math.sin(th);
       if (level && (th || mu) && N > 0) {
         const f = mu * N, said = Math.abs(R - f) < 0.02 * Math.max(f, 1e-9) ? 0 : R, { angle: _a, ...flat } = rest;
-        return { ...flat, accel: (F * Math.cos(th) - f - said) / m };
+        return { ...flat, accel: (F * Math.cos(th) - f - said) / m, resists: f + said };
       }
       // its weight along the way it goes: all of it straight up or down (a rocket, a lift, a helicopter), m g sin θ up a slope
       const d = heading(dirOf.dir, dirOf.angle), along = -g * d[1];
-      return { ...rest, accel: (F - R) / m + along };
+      return { ...rest, accel: (F - R) / m + along, ...(R ? { resists: R } : {}) };
     };
     const q = { ...t, mass: m, notes };
     if (forced(t.moves)) q.moves = accelOf(t.moves);

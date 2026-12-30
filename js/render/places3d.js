@@ -9,7 +9,7 @@ import { makeObjects } from './objects3d.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /** the ground each place stands on (js/render/world3d.js paints it), and its light */
 export const PLACE = {
-  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
+  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, pool: {}, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
 };
 
 /** which place the words name, or null; g: the question's own gravity */
@@ -113,20 +113,20 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     trees(14, 26, [6, 11]); return;
   }
   // who sets it going, where it leaves the ground: a footballer mid-kick, a golfer round their swing
-  const first = plan.things[0], p0 = first?.pos(0), v0 = first?.vel(0) || { x: 0, y: 0 }, struck = p0 && p0.y < 0.35 && Math.hypot(v0.x, v0.y) > 3 && c.person;
+  const first = plan.things[0], p0 = first?.pos(0), v0 = first?.vel(0) || { x: 0, y: 0 }, yb = plan.bank && p0 && Math.abs(p0.y - plan.bank.h) < 0.1 ? plan.bank.h : 0, struck = p0 && p0.y - yb < 0.35 && Math.hypot(v0.x, v0.y) > 3 && c.person;
   if (struck && name === 'pitch' && /ball/.test(first.noun)) {
     const g = c.person(); g.scale.setScalar(1.78); g.position.set(p0.x - 0.62, 0, 0.12); c.add(g); c.live((t, done, now) => g.userData.animate?.({ act: 'kick', u: t, now, look: 0.2 }));
   }
   if (struck && name === 'golf') {
     // side on to the ball, both hands on the club; the shoulders and the club come round after it is hit
     const H = 1.78, g = c.person(), club = O.build({ parts: [{ s: 'cyl', r: 0.007, h: 0.92, at: [0, -0.46, 0], m: 'steel' }, { s: 'cyl', r: 0.013, h: 0.26, at: [0, -0.06, 0], m: 'black' }, { s: 'box', d: [0.05, 0.05, 0.1], b: 0.015, at: [0, -0.93, 0.04], m: 'iron' }] }), arm = new THREE.Group();
-    g.scale.setScalar(H); g.rotation.y = -Math.PI / 2; g.position.set(p0.x, 0, -0.95); arm.position.set(p0.x, 0.8 * H, -0.95); arm.add(club); c.add(g, arm);
+    g.scale.setScalar(H); g.rotation.y = -Math.PI / 2; g.position.set(p0.x, yb, -0.95); arm.position.set(p0.x, yb + 0.8 * H, -0.95); arm.add(club); c.add(g, arm);
     c.live((t, done, now) => { const u = clamp(t / 0.45, 0, 1), e = u * u * (3 - 2 * u), s = 0.62 + 1.5 * e, tw = 1.25 * e, L = 0.31 * H; g.userData.animate?.({ act: 'stand', now, pose: { sN: s, sF: s, aN: -0.12, aF: -0.12, eN: 0.05, eF: 0.05, twist: tw, lean: -0.22 * (1 - e), hN: 0.12, hF: 0.12, kN: 0.2, kF: 0.2, gN: 1.2, gF: 1.2 } }); arm.rotation.y = tw; club.position.set(0, -Math.cos(s) * L, Math.sin(s) * L); club.rotation.x = -(0.45 + 2.2 * e); });
   }
   if (name === 'court') {
     // a hard court, blue inside its lines, the net across the way of the ball, a chair for the umpire, a fence behind
     // (served from the base line; a ball that comes down short of the net lands short of it here too)
-    const b0 = plan.things[0], xs = b0?.pos(0).x ?? plan.box.xLo, xe = b0?.pos(plan.tMax).x ?? xs + 12, ov = Array.from({ length: 80 }, (_, i) => b0?.pos((plan.tMax * i) / 79)).find((p) => p && p.x >= xs + 11.88), xn = ov && ov.y < 1.05 ? Math.max(xs + 11.88, xe + 1.5) : xs + 11.88, L = 23.77, W = 10.97, green = P.matt(0x4d7f5c, { roughness: 0.95 }), blue = std({ color: 0x3a6ea5, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), xm = xn;
+    const b0 = plan.things[0], xs = b0?.pos(0).x ?? plan.box.xLo, xe = b0?.pos(plan.tMax).x ?? xs + 12, ov = Array.from({ length: 80 }, (_, i) => b0?.pos((plan.tMax * i) / 79)).find((p) => p && p.x >= xs + 11.88), xn = ov && ov.y < 1.05 ? Math.max(xs + 11.88, xe + 1.5) : xs + 11.88, L = 23.77, W = 10.97, green = P.matt(0x4d7f5c, { roughness: 0.95 }), blue = std({ color: 0x3a6ea5, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), xm = plan.net ?? xn;
     lie(L + 14, W + 9, green, xm, 0.006, 0); lie(L, W, blue, xm, 0.01, 0); const ln = (w, d, x, z) => lie(w, d, paint, xm + x, 0.014, z);
     for (const s of [-1, 1]) { ln(L, 0.06, 0, s * W / 2); ln(L, 0.06, 0, s * 4.115); ln(0.08, W, s * L / 2, 0); ln(0.06, 8.23, s * 6.4, 0); } ln(12.8, 0.06, 0, 0);
     for (const s of [-1, 1]) { const q = mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.09, 18), P.paint(0x23402f)); q.position.set(xm, 0.545, s * 6.4); c.add(q); }
@@ -135,6 +135,23 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     const u = O.build({ parts: [...[-1, 1].flatMap((s) => [{ s: 'tube', p: [[-0.5, 0, s * 0.45], [-0.12, 1.75, s * 0.26]], r: 0.03, m: 'china' }, { s: 'tube', p: [[0.6, 0, s * 0.45], [0.15, 1.75, s * 0.26]], r: 0.03, m: 'china' }, { s: 'tube', p: [[-0.14, 1.75, s * 0.28], [-0.14, 2.4, s * 0.28]], r: 0.022, m: 'china' }]), ...[0.35, 0.7, 1.05, 1.4].map((y) => ({ s: 'box', d: [0.12, 0.03, 0.8 - y * 0.2], b: 0.01, at: [0.6 - y * 0.26, y, 0], m: 'oak' })), { s: 'box', d: [0.5, 0.05, 0.56], b: 0.02, at: [0.03, 1.77, 0], m: 'oak' }, { s: 'box', d: [0.04, 0.5, 0.56], b: 0.015, at: [-0.14, 2.15, 0], m: 'oak' }] }); u.position.set(xm, 0, -7.6); u.rotation.y = -Math.PI / 2; c.add(u);
     const zf = -W / 2 - 4.2, fm = std({ color: 0x2f5a45, roughness: 0.8 }), pts = []; for (let x = xm - 19; x <= xm + 19; x += 2.4) pts.push(x); many(new THREE.CylinderGeometry(0.035, 0.035, 3, 12).translate(0, 1.5, 0), fm, pts, (q, x, i) => set(q, i, x, 0, zf, 1, 1, 1)); const screen = lie(38, 2, std({ color: 0x24503c, roughness: 0.95, side: THREE.DoubleSide }), xm, 1.05, zf + 0.03); screen.rotation.x = 0; box(38.4, 0.05, 0.05, fm, xm, 3, zf); box(38.4, 0.05, 0.05, fm, xm, 2.07, zf);
     trees(-zf + 9, 26); return;
+  }
+  if (name === 'pool') {
+    // a racing pool: eight lanes of clear blue, the ropes between them, the lines on the bottom, blocks at both ends, flags over
+    const w0 = plan.shapes.find((s) => s.piece === 'water'), x0 = w0 ? w0.from[0] : 0, given = w0 ? w0.to[0] - x0 : 0, rch = Math.max(...plan.things.map((b) => Math.max(...[0, 0.25, 0.5, 0.75, 1].map((u) => b.pos(b.t0 + (b.tEnd - b.t0) * u).x)))) - x0, L = given > 0 && given <= 60 ? given : rch <= 25.5 ? 25 : 50, x1 = x0 + L, mid = x0 + L / 2, lane = 2.5, zF = 2.5 * lane, zB = -5.5 * lane, W = zF - zB, zm = (zF + zB) / 2;
+    const tile = std({ color: 0xe9e4d8, roughness: 0.55 }), rim = std({ color: 0xf7f7f4, roughness: 0.4 }), deck = (w, d, x, z) => lie(w, d, tile, x, 0.16, z);
+    lie(L, W, std({ color: 0x46b4d8, roughness: 0.08, metalness: 0.02, envMapIntensity: 1.1 }), mid, 0.006, zm);
+    const dark = std({ color: 0x1f6f9c, roughness: 0.4, transparent: true, opacity: 0.55, depthWrite: false }); for (let i = 0; i < 8; i++) { const z = zB + (i + 0.5) * lane; lie(L - 4, 0.25, dark, mid, 0.012, z); for (const s of [-1, 1]) lie(0.25, 1, dark, mid + s * (L / 2 - 2), 0.012, z); }
+    deck(L + 16, 7, mid, zB - 3.5 - 0.3); for (const s of [-1, 1]) deck(7.7, W + 0.6, mid + s * (L / 2 + 0.3 + 3.85), zm);
+    for (const [w, d, x, z] of [[L + 0.6, 0.3, mid, zB - 0.15], [0.3, W, x0 - 0.15, zm], [0.3, W, x1 + 0.15, zm]]) box(w, 0.2, d, rim, x, 0.08, z, 0.03);
+    // (the ropes: floats threaded close together, red at the ends, white and blue between)
+    const fl = []; for (let i = 1; i < 8; i++) { const z = zB + i * lane; if (z > zF - 0.1) continue; for (let x = x0 + 0.2; x < x1 - 0.1; x += 0.24) fl.push([x, z]); }
+    many(new THREE.CylinderGeometry(0.065, 0.065, 0.2, 12).rotateZ(Math.PI / 2), std({ color: 0xffffff, roughness: 0.5 }), fl, (q, [x, z], i) => { set(q, i, x, 0.035, z, 1, 1, 1); q.setColorAt(i, col.set(Math.min(x - x0, x1 - x) < 5 ? 0xd8392f : Math.floor((x - x0) / 1.2) % 2 ? 0xf6f6f2 : 0x2b62b0)); });
+    for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const z = zB + (i + 0.5) * lane, X = mid + s * (L / 2 + 0.55); if (z > zF - lane * 0.4) continue; const b = O.build({ parts: [{ s: 'box', d: [0.34, 0.5, 0.36], b: 0.03, at: [0, 0.25, 0], m: 'china' }, { s: 'box', d: [0.72, 0.07, 0.56], b: 0.02, at: [0, 0.55, 0], rot: [0, 0, 6], m: 'gloss', c: '#2b62b0' }] }); b.position.set(X, 0.16, z); b.rotation.y = s > 0 ? 0 : Math.PI; c.add(b); }
+    // flags on a line five metres from each wall, posts either side
+    const pole = P.paint(0xe7e9ea), cols = [0xd8392f, 0xf0c33a, 0x2b62b0, 0xffffff], fg = []; for (const X of L >= 20 ? [x0 + 5, x1 - 5] : []) { for (const z of [zB - 0.6]) box(0.06, 2.0, 0.06, pole, X, 1.1, z); box(0.012, 0.012, W, pole, X, 1.95, zm, 0.002); for (let z = zB; z < zF; z += 0.42) fg.push([X, z]); }
+    many(new THREE.ConeGeometry(0.13, 0.3, 3).rotateX(Math.PI), std({ color: 0xffffff, roughness: 0.9 }), fg, (q, [x, z], i) => { set(q, i, x, 1.79, z, 0.12, 1, 1); q.setColorAt(i, col.set(cols[i % 4])); });
+    stand(x0 - 2, x1 + 2, zB - 6.6, 5); trees(-zB + 22, 26); return;
   }
   if (name === 'carpark') {
     // a supermarket's car park: tarmac, bays marked out, cars in most of them, the shop's front beyond

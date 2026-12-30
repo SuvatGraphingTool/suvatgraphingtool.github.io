@@ -173,15 +173,10 @@ function raster(scene, cam, w, h) {
           if (emiss) out.add(emiss);
         }
         // fog, by the middle of the face
-        if (fog) {
-          const cx = (wp[0].x + wp[1].x + wp[2].x) / 3 - camP.x, cy = (wp[0].y + wp[1].y + wp[2].y) / 3 - camP.y, cz = (wp[0].z + wp[1].z + wp[2].z) / 3 - camP.z, dist = Math.hypot(cx, cy, cz);
-          const f = fog.isFogExp2 ? 1 - Math.exp(-((fog.density * dist) ** 2)) : Math.max(0, Math.min(1, (dist - fog.near) / (fog.far - fog.near)));
-          out.lerp(fog.color, f);
-        }
         // clip against the near plane, then fill
         if (mask) for (let j = 0; j < 3; j++) { v[j].u = UV.getX(ia[j]); v[j].v = UV.getY(ia[j]); }
         const poly = clip(v, near);
-        for (let j = 1; j + 1 < poly.length; j++) fill(poly[0], poly[j], poly[j + 1], out, alpha, mask);
+        for (let j = 1; j + 1 < poly.length; j++) fill(poly[0], poly[j], poly[j + 1], out, alpha, mask, fog && mat.fog !== false ? fog : null);
       }
     }
   }
@@ -200,7 +195,7 @@ function raster(scene, cam, w, h) {
     }
     return res;
   }
-  function fill(a, b, c, color, alpha0, mask) {
+  function fill(a, b, c, color, alpha0, mask, air) {
     const S = [a, b, c].map((p) => [(p.x / p.w * 0.5 + 0.5) * w, (-p.y / p.w * 0.5 + 0.5) * h, p.z / p.w]);
     const minX = Math.max(0, Math.floor(Math.min(S[0][0], S[1][0], S[2][0]))), maxX = Math.min(w - 1, Math.ceil(Math.max(S[0][0], S[1][0], S[2][0])));
     const minY = Math.max(0, Math.floor(Math.min(S[0][1], S[1][1], S[2][1]))), maxY = Math.min(h - 1, Math.ceil(Math.max(S[0][1], S[1][1], S[2][1])));
@@ -224,8 +219,11 @@ function raster(scene, cam, w, h) {
         if (k <= 0) continue; alpha = alpha0 * k;
       }
       if (alpha >= 0.6) dep[i] = z;
+      // (the air's haze, by each pixel's own distance: a triangle of the ground reaches from the camera to the horizon)
+      let { r: cr, g: cg, b: cb } = color;
+      if (air) { const d = 1 / (w0 / a.w + w1 / b.w + w2 / c.w), f = air.isFogExp2 ? 1 - Math.exp(-((air.density * d) ** 2)) : Math.max(0, Math.min(1, (d - air.near) / (air.far - air.near))); cr += (air.color.r - cr) * f; cg += (air.color.g - cg) * f; cb += (air.color.b - cb) * f; }
       const j = i * 3;
-      col[j] = col[j] * (1 - alpha) + color.r * alpha; col[j + 1] = col[j + 1] * (1 - alpha) + color.g * alpha; col[j + 2] = col[j + 2] * (1 - alpha) + color.b * alpha;
+      col[j] = col[j] * (1 - alpha) + cr * alpha; col[j + 1] = col[j + 1] * (1 - alpha) + cg * alpha; col[j + 2] = col[j + 2] * (1 - alpha) + cb * alpha;
     }
   }
 }

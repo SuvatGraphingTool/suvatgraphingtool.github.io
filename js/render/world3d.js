@@ -479,7 +479,7 @@ function build(o, envFor, sets) {
   } else {
     const dry = mood === 'desert';
     const bare = mood === 'moon' || mood === 'mars' || !!f.scene.ground;   // (the Moon, Mars, sand, snow: no grass, no trees)
-    lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : f.scene.meadow ? tiled(TEX.meadow(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz);
+    const turfAt = lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : f.scene.meadow ? tiled(TEX.meadow(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz); if (!bare && !dry && turfAt?.material) turfAt.material.userData.peekTint = [0.42, 0.55, 0.3];   // (tools/peek3d.mjs has no painted grass)
     if (kind === 'road') {
       lie(new THREE.PlaneGeometry(GW, 7.4), std({ map: tiled(TEX.tarmac(), GW / 4, 2), roughness: 0.88 }), camX, 0.012, 0);
       const paint = std({ color: 0xf1efe4, roughness: 0.7 });

@@ -141,7 +141,7 @@ function fly(st, step, W, tl) {
 }
 
 /** a vehicle's own motion: constant acceleration, no gravity (it is held by the road) */
-function drive(st, step) {
+function drive(st, step, W) {
   const a = v3(step.a), { p } = st;
   // a stage with its own heading turns the motion onto it, keeping the speed along it: a plane's
   // wheels touching the runway keep its speed along the ground and lose its sink
@@ -149,7 +149,7 @@ function drive(st, step) {
   const v = fin(step.speed) && step.dir ? mul(v3(step.dir), step.speed) : step.along ? mul(v3(step.along), dot(st.v, v3(step.along))) : st.v;
   const at = (t) => ({ p: add(add(p, mul(v, t)), mul(a, 0.5 * t * t)), v: add(v, mul(a, t)) });
   const u = step.until || {};
-  let T = Infinity, ev = null;
+  let T = Infinity, ev = null, surf = null;
   if (fin(u.t)) { T = u.t - st.t; ev = 'time'; }
   else if (fin(u.dt)) { T = u.dt; ev = 'time'; }   // (for so long, from when this stage begins)
   else if (u.stop) {
@@ -167,11 +167,22 @@ function drive(st, step) {
     const T0 = Math.abs(along) < 1e-12 ? (s > 0 ? u.dist / s : null) : roots(0.5 * along, s, -u.dist, 1e-9)[0];
     if (T0 == null) return fail('never-reaches', step, `It stops before it has gone ${u.dist} m.`);
     T = T0; ev = 'distance';
+  } else if (u.hit) {
+    // on until it comes down onto something (a parachutist to the ground): the first surface its path crosses; if it never does, for ever
+    for (const s of W?.surfaces || []) {
+      const nx = -(s.y2 - s.y1), ny = s.x2 - s.x1, f0 = nx * (p[0] - s.x1) + ny * (p[1] - s.y1);
+      for (const t of roots(0.5 * (nx * a[0] + ny * a[1]), nx * v[0] + ny * v[1], f0, Math.abs(f0) < 1e-9 ? 1e-6 : EPS)) {
+        const q = at(t).p, k = ((q[0] - s.x1) * (s.x2 - s.x1) + (q[1] - s.y1) * (s.y2 - s.y1)) / (nx * nx + ny * ny);
+        if (k < -1e-9 || k > 1 + 1e-9) continue;
+        if (!(t > T)) { T = t; surf = s.id; ev = 'lands'; }
+        break;
+      }
+    }
   }
   const seg = { kind: 'drive', t0: st.t, t1: st.t + T, at: (t) => at(t - st.t) };
   // (a stage may name the moment it ends: a plane's run along the runway ends as it "lifts off")
   const kind = typeof step.name === 'string' && ev ? step.name : ev, was = kind === ev ? {} : { was: ev };
-  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: kind && { kind, ...was } };
+  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: kind && { kind, ...was, ...(surf ? { on: surf } : {}) } };
 }
 
 /** carried by another body: the same offset from it all the way */

@@ -45,3 +45,47 @@ let n = 0; const ok = (v, what) => { assert.ok(v, what); n += 1; };
   ok(familyOf('rover').family === 'object' && familyOf('vending machine').family === 'object', 'a rover and a vending machine have shapes of their own');
 }
 console.log(`faithful: ${n} of ${n}`);
+// what an engine gives: its force, resistance and all, and the power and the work of it
+{
+  const car = (m, asks, mass = 1000, g = 9.8) => solve({ g, course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'car', is: 'car', mass, moves: m }], asks: asks.map((q) => ({ q, thing: 'car' })) }).answers.map((q) => q.value), near = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-4 * Math.max(1, Math.abs(b[i])));
+  assert.ok(near(car({ speed: 25, accel: 0, resistance: 600 }, ['power', 'driving force']), [15000, 600]), 'a car at a steady 25 m/s against 600 N: 15 kW');
+  assert.ok(near(car({ speed: 0, force: 2000, resistance: 500, until: 10 }, ['driving force', 'power', 'work', 'acceleration']), [2000, 30000, 150000, 1.5]), 'a 2000 N engine for 10 s');
+  assert.ok(near(car({ speed: 20, accel: -4, resistance: 300, until: 'stops' }, ['braking force']), [3700]), 'brakes: what the road does not do');
+  assert.ok(near(car({ speed: 2, accel: 0, until: 10, dir: 'up' }, ['power', 'work', 'tension'], 60, 10), [1200, 12000, 600]), 'lifted at a steady 2 m/s');
+  console.log('faithful: an engine’s force, power and work, 4 of 4');
+}
+// a parachutist: falls free, opens the canopy, comes down steadily and stops when they are down
+{
+  const title = 'A parachutist falls freely from 300 m for 4 s, then opens the parachute and comes down at a steady 6 m/s.';
+  const { r, plan } = like(title, { g: 10, course: [{ piece: 'ground' }], things: [{ id: 'parachutist', is: 'parachutist', mass: 80, start: { air: 300 }, story: [{ do: 'fall', until: 4 }, { do: 'descend', speed: 6, until: 'lands' }] }], asks: [{ q: 'time', thing: 'parachutist', at: 'lands' }] });
+  assert.ok(Math.abs(r.answers[0].value - (4 + 220 / 6)) < 1e-6, `parachutist lands: ${r.answers[0].value}`);
+  assert.equal(plan.things[0].family, 'skydiver');
+  const s = solve({ course: [{ piece: 'ground' }], things: [{ id: 'p', is: 'parachutist', start: { air: 40 }, moves: { speed: 5, accel: 0, dir: 'down' } }], asks: [{ q: 'time', thing: 'p', at: 'lands' }] });
+  assert.ok(Math.abs(s.answers[0].value - 8) < 1e-6, 'a steady descent ends on the ground');
+  console.log('faithful: a parachutist, 3 of 3');
+}
+// a flying saucer over the cow it lifts, which it does not let fall; a genie on his carpet; a skate ramp; straight up is solid
+{
+  const cow = like('A UFO lifts a cow of mass 600 kg from rest off a field with a constant upward force of 7000 N. How high is the cow after 6 s?', { course: [{ piece: 'ground', is: 'field' }], things: [{ id: 'cow', is: 'cow', mass: 600, moves: { speed: 0, dir: 'up', force: 7000, until: 6 } }], asks: [{ q: 'height', thing: 'cow', at: { time: 6 } }] });
+  assert.ok(Math.abs(cow.r.answers[0].value - 0.5 * (7000 / 600 - 9.8) * 36) < 1e-6 && Math.abs(cow.l.tMax - 6) < 1e-6, 'the cow is held at the end');
+  assert.ok(cow.plan.saucer?.y > cow.plan.things[0].pos(6).y, 'the saucer is over it');
+  assert.ok(!cow.l.bodies[0].line, 'straight up is a solid line');
+  const genie = like('A genie flying level on a magic carpet at 10 m/s, 44.1 m above the desert, drops his lamp.', { course: [{ piece: 'ground', is: 'desert' }], things: [{ id: 'genie', is: 'genie', start: { air: 44.1 }, moves: { speed: 10 } }, { id: 'lamp', is: 'lamp', start: { in: 'genie' }, release: 0 }], asks: [{ q: 'distance', thing: 'lamp', at: 'lands', from: 'start' }] });
+  assert.ok(genie.plan.things.some((b) => b.noun === 'genie on a carpet' && b.obj), 'the genie is on his carpet');
+  console.log('faithful: a saucer, a genie, 4 of 4');
+}
+// what goes into something and stops (or comes out), a length and back, a swing let go from a height, a net's own thickness
+{
+  const { setupFrom } = await import('../js/scene/setups.js'), { solveSketch } = await import('../js/scene/sketch.js'), { read } = await import('../js/scene/reader.js'), { sketchLike } = await import('../js/render/sketch3d.js');
+  const ask = (q) => { const k = setupFrom(q); return k && (k.sketch ? solveSketch(k.sketch) : solve(k.scene)); }, near = (a, b, m) => assert.ok(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), `${m}: ${a} not ${b}`);
+  const Q = 'An arrow of mass 0.05 kg hits a target at 60 m/s and goes 0.15 m into it. Find the average resistance of the target.', a = ask(Q);
+  near(a.answers[0].value, 600, 'the arrow'); assert.equal(sketchLike(a, { title: Q, text: Q })?.id, 'sketch:goes_into');
+  near(ask('A bullet of mass 0.01 kg passes through a plank 5 cm thick. It goes in at 400 m/s and emerges at 250 m/s. Find the average resistance of the wood.').answers[0].value, 9750, 'through a plank');
+  const swim = 'A swimmer swims one length of a 50 m pool in 40 s, turns, and swims back in 45 s. Find her average speed for the whole swim.', w = ask(swim); near(w.answers[0].value, 100 / 85, 'there and back');
+  assert.equal(sceneLike(w, { title: swim }).scene.plan.place, 'pool');
+  const say = async (q, scene) => (await read(q, async () => JSON.stringify({ restate: q, scene }))).result.answers[0].value;
+  near(await say('A girl on a swing is let go from rest 0.8 m above the lowest point. Using g = 10 N/kg, what is her greatest speed?', { g: 10, course: [{ piece: 'ground' }], things: [{ id: 'girl', is: 'girl', start: { hangs: 'swing' }, story: [{ do: 'swing', on: 'swing', until: 'bottom' }] }], links: [{ id: 'swing', is: 'string', holds: 'girl', angle: 42.9 }], asks: [{ q: 'speed', thing: 'girl', at: 'bottom' }] }), 4, 'the swing');
+  const net = await say('A tennis ball is hit horizontally at 45 m/s from a height of 2.5 m. The net is 12 m away and 0.9 m high. By how much does the ball clear the net?', { course: [{ piece: 'cliff', height: 2.5, is: 'table' }, { piece: 'box', is: 'net', gap: 12, length: 0.5, height: 0.9 }, { piece: 'ground' }], things: [{ id: 'ball', is: 'tennis ball', start: { at: 'cliff.edge' }, launch: { speed: 45, angle: 0 } }], asks: [{ q: 'clearance', thing: 'ball', over: 'net' }] });
+  assert.ok(Math.abs(net - 1.2516) < 0.005, `over the net by ${net}`);
+  console.log('faithful: arrows, lengths, swings and nets, 7 of 7');
+}

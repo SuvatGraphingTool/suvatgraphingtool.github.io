@@ -34,6 +34,7 @@ import { makeBuildings } from './buildings3d.js';
 import { ANIMALS, animal, animalFor } from './models3d/animals.js';
 import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
+import { parachute } from './models3d/parachute.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -191,7 +192,7 @@ export function buildCourse(c, plan) {
   const lamp = (color, power = 0.8) => std({ color, emissive: color, emissiveIntensity: power, roughness: 0.3 });
   const water = () => std({ color: 0x2c5f70, roughness: 0.12, metalness: 0.05, envMapIntensity: 1.1, bumpMap: texOf('waves', 0.6, 0.6), bumpScale: 0.25 });
   const rockMat = (snow) => std({ map: texOf('rock', 1, 1), color: snow ? 0x8d8a84 : 0x9b8f80, roughness: 0.95 });
-  const ground = (repeat) => (c.grass ? c.grass(repeat, repeat) : matt(0x6f9a55));
+  const ground = (repeat) => { const m = c.grass ? c.grass(repeat, repeat) : matt(0x6f9a55); if (c.grass) m.userData.peekTint ??= [0.3, 0.42, 0.18]; return m; };   // (peekTint: tools/peek3d.mjs has no painted grass)
   const things = plan.things || [];
   const byKey = Object.fromEntries(things.map((b) => [b.key, b]));
   let homes = null;   // (the makers of ordinary rooms and things: js/render/homes3d.js, made when first wanted)
@@ -333,6 +334,8 @@ export function buildCourse(c, plan) {
   if (plan.room?.home) homeLight(plan.room);
   if (plan.ledge) rockLedge(plan.ledge);
   if (plan.hole) holeIn(plan.hole);
+  if (plan.bank) bankOf(plan.bank);
+  if (plan.saucer) saucer(plan.saucer);
   if (plan.building) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build(plan.building); if (q) c.add(q); }
   if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
 
@@ -374,6 +377,7 @@ export function buildCourse(c, plan) {
     else if (f === 'plane') { if (b.airliner) airlinerMover(b); else plane(b); }
     else if (f === 'creature') creature(b);
     else if (f === 'skier') skier(b);
+    else if (f === 'skydiver') skydiver(b);
     else if (f === 'boat') boatMover(b);
     else if (f === 'motorbike') bikeMover(b);
     else if (f === 'lift') liftMover(b);
@@ -519,7 +523,7 @@ export function buildCourse(c, plan) {
         sh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hit.n); sh.material.opacity = 0.75; sh.material.color.set(0x34508a); c.add(sh);
       }
       // ski tracks across the foreground: pairs of grooves in the snow, wandering, each a ribbon laid on the made snow
-      { const tm = new THREE.MeshBasicMaterial({ color: 0x8ea6d0, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }), rT = P.rng(31);
+      if (plan.snow) { const tm = new THREE.MeshBasicMaterial({ color: 0x8ea6d0, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }), rT = P.rng(31);
         for (let k = 0; k < 4; k++) {
           const z0 = 5.5 + k * 3.6 + rT() * 2, A = 1 + rT() * 2.5, ph = rT() * TAU, wl = 14 + rT() * 16, xa = F.x0 - 25, xb = F.x1 + 25;
           for (const off of [-0.11, 0.11]) {
@@ -537,6 +541,7 @@ export function buildCourse(c, plan) {
       // (no young spruce on the near side: on a groomed piste they read as trees in the middle of the run)
       if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
         if (yt.length) c.add(SC.conifers(yt)); }
+      if (!plan.snow && plan.hillRoad) hillRoad();
       const ref = along(plan.land.pts, cx);
       // (the ridges stand from well below the lowest of the land, so the sky never shows under them where it falls away)
       const yLow = Math.min(0, ...plan.land.pts.map((q) => q[1])) - 400;
@@ -553,9 +558,9 @@ export function buildCourse(c, plan) {
     const bare = verges(F);
     const inBare = (z) => bare.some(([a, b]) => z > a && z < b);
     // the floor under the action: grass worn in patches, earth and clover, fading out at its rim
-    if (!plan.waterLow && !cliff0 && !bare.length) c.add(SC.floor({ x: cx, z: plan.hasWell ? -6 : -1.5, rx: Math.max(14, fw * 0.75), rz: plan.hasWell ? 9 : Math.max(10, Math.min(r * 0.45, 26)), y: top }));
+    if (!plan.waterLow && !cliff0 && !bare.length && !plan.snow) c.add(SC.floor({ x: cx, z: plan.hasWell ? -6 : -1.5, rx: Math.max(14, fw * 0.75), rz: plan.hasWell ? 9 : Math.max(10, Math.min(r * 0.45, 26)), y: top }));
     // the grass is not one even green: patches of it lusher, drier, worn to earth and clover, here and there
-    if (!plan.waterLow && !plan.hasWell && !fin(bare.farm)) {
+    if (!plan.waterLow && !plan.hasWell && !fin(bare.farm) && !plan.snow) {
       const rp = P.rng(57), tints = [0x7f9a5c, 0xd6cc8e, 0xa7b878, 0x8a9e60, 0xc9b98a];
       for (let i = 0; i < 22; i++) {
         const x = cx + (rp() - 0.5) * (fw + 40) * 1.6, z = lerp(-Math.min(60, r * 1.4), Math.min(camZ - 8, 14), rp()), rx = 2.5 + rp() * 7, rz = rx * (0.4 + rp() * 0.5);
@@ -569,7 +574,7 @@ export function buildCourse(c, plan) {
     // in front: undergrowth from just in front of the motion's plane to past the foot of the picture, across all of
     // the picture's width wherever the camera goes along the motion — grass, ferns, flowers, a stone or two — each kept
     // under the line from the camera to the ground the motion is on, so none of it stands in front of the motion
-    if (!plan.hasWell && !plan.waterLow && camZ > zFront + 1) {
+    if (!plan.hasWell && !plan.waterLow && !plan.snow && camZ > zFront + 1) {
       const fx = look[0] - cam[0], fy = look[1] - camY, fz = look[2] - camZ, fl = Math.hypot(fx, fy, fz) || 1, hz = Math.hypot(fx, fz) / fl;
       const dip = Math.asin(clamp(-fy / fl, -0.99, 0.99)) + Math.atan(ty), cz = fz / fl / (hz || 1);
       const reachD = dip > 0.02 ? (camY - top) / Math.tan(dip) : 40;   // (how far off, along the ground, the picture's foot is)
@@ -610,6 +615,7 @@ export function buildCourse(c, plan) {
     if (things.some((b) => b.family === 'lift')) { low.length = 0; bush.length = 0; }   // (at the foot of an office block a paved forecourt, not a meadow)
     if (plan.waterLow && !cliff0) { trees.length = 0; bush.length = 0; low.length = 0; }   // (open water: nothing grows on it)
     if (plan.bridge) { const dry = (q) => q.z < -34 || q.z > 36; trees.splice(0, trees.length, ...trees.filter(dry)); bush.splice(0, bush.length, ...bush.filter(dry)); low.length = 0; }   // (the river under a bridge is open water)
+    if (plan.snow) { c.add(SC.conifers(trees)); trees.length = 0; bush.length = 0; low.length = 0; }   // (snow lies: firs, and no grass)
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
@@ -1202,6 +1208,7 @@ export function buildCourse(c, plan) {
   /** The box of the course: a bus, a lorry, a wall, a table, a building, or a container, its top exactly at the height. */
   function boxPiece(s) {
     const is = String(s.is || 'box').toLowerCase(), L = s.length, H = s.height, x0 = s.from[0], y0 = s.from[1];
+    if (plan.net != null && /\bnet\b/.test(is)) return;   // (the court's: js/render/places3d.js)
     let o;
     // (a parked bus faces back along the course, its front and its door to whatever comes at it; its roof is the course's)
     if (/bus|coach/.test(is)) { o = coach(THREE, { L, H, color: 0xc8302c, pod: false, doors: -1 }); o.o.rotation.y = Math.PI; }
@@ -1508,6 +1515,37 @@ export function buildCourse(c, plan) {
     const A = creatureOf(who) || creatureOf('cat'), a = animal(THREE, A.key), k = clamp((h * 0.075) / A.top, 1, 3.4); a.outer.scale.setScalar(k); a.outer.position.set(x - A.long * k * 0.5 - 0.15, h - tip - 0.03, -0.1); c.add(a.outer);
   }
 
+  /** A lane over the hills, laid on the land's own line: tarmac, its edges worn, a dash down its middle. */
+  function hillRoad() {
+    const pts = plan.land.pts, xa = plan.frame.x0 - 260, xb = plan.frame.x1 + 260, X = [xa, ...pts.map((q) => q[0]).filter((x) => x > xa && x < xb), xb], fine = [];
+    for (let i = 0; i + 1 < X.length; i++) { const n = Math.max(1, Math.ceil((X[i + 1] - X[i]) / 4)); for (let j = 0; j < n; j++) fine.push(X[i] + ((X[i + 1] - X[i]) * j) / n); } fine.push(xb);
+    const strip = (z0, z1, up, mat, keep = () => true) => { const pos = [], idx = [], uv = []; fine.forEach((x, i) => { const y = Math.max(0, along(pts, x)) + up; pos.push(x, y, z0, x, y, z1); uv.push(x / 8, 0, x / 8, 1); if (i && keep(x)) { const a = i * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const q = mesh(g, mat, false); q.receiveShadow = true; c.add(q); };
+    const lay = (o, k) => std({ roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k, ...o });
+    strip(-3.4, 3.2, 0.015, lay({ color: 0x8f8a78 }, 1)); strip(-3.05, 2.85, 0.03, lay({ color: 0x53565a }, 2));
+    const posts = []; for (let x = Math.ceil(xa / 12) * 12; x < xb; x += 12) posts.push(x);
+    const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.07, 1.15, 10).translate(0, 0.5, 0), matt(0x7a6248), posts.length), M4 = new THREE.Matrix4(); posts.forEach((x, i) => post.setMatrixAt(i, M4.makeTranslation(x, Math.max(0, along(pts, x)), -4.6))); post.castShadow = true; c.add(post);
+    for (const h of [0.45, 0.95]) { const w = new THREE.CatmullRomCurve3(posts.map((x) => new THREE.Vector3(x, Math.max(0, along(pts, x)) + h, -4.6)), false, 'catmullrom', 0); c.add(mesh(new THREE.TubeGeometry(w, posts.length * 2, 0.012, 5), matt(0x9aa0a4), false)); }
+    const dash = lay({ color: 0xf0eee4 }, 3); for (let x = Math.ceil(xa / 9) * 9; x < xb - 4; x += 9) { const g = new THREE.PlaneGeometry(3, 0.12).rotateX(-Math.PI / 2), y0 = Math.max(0, along(pts, x)), y1 = Math.max(0, along(pts, x + 3)), q = mesh(g, dash, false); q.position.set(x + 1.5, (y0 + y1) / 2 + 0.045, -0.1); q.rotation.z = Math.atan2(y1 - y0, 3); c.add(q); }
+  }
+
+  /** A flying saucer holding station at y over what it lifts, its beam down to it and on to the ground. */
+  function saucer({ x, y, key }) {
+    const g = smalls().build(objectOf('flying saucer')), b = byKey[key], gy = groundAt(x), L = y - gy; g.scale.setScalar(1.5); g.position.set(x, y, 0); c.add(g);
+    const beam = mesh(new THREE.CylinderGeometry(1.4, 3.4, L, 40, 1, true).translate(0, -L / 2, 0), new THREE.MeshBasicMaterial({ color: 0x9dffc4, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }), false); beam.position.set(x, y + 0.2, 0); beam.renderOrder = 3; c.add(beam);
+    const pool = mesh(new THREE.CircleGeometry(3.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8ffdc, transparent: true, opacity: 0.4, depthWrite: false }), false); pool.position.set(x, gy + 0.05, 0); c.add(pool);
+    c.live((t, done, now) => { g.rotation.y = (now || 0) / 1600; g.position.y = y + 0.12 * Math.sin((now || 0) / 700); if (b) beam.material.opacity = 0.17 + 0.05 * Math.sin((now || 0) / 260); });
+  }
+
+  /** A grassy bank: level on top to its edge at x, its face falling away over `run` to the ground below. */
+  function bankOf({ x, h, run }) {
+    const W = Math.max(60, plan.frameW || 0), zB = -34, zF = Math.max(9, h * 1.2), nz = 40, prof = [[-W, 0], [-W * 0.4, 0], [-6, 0], [-1.6, 0], [0, 0], ...[0.12, 0.28, 0.46, 0.64, 0.8, 0.92, 1].map((u) => [run * u, u * u * (3 - 2 * u) * 0.35 + u * 0.65])], pos = [], idx = [], uv = [];
+    prof.forEach(([dx, d], r) => { for (let j = 0; j <= nz; j++) { const z = zF + ((zB - zF) * j) / nz, off = Math.max(0, Math.abs(z) - 1.6), w = r >= 4 ? -Math.min(off * off * 0.03, 9) + (noise2(z * 0.2, 5) - 0.5) * Math.min(off, 4) * 0.5 - Math.min(off, 1) * 0.2 : 0, X = x + dx + w; pos.push(X, h * (1 - d) - (d === 1 ? 0.05 : 0.004), z); uv.push(X / 4, (z + h * d) / 4); } });
+    for (let r = 0; r + 1 < prof.length; r++) for (let j = 0; j < nz; j++) { const a = r * (nz + 1) + j, b = a + nz + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals(); const turf = c.grass ? c.grass(1, 1).clone() : matt(0x6f9a55); turf.side = THREE.DoubleSide; c.add(mesh(G, turf));
+    const sh = new THREE.Shape(); sh.moveTo(x - W, 0); prof.forEach((_, r) => { const i = r * (nz + 1) * 3; sh.lineTo(pos[i], Math.max(0, pos[i + 1])); }); sh.closePath(); const end = mesh(new THREE.ShapeGeometry(sh), turf); end.position.z = zF; c.add(end);
+    const T = []; for (let i = 0; i < 90; i++) { const z = lerp(zB, zF, SC.rnd()); if (Math.abs(z) < 2) continue; T.push({ x: x - SC.rnd() * 26 - Math.min(Math.max(0, Math.abs(z) - 1.6) ** 2 * 0.03, 9) - 1.5, y: h, z, s: 0.2 + 0.25 * SC.rnd() }); } c.add(SC.tufts(T));
+  }
+
   /** A hole in a small bank of turf, its mouth to whatever runs for it: the mouth at x, r high. */
   function holeIn({ x, y, way, r }) {
     const R = r * 2.6, g = group(), geo = new THREE.SphereGeometry(1, 40, 20, 0, TAU, 0, Math.PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * (noise2(p.getX(i) * 3 + 5, p.getZ(i) * 3 + 2) - 0.5); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } geo.computeVertexNormals();
@@ -1541,7 +1579,13 @@ export function buildCourse(c, plan) {
     const [f0, f1] = b.flight || [b.t0, b.tEnd], N = 520, rnd = P.rng(31), p0 = b.pos(f0), v0 = b.vel(f0 + 1e-3), a = Math.atan2(v0.y, v0.x), span = Math.max(4, Math.hypot(b.pos(f1).x - p0.x, b.pos(f1).y - p0.y)), k = clamp(span * 0.1, 1, 4.5);
     const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0x58aee0, roughness: 0.08, transparent: true, opacity: 0.8, clearcoat: 1, depthWrite: false }), N), M = new THREE.Matrix4(), J = Array.from({ length: N }, () => [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, 0.6 + rnd() * 0.8, rnd()]); m.frustumCulled = false; m.castShadow = true; c.add(m);
     const O = smalls(), noz = group(); noz.add(O.build({ parts: [{ s: 'lathe', p: [[0, -0.6], [0.06, -0.6], [0.065, -0.3], [0.045, -0.12], [0.03, 0], [0.02, 0], [0, -0.05]], at: [0, 0, 0], m: 'brass' }, { s: 'torus', R: 0.075, r: 0.018, at: [0, -0.5, 0], rot: [90, 0, 0], m: 'rubber' }] })); noz.scale.setScalar(k); noz.rotation.z = a - Math.PI / 2; noz.position.set(p0.x, p0.y, p0.z || 0); c.add(noz);
-    const gy = groundAt(p0.x), bx = p0.x - Math.cos(a) * 0.55 * k, by = p0.y - Math.sin(a) * 0.55 * k, hose = new THREE.CatmullRomCurve3([new THREE.Vector3(bx, Math.max(by, gy + 0.05), 0), new THREE.Vector3(bx - 0.5 * k, gy + 0.06 * k, 0.1), new THREE.Vector3(bx - 1.6 * k, gy + 0.05 * k, 0.5 * k), new THREE.Vector3(bx - 2.8 * k, gy + 0.05 * k, -0.3 * k), new THREE.Vector3(bx - 4 * k, gy + 0.3 * k, -1.2 * k)]); c.add(mesh(new THREE.TubeGeometry(hose, 50, 0.05 * k, 10), matt(0xb8322a, { roughness: 0.8 })));
+    if (/\bfountain\b/.test(plan.words || '')) {
+      // a stone fountain: a round basin of water, a pillar with a bowl on it, the nozzle at the bowl's middle (at the height the water leaves)
+      const gy = groundAt(p0.x), R = clamp(span * 0.32, 1.1, 2.6), st = matt(0xcfc8ba, { roughness: 0.9 }), wat = new THREE.MeshPhysicalMaterial({ color: 0x4fa6d0, roughness: 0.06, clearcoat: 1 }), g = group(), top = Math.max(0.05, p0.y - gy);
+      const ring = mesh(new THREE.LatheGeometry([[R * 0.9, 0], [R * 1.08, 0], [R * 1.08, 0.12], [R, 0.16], [R, 0.42], [R * 1.05, 0.46], [R * 1.05, 0.54], [R * 0.9, 0.54], [R * 0.9, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 64), st), pool = mesh(new THREE.CircleGeometry(R * 0.91, 56).rotateX(-Math.PI / 2), wat, false); pool.position.y = 0.4; g.add(ring, pool);
+      noz.rotation.z = 0; const pil = mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.5 + top, 24), st); pil.position.y = (0.5 + top) / 2 - 0.12; g.add(pil); g.position.set(p0.x, gy, 0); c.add(g); noz.scale.setScalar(0.6); noz.position.set(p0.x, p0.y + 0.02, 0);
+    }
+    const gy = groundAt(p0.x), bx = p0.x - Math.cos(a) * 0.55 * k, by = p0.y - Math.sin(a) * 0.55 * k, hose = new THREE.CatmullRomCurve3([new THREE.Vector3(bx, Math.max(by, gy + 0.05), 0), new THREE.Vector3(bx - 0.5 * k, gy + 0.06 * k, 0.1), new THREE.Vector3(bx - 1.6 * k, gy + 0.05 * k, 0.5 * k), new THREE.Vector3(bx - 2.8 * k, gy + 0.05 * k, -0.3 * k), new THREE.Vector3(bx - 4 * k, gy + 0.3 * k, -1.2 * k)]); if (!/\bfountain\b/.test(plan.words || '')) c.add(mesh(new THREE.TubeGeometry(hose, 50, 0.05 * k, 10), matt(0xb8322a, { roughness: 0.8 })));
     const eng = /fire ?(engine|truck|fighter)|firem[ae]n|fire brigade/.test(plan.words || '') && (objectOf('fire engine') || null); if (eng) { const e = O.build(eng), L = eng.size[0]; e.position.set(bx - 4 * k - L / 2 + 0.5, gy, -1.6 * k); c.add(e); }
     // (a garden hose: held in both hands by someone standing there)
     else if (p0.y - gy > 0.55 && p0.y - gy < 1.7 && k < 2.2) { const f = c.person(), sh = 1.42, arm = Math.atan2(0.56, gy + sh - by); f.scale.setScalar(1.76); f.position.set(bx - 0.3, gy, 0); c.add(f); c.live((t, done, now) => f.userData.animate?.({ act: 'stand', now, pose: { lean: 0.06, head: 0.1, sN: arm, sF: arm, eN: 0.25, eF: 0.25, aN: -0.18, aF: -0.18, hN: 0.22, hF: -0.18, kN: 0.12, kF: 0.12 } })); }
@@ -2314,6 +2358,18 @@ export function buildCourse(c, plan) {
     });
   }
 
+  /** Someone under a parachute: flat out in the free fall, then the canopy breaks out over them and they hang from it. */
+  function skydiver(b) {
+    const g = group(), fig = c.person(), k = b.vscale || 1, ch = parachute(THREE), body = group(); fig.scale.setScalar(1.76); body.add(fig); body.add(at(rbox(0.2, 0.42, 0.34, 0.06, matt(0x2c4a7c)), -0.17, 1.2, 0)); ch.o.position.y = 1.42; g.add(body, ch.o); g.scale.setScalar(k); c.add(g);
+    const open = b.segs.find((q) => q.kind === 'drive')?.t0 ?? Infinity, down = b.tEnd;
+    c.live((t, done, now) => {
+      const p = b.pos(t), u = smooth(0, 0.7, t - open + (open < 1e-6 ? 1 : 0)), landed = t >= down - 1e-6 && p.y < 1; g.position.set(p.x, p.y, p.z);
+      ch.o.visible = u > 0.02; ch.o.scale.set(0.12 + 0.88 * u, 0.55 + 0.45 * u, 0.12 + 0.88 * u); ch.o.rotation.z = 0.05 * Math.sin((now || 0) / 900);
+      const flat = open === Infinity || t < open ? smooth(0, 1.1, t - b.t0) : 1 - u; body.rotation.z = -1.25 * flat * (landed ? 0 : 1); body.position.y = 0.5 * flat;   // (falling free: face down, arms and legs out)
+      fig.userData.animate?.({ act: 'stand', now, pose: { lean: 0.02, head: 0.1 + 0.5 * flat, sN: lerp(2.75, 1.9, flat), sF: lerp(2.75, 2.2, flat), eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: lerp(0.22, -0.35, flat), hF: lerp(0.05, -0.2, flat), kN: lerp(0.35, 0.7, flat), kF: lerp(0.3, 0.7, flat) } });
+    });
+  }
+
   /** A skier: the stage's own person, on skis, leaning into the air; the skis come round to the slope she lands on. */
   const SKI_AIR = { lean: -0.42, chest: 0.05, head: 0.35, hN: 0.95, hF: 0.95, kN: 1.15, kF: 1.15, fN: -0.25, fF: -0.25, sN: 0.55, sF: 0.55, aN: 0.18, aF: 0.18, eN: 0.55, eF: 0.55 };
   /** A lift: a glass-fronted car of brushed steel, a passenger in it, hung on its ropes from the machine room at the
@@ -2501,6 +2557,10 @@ export function buildCourse(c, plan) {
     body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
     if (b.rider) mount(b, g);
     const k = b.vscale || 1; g.scale.setScalar(k);
+    if (/pancake|omelette|crepe/.test(b.noun || '') && /\bpan\b/.test(plan.words || '')) {
+      // the pan it is tossed from, held out in front, flicked up as it leaves
+      const pan = O.build(objectOf('pan')), p = b.pos(b.t0), hold = group(); pan.rotation.y = Math.PI; hold.add(pan); hold.scale.setScalar(b.vscale || 1); hold.position.set(p.x, p.y - 0.012 * (b.vscale || 1), p.z); c.add(hold); c.live((t) => { hold.rotation.z = 0.22 * Math.sin(Math.PI * clamp((t - b.t0) / 0.3, 0, 1)); });
+    }
     const [f0, f1] = b.flight || [0, 0], v0 = b.flight ? b.vel(f0 + 1e-3) : { x: 0 }, way = v0.x < 0 ? -1 : 1, fast = Math.min(1, Math.hypot(v0.x, v0.y || 0) / 3 + 0.25), T = f1 - f0;
     const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
     if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }

@@ -14,7 +14,7 @@ for (const [words, o, want] of [
   ['a curling stone slides', {}, 'ice'], ['an ice hockey puck', {}, 'ice'], ['a frog on a lily pad', {}, 'pond'], ['a golf ball is hit', {}, 'golf'], ['a football is kicked', {}, 'pitch'],
   ['a ball on the beach', {}, 'beach'], ['a camel in the desert', {}, 'desert'], ['a snail crawls', { small: true }, 'garden'], ['a stone is thrown', {}, null], ['a ball rolls down a slope', {}, null],
 ]) ok(placeOf(words, o) === want, `“${words}” is ${want} (${placeOf(words, o)})`);
-ok(Object.keys(PLACE).length === 11, 'every place says its ground');
+ok(Object.keys(PLACE).length === 12, 'every place says its ground');
 
 const like = (scene, title) => { const r = solve(scene); return r.ok === false ? null : sceneLike(r, { title }); };
 const level = (things, asks, more = {}) => ({ course: [{ piece: 'ground' }], things, asks, ...more });
