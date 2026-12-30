@@ -449,7 +449,7 @@ export function buildCourse(c, plan) {
     // the floor under the action: grass worn in patches, earth and clover, fading out at its rim
     if (!plan.waterLow && !cliff0 && !bare.length) c.add(SC.floor({ x: cx, z: plan.hasWell ? -6 : -1.5, rx: Math.max(14, fw * 0.75), rz: plan.hasWell ? 9 : Math.max(10, Math.min(r * 0.45, 26)), y: top }));
     // the grass is not one even green: patches of it lusher, drier, worn to earth and clover, here and there
-    if (!plan.waterLow && !plan.hasWell) {
+    if (!plan.waterLow && !plan.hasWell && !fin(bare.farm)) {
       const rp = P.rng(57), tints = [0x7f9a5c, 0xd6cc8e, 0xa7b878, 0x8a9e60, 0xc9b98a];
       for (let i = 0; i < 22; i++) {
         const x = cx + (rp() - 0.5) * (fw + 40) * 1.6, z = lerp(-Math.min(60, r * 1.4), Math.min(camZ - 8, 14), rp()), rx = 2.5 + rp() * 7, rz = rx * (0.4 + rp() * 0.5);
@@ -477,26 +477,80 @@ export function buildCourse(c, plan) {
         if (s < 0.12) continue;
         list.push({ x, y: top, z, s });
       }
-      for (let i = 0; i < Math.round(n / 40); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
+      for (let i = 0; i < (fin(bare.farm) ? 0 : Math.round(n / 40)); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
       c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));
     }
     // behind: trees, close enough to read, back from the motion; bushes and undergrowth at their feet
     const trees = [], low = [], bush = [];
     const back = cliff0 ? 16 : plan.hasWell ? 26 : Math.max(14 + fw * 0.08, Math.min(r * 1.3, 60), plan.road?.kind === 'motorway' ? 40 : 0), xr = (fw * 0.9 + 30) * 1.6;
+    // by a road or a railway: farmland behind the far hedge — fields in their crops, hedgerows between them, an oak in
+    // the hedgerow now and then — not a park; anywhere else, trees in clumps
+    const farm = fin(bare.farm) ? bare.farm : null;
+    if (farm != null) farmland(farm, cx, top);
     // in clumps, as trees stand, a copse here and a pair there, a few bushes at their feet
-    for (const [x, z] of clumps(56, { x0: cx - xr, x1: cx + xr, z0: -(back + 34 + fw * 0.5), z1: -back, k: 8, spread: 0.07, seed: 43 })) {
+    if (farm == null) for (const [x, z] of clumps(56, { x0: cx - xr, x1: cx + xr, z0: -(back + 34 + fw * 0.5), z1: -back, k: 8, spread: 0.07, seed: 43 })) {
       if (cliff0 && x > cliff0.edge[0] - 8) continue;
       if ((plan.cranes || []).some((q) => x > q.xm - q.counter - 6 && x < q.pivot[0] + 6 && z > -40)) continue;   // (nothing in front of or behind the crane's own shape)
       if (SC.rnd() < 0.45 && !inBare(z + 3)) bush.push({ x: x + R(-3, 3), y: top, z: z + R(1.5, 4), h: R(1.6, 3.2) });
       trees.push({ x, y: top, z, h: R(8, 15) });
     }
     const nLow = clamp(Math.round((fw + 24) * 2 * Math.min(back + 6, 36) * 0.22), 140, 900);
-    for (let i = 0; i < nLow; i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
+    for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(240, r * 3.4), h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
     const zr = -Math.max(plan.waterLow ? 2600 : 1600, r * 18);
     c.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
+  }
+
+  /** Farmland from z0 back to the horizon: fields of a few hectares each in their crops — ploughland, stubble, a
+      green crop in rows, pasture, now and then rape in flower — each its own rows turned its own way, hedgerows along
+      every boundary, an oak standing out of them here and there. Flat, on the ground at y. */
+  function farmland(z0, cx, y = 0) {
+    const rf = P.rng(97), x0 = cx - 700, x1 = cx + 700, zEnd = z0 - 520;
+    const crop = (name, base, row, gap, speck) => painted(`scene3d-field-${name}`, 128, 128, (g, w, h) => {
+      g.fillStyle = base; g.fillRect(0, 0, w, h); let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 700; i++) { g.fillStyle = speck[i % speck.length]; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+      if (row) for (let x = 0; x < w; x += gap) { g.fillStyle = row; g.fillRect(x, 0, gap * 0.45, h); }
+    });
+    const kinds = [
+      { t: crop('plough', '#7b5b3e', 'rgba(52,36,24,0.55)', 8, ['rgba(150,120,90,0.35)', 'rgba(40,28,20,0.3)']), rx: 1.6, tint: [0.4, 0.3, 0.22] },
+      { t: crop('stubble', '#c8b273', 'rgba(150,128,70,0.5)', 6, ['rgba(230,215,160,0.4)', 'rgba(120,100,60,0.3)']), rx: 1.2, tint: [0.72, 0.64, 0.42] },
+      { t: crop('green', '#7b6a48', 'rgba(104,150,58,0.95)', 8, ['rgba(90,70,50,0.3)']), rx: 1.6, tint: [0.42, 0.52, 0.3] },
+      { t: crop('pasture', '#6f9447', null, 8, ['rgba(140,170,90,0.35)', 'rgba(60,90,40,0.35)', 'rgba(200,200,150,0.2)']), rx: 3, tint: [0.42, 0.56, 0.3] },
+      { t: crop('pasture2', '#86a35a', null, 8, ['rgba(160,180,100,0.35)', 'rgba(80,110,50,0.3)']), rx: 3, tint: [0.5, 0.6, 0.34] },
+      { t: crop('rape', '#d9c63c', 'rgba(150,160,50,0.35)', 7, ['rgba(250,235,90,0.5)', 'rgba(120,140,40,0.3)']), rx: 1.6, tint: [0.78, 0.72, 0.3] },
+    ];
+    const pick = [0, 1, 2, 3, 4, 0, 1, 3, 2, 4, 5, 3];
+    const lumps = [], oaks = [];
+    const hedgeLine = (ax, az, bx, bz) => {
+      const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.round(L / 1.6));
+      for (let i = 0; i <= n; i++) { const u = i / n, x = lerp(ax, bx, u), z = lerp(az, bz, u); if (x < x0 || x > x1) continue; lumps.push([x + (rf() - 0.5) * 0.8, z + (rf() - 0.5) * 0.8, 1.1 + rf() * 0.7]); }
+      for (let d = 15 + rf() * 40; d < L; d += 45 + rf() * 90) { const u = d / L; oaks.push({ x: lerp(ax, bx, u), y, z: lerp(az, bz, u), h: R(9, 15) }); }
+    };
+    const R = SC.R;
+    // rows of fields, each row cut across into fields of its own widths
+    let za = z0;
+    const zs = [za]; while (za > zEnd) { za -= 45 + rf() * 70; zs.push(za); }
+    for (let j = 0; j < zs.length - 1; j++) {
+      const zn = zs[j], zf = zs[j + 1];
+      let xa = x0 - rf() * 60;
+      const xs = [xa]; while (xa < x1) { xa += 60 + rf() * 110; xs.push(xa); }
+      for (let i = 0; i < xs.length - 1; i++) {
+        const k = kinds[pick[(i * 7 + j * 5 + 3) % pick.length]], w = xs[i + 1] - xs[i], d = zn - zf;
+        const t = k.t ? tiled(k.t, k.rx * w / 8, k.rx * d / 8) : null;
+        if (t) { t.center.set(0.5, 0.5); t.rotation = (i + j) % 2 ? Math.PI / 2 : 0; }
+        const m = mesh(new THREE.PlaneGeometry(w, d), tintPeek(std({ map: t, color: 0xffffff, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), k.tint), false);
+        m.rotation.x = -Math.PI / 2; m.position.set((xs[i] + xs[i + 1]) / 2, y + 0.01, (zn + zf) / 2); m.receiveShadow = true; c.add(m);
+        hedgeLine(xs[i + 1], zn, xs[i + 1], zf);
+      }
+      hedgeLine(x0, zf, x1, zf);
+    }
+    const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: 0xffffff, roughness: 0.95, flatShading: true }), lumps.length);
+    const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sx = new THREE.Vector3(), C = new THREE.Color();
+    lumps.forEach(([x, z, r], i) => { E.set(rf() * 3, rf() * 3, rf() * 3); hm.setMatrixAt(i, M4.compose(V.set(x, y + r * 0.7, z), Q.setFromEuler(E), Sx.set(r * 1.2, r, r))); C.setHSL(0.27 + rf() * 0.05, 0.42 + rf() * 0.15, 0.2 + rf() * 0.08); hm.setColorAt(i, C); });
+    hm.receiveShadow = true; c.add(hm);
+    if (oaks.length) c.add(SC.broadleaf(oaks.filter((o) => o.z < z0 - 20 || o.x < cx - 60 || o.x > cx + 60)));
   }
 
   /** The place a vehicle is in, so it is not parked on a lawn: returns the bands of z kept clear of wild undergrowth.
@@ -569,7 +623,7 @@ export function buildCourse(c, plan) {
       footway(1.86, 3.4, bx0 - 6, bx1 + 6); kerb(3.45, bx0 - 6, bx1 + 6);
       // (the verge either side of the bay, never under it: the bus stands on the tarmac)
       mown(-1.95, 1.8, xa, bx0 - 3); mown(-1.95, 1.8, bx1 + 3, xb); mown(3.4, 5.2); mown(zr - 3.6 - 3.2, zr - 3.6);
-      hedge(zr - 7.4, xa, xb, [bx0 + 4, bx0 + 8]);
+      hedge(zr - 7.4, xa, xb, [bx0 + 4, bx0 + 8]); bare.farm = zr - 8.4;
       // the stop: a pole and its flag (a white plate, a bus drawn on it), a bin
       const pole = std({ color: 0x3d4248, metalness: 0.5, roughness: 0.5 }), sx = bx1 - 0.6;
       c.add(at(mesh(new THREE.CylinderGeometry(0.045, 0.05, 2.8, 10), pole), sx, 1.4, 2.25));
@@ -585,13 +639,14 @@ export function buildCourse(c, plan) {
       const post = planks(0.2, 1, 0x7d6448), rail = planks(2, 0.2, 0x8a6e50);
       for (let x = Math.ceil(xa / 3) * 3; x < xb; x += 3) c.add(at(rbox(0.12, 1.3, 0.12, 0.01, post), x, 0.65, MW.far - 6));
       for (const y of [0.55, 1.05]) c.add(at(rbox(L, 0.12, 0.04, 0.01, rail), xm, y, MW.far - 6));
+      bare.farm = MW.far - 12;
       return bare;
     }
     if (plan.road) {
       const z = plan.road.z, W = 7.2, n0 = z + W / 2, f0 = z - W / 2;
       kerb(n0 + 0.08); footway(n0 + 0.16, n0 + 1.9); kerb(n0 + 1.95); mown(n0 + 1.9, n0 + 3.8);
       kerb(f0 - 0.08); mown(f0 - 3.2, f0 - 0.16);
-      hedge(f0 - 4.2, xa, xb, [plan.box.xHi + 14, plan.box.xHi + 18]);
+      hedge(f0 - 4.2, xa, xb, [plan.box.xHi + 14, plan.box.xHi + 18]); bare.farm = f0 - 5.2;
       // on the far verge, clear of the lamps: a pillar box and a fingerpost
       const px = plan.box.xLo + 9;
       { const pb = group(), red = paint(0xc0241c, { roughness: 0.45, clearcoat: 0.6 }); pb.add(at(mesh(new THREE.CylinderGeometry(0.27, 0.29, 1.25, 20), red), 0, 0.625, 0)); pb.add(at(mesh(new THREE.SphereGeometry(0.3, 20, 10, 0, TAU, 0, Math.PI / 2), red), 0, 1.25, 0)); pb.add(at(mesh(new THREE.BoxGeometry(0.2, 0.03, 0.05), black, false), 0, 1.05, 0.28)); pb.add(at(mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 20), black), 0, 0.04, 0)); pb.position.set(px, 0, f0 - 1.2); c.add(pb); }
@@ -605,7 +660,7 @@ export function buildCourse(c, plan) {
       for (const sz of [-1, 1]) { const z0 = sz > 0 ? 2.35 : -3.3, z1 = sz > 0 ? 3.3 : -2.35; strip(z0, z1, cess, 0.008); }
       mown(3.3, 5.0); mown(-5.6, -3.3); wireFence(-5.7);
       // (no telegraph poles: from the side their wires read as an overhead line over a diesel, and cut through the trees)
-      hedge(-9.5, xa, xb);
+      hedge(-9.5, xa, xb); bare.farm = -10.5;
       // a grey lineside cabinet and a mile post
       c.add(at(rbox(0.9, 1.1, 0.5, 0.03, matt(0x8d9296)), plan.box.xLo + 6, 0.55, -3.9));
     }
@@ -761,11 +816,12 @@ export function buildCourse(c, plan) {
       fall.push({ x: x0, y: 0, z, s: r * 1.4, stack: true });
     });
     // across the bay: a far headland, green on top, with a white lighthouse on its point; fishing boats at anchor
-    { const hx = xe + 150, hz = -560, hd = new THREE.CylinderGeometry(70, 120, 34, 18, 3), hp = hd.attributes.position, rh = P.rng(13);
+    { const hx = xe + 150, hz = -560, hd = new THREE.CylinderGeometry(108, 120, 34, 28, 6), hp = hd.attributes.position, rh = P.rng(13);
       for (let i = 0; i < hp.count; i++) { const k = 1 + (rh() - 0.5) * 0.25; hp.setX(i, hp.getX(i) * k); hp.setZ(i, hp.getZ(i) * (0.55 + 0.1 * rh())); }
       hd.translate(0, 17, 0); hd.computeVertexNormals();
-      c.add(at(mesh(hd, std({ map: texOf('rock', 8, 2), color: 0xa08a6c, roughness: 0.95, flatShading: true })), hx, 0, hz));
-      c.add(at(mesh(new THREE.CylinderGeometry(72, 74, 1.2, 18).scale(1, 1, 0.58), ground(1)), hx, 34.4, hz));
+      c.add(at(mesh(hd, std({ map: texOf('rock', 10, 2), color: 0x8c7c68, roughness: 0.95, flatShading: true })), hx, 0, hz));
+      // (its top a green down, rising gently inland, so it reads as land and not as a slab)
+      { const dome = new THREE.SphereGeometry(1, 28, 8, 0, TAU, 0, Math.PI / 2).scale(110, 9, 110 * 0.6); c.add(at(mesh(dome, ground(1)), hx, 33.6, hz)); }
       c.add(SC.ridge({ x0: hx - 60, x1: hx + 2600, z: hz - 140, y0: 0, h: 70, color: new THREE.Color(0x58704a).lerp(HAZE, 0.45), haze: HAZE, peaks: 5, seedR: 9 }));
       const lh = group(), white = matt(0xf4f2ec), redM = paint(0xb8322c, { roughness: 0.5 }), darkM = matt(0x24282c);
       lh.add(at(mesh(new THREE.CylinderGeometry(2.1, 3.0, 16, 20), white), 0, 8, 0));
@@ -774,7 +830,7 @@ export function buildCourse(c, plan) {
       lh.add(at(mesh(new THREE.CylinderGeometry(1.5, 1.5, 2.2, 16), std({ color: 0xfff4d0, emissive: 0xfff0c0, emissiveIntensity: 0.5 })), 0, 17.5, 0));
       lh.add(at(mesh(new THREE.ConeGeometry(1.9, 1.6, 16), redM), 0, 19.4, 0));
       lh.add(at(rbox(6, 3, 4, 0.2, white), 5, 1.5, 1));
-      lh.position.set(hx - 35, 35, hz + 10); c.add(lh);
+      lh.position.set(hx - 98, 37, hz + 10); c.add(lh);   // (on the point, at the down's rim)
       const boat = (x, z, rot, hullC) => { const b = group(); const hull = new THREE.Shape(); hull.moveTo(-3.2, 0.6); hull.lineTo(3.6, 0.6); hull.lineTo(2.6, -0.5); hull.lineTo(-3.0, -0.5); hull.closePath(); const hg = new THREE.ExtrudeGeometry(hull, { depth: 2.2, bevelEnabled: false }); hg.translate(0, 0, -1.1); b.add(mesh(hg, paint(hullC, { roughness: 0.5 })));
         b.add(at(rbox(1.8, 1.4, 1.6, 0.1, white), -0.8, 1.3, 0)); b.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.06, 4, 6), darkM), 1.2, 2.6, 0)); b.position.set(x, 0.2, z); b.rotation.y = rot; c.add(b); };
       boat(xe + 70, -120, 0.6, 0x2f5f8a); boat(xe + 130, -260, -0.4, 0xb8322c); boat(xe + 40, -330, 1.8, 0x2a6a50); }
@@ -918,7 +974,7 @@ export function buildCourse(c, plan) {
     const bodyM = paint(0xf3f1ea, { roughness: 0.5, clearcoat: 0.4 }), cabM = paint(0x2f5f9c);
     if (flat) {
       // a flatbed (someone rides on its back): a deck of planks at 1.2 m, low drop-sides, a headboard behind the cab
-      g.add(at(rbox(boxL, 0.16, W, 0.02, planks(boxL / 1.6, W / 1.6, 0xc8a070)), -L / 2 + boxL / 2, floor - 0.08, 0));
+      g.add(at(rbox(boxL, 0.16, W, 0.02, planks(boxL / 1.6, W / 1.6, 0x6e5c4a)), -L / 2 + boxL / 2, floor - 0.08, 0));   // (weathered dark: what is carried on it stands out)
       for (const sz of [-1, 1]) g.add(at(rbox(boxL, 0.42, 0.06, 0.015, cabM), -L / 2 + boxL / 2, floor + 0.21, sz * (W / 2 - 0.03)));
       g.add(at(rbox(0.06, 0.42, W, 0.015, cabM), -L / 2 + 0.03, floor + 0.21, 0));
       g.add(at(rbox(0.1, 1.5, W, 0.02, matt(0x3c4248)), -L / 2 + boxL - 0.05, floor + 0.75, 0));
@@ -1058,7 +1114,7 @@ export function buildCourse(c, plan) {
     }
     // the shaft's back half, lined with stone, darker as it goes down
     const deep = s.depth + 0.6, shaft = new THREE.CylinderGeometry(R, R, deep, 40, 24, true, Math.PI / 2, Math.PI), sp = shaft.attributes.position, col2 = [];
-    for (let i = 0; i < sp.count; i++) { const u = (sp.getY(i) + deep / 2) / deep, v = 0.1 + 0.42 * Math.pow(u, 0.8); col2.push(v, v * 0.96, v * 0.9); }
+    for (let i = 0; i < sp.count; i++) { const u = (sp.getY(i) + deep / 2) / deep, v = 0.24 + 0.34 * Math.pow(u, 0.8); col2.push(v, v * 0.96, v * 0.9); }   // (dark low down, never black: the water's light comes back up it)
     shaft.setAttribute('color', new THREE.Float32BufferAttribute(col2, 3));
     c.add(at(mesh(shaft, std({ map: tiledP(PT.stone(), 2, deep / 2.4) || texOf('stone', 4, deep / 1.2), color: 0xc2b8a8, roughness: 0.92, side: THREE.DoubleSide, vertexColors: true })), xc, yW - 0.6 + deep / 2, 0));
     // a scale down the shaft: a white tick every metre on the lining's cut face, a longer one every five
@@ -1638,7 +1694,7 @@ export function buildCourse(c, plan) {
       if (q.L >= 2.9 && q.W > 0.35) {
         for (const z of [-1, 1]) spin.add(at(rbox(q.L, q.T, q.T * 0.8, q.T * 0.12, P.M.oak), 0, 0, (z * q.W) / 2));
         for (let i = 0; i < 10; i++) { const r = mesh(new THREE.CylinderGeometry(0.016, 0.016, q.W, 8).rotateX(Math.PI / 2), P.M.oak); r.position.x = -q.L / 2 + 0.15 + (i * (q.L - 0.3)) / 9; spin.add(r); }
-      } else spin.add(rbox(q.L, q.T, q.W, Math.min(q.T, q.W) * 0.18, P.M.oak));
+      } else spin.add(rbox(q.L, q.T, q.W, Math.min(q.T, q.W) * 0.18, planks(0.5, q.L / 1.4, 0xfff0c8)));   // (pale sawn pine: it stands out from a painted deck)
     }
     g.add(spin); c.add(g);
     const [f0, f1] = b.flight || [0, 0];
