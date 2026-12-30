@@ -18,6 +18,8 @@ const say = (src) => { try { return mathText(src); } catch { return src; } };
 // (a value the engine leaves a hair off zero — a landing at −4 × 10⁻¹⁶ m — is zero)
 const clean = (v) => (fin(v) && Math.abs(v) < 1e-9 ? 0 : v);
 const q = (sym, v, unit) => say(`${sym} = ${fin(v) ? valueSrc(+clean(v).toPrecision(4)) : '?'}${unit ? ` [${unit}]` : ''}`);
+// (on a canvas a part of a velocity is said in words: Unicode has no subscript y — design/notation.md)
+const part = (word, v, unit) => `${word} ${say(`${fin(v) ? valueSrc(+clean(v).toPrecision(4)) : '?'}${unit ? ` [${unit}]` : ''}`)}`;
 
 /** the graphs, as drawGraph takes them: every one, for this body's motion */
 export function graphList(m, P) {
@@ -27,13 +29,13 @@ export function graphList(m, P) {
       { label: 'vertical', tag: 'y', fn: m.sy, color: P.disp, dash: null },
       { label: 'horizontal', tag: 'x', fn: m.sx, color: P.disp, dash: [6, 4] }] },
     { key: 'v', name: 'Velocity', title: 'Velocity–time', unit: 'm s⁻¹', series: [
-      { label: 'vertical', tag: 'vᵧ', fn: m.vy, color: P.vel, dash: null },
-      { label: 'horizontal', tag: 'vₓ', fn: m.vx, color: P.vel, dash: [6, 4] }], shade: { index: 0, label: 'area = vertical displacement' } },
+      { label: 'vertical', tag: 'vertical', fn: m.vy, color: P.vel, dash: null },
+      { label: 'horizontal', tag: 'horizontal', fn: m.vx, color: P.vel, dash: [6, 4] }], shade: { index: 0, label: 'area = vertical displacement' } },
     { key: 'speed', name: 'Speed', title: 'Speed–time', unit: 'm s⁻¹', series: [
       { label: 'speed', tag: 'speed', fn: m.speed, color: P.vel, dash: null }], shade: { index: 0, label: 'area = distance' } },
     { key: 'a', name: 'Acceleration', title: 'Acceleration–time', unit: 'm s⁻²', series: [
-      { label: 'vertical', tag: 'aᵧ', fn: m.ay, color: P.acc, dash: null },
-      { label: 'horizontal', tag: 'aₓ', fn: m.ax, color: P.acc, dash: [6, 4] }] },
+      { label: 'vertical', tag: 'vertical', fn: m.ay, color: P.acc, dash: null },
+      { label: 'horizontal', tag: 'horizontal', fn: m.ax, color: P.acc, dash: [6, 4] }] },
     { key: 'd', name: 'Distance', title: 'Distance–time', unit: 'm', series: [
       { label: 'distance', tag: 'distance', fn: m.distance, color: P.disp, dash: null }] },
   ].map((g) => ({ ...g, tMax: T }));
@@ -109,13 +111,19 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - Math.cos(a - 0.45) * hd, y1 - Math.sin(a - 0.45) * hd); g.lineTo(x1 - Math.cos(a + 0.45) * hd, y1 - Math.sin(a + 0.45) * hd); g.closePath(); g.fill();
     g.restore();
   }
+  let cw = 0;   // (the 2D canvas's width, so a label is never cut off at its edge)
   function label(g, s, x, y, color, align = 'left') {
     g.font = '700 14px Inter, system-ui, sans-serif'; g.textAlign = align; g.textBaseline = 'middle';
+    if (cw) {
+      const tw = g.measureText(s).width, left = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+      x += Math.max(0, 6 - left) - Math.max(0, left + tw - (cw - 6));
+    }
     g.lineWidth = 4; g.strokeStyle = P.card; g.lineJoin = 'round'; g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y);
   }
   function draw2d() {
     const { ctx: g, w, h } = fitCanvas(c2d);
     if (w < 60 || h < 60) return;
+    cw = w;
     g.fillStyle = P.card; g.fillRect(0, 0, w, h);
     view = fit(w, h);
     const { X, Y } = view;
@@ -153,14 +161,14 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     arrow(g, px, py, px + vx * L, py - vy * L, P.velVec || P.vel, null);
     g.fillStyle = P.ball || '#eee'; g.strokeStyle = P.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fill(); g.stroke();
     const keep = (x0, lo, hi) => Math.max(lo, Math.min(hi, x0));
-    // vₓ under its own arrow; vᵧ beside its own, on whichever side has room, never on top of vₓ
+    // the horizontal part under its own arrow; the vertical beside its own, on whichever side has room, never on top
     const lx = keep(px + vx * L / 2, 70, w - 70), ly = keep(py + (vy > 0 ? 16 : -14), 14, h - 14);
-    label(g, q('v_x', vx, 'm s^-1'), lx, ly, P.vel, 'center');
+    label(g, part('horizontal', vx, 'm s^-1'), lx, ly, P.vel, 'center');
     const left = px > w * 0.6, vyY = keep(py - vy * L * 0.55, 14, h - 14);
     // (a short vertical arrow leaves no room beside it: its label goes under vₓ's, clear of the path)
     const short = Math.abs(vy * L) < 26;
     const vyAt = short ? keep(ly + (ly > py ? 20 : -20), 14, h - 14) : (Math.abs(vyY - ly) < 18 ? ly + (vy > 0 ? -20 : 20) : vyY);
-    label(g, q('v_y', vy, 'm s^-1'), short ? lx : left ? px - 12 : px + 12, vyAt, P.vel, short ? 'center' : left ? 'right' : 'left');
+    label(g, part('vertical', vy, 'm s^-1'), short ? lx : left ? px - 12 : px + 12, vyAt, P.vel, short ? 'center' : left ? 'right' : 'left');
     if (pinned != null) label(g, say(`t = ${valueSrc(+pinned.toFixed(3))} [s]`), w - 14, 18, P.muted, 'right');
   }
   function drawRead() {
