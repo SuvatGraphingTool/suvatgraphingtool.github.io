@@ -71,7 +71,7 @@ export function makeObjects(THREE, TEX) {
     if (cache.has(key)) return cache.get(key);
     const o = { color: new THREE.Color(c), roughness: q.r, metalness: q.me ?? 0 };
     if (q.map === 'wood' && TEX?.wood) { o.map = TEX.wood(); o.color = new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.18); }
-    if (q.glow) { o.emissive = new THREE.Color(q.glow); o.emissiveIntensity = name === 'light' ? 1.4 : 0.55; }
+    if (q.glow) { o.emissive = new THREE.Color(name === 'light' && c !== q.c ? c : q.glow); o.emissiveIntensity = name === 'light' ? 1.4 : 0.55; }
     if (q.me) o.envMapIntensity = 1.25;
     if (q.glass) { o.transparent = true; o.opacity = q.glass; o.side = THREE.DoubleSide; o.depthWrite = q.glass > 0.6; o.envMapIntensity = 1.6; }
     if (q.coat) { o.clearcoat = q.coat; o.clearcoatRoughness = 0.12; }

@@ -5,6 +5,9 @@
 // A thing not listed here is described by the reader, in the same parts ("look"), and drawn from that.
 
 import { lookUp } from './sizes.js';
+import { decode } from './decode.js';
+import { FIFTH, FIFTH_ALIAS } from './objects-fifth.js';
+import { SIXTH, SIXTH_ALIAS } from './objects-sixth.js';
 import { MORE, MORE_ALIAS } from './objects-more.js';
 import { THIRD, THIRD_ALIAS } from './objects-third.js';
 import { FOURTH, FOURTH_ALIAS } from './objects-fourth.js';
@@ -175,15 +178,19 @@ const ALIAS = {
 };
 // (the second shelf: animals, instruments, tools, sports things, the house — js/scene/objects-more.js)
 // (and the third: aircraft, ships, clothes, sweets, shapes, small beasts — js/scene/objects-third.js)
-const TABLE = { ...FOURTH, ...THIRD, ...MORE, ...OBJECTS };
+const TABLE = { ...SIXTH, ...FIFTH, ...FOURTH, ...THIRD, ...MORE, ...OBJECTS };
 for (const [k, v] of Object.entries(MORE_ALIAS)) TABLE[k] ??= TABLE[v];
 for (const [k, v] of Object.entries(ALIAS)) TABLE[k] ??= OBJECTS[v];
 for (const [k, v] of Object.entries(THIRD_ALIAS)) if (TABLE[v]) TABLE[k] ??= TABLE[v];
 for (const [k, v] of Object.entries(FOURTH_ALIAS)) if (TABLE[v]) TABLE[k] ??= TABLE[v];
+for (const [k, v] of [...Object.entries(FIFTH_ALIAS), ...Object.entries(SIXTH_ALIAS)]) if (TABLE[v]) TABLE[k] ??= TABLE[v];
+
+/** a phrase taken apart — a metal rod, a glass of milk, a pile of books — and built from its words (js/scene/decode.js) */
+export const phraseOf = (noun) => decode(noun, (w) => lookUp(TABLE, w), (w) => TABLE[w] !== undefined);
 
 /** what a thing is built of: the library's by its name, or the reader's own description of it, or null */
 export function objectOf(noun, look = null) {
-  const own = lookUp(TABLE, noun);
+  const own = (/\s/.test(String(noun || '').trim()) && phraseOf(noun)) || lookUp(TABLE, noun);
   return own || (look && typeof look === 'object' && Array.isArray(look.parts) ? look : null);
 }
 export const OBJECT_NAMES = Object.keys(TABLE);
