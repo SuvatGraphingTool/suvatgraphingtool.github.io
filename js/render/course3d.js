@@ -110,27 +110,35 @@ function paintStrata(g, w, h, bands, H) {
       if (k === 4) for (let n = 0; n < area * 0.6; n++) { const x = r() * w, y = y0 + r() * th, L = 20 + r() * 40; g.strokeStyle = 'rgba(90,70,45,0.3)'; g.lineWidth = 1; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(x + q * 6, y); g.lineTo(x + q * 6 + L, y + L * 0.3); g.stroke(); } }
       // the rock at the bottom: in beds, fractured, stained by the water in it
       if (k >= 6) {
-        // (rock in a cut is not blocks: it is beds of uneven thickness whose planes wander and die out, its tone changing
-        // in broad patches, broken here and there by fractures that run through a bed or two at a slant — a wall is
-        // blocks in courses, and that is what this read as before)
-        for (let n = 0; n < (w * (y1 - y0)) / 2500; n++) {
-          const x = r() * w, y = y0 + r() * (y1 - y0), rx = 40 + r() * 160, ry = 12 + r() * 50, lt = r() < 0.5;
-          const gr = g.createRadialGradient(x, y, 0, x, y, rx); gr.addColorStop(0, lt ? 'rgba(235,228,214,0.16)' : 'rgba(10,9,8,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = gr; g.fillRect(x - rx, y - rx, rx * 2, rx * 2); g.restore();
-        }
-        const beds = []; for (let y = y0 + r() * 0.5 * ppm; y < y1; y += (0.5 + 1.6 * r() * r()) * ppm) beds.push(y);
-        beds.forEach((y, row) => {
-          const bx = r() < 0.5 ? 0 : r() * w * 0.4, bx1 = r() < 0.55 ? w : bx + w * (0.3 + r() * 0.6), amp = 2 + r() * 5, ph = r() * 9;
-          const yAt = (x2) => y + Math.sin(x2 * 0.021 + ph) * amp + Math.sin(x2 * 0.07 + ph * 2) * amp * 0.3;
-          g.strokeStyle = 'rgba(16,14,12,0.55)'; g.lineWidth = 1.2 + r() * 1.4; g.beginPath(); g.moveTo(bx, yAt(bx)); for (let x2 = bx; x2 <= bx1; x2 += 8) g.lineTo(x2, yAt(x2) + (r() - 0.5) * 1.2); g.stroke();
-          g.strokeStyle = 'rgba(210,204,194,0.16)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, yAt(bx) + 2.5); for (let x2 = bx; x2 <= bx1; x2 += 8) g.lineTo(x2, yAt(x2) + 2.5); g.stroke();
-          // a few fractures through this bed (and sometimes the next), slanting, ragged, not lined up with the bed above's
-          const nf = Math.round(w / 140 * (0.4 + r())), yb = beds[row + (r() < 0.3 ? 2 : 1)] ?? y1;
-          for (let q = 0; q < nf; q++) {
-            const fx = r() * w, sl = (r() - 0.5) * 0.7; let jx = fx; g.strokeStyle = 'rgba(14,12,10,0.5)'; g.lineWidth = 1 + r(); g.beginPath(); g.moveTo(fx, y);
-            const steps = 5; for (let k2 = 1; k2 <= steps; k2++) { jx += sl * ((yb - y) / steps) + (r() - 0.5) * 3; g.lineTo(jx, y + ((yb - y) * k2) / steps); } g.stroke();
-          }
-        });
+        // (jointed rock: angular blocks of every size, their corners shared like a cracked plate — no courses, no running
+        // bond, so not a wall — each a little different in tone, lit along its upper edges and dark in the joint below)
+        // (it repeats across: every row's corners are the same a whole width on, and each block is drawn at that offset
+        // too, so the texture meets itself with no seam down the face)
+        // (bedded: the beds a hand to half a metre thick and long, each bed its own tone — sandstone pale, a shale
+        // parting dark — the bedding planes drawn firm and the joints across them faint, so it reads as strata in the
+        // ground, not as paving)
+        { const cols = Math.max(3, Math.round(w / (80 + r() * 30))), cw = w / cols, rows = [];
+          for (let y = y0 - 10; y < y1 + 60; y += (0.14 + 0.42 * r()) * ppm) rows.push(y);
+          const P2 = rows.map((y) => { const row = []; for (let i = 0; i < cols; i++) row.push([i * cw + (r() - 0.5) * cw * 0.6, y + (r() - 0.5) * 5]); row.push([row[0][0] + w, row[0][1]]); return row; });
+          const blocks = [];
+          for (let j = 0; j < P2.length - 1; j++) { const bed = r(), lit = bed < 0.55, a = lit ? 0.04 + bed * 0.16 : 0.06 + (bed - 0.55) * 0.4;
+            for (let i = 0; i < cols; i++) {
+              const long = r() < 0.5 && i < cols - 1, i2 = long ? i + 2 : i + 1;
+              blocks.push({ q: [P2[j][i], P2[j][i2], P2[j + 1][i2], P2[j + 1][i]], lit, a: a * (0.8 + r() * 0.4), crack: r() < 0.2 ? [r(), (r() - 0.5) * 8] : null });
+              if (long) i++;
+            } }
+          for (const ox of [-w, 0, w]) for (const B of blocks) {
+            const q = B.q.map(([x, y]) => [x + ox, y]), top = Math.min(...q.map((p) => p[1])), bot = Math.max(...q.map((p) => p[1]));
+            if (q[1][0] < -4 || q[0][0] > w + 4) continue;
+            const path = () => { g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (const pt of q.slice(1)) g.lineTo(pt[0], pt[1]); g.closePath(); };
+            path(); g.fillStyle = `rgba(${B.lit ? '255,250,240' : '0,0,0'},${B.a})`; g.fill();
+            // (its relief: lit along its top, in shadow along its foot)
+            const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, 'rgba(255,250,240,0.16)'); gr.addColorStop(0.35, 'rgba(255,250,240,0)'); gr.addColorStop(0.75, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.22)');
+            path(); g.fillStyle = gr; g.fill();
+            const edge = (a, b, al, lw) => { g.strokeStyle = `rgba(16,14,12,${al})`; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+            edge(q[0], q[1], 0.4, 1.2); edge(q[3], q[2], 0.4, 1.2); edge(q[1], q[2], 0.18, 0.8); edge(q[0], q[3], 0.18, 0.8);   // (the bedding firm, the joints faint)
+            if (B.crack) { g.strokeStyle = 'rgba(16,14,12,0.25)'; g.lineWidth = 0.8; const fx = q[0][0] + (q[1][0] - q[0][0]) * B.crack[0]; g.beginPath(); g.moveTo(fx, q[0][1]); g.lineTo(fx + B.crack[1], q[3][1]); g.stroke(); }
+          } }
         // what water does to a rock face: rust-brown iron stains spreading from the joints, dark wet patches, and streaks
         // running down it — so it is a face of rock in the ground and not a wall built of grey blocks
         for (let n = 0; n < (w * (y1 - y0)) / 9000; n++) {
@@ -202,8 +210,21 @@ export function buildCourse(c, plan) {
   function landDisp(x, y, z) {
     const a = landA * smooth(5, 60, Math.abs(z)) * smooth(0, 3, y);
     const fall = z > 7 && y > 0.5 ? Math.min(y + 40, (z - 7) * 1.15) : 0;
-    if (a < 1e-6) return [0, -fall];
-    return [a * 0.25 * (noise2(y * 0.08, z * 0.07) - 0.5), a * (noise2(x * 0.011, z * 0.013) * 0.75 + noise2(x * 0.05, z * 0.05) * 0.25 - 0.5) - fall];
+    const kn = knoll(x, z);
+    if (a < 1e-6) return [0, -fall - kn];
+    return [a * 0.25 * (noise2(y * 0.08, z * 0.07) - 0.5), a * (noise2(x * 0.011, z * 0.013) * 0.75 + noise2(x * 0.05, z * 0.05) * 0.25 - 0.5) - fall - kn];
+  }
+  // (a ski hill's brow, away from the run, is a broad rounded knoll — 16 m either side of it — not a crease drawn down
+  // the hillside: how far the rounded hill is under the sharp one, eased in from 4 m off the run, where the line is exact)
+  function knoll(x, z) {
+    const brows = plan.land?.brows; if (!brows || Math.abs(z) < 4) return 0;
+    let d = 0;
+    for (const b of brows) {
+      const k = 16, u = (x - (b.x - k)) / (2 * k); if (u <= 0 || u >= 1) continue;
+      const yc = b.y, yb = (1 - u) ** 2 * (yc - b.s1 * k) + 2 * u * (1 - u) * yc + u * u * (yc + b.s2 * k), ys = x < b.x ? yc + b.s1 * (x - b.x) : yc + b.s2 * (x - b.x);
+      d = Math.max(d, ys - yb);
+    }
+    return d * smooth(4, 14, Math.abs(z));
   }
   let landMesh = null;
   // where the made ground really is under (x, z), and which way it faces: the mesh itself, found by a ray from above
@@ -217,18 +238,22 @@ export function buildCourse(c, plan) {
       // a ski hill: the in-run comes down to the start from above and behind, and each convex brow the run goes over
       // is rounded (only where nothing touches: the land within 1.5 m of a corner the engine's line keeps exact)
       const x0 = core[0][0], y0 = core[0][1], inrun = [[x0 - 90, y0 + 34], [x0 - 40, y0 + 16], [x0 - 14, y0 + 3.2], [x0 - 5, y0 + 0.4]];
-      const out = [];
+      const out = [], brows = [];
       for (let i = 0; i < core.length; i++) {
         const p = core[i], a = core[i - 1], b = core[i + 1];
         if (!a || !b) { out.push(p); continue; }
         const s1 = (p[1] - a[1]) / Math.max(p[0] - a[0], 1e-9), s2 = (b[1] - p[1]) / Math.max(b[0] - p[0], 1e-9), la = Math.hypot(p[0] - a[0], p[1] - a[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
         const k = Math.min(6, la * 0.4, lb * 0.4);
+        if (s2 < s1 - 0.15) brows.push({ x: p[0], y: p[1], s1, s2 });
         if (s2 < s1 - 0.15 && k > 1.5) {
           const A = [p[0] - ((p[0] - a[0]) / la) * k, p[1] - ((p[1] - a[1]) / la) * k], B = [p[0] + ((b[0] - p[0]) / lb) * k, p[1] + ((b[1] - p[1]) / lb) * k];
           for (let j = 0; j <= 6; j++) { const u = j / 6, w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u; out.push([w0 * A[0] + w1 * p[0] + w2 * B[0], w0 * A[1] + w1 * p[1] + w2 * B[1]]); }
         } else out.push(p);
       }
       core = [...inrun, ...out];
+      // (and where the in-run meets the start: a brow of its own)
+      { const a = inrun[inrun.length - 1], p = out[0], b = out[1]; if (b) { const s1 = (p[1] - a[1]) / Math.max(p[0] - a[0], 1e-9), s2 = (b[1] - p[1]) / Math.max(b[0] - p[0], 1e-9); if (s2 < s1 - 0.15) brows.push({ x: p[0], y: p[1], s1, s2 }); } }
+      L.brows = brows;
       L.pts = core; L.hill = true;   // (built once, however often the course is: the trees, the net and the tracks stand on this land, not on the bare line under it)
     }
     const pts = [[core[0][0] - BIG, core[0][1]], ...core, [core[core.length - 1][0] + BIG, core[core.length - 1][1]]].map(([x, y]) => [x, y < 1e-6 ? -0.08 : y]);
@@ -435,13 +460,13 @@ export function buildCourse(c, plan) {
       // a mountainside: pines on it behind and below, ridges against the sky
       const trees = [];
       const wide = Math.max(fw * 2.2, 120);
-      for (const [x, z] of clumps(220, { x0: cx - 1.4 * wide, x1: cx + 1.4 * wide, z0: -160, z1: -10, k: 14, spread: 0.06, seed: 41 })) {
+      for (const [x, z] of clumps(220, { x0: cx - 1.4 * wide, x1: cx + 1.4 * wide, z0: -160, z1: -21, k: 14, spread: 0.06, seed: 41 })) {
         const y = landY(x, z);
         if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 4 * 1.6) continue;   // (not on a face)
         trees.push({ x, y: y - 0.3, z, h: R(7, 16) });
       }
       // pines along the run, just behind its net, in clumps: the run reads against them
-      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -50, z1: -15, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
+      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -56, z1: -21, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
       c.add(SC.conifers(trees));
       fence(F);
       // on the near side of the run, below its line: rocks through the snow, capped with it, and dwarf scrub
@@ -449,7 +474,7 @@ export function buildCourse(c, plan) {
       for (let i = 0; i < 70; i++) { const x = lerp(F.x0 - 30, F.x1 + 30, SC.rnd()), z = R(5, 22), y = landY(x, z), line = along(plan.land.pts, x); if (y > line - 0.6) continue; near.push({ x, y: y - 0.15, z, s: R(0.35, 1.3), sink: 0.35 }); }
       for (let i = 0; i < 160; i++) { const x = lerp(F.x0 - 30, F.x1 + 30, SC.rnd()), z = R(4.5, 20), y = landY(x, z); if (y > along(plan.land.pts, x) - 0.5) continue; scrub.push({ x, y, z, s: R(0.3, 0.6) }); }
       // (on a piste no grass: rocks only, and fewer, off to the side of the run)
-      if (plan.snow) { near.splice(0, near.length, ...near.filter((q) => q.z > 9).slice(0, 14)); c.add(SC.rocks(near, 0x8a8a8c)); }
+      if (plan.snow) near.length = 0;   // (a groomed piste has no boulders on it, nor their shadows)
       else c.add(SC.rocks(near, 0x8a8a8c), SC.tufts(scrub));
       // a soft shadow round each rock where it sits in the snow, laid on the slope, so the rocks sit in it and do not float
       // (laid on the made snow where a ray finds it — the mesh between its rows is not the smooth line, and a patch set
@@ -476,8 +501,8 @@ export function buildCourse(c, plan) {
             if (idx.length) { const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setIndex(idx); const tk = new THREE.Mesh(tg, tm); tk.renderOrder = 1; c.add(tk); }
           }
         } }
-      // young spruce coming up through the snow at the near corners, short enough not to stand in front of the run
-      { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
+      // (no young spruce on the near side: on a groomed piste they read as trees in the middle of the run)
+      if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
         if (yt.length) c.add(SC.conifers(yt)); }
       const ref = along(plan.land.pts, cx);
       // (the ridges stand from well below the lowest of the land, so the sky never shows under them where it falls away)
@@ -521,7 +546,7 @@ export function buildCourse(c, plan) {
         if (inBare(z) || SC.rnd() > smooth(0.38, 0.62, noise2(x * 0.16 + 3.1, z * 0.21 + 7.7))) continue;
         if (onCliffRoad(x, z)) continue;
         const sight = top + (camY - top) * (1 - d / Math.max(camZ - zFront + 2, 1)), room = (sight - top) * 0.6;
-        const s = Math.min(R(0.3, 0.7) * clamp(d / 7, 0.7, 1.6), room, 1.0);
+        const s = Math.min(R(0.3, 0.7) * clamp(d / 7, 0.7, 1.6) * (plan.rails ? 0.6 : 1), room, 1.0);   // (by a railway the lineside is grazed short: low tufts, not a jungle in the foreground)
         if (s < 0.12) continue;
         list.push({ x, y: top, z, s });
       }
@@ -549,10 +574,12 @@ export function buildCourse(c, plan) {
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
     const RW = plan.road?.kind === 'runway' ? plan.road : null;
-    if (RW) c.add(SC.treeline({ cx: RW.th + RW.rw.length / 2, cz: 0, r: RW.rw.length * 0.6 + 700, h: 22, color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
+    if (RW) c.add(SC.treeline({ cx: RW.th + RW.rw.length / 2, cz: 0, r: RW.rw.length * 0.6 + 700, h: 22, color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE, round: true }));
     else if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(240, r * 3.4), h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
     const zr = -Math.max(plan.waterLow ? 2600 : 1600, r * 18);
-    c.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
+    // (not round an airfield: it is flat country, its horizon the treeline all the way round — a ridge's end shows,
+    // looking down a runway, as a grey slab hanging in the sky)
+    if (!RW) c.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
   }
 
   /** Farmland from z0 back to the horizon: fields of a few hectares each in their crops — ploughland, stubble, a
@@ -592,13 +619,23 @@ export function buildCourse(c, plan) {
         const k = kinds[pick[(i * 7 + j * 5 + 3) % pick.length]], w = xs[i + 1] - xs[i], d = zn - zf;
         const t = k.t ? tiled(k.t, k.rx * w / 8, k.rx * d / 8) : null;
         if (t) { t.center.set(0.5, 0.5); t.rotation = (i + j) % 2 ? Math.PI / 2 : 0; }
-        const m = mesh(new THREE.PlaneGeometry(w, d), tintPeek(std({ map: t, color: 0xffffff, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), k.tint), false);
-        m.rotation.x = -Math.PI / 2; m.position.set((xs[i] + xs[i + 1]) / 2, y + 0.01, (zn + zf) / 2); m.receiveShadow = true; c.add(m);
+        // (a field is not one flat colour seen from the road: broad patches across it — wetter, richer, grazed, thin —
+        // and its headland darker and rougher along the hedges, where the machines turn)
+        const st = j === 0 ? 2.5 : j === 1 ? 6 : 16, pg = new THREE.PlaneGeometry(w, d, Math.max(2, Math.round(w / st)), Math.max(2, Math.round(d / st))),   /* (fine only in the near row: further back a field is a few pixels deep) */ pp = pg.attributes.position, pc = [], fx = (xs[i] + xs[i + 1]) / 2, fz = (zn + zf) / 2;
+        for (let v = 0; v < pp.count; v++) {
+          const X = fx + pp.getX(v), Z = fz - pp.getY(v), edge = Math.min(X - xs[i], xs[i + 1] - X, zn - Z, Z - zf);
+          const stripe = k.rx === 3 ? 1 + 0.08 * Math.sign(Math.sin(((i + j) % 2 ? X : Z) * 0.55)) : 1;   // (pasture cut for hay: the mower's stripes)
+          const k2 = (0.7 + 0.55 * noise2(X * 0.03 + j * 5, Z * 0.03 + i * 3)) * (0.9 + 0.2 * noise2(X * 0.12, Z * 0.12)) * stripe * (1 - 0.22 * (1 - smooth(1, 6, edge)));
+          pc.push(k2, k2, k2 * 0.97);
+        }
+        pg.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3));
+        const m = mesh(pg, tintPeek(std({ map: t, color: night ? 0x5e6a78 : 0xffffff, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), k.tint), false);
+        m.rotation.x = -Math.PI / 2; m.position.set(fx, y + 0.01, fz); m.receiveShadow = true; c.add(m);
         hedgeLine(xs[i + 1], zn, xs[i + 1], zf);
       }
       hedgeLine(x0, zf, x1, zf);
     }
-    const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: 0xffffff, roughness: 0.95, flatShading: true }), lumps.length);
+    const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: night ? 0x5e6a78 : 0xffffff, roughness: 0.95, flatShading: true }), lumps.length);   // (the fields and their hedges as dark at night as the grass round them)
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sx = new THREE.Vector3(), C = new THREE.Color();
     lumps.forEach(([x, z, r], i) => { E.set(rf() * 3, rf() * 3, rf() * 3); hm.setMatrixAt(i, M4.compose(V.set(x, y + r * 0.7, z), Q.setFromEuler(E), Sx.set(r * 1.2, r, r))); C.setHSL(0.27 + rf() * 0.05, 0.42 + rf() * 0.15, 0.2 + rf() * 0.08); hm.setColorAt(i, C); });
     hm.receiveShadow = true; hm.userData.lod = { geo: lumpFar(THREE), at: 90 }; c.add(hm);
@@ -692,17 +729,20 @@ export function buildCourse(c, plan) {
     };
     if (bus) {
       // a lay-by: the road behind, the bay the bus stands in, its kerb, the footway and the stop
-      const zr = -5.6, bx0 = bus.from[0] - 2, bx1 = bus.from[0] + bus.length + 2.5;
+      // (with something standing on the verge behind the bus — a goat on its rock — the bay starts just behind it, and
+      // steeply: the rock stands on the grass, not on the bay's tarmac)
+      const behind = things.some((b) => b.family === 'creature' && b.pos(b.t0).x < bus.from[0]), rr = behind ? 0.8 : 3;
+      const zr = -5.6, bx0 = bus.from[0] - (behind ? 0.5 : 2), bx1 = bus.from[0] + bus.length + 2.5;
       c.add(road(xa, xb, zr)); bare.push([zr - 4.2, zr + 3.6]);
       const tm = tintPeek(std({ map: tiledP(PT.tarmac(), (bx1 - bx0) / 24, 1), color: 0xffffff, roughness: 0.86, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), [0.06, 0.065, 0.07]);
-      const bay = new THREE.Shape(); bay.moveTo(bx0 - 3, -2); bay.lineTo(bx1 + 3, -2); bay.lineTo(bx1, 1.7); bay.lineTo(bx0, 1.7); bay.closePath();
+      const bay = new THREE.Shape(); bay.moveTo(bx0 - rr, -2); bay.lineTo(bx1 + 3, -2); bay.lineTo(bx1, 1.7); bay.lineTo(bx0, 1.7); bay.closePath();
       // (seen from both sides: its face was turned down, the bay went unseen and the bus stood on grass)
       const bg = new THREE.ShapeGeometry(bay); bg.rotateX(Math.PI / 2);
       const bm = mesh(bg, tm, false); bm.position.y = 0.03; c.add(bm); bare.push([-2, 1.7]);
       kerb(1.78, bx0, bx1);
       footway(1.86, 3.4, bx0 - 6, bx1 + 6); kerb(3.45, bx0 - 6, bx1 + 6);
       // (the verge either side of the bay, never under it: the bus stands on the tarmac)
-      mown(-1.95, 1.8, xa, bx0 - 3); mown(-1.95, 1.8, bx1 + 3, xb); mown(3.4, 5.2); mown(zr - 3.6 - 3.2, zr - 3.6);
+      mown(-1.95, 1.8, xa, bx0 - rr); mown(-1.95, 1.8, bx1 + 3, xb); mown(3.4, 5.2); mown(zr - 3.6 - 3.2, zr - 3.6);
       hedge(zr - 7.4, xa, xb, [bx0 + 4, bx0 + 8]); bare.farm = zr - 8.4;
       // the stop: a pole and its flag (a white plate, a bus drawn on it), a bin
       const pole = std({ color: 0x3d4248, metalness: 0.5, roughness: 0.5 }), sx = bx1 - 0.6;
@@ -735,6 +775,7 @@ export function buildCourse(c, plan) {
       if (kb) kerb(n0 + 0.08);
       if (R.pavement !== false) { footway(ne, ne + 1.74); ne += 1.74; if (kb) { kerb(ne + 0.05); ne += 0.1; } }
       verge(ne, ne + 1.9);
+      bare.push([f0 - 0.3, ne + 1.9]);   // (nothing wild grows on the carriageway, the footway or the mown verge)
       if (kb) kerb(f0 - 0.08); verge(f0 - 3.2, f0 - (kb ? 0.16 : 0));
       hedge(f0 - 4.2, xa, xb, [plan.box.xHi + 14, plan.box.xHi + 18]); bare.farm = f0 - 5.2;
       // on the far verge, clear of the lamps: a pillar box and a fingerpost
@@ -750,7 +791,7 @@ export function buildCourse(c, plan) {
        square white sign on a post — and a fingerpost at the junction of a farm track */
     function lane(R, n0, f0) {
       const verge = (z0, z1) => mown(z0, z1);
-      verge(n0, n0 + 2.2); wireFence(n0 + 2.3);
+      verge(n0, n0 + 2.2); wireFence(n0 + 2.3); bare.push([f0 - 0.9, n0 + 2.2]);
       verge(f0 - 0.8, f0);
       const F = plan.frame || { x0: plan.box.xLo, x1: plan.box.xHi }, pp0 = F.x0 + (F.x1 - F.x0) * 0.55, pp1 = pp0 + 18;   // (in the picture, ahead of the car)
       hedge(f0 - 1.2, xa, pp0 - 3); hedge(f0 - 1.2, pp1 + 3, xb);   // (no hedge where the passing place is let into the verge)
@@ -823,7 +864,7 @@ export function buildCourse(c, plan) {
   function fence(F) {
     // (from a few metres past the kicker's lip on: along the in-run and the lip it would be seen through the take-off)
     const kick = (plan.shapes || []).find((q) => q.piece === 'ramp'), xk = kick ? Math.max(kick.from[0], kick.to[0]) + 4 : -Infinity;
-    const pts = plan.land.pts, x0 = Math.max(F.x0 - (F.x1 - F.x0) * 0.6, xk), x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -6, H = 1.1, post = [], pos = [], idx = [];
+    const pts = plan.land.pts, x0 = Math.max(F.x0 - (F.x1 - F.x0) * 0.6, xk), x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -17, H = 1.1, post = [], pos = [], idx = [];
     const xs = []; for (let x = x0; x <= x1; x += 0.5) xs.push(x);
     for (const p of pts) if (p[0] > x0 && p[0] < x1) xs.push(p[0] - 1e-3, p[0] + 1e-3);
     xs.sort((a, b) => a - b);
@@ -905,7 +946,7 @@ export function buildCourse(c, plan) {
     // boulders fallen to the foot, sea stacks standing off behind, and the surf breaking on all of it
     const fall = [];
     const downs = things.map((b) => b.pos(plan.tMax ?? 10)).filter((q) => q.x > xe - 2);   // (where things come down: open water there, not a boulder)
-    for (let i = 0; i < 60; i++) { const z = SC.R(zB * 0.4, zF * 0.8), x = xe + coast(z) + SC.R(-0.5, 7); if ((Math.abs(z) < 5 && x > xe - 0.5) || downs.some((q) => Math.abs(q.z - z) < 10)) continue; fall.push({ x, y: 0, z, s: SC.R(0.6, 2.6), sink: 0.4 }); }
+    for (let i = 0; i < 60; i++) { const z = SC.R(zB * 0.4, zF * 0.8), x = xe + coast(z) + SC.R(-0.5, 7); if ((Math.abs(z) < 5 && x > xe - 0.5) || downs.some((q) => z > q.z - 10 && z < q.z + 40)) continue; fall.push({ x, y: 0, z, s: SC.R(0.6, 2.6), sink: 0.4 }); }
     c.add(SC.rocks(fall, 0x9a8468));
     // sea stacks: rock left standing as the cliff went back — eroded columns, ragged in plan and leaning, notched by the
     // sea at their foot, a cap of green; one flat-shaded mesh each, its rings jittered (as js/render/sets3d/coast.js)
@@ -918,7 +959,7 @@ export function buildCourse(c, plan) {
     const stacks = [[78 + push, -120, 5, H * 0.4], [110 + push, -175, 6.5, H * 0.58], [140 + push, -235, 7, H * 0.46]].map(([a, b, r, hh]) => [a, b, Math.max(r, hh * 0.3), hh]);
     const rr0 = P.rng(23), cA = new THREE.Color(0xa08a6e), cB = new THREE.Color(0x6e5c4a), cT = new THREE.Color(0x6f7a46), tc = new THREE.Color();
     stacks.forEach(([dx, z, r, hh], si) => {
-      const x0 = xe + coast(z) + dx, ns = 16, nUp = Math.max(6, Math.round(hh / 2.2)), ys = [-1.5, 0.1, Math.min(2.2, hh * 0.15)];
+      const x0 = xe + coast(z) + dx, ns = 30, nUp = Math.max(6, Math.round(hh / 2.2)), ys = [-1.5, 0.1, Math.min(2.2, hh * 0.15)];
       for (let k = 1; k <= nUp; k++) ys.push(ys[2] + ((hh - ys[2]) * k) / nUp);
       const nr = ys.length, ex = 0.75 + rr0() * 0.4, ez = 0.8 + rr0() * 0.35, lx = (rr0() - 0.5) * 0.5 * r, lz = (rr0() - 0.5) * 0.3 * r, p1 = rr0() * TAU, tw = rr0() * TAU;
       const pos = [], col = [], idx = [];
@@ -928,9 +969,14 @@ export function buildCourse(c, plan) {
         if (j === 1) rad *= 0.82;                  // (the notch the sea cuts at the foot)
         if (j === nr - 1) rad *= 0.9;
         for (let i = 0; i < ns; i++) {
-          const ang = (i / ns) * TAU + tw + j * 0.03, q = rad * (1 + (rr0() - 0.5) * 0.3), y = ys[j] + (j > 2 && j < nr - 1 ? (rr0() - 0.5) * 0.35 * (hh / nUp) : 0);
+          // (its sides in buttresses and clefts that run up it — the same at one height as the next, as joints are — not
+          // ledges jittered ring by ring, which stacked it like pancakes)
+          const ang = (i / ns) * TAU + tw + j * 0.03, rib = noise2(i * 0.55 + si * 17, ys[j] * 0.035 + si) - 0.5, y = ys[j] + (j > 2 && j < nr - 1 ? (rr0() - 0.5) * 0.12 * (hh / nUp) : 0);
+          const q = rad * (1 + 0.42 * rib + (rr0() - 0.5) * 0.05);
           pos.push(lx * t + Math.cos(ang) * q * ex, y, lz * t + Math.sin(ang) * q * ez);
-          tc.copy(cA).lerp(cB, 0.5 + 0.5 * Math.sin(y * 1.3 + p1 + Math.cos(ang))).multiplyScalar(0.85 + rr0() * 0.3);
+          // (one rock in shades, like the cliff it was cut from: darker in the clefts, a joint here and there)
+          tc.copy(cA).lerp(cB, clamp(0.45 - rib * 1.1 + 0.25 * (noise2(y * 0.07 + si * 3, ang) - 0.5), 0, 1)).multiplyScalar(0.92 + rr0() * 0.12);
+          if (noise2(i * 1.3 + si * 7, Math.floor(y / 4 + noise2(i * 0.4, si) * 2) * 1.7) > 0.7) tc.multiplyScalar(0.72);
           if (j === nr - 1) tc.lerp(cT, 0.6); if (j < 2) tc.lerp(wet, 0.85); else if (j === 2) tc.lerp(wet, 0.4);
           col.push(tc.r, tc.g, tc.b);
         }
@@ -946,8 +992,9 @@ export function buildCourse(c, plan) {
       fall.push({ x: x0, y: 0, z, s: r * 1.4, stack: true });
     });
     // across the bay: a far headland, green on top, with a white lighthouse on its point; fishing boats at anchor
-    { const hx = xe + 150, hz = -560, hd = new THREE.CylinderGeometry(108, 120, 34, 28, 6), hp = hd.attributes.position, rh = P.rng(13);
-      for (let i = 0; i < hp.count; i++) { const k = 1 + (rh() - 0.5) * 0.25; hp.setX(i, hp.getX(i) * k); hp.setZ(i, hp.getZ(i) * (0.55 + 0.1 * rh())); }
+    { const hx = xe + 150, hz = -560, hd = new THREE.CylinderGeometry(108, 120, 34, 72, 3), hp = hd.attributes.position, rh = P.rng(13);
+      // (its face in buttresses and bays that run from the sea to the turf, not slabs jittered ring by ring)
+      for (let i = 0; i < hp.count; i++) { const an = Math.atan2(hp.getZ(i), hp.getX(i)), k = 1 + 0.16 * (noise2(an * 4 + 3, hp.getY(i) * 0.01) - 0.5) * 2 + (rh() - 0.5) * 0.02; hp.setX(i, hp.getX(i) * k); hp.setZ(i, hp.getZ(i) * k * 0.6); }
       hd.translate(0, 17, 0); hd.computeVertexNormals();
       c.add(at(mesh(hd, std({ map: texOf('rock', 10, 2), color: 0x8c7c68, roughness: 0.95, flatShading: true })), hx, 0, hz));
       // (its top a green down, rising gently inland, so it reads as land and not as a slab)
@@ -1048,9 +1095,9 @@ export function buildCourse(c, plan) {
     if (s.mu > 0) {
       // rough: a sheet of coarse abrasive glued along the board, dark and gritty, its edges taped, so it reads as rough
       // (coarse enough to see from the back of the room: grains a centimetre or two, light on dark, and raised by a bump map)
-      const gritT = painted('scene3d-grit2', 128, 128, (g, w, h) => { g.fillStyle = '#3b3631'; g.fillRect(0, 0, w, h); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 1500; i++) { const k = r(); g.fillStyle = k < 0.45 ? '#b5a993' : k < 0.7 ? '#151210' : '#7c705f'; const z = 1.5 + r() * 2.5; g.beginPath(); g.ellipse(r() * w, r() * h, z, z * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill(); } });
-      const gm = gritT ? tiled(gritT, len / 0.7, (W * 0.7) / 0.7) : null;
-      const grit = rbox(len * 0.97, 0.006, W * 0.7, 0.002, std({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.1, map: gm, bumpMap: gm, bumpScale: 3, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const gritT = painted('scene3d-grit4', 128, 128, (g, w, h) => { g.fillStyle = '#6a6056'; g.fillRect(0, 0, w, h); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) { const k = r(); g.fillStyle = k < 0.4 ? '#988c7d' : k < 0.7 ? '#2e2924' : '#7f7365';   /* (grey-brown emery: rough to the eye from across the room, never a black belt) */ const z = 0.8 + r() * 1.6;   /* (fine dark grains, low in contrast: far off it is a dark gritty strip, not a lace of pale dots) */ g.beginPath(); g.ellipse(r() * w, r() * h, z, z * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill(); } });
+      const gm = gritT ? tiled(gritT, len / 0.35, (W * 0.7) / 0.35) : null;
+      const grit = rbox(len * 0.97, 0.006, W * 0.7, 0.002, std({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.1, map: gm, bumpMap: gm, bumpScale: 1.2, polygonOffset: true, polygonOffsetFactor: -2 }));
       grit.rotation.z = dir * a; grit.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.004, 0); c.add(grit);
       for (const sz of [-1, 1]) { const tp = rbox(len * 0.97, 0.008, 0.05, 0.002, matt(0xe0b92a)); tp.rotation.z = dir * a; tp.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.005, sz * (W * 0.35 + 0.025)); c.add(tp); }
     }
@@ -1123,17 +1170,25 @@ export function buildCourse(c, plan) {
     for (let x = -L / 2 + 0.6; x < -L / 2 + boxL - 0.3; x += 1.2) g.add(at(mesh(new THREE.BoxGeometry(0.05, H - floor - 0.1, W + 0.02), matt(0xd8d6ce), false), x, floor + (H - floor) / 2, 0));
     }
     const ch = Math.min(H - 0.45, 2.8);
-    g.add(at(rbox(cab, ch - 0.5, W, 0.16, cabM), L / 2 - cab / 2, 0.5 + (ch - 0.5) / 2, 0));
-    if (H - ch > 0.05) g.add(at(rbox(cab * 0.86, H - ch + 0.04, W - 0.2, 0.1, cabM), L / 2 - cab / 2 - cab * 0.07, ch + (H - ch) / 2 - 0.02, 0));
-    g.add(at(mesh(new THREE.BoxGeometry(0.03, ch * 0.32, W - 0.3), glass, false), L / 2 + 0.005, ch * 0.75, 0));
-    for (const sz of [-1, 1]) g.add(at(mesh(new THREE.BoxGeometry(cab * 0.5, ch * 0.28, 0.02), glass, false), L / 2 - cab * 0.38, ch * 0.74, sz * (W / 2 + 0.005)));
+    // the cab: one shell from a side profile — the face upright to the dash, the windscreen raked back from it, the roof
+    // rounded over into it, a high sleeper roof — not a box with a box on top
+    { const top = flat ? 3.15 : H, cb = 0.5, yW = cb + (top - cb) * 0.45, xf0 = cab / 2, rk = 0.24;
+      const prof = new THREE.Shape(); prof.moveTo(-cab / 2, cb); prof.lineTo(xf0, cb); prof.lineTo(xf0, yW); prof.lineTo(xf0 - rk, top - 0.32);
+      prof.quadraticCurveTo(xf0 - rk - 0.06, top, xf0 - rk - 0.38, top); prof.lineTo(-cab / 2 + 0.14, top); prof.quadraticCurveTo(-cab / 2, top, -cab / 2, top - 0.14); prof.closePath();
+      const cw = W - 0.1, cg = new THREE.ExtrudeGeometry(prof, { depth: cw, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 8 }); cg.translate(0, 0, -cw / 2);
+      g.add(at(mesh(cg, cabM), L / 2 - cab / 2, 0, 0));
+      const xF = L / 2, wsH = Math.hypot(rk, top - 0.32 - yW), ws = mesh(new THREE.BoxGeometry(0.03, wsH * 0.84, W - 0.42), glass, false);
+      ws.position.set(xF - rk / 2 + 0.05, (yW + top - 0.32) / 2 + 0.02, 0); ws.rotation.z = Math.atan2(rk, top - 0.32 - yW); g.add(ws);
+      for (const sz of [-1, 1]) g.add(at(mesh(new THREE.BoxGeometry(cab * 0.46, (top - 0.45 - yW) * 0.78, 0.02), glass, false), xF - rk - cab * 0.26, (yW + top - 0.4) / 2 + 0.04, sz * (W / 2 + 0.006)));
+      g.add(at(rbox(0.28, 0.06, W - 0.3, 0.02, cabM), xF - rk + 0.04, top - 0.3, 0));   // the sun visor, over the screen
+    }
     // the cab's face and fittings: a grille, a bumper, a sun visor, the door's shut line, its steps, mirrors on arms,
     // a fuel tank and side guards between the wheels — so it reads as a lorry and not a painted box
     const xf = L / 2, grilleM = matt(0x1c1f23, { roughness: 0.6 });
     g.add(at(rbox(0.05, ch * 0.3, W - 0.5, 0.02, grilleM), xf + 0.01, 0.5 + ch * 0.2, 0));
     for (let i = 1; i < 6; i++) g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.025, W - 0.56), chrome, false), xf + 0.02, 0.5 + ch * 0.05 + (i * ch * 0.3) / 6, 0));
     g.add(at(rbox(0.22, 0.32, W + 0.04, 0.05, matt(0x26292d)), xf + 0.04, 0.5, 0));                                // the bumper
-    g.add(at(rbox(0.3, 0.06, W - 0.2, 0.02, cabM), xf + 0.12, ch * 0.92, 0));                                   // the sun visor
+
     for (const sz of [-1, 1]) {
       const z = sz * (W / 2 + 0.006);
       g.add(at(mesh(new THREE.BoxGeometry(0.02, ch * 0.62, 0.012), grilleM, false), xf - cab * 0.82, 0.5 + ch * 0.36, z));   // the door's back edge
@@ -1221,7 +1276,7 @@ export function buildCourse(c, plan) {
     // the cut face painted as what it is, bed by bed (12 m to a repeat across, the whole height down): turf and roots,
     // a crumbly topsoil, mottled clay with stones in it, a bed of rounded gravel, sandstone in thin beds with its
     // cross-bedding, laminated shale, and jointed rock at the bottom
-    const HT = lip - bottom, face = c.tex ? (() => { try { return c.tex(`scene3d-strata-${Math.round(s.depth * 10)}`, 512, 4096, (g, w, h) => paintStrata(g, w, h, bands.map(([y, col]) => [-y / HT, col.getHex()]), HT), true); } catch { return null; } })() : null;
+    const HT = lip - bottom, face = c.tex ? (() => { try { return c.tex(`scene3d-strata2-${Math.round(s.depth * 10)}`, 512, 4096, (g, w, h) => paintStrata(g, w, h, bands.map(([y, col]) => [-y / HT, col.getHex()]), HT), true); } catch { return null; } })() : null;
     if (face) { face.wrapS = THREE.RepeatWrapping; face.wrapT = THREE.ClampToEdgeWrapping; face.needsUpdate = true; }
     const pos = [], col = [], uvs = [], idx = [], tint = new THREE.Color(), wet = new THREE.Color(0x3c3730);
     for (const y of ys) for (const x of xs) {
@@ -1245,7 +1300,7 @@ export function buildCourse(c, plan) {
     if (face) cutM.userData.peekTint = [0.55, 0.42, 0.3];
     c.add(mesh(cg, cutM, false));
     // the lining cut through: a band of dressed stone either side of the shaft, the disturbed ground round it darker
-    const lin = std({ map: tiledP(PT.stone(), 0.25, s.depth / 2.4) || texOf('stone', 1, s.depth / 0.6), color: 0xc8beb0, roughness: 0.9 }), dug = matt(0x4a3a2c, { roughness: 1 });
+    const lin = std({ map: tiledP(PT.stone(), 0.25, s.depth / 2.4) || texOf('stone', 1, s.depth / 0.6), color: 0xc8beb0, roughness: 0.9 }), dug = std({ map: texOf('rock', 0.5, (s.depth + 0.6) / 1.0), color: 0x7a6248, roughness: 1 });   // (the backfill behind the lining: clay and broken stone, not a flat brown)
     for (const sx of [-1, 1]) {
       c.add(at(mesh(new THREE.BoxGeometry(0.34, s.depth + 0.6, 0.06), lin, false), xc + sx * (R + 0.17), lip - (s.depth + 0.6) / 2, 0.03));
       c.add(at(mesh(new THREE.BoxGeometry(0.5, s.depth + 0.6, 0.04), dug, false), xc + sx * (R + 0.34 + 0.25), lip - (s.depth + 0.6) / 2, 0.02));
@@ -1318,7 +1373,7 @@ export function buildCourse(c, plan) {
 
   /** A spring fixed to a wall: a real coil, squeezed as the engine squeezes it; a smooth floor up to it. */
   function spring(sp) {
-    const x0 = sp.contact[0], y0 = sp.contact[1], L0 = sp.len0, R = sp.coilR, wire = R * 0.17, turns = Math.max(7, Math.round(L0 / (R * 0.9))), ay = sp.axisY;
+    const x0 = sp.contact[0], y0 = sp.contact[1], L0 = sp.len0, R = sp.coilR, wire = R * 0.23, turns = Math.max(7, Math.round(L0 / (R * 0.9))), ay = sp.axisY;
     const floor = (plan.surfaces || []).find((q) => q.id === `${plan.shapes.find((s) => s.piece === 'spring')?.id || 'spring'}.floor`);
     if (floor) { const x2 = Math.min(floor.x2, x0 + L0 + 0.45); const f = mesh(new THREE.PlaneGeometry(x2 - floor.x1, plan.indoor ? 0.9 : 1.6), plan.indoor ? planks(1.5, (x2 - floor.x1) / 1.2, 0xd9c4a4, { polygonOffset: true, polygonOffsetFactor: -2 }) : std({ color: 0x9aa2a8, roughness: 0.35, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 }), false); f.rotation.x = -Math.PI / 2; f.position.set((floor.x1 + x2) / 2, y0 + 0.004, 0); c.add(f); }
     // the wall it is fixed to
@@ -1330,7 +1385,7 @@ export function buildCourse(c, plan) {
       for (const sz of [-0.3, 0.3]) { const br = rbox(0.05, Math.hypot(0.4, bh * 0.8), 0.05, 0.01, sm); br.position.set(x0 + L0 + 0.32, y0 + bh * 0.4, sz); br.rotation.z = Math.atan2(0.4, bh * 0.8); c.add(br); }
     } else c.add(at(rbox(0.45, Math.max(1.3, ay * 2 + 0.6), 2, 0.03, P.M.concrete), x0 + L0 + 0.225 + 0.02, y0 + Math.max(1.3, ay * 2 + 0.6) / 2, 0));
     c.add(at(mesh(new THREE.BoxGeometry(0.03, R * 2.6, R * 2.6), steel), x0 + L0 + 0.005, y0 + ay, 0));
-    const coilMat = std({ color: 0x8e979f, roughness: 0.3, metalness: 0.95 });
+    const coilMat = std({ color: 0xc4ccd4, roughness: 0.22, metalness: 0.95 });   // (bright spring steel: it reads against the dark buffer)
     class Helix extends THREE.Curve { constructor(a, b) { super(); this.a = a; this.b = b; } getPoint(u, out = new THREE.Vector3()) { const q = u * turns * Math.PI * 2; return out.set(lerp(this.a, this.b, u), y0 + ay + R * Math.cos(q), R * Math.sin(q)); } }
     const coil = mesh(new THREE.BufferGeometry(), coilMat); c.add(coil);
     const plate = mesh(new THREE.CylinderGeometry(R * 1.2, R * 1.2, 0.035, 28), steel); plate.rotation.z = Math.PI / 2; c.add(plate);
@@ -1376,15 +1431,21 @@ export function buildCourse(c, plan) {
       // short cross-bar over the bench with a clamp at each pivot — nothing in the plane the bobs swing in but the strings
       // (the stand to one side of the swing and behind it, out of the plane the bobs swing in and clear of where B hangs;
       // from its boss an arm comes forward, and on the arm's end a short bar runs over the two pivots)
-      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(Math.max(...px) + 0.3, Math.max(...xs) + 0.22), zr = -0.42, yb = top + 0.045;   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
+      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(Math.max(...px) + 0.3, Math.max(...xs) + 0.45), zr = -0.42, yb = top + 0.045, xl = Math.min(xa, Math.min(...xs) - 0.45);   /* (the second stand beyond the swing's other end, clear of it) */   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
       const iron = paint(0x2c3a36, { roughness: 0.55, clearcoat: 0.2 }), knobM = matt(0x15161a), rodH = top + 0.2 - base;
-      c.add(at(rbox(0.3, 0.035, 0.2, 0.012, iron), xr + 0.06, base + 0.018, zr));
-      c.add(at(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, rodH, 14), steel), xr, base + rodH / 2 + 0.035, zr));
+      // (a stand at each end of the bar, the pair of them behind the swing: the bar is held at both ends, as a real
+      // rig is, not cantilevered off one rod)
+      for (const [x, sx] of [[xr, 1], [xl, -1]]) {
+        c.add(at(rbox(0.3, 0.035, 0.2, 0.012, iron), x + sx * 0.06, base + 0.018, zr));
+        c.add(at(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, rodH, 14), steel), x, base + rodH / 2 + 0.035, zr));
+      }
       const boss = (x, y, z, ry = 0) => { const q = group(at(rbox(0.05, 0.06, 0.07, 0.008, iron), 0, 0, 0)); const sc = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.06, 8), steel); sc.rotation.z = Math.PI / 2; sc.position.x = 0.05; q.add(sc); const kn = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.018, 12), knobM); kn.rotation.z = Math.PI / 2; kn.position.x = 0.085; q.add(kn); q.position.set(x, y, z); q.rotation.y = ry; c.add(q); };
-      boss(xr, yb, zr);
-      c.add(at(mesh(new THREE.CylinderGeometry(0.009, 0.009, -zr + 0.04, 12).rotateX(Math.PI / 2), steel), xr, yb, zr / 2 + 0.02));
-      boss(xr, yb, 0, Math.PI / 2);
-      const cb = mesh(new THREE.CylinderGeometry(0.009, 0.009, xr - xa, 12), steel); cb.rotation.z = Math.PI / 2; cb.position.set((xa + xr) / 2, yb, 0); c.add(cb);
+      for (const x of [xr, xl]) {
+        boss(x, yb, zr);
+        c.add(at(mesh(new THREE.CylinderGeometry(0.009, 0.009, -zr + 0.04, 12).rotateX(Math.PI / 2), steel), x, yb, zr / 2 + 0.02));
+        boss(x, yb, 0, Math.PI / 2);
+      }
+      const cb = mesh(new THREE.CylinderGeometry(0.009, 0.009, xr - xl, 12), steel); cb.rotation.z = Math.PI / 2; cb.position.set((xl + xr) / 2, yb, 0); c.add(cb);
       for (const l of ls) {
         c.add(at(rbox(0.035, 0.035, 0.03, 0.006, black), l.pivot[0], yb, 0));
         const hook = mesh(new THREE.TorusGeometry(0.008, 0.0025, 6, 14), P.M.brass); hook.position.set(l.pivot[0], l.pivot[1] + 0.008, l.pivot[2] || 0); c.add(hook);
@@ -1665,12 +1726,12 @@ export function buildCourse(c, plan) {
       // at night the apron under its floodlights: tall masts, each head a glow, and under each a warm pool of sodium light
       // on the concrete (a lit decal, not a light: the hall, the planes at the gates and the apron read as lit from them)
       if (night) {
-        const poolT = painted('scene3d-pool', 128, 128, (q, w, h) => { const gr = q.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,196,120,0.95)'); gr.addColorStop(0.45, 'rgba(255,170,90,0.45)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
+        const poolT = painted('scene3d-pool', 128, 128, (q, w, h) => { const gr = q.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,150,40,0.95)'); gr.addColorStop(0.45, 'rgba(240,120,30,0.45)'); gr.addColorStop(1, 'rgba(220,100,20,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
         const masts = []; for (let k = 0; k < 6; k++) masts.push([ax0 + 20 + k * 76, za - 18]);
         const mastM = std({ color: 0x6d7378, metalness: 0.5, roughness: 0.5 });
         for (const [x, z] of masts) {
           g.add(at(mesh(new THREE.CylinderGeometry(0.25, 0.4, 30, 8), mastM), x, 15, z));
-          if (poolT) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolT, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); pl.position.set(x, 0.08, z - 20); pl.raycast = () => {}; g.add(pl); }
+          if (poolT) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolT, color: 0xffa040, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); pl.position.set(x, 0.08, z - 20); pl.raycast = () => {}; g.add(pl); }
         }
         glows(masts.map(([x, z]) => [x, 30.5, z]), 0xffc27a, 9);
       }
@@ -1852,7 +1913,10 @@ export function buildCourse(c, plan) {
       posts.castShadow = true; g.add(posts);
     }
     // lamp columns in the central reservation, every 50 m, an arm over each carriageway
+    // (none where the camera looks across the reservation at what moves: a column there stands in front of it)
+    const busy = things.flatMap((b) => [0, 0.25, 0.5, 0.75, 1].map((k) => b.pos((plan.tMax ?? 10) * k).x)), bx0 = Math.min(...busy, 0) - 22, bx1 = Math.max(...busy, 0) + 22;
     if (HW.lighting) for (let x = Math.ceil((x0 + 10) / 50) * 50; x < x1 - 10; x += 50) {
+      if (x > bx0 && x < bx1) continue;
       const H = 12; g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.15, H, 12), galv), x, H / 2, MW.mid));
       for (const sz of [-1, 1]) {
         const arm = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), galv); arm.rotation.x = Math.PI / 2; arm.position.set(x, H - 0.1, MW.mid + sz * 1.1); g.add(arm);
@@ -1864,7 +1928,7 @@ export function buildCourse(c, plan) {
     for (let x = Math.ceil(x0 / 100) * 100; x < x1; x += 100) for (const z of [MW.near + 1.2, MW.far - 1.2]) { g.add(at(rbox(0.12, 1, 0.12, 0.02, matt(0xf2f0ea)), x, 0.5, z)); g.add(at(mesh(new THREE.BoxGeometry(0.07, 0.12, 0.13), lamp(0xd02020, 0.4), false), x, 0.82, z)); }
     if (HW.signs) {
       // a gantry over our carriageway, well ahead of the motion: two lattice legs, a truss across, a blue sign over each lane
-      const gx = plan.box.xHi + 70, zl = MW.far - 0.9, zr = MW.mid + (HW.centralBarrier ? 0 : 0.4), Hg = 6.6, span = zr - zl;
+      const gx = plan.box.xHi + 32, zl = MW.far - 0.9, zr = MW.mid + (HW.centralBarrier ? 0 : 0.4), Hg = 6.6, span = zr - zl;
       for (const z of [zl, zr]) { g.add(at(rbox(0.5, Hg + 1.1, 0.5, 0.04, galv), gx, (Hg + 1.1) / 2, z)); g.add(at(rbox(0.8, 0.3, 0.8, 0.04, matt(0xb8b4ac)), gx, 0.15, z)); }
       for (const y of [Hg, Hg + 1.0]) g.add(at(rbox(0.16, 0.16, span, 0.03, galv), gx, y, (zl + zr) / 2));
       for (let z = zl; z < zr - 0.5; z += 1) { const d = mesh(new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(1, 1), 6), galv); d.position.set(gx, Hg + 0.5, z + 0.5); d.rotation.x = Math.PI / 4 * ((Math.round(z) % 2) ? 1 : -1); g.add(d); }
@@ -1884,7 +1948,10 @@ export function buildCourse(c, plan) {
     }
     // traffic: ours going +x in the lanes beside lane one, the other carriageway's coming the other way
     const laneA = (j) => A1 + (j - 0.5) * lane, laneB = (j) => B1 - (j - 0.5) * lane, hi = (j) => Math.min(j, n);
-    const few = [[0x3a6ea5, laneB(hi(2)), -1, -30, 29], [0xe8e4dc, laneB(1), -1, 70, 25], [0x2b2d30, laneB(hi(2)), -1, 160, 31], [0x8a1f1f, laneA(hi(2)), 1, plan.box.xHi + 60, 28]];
+    // (placed so that some of it is in the picture all through the motion: the other way's coming through the frame, and one
+    // of ours overtaking in lane two, a little faster than the vehicle the question is about)
+    const xm0 = (plan.box.xLo + plan.box.xHi) / 2;
+    const few = [[0x3a6ea5, laneB(hi(2)), -1, xm0 + 25, 29], [0xe8e4dc, laneB(1), -1, xm0 + 120, 25], [0x2b2d30, laneB(hi(2)), -1, xm0 + 230, 31], [0x8a1f1f, laneA(hi(2)), 1, plan.box.xLo - 18, 31], [0xc9c4b8, laneA(hi(3)), 1, plan.box.xLo - 70, 36]];
     const more = [[0x6b7078, laneB(hi(3)), -1, 260, 33], [0xd8d2c0, laneA(hi(3)), 1, plan.box.xLo - 120, 34], [0x24508a, laneB(1), -1, 330, 24], [0xb0452c, laneA(hi(2)), 1, plan.box.xLo - 60, 30],
       [0xf0eee8, laneB(hi(2)), -1, 420, 30], [0x3d5a3a, laneA(hi(3)), 1, plan.box.xHi + 150, 33], [0x9a9da2, laneB(1), -1, 520, 26], [0x5a3b6b, laneB(hi(3)), -1, 600, 34]];
     const traffic = HW.traffic === 'none' ? [] : HW.traffic === 'busy' ? [...few, ...more] : few;
@@ -1974,11 +2041,11 @@ export function buildCourse(c, plan) {
     const g = group(), Rf = 1.25, below = mine.length ? Math.min(...mine.map((r) => r.off[1])) - 0.03 : 0.35;
     const axis = below + Rf, white = paint(0x6f7a82, { roughness: 0.45 }), blue = paint(0x22364f, { roughness: 0.4 });
     const prof = [[0, -8.2], [0.32, -8], [0.7, -6], [1.1, -3.5], [Rf, -2], [Rf, 4.6], [1.18, 5.8], [0.95, 6.9], [0.55, 7.6], [0, 7.9]].map(([r, y]) => new THREE.Vector2(r, y));
-    const lathe = (pts, mat, ps = 0, pl = Math.PI * 2) => { const q = mesh(new THREE.LatheGeometry(pts, 40, ps, pl), mat); q.rotation.z = -Math.PI / 2; q.position.y = axis; return q; };
+    const lathe = (pts, mat, ps = 0, pl = Math.PI * 2) => { const q = mesh(new THREE.LatheGeometry(pts, Math.max(12, Math.round(96 * pl / (Math.PI * 2))), ps, pl), mat);   /* (fine enough round that the cockpit glass's edge is a curve on the nose, not teeth) */ q.rotation.z = -Math.PI / 2; q.position.y = axis; return q; };
     g.add(lathe(prof, white));
     for (const ps of [-0.16, Math.PI - 0.16]) g.add(lathe([new THREE.Vector2(Rf + 0.01, -6), new THREE.Vector2(Rf + 0.01, 5.6)], blue, ps, 0.32));
     // the cockpit's glass, the cabin's windows
-    g.add(lathe([new THREE.Vector2(1.112, 6.2), new THREE.Vector2(0.935, 6.95)], glass, Math.PI * 1.12, Math.PI * 0.76));
+    g.add(lathe([new THREE.Vector2(1.135, 6.2), new THREE.Vector2(0.96, 6.95)], glass, Math.PI * 1.12, Math.PI * 0.76));
     for (const sz of [-1, 1]) for (let x = -4; x < 4.5; x += 1.1) g.add(at(mesh(new THREE.BoxGeometry(0.42, 0.36, 0.04), glass, false), x, axis + 0.35, sz * (Math.sqrt(Rf * Rf - 0.35 * 0.35) + 0.005)));
     // the wing above, two engines under it, their propellers turning
     const foil = new THREE.Shape(); foil.moveTo(-1.3, 0); foil.bezierCurveTo(-1.2, 0.22, 0.4, 0.34, 1.3, 0.06); foil.lineTo(1.3, 0); foil.bezierCurveTo(0.2, -0.08, -1, -0.08, -1.3, 0);
@@ -1999,6 +2066,15 @@ export function buildCourse(c, plan) {
     const tpl = mesh(new THREE.ExtrudeGeometry(tp, { depth: 0.12, bevelEnabled: false }), white); tpl.rotation.x = Math.PI / 2; tpl.position.y = axis + 0.6; g.add(tpl);
     // the hatch in its belly, open
     g.add(at(mesh(new THREE.BoxGeometry(1.4, 0.03, 0.9), matt(0x1a1c20), false), 0, below + 0.01, 0));
+    // (its two doors swung down on their hinges either side of it, the inside of each a pale grey, the outside the
+    // fuselage's: the hole reads as a hatch thrown open, what drops from it between them)
+    for (const sz of [-1, 1]) {
+      const hinge = group(); hinge.position.set(0, below + 0.02, sz * 0.46); hinge.rotation.x = sz * 1.15;
+      hinge.add(at(mesh(new THREE.BoxGeometry(1.42, 0.03, 0.46), white), 0, 0, -sz * 0.23));
+      hinge.add(at(mesh(new THREE.BoxGeometry(1.36, 0.012, 0.42), matt(0xb8bcc0), false), 0, 0.02 * sz, -sz * 0.23));
+      for (const ex of [-0.55, 0.55]) hinge.add(at(mesh(new THREE.BoxGeometry(0.04, 0.05, 0.12), black, false), ex, 0, 0));
+      g.add(hinge);
+    }
     // (a transport's size: grown about its belly, so what it carries stays in the hatch)
     const big = group(g); g.position.y = -below; big.scale.setScalar(b.drawScale || 2.2);
     c.add(big);

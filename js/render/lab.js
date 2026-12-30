@@ -476,8 +476,9 @@ function overlay3(g, f, t, D, P, L, o) {
   const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen && (!part.length || part[part.length - 1].v === q.v)) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = q.seen ? [q] : []; } } if (part.length > 1) stroke(g, part, opt); };
   const stepM = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (box.xHi - box.xLo) / s <= 10) || 200;
   const ry = f.scene.ruler ?? 0, rz = f.scene.rulerZ ?? 0;   // (a setting on a bench has its scale along the bench, not on the floor; a scene can set it out in front of what stands on it)
-  if (box.xHi - box.xLo > 3 * stepM && !f.scene.forces && f.scene.ruler !== false) for (let xm = Math.ceil(Math.max(box.xLo, 0) / stepM) * stepM; xm <= box.xHi; xm += stepM) {
-    const q = at(xm, ry, rz); if (!q.seen || q.s < 3) continue;
+  const x0 = f.scene.rulerX0 ?? 0;   // (where the scale reads 0: a scene's own launch point, so a range is read straight off it)
+  if (box.xHi - box.xLo > 3 * stepM && !f.scene.forces && f.scene.ruler !== false) for (let xm = Math.ceil(Math.max(box.xLo - x0, 0) / stepM) * stepM; xm + x0 <= box.xHi; xm += stepM) {
+    const q = at(xm + x0, ry, rz); if (!q.seen || q.s < 3) continue;
     g.fillStyle = f.scene.ink ? ink : 'rgba(255,255,255,0.9)'; g.fillRect(q.x - 1, q.y - 5, 2, 10);
     L.add(T`${num(xm, 1, { trim: true })} [m]`, q.x, q.y + 20, { color: ink, size: 13, weight: 600, align: 'center', pri: 2, maxPush: 0 });
   }

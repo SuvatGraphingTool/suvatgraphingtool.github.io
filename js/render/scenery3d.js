@@ -414,10 +414,13 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     return m;
   }
   /** A far treeline, two rings deep, round the place behind it: painted crowns tinted to the haze, the nearer ring darker. */
-  function treeline({ cx, cz = 0, r, h, color, haze = null }) {
+  function treeline({ cx, cz = 0, r, h, color, haze = null, round = false }) {
     const g = new THREE.Group();
+    // (behind the place, or — `round` — all the way round it, for a camera that looks along it, as down a runway, where
+    // the ends of a part ring show against the sky as grey slabs)
     const ring = (rr, hh, col, off, rep) => {
-      const geo = new THREE.CylinderGeometry(rr, rr, hh, 96, 1, true, Math.PI * 0.55, Math.PI * 0.9); geo.translate(0, hh / 2 - 1.2, 0);
+      const geo = round ? new THREE.CylinderGeometry(rr, rr, hh, 192, 1, true) : new THREE.CylinderGeometry(rr, rr, hh, 96, 1, true, Math.PI * 0.55, Math.PI * 0.9); geo.translate(0, hh / 2 - 1.2, 0);
+      if (round) rep = Math.round(rep * 2.2);
       const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * rep + off);
       // (clamped top and bottom: a repeat there drags a sliver of the solid foot over the crowns' tops, which shows as
       // dashes floating in the sky)

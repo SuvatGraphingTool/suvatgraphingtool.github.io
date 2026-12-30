@@ -12,7 +12,7 @@ export const DEMOS = {
     title: 'A ball thrown sideways out of a car window',
     prompt: 'A car drives along a road at 20 m/s. After 1 s a passenger throws a ball sideways out of the window at 5 m/s. Where does it land?',
     scene: { course: [{ piece: 'ground', surface: 'road' }], things: [
-      { id: 'car', is: 'car', moves: { speed: 20 } },
+      { id: 'car', is: 'car', moves: { speed: 20, dir: 'left' } },
       { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window', when: 1 }, launch: { speed: 5, dir: 'sideways' } }],
       asks: [{ q: 'time', thing: 'ball' }, { q: 'distance', thing: 'ball', along: 'ground' }] },
   },
@@ -51,12 +51,12 @@ export const DEMOS = {
   },
   pendulum: {
     title: 'A pendulum bob strikes another',
-    prompt: 'A bob of mass 0.5 kg on a 1 m string is let go with the string at 60° to the vertical. At the bottom it strikes an equal bob hanging at rest; e = 0.8. How high does each rise?',
+    prompt: 'A bob of mass 2 kg on a 1 m string is let go with the string at 60° to the vertical. At the bottom it strikes an equal bob hanging at rest; e = 0.8. How high does each rise?',
     // two strings side by side on a stand 1.3 m high, a bob's width apart, so the bobs just touch where they hang (a
-    // Newton's cradle); each bob 0.5 kg of brass (8500 kg/m³), so 4.9 cm across — drawn the size it is
-    scene: { course: [{ piece: 'ground', length: 0.049 }, { piece: 'ground' }], things: [
-      { id: 'A', is: 'bob', mass: 0.5, radius: 0.0245, start: { hangs: 'sA' }, story: [{ do: 'swing', on: 'sA', until: 'bottom' }, { do: 'hit', thing: 'B', e: 0.8 }, { do: 'swing', on: 'sA', until: 'turn' }] },
-      { id: 'B', is: 'bob', mass: 0.5, radius: 0.0245, start: { hangs: 'sB' }, story: [{ do: 'wait', until: 'hit', by: 'A' }, { do: 'swing', on: 'sB', until: 'turn' }] }],
+    // Newton's cradle); each bob 2 kg of brass (8500 kg/m³), so 7.7 cm across — drawn the size it is, and big enough to see
+    scene: { course: [{ piece: 'ground', length: 0.0766 }, { piece: 'ground' }], things: [
+      { id: 'A', is: 'bob', mass: 2, radius: 0.0383, start: { hangs: 'sA' }, story: [{ do: 'swing', on: 'sA', until: 'bottom' }, { do: 'hit', thing: 'B', e: 0.8 }, { do: 'swing', on: 'sA', until: 'turn' }] },
+      { id: 'B', is: 'bob', mass: 2, radius: 0.0383, start: { hangs: 'sB' }, story: [{ do: 'wait', until: 'hit', by: 'A' }, { do: 'swing', on: 'sB', until: 'turn' }] }],
       links: [{ id: 'sA', is: 'string', length: 1, angle: -60, holds: 'A', pivot: 'ground.start', above: 1.3 }, { id: 'sB', is: 'string', length: 1, angle: 0, holds: 'B', pivot: 'ground2.start', above: 1.3 }],
       asks: [{ q: 'height', thing: 'B' }] },
   },
@@ -79,7 +79,7 @@ export const DEMOS = {
     prompt: 'A truck drives along a highway at 20 m/s. A plank is pushed sideways off its side at 4 m/s. How long does it fall?',
     scene: { course: [{ piece: 'ground', is: 'highway' }], things: [
       { id: 'truck', is: 'truck', moves: { speed: 20 } },
-      { id: 'plank', is: 'plank', start: { in: 'truck', spot: 'window' }, launch: { speed: 4, dir: 'sideways' } }],
+      { id: 'plank', is: 'plank', start: { in: 'truck', spot: 'deck' }, launch: { speed: 4, dir: 'sideways' } }],
       asks: [{ q: 'time', thing: 'plank' }] },
   },
   crane: {
@@ -112,7 +112,7 @@ export const DEMOS = {
     title: 'A ball thrown from a car on a narrow road',
     prompt: 'A car drives along a road 3 m wide at 20 m/s. A passenger throws a ball sideways out of the window at 5 m/s.',
     scene: { course: [{ piece: 'ground', surface: 'road' }], things: [
-      { id: 'car', is: 'car', moves: { speed: 20 } },
+      { id: 'car', is: 'car', moves: { speed: 20, dir: 'left' } },
       { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window', when: 1 }, launch: { speed: 5, dir: 'sideways' } }],
       set: [{ kind: 'road', width: 3, lanes: 1 }], asks: [{ q: 'time', thing: 'ball' }] },
   },
@@ -120,5 +120,42 @@ export const DEMOS = {
     title: 'A propeller plane taking off from a runway',
     prompt: 'A propeller plane takes off from the runway, 3000 N from the engine.',
     scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway' }], things: [{ id: 'plane', is: 'propeller plane', story: [{ do: 'take off', thrust: 3000 }] }], asks: [{ q: 'distance', thing: 'plane' }] },
+  },
+  // ── the scenes people ask Ask Suvat for most, beyond the ones above (held to the same bar) ──
+  'bridge-boat': {
+    title: 'A stone dropped from a bridge onto a passing boat',
+    prompt: 'A stone is dropped from a bridge 45 m above a river just as a boat moving at 5 m/s passes under it. How far has the boat gone when the stone hits the water?',
+    scene: { course: [{ piece: 'cliff', height: 45, is: 'bridge' }, { piece: 'water', is: 'river' }], things: [{ id: 'stone', is: 'stone', start: { at: 'cliff.edge' } }, { id: 'boat', is: 'boat', start: { at: 'cliff.foot' }, moves: { speed: 5 } }],
+      asks: [{ q: 'time', thing: 'stone', at: 'lands' }, { q: 'distance', thing: 'boat', at: 'lands', of: 'stone', from: 'start' }] },
+  },
+  'bike-river': {
+    title: 'A motorbike jumps a river off a ramp',
+    prompt: 'A motorbike leaves a ramp at 25° with a speed of 18 m/s to jump a river 20 m wide. The far bank is 3 m lower than the lip of the ramp. How far past the lip does it land?',
+    scene: { course: [{ piece: 'ramp', angle: 25 }, { piece: 'gap', is: 'river', length: 20 }, { piece: 'drop', height: 3 }, { piece: 'ground', is: 'bank' }],
+      things: [{ id: 'bike', is: 'motorbike', start: { at: 'ramp.lip' }, launch: { speed: 18, angle: 25 } }], asks: [{ q: 'distance', thing: 'bike', at: 'lands' }] },
+  },
+  kick: {
+    title: 'A footballer kicks a ball up the pitch',
+    prompt: 'A footballer kicks a ball from the ground at 20 m/s at 35° above the horizontal. How far up the pitch does it land?',
+    scene: { course: [{ piece: 'ground', is: 'football pitch' }], things: [{ id: 'ball', is: 'football', start: { at: 'ground.start' }, launch: { speed: 20, angle: 35 } }],
+      asks: [{ q: 'distance', thing: 'ball', at: 'lands' }] },
+  },
+  cannon: {
+    title: 'A cannon fires from a castle wall',
+    prompt: 'A cannon on a castle wall 20 m above the ground fires a ball at 40 m/s at 15° above the horizontal. How far from the foot of the wall does it land?',
+    scene: { course: [{ piece: 'cliff', height: 20, is: 'castle wall' }, { piece: 'ground', is: 'field' }], things: [{ id: 'ball', is: 'cannonball', start: { at: 'cliff.edge' }, launch: { speed: 40, angle: 15 } }],
+      asks: [{ q: 'distance', thing: 'ball', at: 'lands' }] },
+  },
+  'ski-jump': {
+    title: 'A ski jumper leaves the take-off',
+    prompt: 'A ski jumper leaves a 10° kicker at 24 m/s and lands on a slope falling away at 35° below the lip. How far down the slope does she land?',
+    scene: { course: [{ piece: 'ramp', angle: 10, length: 8, is: 'ski jump' }, { piece: 'slope', angle: 35 }], things: [{ id: 'jumper', is: 'ski jumper', start: { at: 'ramp.lip' }, launch: { speed: 24, angle: 10 } }],
+      asks: [{ q: 'distance', thing: 'jumper', at: 'lands' }] },
+  },
+  ramp: {
+    title: 'A block slides down a ramp and off the table',
+    prompt: 'A block slides from rest down a smooth ramp 1.5 m long at 30°, then off the edge of a table 0.9 m high. How far from the table does it land?',
+    scene: { course: [{ piece: 'slope', angle: 30, length: 1.5 }, { piece: 'ground', is: 'table', length: 0.4 }, { piece: 'drop', height: 0.9 }, { piece: 'ground', is: 'floor' }],
+      things: [{ id: 'block', is: 'block', start: { at: 'slope.top' } }], asks: [{ q: 'distance', thing: 'block', at: 'lands' }] },
   },
 };

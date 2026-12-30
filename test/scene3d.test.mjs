@@ -260,12 +260,12 @@ function framing(key, like, b0) {
   const share = (like) => { const { cam, H } = cameraAt(like, like.tMax * 0.5), f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize(); const q = cam.position.clone().addScaledVector(f, 1e5); q.y = 0; q.project(cam); return 1 - (1 - q.y) / 2; };
   for (const k of ['goat-bus', 'train']) { const g = share(likes[k].like); ok(g >= 0.6 && g <= 0.72, `${k}: the horizon on the upper third (the land ${Math.round(g * 100)}% of the picture)`); }
   // (a throw out sideways is looked down on more, so where it lands on the road or the verge is in sight: the horizon higher)
-  { const g = share(likes['car-window'].like); ok(g >= 0.74 && g <= 0.84, `car-window: looked down on, the horizon high (the land ${Math.round(g * 100)}% of the picture)`); }
+  { const g = share(likes['car-window'].like); ok(g >= 0.84 && g <= 0.94, `car-window: looked down on, the horizon high (the land ${Math.round(g * 100)}% of the picture)`); }
   const sp = likes.spring.like;
   ok(sp.scene.backdrop === 'room' && sp.scene.plan.indoor && !sp.scene.plan.land && sp.scene.room?.h > 3, 'spring: the block’s slope is a ramp on trestles in a workshop, its walls up past the picture');
   const gb = likes['goat-bus'].like, F = gb.scene.plan.frame;
   ok(F.x0 <= 4 && F.x1 >= 8 && F.x1 < 16 && F.x1 - F.x0 < 14, `goat-bus: the bus's near end in the frame with the goat's leap, the rest of it running on out of the picture (${(F.x1 - F.x0).toFixed(1)} m across)`);
-  ok(likes.pendulum.like.bodies.every((b) => Math.abs(b.radius - 0.0245) < 1e-3), 'pendulum: the bobs drawn their real size, 0.5 kg of brass about 5 cm across (a stand-in when that is too small to see)');
+  ok(likes.pendulum.like.bodies.every((b) => Math.abs(b.radius - 0.0383) < 1e-3), 'pendulum: the bobs drawn their real size, 2 kg of brass about 7.7 cm across (a stand-in when that is too small to see)');
 }
 
 // the made models (assets/3d, assets/cars): every one there and readable, the lot lean, and every scene built with them
@@ -319,9 +319,11 @@ function framing(key, like, b0) {
   { const { like, b } = withSet('lane-road', [{ kind: 'road', width: 10, lanes: 4, markings: 'lanes' }]), R = like.scene.plan.road;
     ok(R.W === 10 && R.lanes === 4 && planes(b).some((q) => Math.abs(q.height - 10) < 1e-9), 'set: 10 m in four lanes is drawn 10 m wide');
     ok(dashes(b, 6) === 1 && dashes(b, 1) === 2, `set: lined as four lanes — one line between the directions, one between each pair of lanes (${dashes(b, 6)}, ${dashes(b, 1)})`);
-    ok(Math.abs(R.z - (10 - 2.5) / 2) < 1e-9, 'set: Britain — the car keeps left, in the lane nearest the −z edge'); }
+    ok(Math.abs(R.z + (10 - 2.5) / 2) < 1e-9, 'set: Britain — the car (driving along −x) keeps left, in the lane nearest the +z edge'); }
   // the default road: 7.3 m, two lanes, the car on the left
-  { const { like } = likes['car-window'], R = like.scene.plan.road; ok(R.W === 7.3 && R.lanes === 2 && R.z > 0, `set: a road with nothing said is the set's default, 7.3 m in two lanes, driven on the left (${R.W}, ${R.lanes}, ${R.z})`); }
+  { const { like } = likes['car-window'], R = like.scene.plan.road; ok(R.W === 7.3 && R.lanes === 2 && R.z < 0, `set: a road with nothing said is the set's default, 7.3 m in two lanes, driven on the left — along −x, the near lane (${R.W}, ${R.lanes}, ${R.z})`); }
+  // (and one driving along +x keeps left too: its lane the far one, the road's middle nearer the camera)
+  { const d = JSON.parse(JSON.stringify(DEMOS['car-window'].scene)); d.things[0].moves = { speed: 20 }; const R = sceneLike(solve(d), { title: 'x' }).scene.plan.road; ok(R.z > 0, `set: a car driving along +x keeps left, in the far lane (${R.z})`); }
   // a motorway of two lanes each way, 3.3 m each; of four; and one with no hard shoulder and no central barrier
   { const two = withSet('lorry-motorway', [{ kind: 'highway', lanes: 2, laneWidth: 3.3 }]), four = withSet('lorry-motorway', [{ kind: 'highway', lanes: 4 }]);
     ok(two.like.scene.plan.road.kind === 'motorway' && two.like.scene.plan.road.hw.lanes === 2 && two.like.scene.plan.road.hw.laneWidth === 3.3, 'set: the motorway is the set\'s — two lanes of 3.3 m');
@@ -346,6 +348,9 @@ function framing(key, like, b0) {
     b.at(td.t + 4); const m = b.scene.children.find((o) => Math.abs(o.position.x - pl.pos(td.t + 4).x) < 1e-6 && o.children.length), bx = m && boxOf(m);
     ok(bx && bx.max.x - bx.min.x > 36 && bx.max.x - bx.min.x < 40, `plane: 37.6 m long (${bx && (bx.max.x - bx.min.x).toFixed(1)} m)`);
     ok(bx && Math.abs(bx.min.y) < 0.15, `plane: rolling on its wheels after touchdown (${bx && bx.min.y.toFixed(2)})`); }
+  // the ruler reads from where the ball is let go, so the range is read straight off it (31.25 m, not 55)
+  { const { like } = likes['car-cliff'], ball = like.bodies.find((q) => q.flight), x0 = like.scene.rulerX0, xl = ball.pos(ball.flight[1]).x;
+    ok(Math.abs(x0 - ball.pos(ball.flight[0]).x) < 1e-9 && Math.abs(xl - x0 - 31.25) < 0.05, `cliff: the ruler's 0 is at the window, the landing ${(xl - x0).toFixed(2)} m along it`); }
   // a car parked on a cliff top: a road along the top, the car on it, side on to the sea
   { const { like } = likes['car-cliff'], R = like.scene.plan.road, car = like.bodies.find((q) => q.family === 'car');
     ok(R && R.cliff && Math.abs(R.cliff.y - 100) < 1e-9, 'cliff: a car on a cliff top is on a road along the top');

@@ -58,6 +58,8 @@ export const REAL_SIZE = {
 const OPEN = /\b(drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
 const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !OPEN.test(is || '')) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
+const CABLED = /\b(lift|elevator|cage|hoist|gondola|cable ?car)\b/i;   // (held by a cable: it never falls free of its own accord)
+
 // "it never …", in words
 const NEVER = { top: 'reaches the top', highest: 'reaches the top', lands: 'lands', land: 'lands', stops: 'stops', bottom: 'reaches the bottom', compressed: 'reaches the spring', collision: 'hits anything', collides: 'hits anything', hit: 'hits anything', impact: 'hits anything', bounce: 'bounces', leaves: 'leaves the spring', turn: 'turns back', release: 'is let go', end: 'gets to the end' };
 const num3 = (x) => String(+(+x).toPrecision(3));
@@ -366,8 +368,9 @@ export function compile(S0) {
         ? (S.course || []).find((p) => PIECES[p?.piece]?.kind === 'flat' && fin(p.mu))?.mu : null;
       const ac = fin(t.moves.accel) ? t.moves.accel : fin(skid) ? -skid * (fin(S.g) ? S.g : 9.8) : 0;
       steps = [{ kind: 'drive', a: heading(t.moves.dir, t.moves.angle).map((c) => c * ac), ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : {}) }];
-      // a rocket whose fuel runs out, a lift whose cable snaps: after its powered time it is free (unless on the ground)
-      if (fin(t.moves.until) && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
+      // a rocket whose fuel runs out: after its powered time it is free (unless on the ground). A lift is held by its
+      // cable, so its story ends there, where the question's timed stage ends ("the cable snaps" is a story of its own)
+      if (fin(t.moves.until) && !CABLED.test(t.is || '') && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
     }
     else if (host && !launch && !fin(t.start.when) && !(t.start.height > 0) && /^(floor|seat|deck|bed|back|boot|roof|trailer)$/.test(t.start.spot || '')) {
       // put down on its floor or a seat, never thrown or let go: it goes where the vehicle goes
