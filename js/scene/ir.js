@@ -252,7 +252,7 @@ export function compile(S0) {
       const h = aloft ? (fin(s.height) ? (s.height >= hp[1] * 0.5 ? s.height - hp[1] : s.height) : 0)
         : spot === 'roof' ? (fin(s.height) ? s.height : REAL_SIZE[host.is]?.height ?? 1.5) : spot === 'hand' || spot === 'floor' ? floor + (fin(s.height) ? s.height : spot === 'hand' ? REAL_SIZE.hand : 0)
         : fin(s.height) ? s.height : (REAL_SIZE.window[host.is] ?? REAL_SIZE.window.default);
-      if (!fin(s.height) && h > 0 && !aloft) say(assumed, `it starts ${h} m above the ${host.is === 'plane' || host.is === 'helicopter' ? 'ground' : 'road'} in the ${host.is || 'vehicle'} (not given)`);
+      if (!fin(s.height) && h > 0 && !aloft) say(assumed, `it starts ${h} m above the ${/boat|ship|yacht|ferry|canoe|kayak|raft/i.test(host.is || '') ? 'water' : /train|tram/i.test(host.is || '') ? 'rails' : /car|bus|lorry|truck|van|coach|taxi|motor|bike|cycl/i.test(host.is || '') ? 'road' : 'ground'} in the ${host.is || 'vehicle'} (not given)`);
       pos[t.id] = [hp[0], hp[1] + h, s.spot === 'window' || !s.spot ? 0.9 : 0];
       vel[t.id] = vel[host.id].slice();
     } else if (s.hangs) {
