@@ -61,6 +61,11 @@ function collision(res) {
 function power(res) {
   const P = valueOf(res, 'P'), R = valueOf(res, 'R') ?? valueOf(res, 'resistance'), m = valueOf(res, 'm');
   if (!fin(P) || !fin(R) || !fin(m) || P < 50) return null;
+  // (up a hill, whichever of them was asked: read from the words, every letter known)
+  if (res.setup === 'power_hill') {
+    const known = (s) => (res.values || []).some((q) => q.sym === s && q.given), v = valueOf(res, 'v'), a = valueOf(res, 'a'), find = ['P', 'v', 'a', 'R'].find((s) => !known(s)); if (!find || !(v > 0) || !(valueOf(res, 'theta') > 0)) return null;
+    const b = { m, PkW: P / 1000, R, v, a: a || 0, alpha: valueOf(res, 'theta'), dir: 'up', g: gOf(res), find }; delete b[find === 'P' ? 'PkW' : find]; if (b.a === 0) delete b.a; return { library: 'driven-at-a-power', boxes: b };
+  }
   const boxes = { m, PkW: P / 1000, R, g: gOf(res) };
   const a = valueOf(res, 'theta') ?? valueOf(res, 'alpha');
   if (fin(a) && a > 0) { boxes.alpha = a; boxes.dir = 'up'; }

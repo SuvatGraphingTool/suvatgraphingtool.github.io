@@ -7,6 +7,7 @@
 
 import { quantityText } from './sketch2d.js';
 import { riverBoat } from './models3d/roadsters.js';
+import { parachute } from './models3d/parachute.js';
 import { T } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, TAU = Math.PI * 2;
@@ -161,6 +162,44 @@ export function onChart({ words, things, v, like, mover, arrowAt, figureOf, make
   });
 }
 const e0 = (q) => q;
+
+/* ── under an open parachute, coming down at a steady speed: what the air pushes up is what it weighs ── */
+export function steadyFall({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  if (!/parachut/.test(words) || /unopened|before .{0,30}opens|free ?fall/.test(words)) return null; const W = v('W'), D = v('D'); if (!(W > 0) || !(D > 0)) return null;
+  const y0 = 30, rate = 0.55, tMax = 6, y = (t) => y0 - rate * clamp(t, 0, tMax), sway = (t) => 0.05 * Math.sin(t * 1.1);
+  return like('steady_fall', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: -1 }), { size: { lift: 0.9, r: 1, top: 8.6 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.6, xHi: 4.6, yLo: y0 - rate * tMax - 2.6, yHi: y0 + 10.2 }, cam: { fit: true, frame: 1.04, yaw: 24, pitch: 5, fov: 40, lookY: 0.5, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), g = new THREE.Group(), f = figureOf(c, O, 'person', { scale: 1 }), ch = parachute(THREE); ch.o.position.y = 1.42; g.add(f.o, ch.o); c.add(g);
+      const pack = K.rounded(0.2, 0.46, 0.34, 0.05, K.matt(0x2b3037)); pack.position.set(-0.17, 1.2, 0); g.add(pack);
+      c.live((t, done, now) => { g.position.set(0, y(t), 0); g.rotation.z = sway(t); f.live?.({ act: 'stand', now, pose: { lean: 0.02, sN: 2.75, sF: 2.75, eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: 0.18, hF: -0.05, kN: 0.35, kF: 0.25, fN: 0.4, fF: 0.4, head: 0 } }); });
+    },
+    forces: (t) => [arrowAt(0, y(t) + 8.5, 0, 1, 1.5, quantityText('D', D, 'N'), { z: 0 }), arrowAt(0, y(t) - 0.1, 0, -1, 1.5, quantityText('W', W, 'N'), { z: 0 })],
+    marks: (t) => (v('m') > 0 ? [{ x: 0.7, y: y(t) + 0.9, z: 0, label: T`${n3(v('m'))} [kg]`, small: true }] : []),
+  });
+}
+
+/* ── one way and then at right angles to it, over a field seen from above: the way it went, and the straight line back ── */
+export function cornerWalk({ words, things, v, like, mover, figureOf, makeObjects }) {
+  const [a, b, D, d] = ['a', 'b', 'D', 'd'].map((q) => v(q)), w = [...words.matchAll(/\b(north|south|east|west)\b/g)].map((m) => m[1]); if (![a, b, D, d].every((x) => x > 0) || w.length < 2) return null;
+  const to = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }, [p, q] = [to[w[0]], to[w[1]]], ex = p[0] * a + q[0] * b, ez = p[1] * a + q[1] * b, k = Math.min(17 / Math.max(Math.abs(ex), 1e-9), 10.5 / Math.max(Math.abs(ez), 1e-9)), ox = (-ex * k) / 2, oz = (-ez * k) / 2;
+  const C = [ox + p[0] * a * k, oz + p[1] * a * k], Z = [ox + ex * k, oz + ez * k], tMax = 7, tc = (tMax * a) / D, at = (t) => { const s = clamp(t, 0, tMax); return s < tc ? [ox + (C[0] - ox) * (s / tc), oz + (C[1] - oz) * (s / tc)] : [C[0] + (Z[0] - C[0]) * ((s - tc) / (tMax - tc)), C[1] + (Z[1] - C[1]) * ((s - tc) / (tMax - tc))]; }, is = things[0]?.is || 'person', hx = Math.abs(ex * k) / 2 + 3, hz = Math.abs(ez * k) / 2 + 2;
+  return like('corner', tMax, [mover('A', '', tMax, (t) => ({ x: at(t)[0], y: 0.05 }), () => ({ x: 0, y: 0 }), { zAt: (t) => at(t)[1], size: { lift: 0.9, r: 1, top: 2 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -hx, xHi: hx, yLo: 0, yHi: hz * 2 }, cam: { fit: true, frame: 1.12, yaw: 0, pitch: 52, fov: 38, lookY: 0.02, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), rnd = K.rng(17), R = (x, y) => x + rnd() * (y - x), flat = (g, m, x, y, z, r = 0) => { const o = new THREE.Mesh(g.rotateX(-Math.PI / 2), m); o.position.set(x, y, z); o.rotation.y = r; o.receiveShadow = true; c.add(o); return o; };
+      const path = K.matt(0xd9c79c, { roughness: 1 }), seg = (A, B) => { const dx = B[0] - A[0], dz = B[1] - A[1]; flat(new THREE.PlaneGeometry(Math.hypot(dx, dz) + 1.1, 1.1), path, (A[0] + B[0]) / 2, 0.02, (A[1] + B[1]) / 2, Math.atan2(-dz, dx)); }; seg([ox, oz], C); seg(C, Z);
+      // the straight line from the start, drawn as it goes; a flag where it set off and one where it ends
+      const tape = flat(new THREE.PlaneGeometry(1, 0.16), new THREE.MeshBasicMaterial({ color: 0x2f8f9d, transparent: true, opacity: 0.95 }), ox, 0.05, oz); for (const [X, z, h] of [[ox, oz, 0x3a7d44], [Z[0], Z[1], 0xc8322c]]) { c.add(stick(c, [X, 0, z - 0.75], [X, 2.1, z - 0.75], 0.05, K.paint(0xf4f1ea))); const f = K.rounded(0.9, 0.5, 0.03, 0.01, K.matt(h)); f.position.set(X + 0.48, 1.82, z - 0.75); c.add(f); }
+      // trees and a compass's arm to the north
+      const leaf = [0x4d8a3c, 0x5f9a45, 0x3f7a3a].map((h) => K.matt(h, { roughness: 0.95, flatShading: true })); for (let i = 0; i < 26; i++) { const X = R(-hx * 1.7, hx * 1.7), z = R(-hz * 1.9, hz * 0.9), near = [[ox, oz], C, Z].some((_, j, L) => j < 2 && (() => { const A = L[j], B = L[j + 1], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = clamp(((X - A[0]) * (B[0] - A[0]) + (z - A[1]) * (B[1] - A[1])) / (l * l), 0, 1); return Math.hypot(X - A[0] - u * (B[0] - A[0]), z - A[1] - u * (B[1] - A[1])) < 2.4; })()); if (near) continue; const l2 = Math.hypot(Z[0] - ox, Z[1] - oz), u = clamp(((X - ox) * (Z[0] - ox) + (z - oz) * (Z[1] - oz)) / (l2 * l2), 0, 1); if (Math.hypot(X - ox - u * (Z[0] - ox), z - oz - u * (Z[1] - oz)) < 1.6) continue; const h = R(1.4, 2.4), t = new THREE.Group(); t.add(stick(c, [0, 0, 0], [0, h * 0.5, 0], 0.09, K.M.darkWood)); for (let j = 0; j < 4; j++) { const s = K.mesh(new THREE.IcosahedronGeometry(h * R(0.24, 0.34), 1), leaf[(i + j) % 3]); s.position.set(R(-0.35, 0.35), h * R(0.55, 0.85), R(-0.35, 0.35)); t.add(s); } t.position.set(X, 0, z); c.add(t); }
+      const f = figureOf(c, O, is === 'particle' ? 'person' : is, { scale: 1.15 }), g = new THREE.Group(); g.add(f.o); c.add(g);
+      c.live((t, done, now) => { const [X, z] = at(t), l = t < tc ? p : q, dx = X - ox, dz = z - oz, L = Math.hypot(dx, dz); g.position.set(X, 0.03, z); g.rotation.y = Math.atan2(-l[1], l[0]); tape.position.set(ox + dx / 2, 0.05, oz + dz / 2); tape.scale.x = Math.max(L, 1e-3); tape.rotation.y = Math.atan2(-dz, dx); f.step?.(t < 0 || t >= tMax ? 0 : t * 5); if (f.live) f.live({ act: t > 0 && t < tMax ? 'run' : 'stand', t, now, phase: t * 9 }); });
+    },
+    forces: () => [],
+    marks: (t) => [{ x: (ox + C[0]) / 2 + (p[0] ? 0 : -0.5), y: 0.2, z: (oz + C[1]) / 2 + (p[0] ? 1.2 : 0), label: `${T`${n3(a)} [m]`} ${w[0]}`, small: true }, { x: (C[0] + Z[0]) / 2 + (q[0] ? 0 : 0.5), y: 0.2, z: (C[1] + Z[1]) / 2 + (q[0] ? (p[1] < 0 ? -1.2 : 1.2) : 0), label: `${T`${n3(b)} [m]`} ${w[1]}`, small: true }, ...(t >= tMax - 1e-6 ? [{ x: (ox + Z[0]) / 2, y: 0.3, z: (oz + Z[1]) / 2, label: `${T`d = ${n3(d)} [m]`}` }] : [])],
+  });
+}
 
 /* ── to and fro: a bead on a rail, fastest in the middle, its acceleration always back to the middle ── */
 export function toAndFro({ v, like, mover, arrowAt }) {

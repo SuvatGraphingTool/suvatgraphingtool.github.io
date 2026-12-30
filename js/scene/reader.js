@@ -108,9 +108,10 @@ ${setLines()}
  Anything not in the list: {"kind":"assembly","name":"goalpost","parts":[{"shape":"box|cylinder|sphere|cone|wedge|torus|capsule|plane","size":[length,height,width],"at":[along,up,across],"colour":"#rrggbb"}]} at real sizes in metres.
  Pick the kind the words mean, with common sense: a car or truck goes on a "road" (a "highway" for a motorway or dual carriageway), a plane on a "runway", a train on a "railway"; never a park for a car.
 
-ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance|lead|average speed|time above", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
+ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance|lead|average speed|time above|kinetic energy|potential energy|momentum", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
  — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}. "by how many seconds does it win the 50 m race" = q "lead", "with" the other, at {"distance": 50} (from the start line).
+ — "how far apart are they after 20 s" = q "distance", "with" the other, at {"time": 20}. A given "both hit the ground together" = {"thing": "b", "at": "lands", "same": "a"}.
  — "when it is 1.8 m above the ground" = at {"height": 1.8} (on the way down; add "dir":"up" for the way up).
  — "how far has the boat gone when the stone lands" = thing "boat", at "lands", "of": "stone".
  — "at the end" of a story (the angle a swing reaches, the distance a drive covers) = at "end": the last thing that happens to it.
@@ -382,6 +383,11 @@ function tidy(r) {
 
 /** "for how long is it more than 10 m up?" is a length of time, not the first moment it is there */
 function said(text, reply) {
+  const asks = Array.isArray(reply?.scene?.asks) ? reply.scene.asks.filter((a) => a && typeof a === 'object') : [], question = text.slice(Math.max(0, text.search(/\b(?:how|what|find|calculate|work out|determine)\b/i)));
+  // (its kinetic energy, answered with a speed: the energy asked for)
+  for (const [re, q] of [[/kinetic energy/i, 'kinetic energy'], [/momentum/i, 'momentum']]) if (re.test(question) && !/change in|lost|loss|gain|\bspeed\b|velocity|how fast/i.test(question)) for (const a of asks) if (a.q === 'speed') a.q = q;
+  // ("how far along the ground does it go", down a slope first)
+  if (/how far (?:does it (?:go|slide|travel|move) )?(?:along|across|over) the (?:\w+ )?(?:ground|floor|table|surface|track|road|ice|carpet|horizontal)|distance (?:it )?(?:\w+ ){0,2}(?:along|across|on) the (?:horizontal|rough|level|ground|floor)/i.test(question)) for (const a of asks) if (a.q === 'distance' && !a.from && !a.along && ['stops', 'end'].includes(a.at)) a.along = 'ground';
   if (!/\b(?:for how long|how long is (?:it|the)|(?:length of|total|the) time (?:for which|during which|that)|how (?:much|long) .{0,30}time)\b[^.?]{0,70}\b(?:above|more than|higher than|at least|over|exceed\w*)\b/i.test(text)) return;
   for (const a of Array.isArray(reply?.scene?.asks) ? reply.scene.asks : []) if (a?.q === 'time' && a.at && typeof a.at === 'object' && fin(a.at.height)) { a.q = 'time above'; if (/above (?:its|the) (?:starting|start|point of projection|point it)/i.test(text)) a.from = 'start'; }
 }
