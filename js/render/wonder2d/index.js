@@ -11,4 +11,5 @@ import * as slinky from './slinky.js';
 import * as gyro from './gyro.js';
 import * as flip from './flip.js';
 import * as race from './race.js';
-export const VIEW = { nose, spin, rope, egg, walk, drum, pail, stack, slinky, gyro, flip, race };
+import * as block from './block.js';
+export const VIEW = { nose, spin, rope, egg, walk, drum, pail, stack, slinky, gyro, flip, race, block };

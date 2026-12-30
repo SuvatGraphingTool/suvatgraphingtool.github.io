@@ -145,4 +145,16 @@ export const WONDERS = [
       ['A bicycle', 'is made with light rims for this reason: mass at the rim has to be got going twice, along and round.'],
     ],
     caveat: 'The engine takes them as perfectly round and hard, rolling without slipping, with nothing lost on the way down.' },
+  { id: 'two-blocks', wonder: 'block', about: 'Momentum', name: 'The block that spins', sub: 'one hit in the middle, one not', you: 'Pull the lever',
+    claim: 'One block spins too. Both rise just as high.',
+    note: 'Two blocks of pine lie over two air guns. Both guns fire the same slug straight up, and it stays in the wood. One block is hit in the middle. You slide the other along, so that it is hit to one side, and it goes up spinning. It has the climb and the spin, so surely it cannot get as high. It does, exactly.',
+    place: 'A physics hall, two air guns on one lever, and two blocks',
+    fields: [{ key: 'd', label: 'How far off the middle (cm)' }], example: { d: 5, g: 9.81 },
+    chips: [{ key: 'd', name: 'Hit it', values: [0, 2, 5], words: ['in the middle', 'a little off', 'well off'] }],
+    why: [
+      ['Where the spin comes from', 'the slug brings far more energy than either block keeps. In the turning block it does not go in quite so deep, so a little less is lost to the wood.'],
+      ['What cannot be cheated', 'momentum. The slug’s has to go somewhere, and the block is the only place, so the middle of each block sets off at the same speed.'],
+      ['A thing in space', 'pushed off its middle, a satellite turns, and its middle still moves exactly as if the push had been in line with it.'],
+    ],
+    caveat: 'The engine stops each slug at once, leaves out the air, and slows the film five times. The gun can only be used by a teacher behind a screen: do not try this one.' },
 ];

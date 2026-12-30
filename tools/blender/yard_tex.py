@@ -87,5 +87,10 @@ def c_slinky(d):
         y = [y0 + (y1 - y0) * (i / n) ** sq for i in range(n + 1)]
         for i in range(n): d.arc(P(x - 46, y[i] - 12, x + 46, y[i] + 12), 0, 360, fill=230, width=w * 2)
     line(d, 110, 60, 700, 60, w=4, c=130); coil(190, 74, 520, 15, .62); arrow(d, 300, 110, 300, 250); coil(420, 250, 300, 9, 1.); coil(420, 318, 520, 6, .7); arrow(d, 530, 270, 530, 400); coil(650, 480, 530, 13, 1.); dash(d, 90, 536, 740, 536); d.text(P(870, 110), 'news takes time', font=f(84), fill=240); d.text(P(870, 270), 'the bottom waits', font=f(68), fill=210); d.text(P(870, 380), 's = ½ g t²', font=f(68), fill=210)
-for n, fn in (('nose', c_nose), ('spin', c_spin), ('egg', c_egg), ('walk', c_walk), ('stack', c_stack), ('slinky', c_slinky)): chalk(n, fn)
+def c_block(d):
+    line(d, 60, 540, 760, 540, w=4, c=130)
+    for x, off in ((210, 0), (560, 34)): line(d, x - 16, 530, x - 16, 400, w=5); line(d, x + 16, 530, x + 16, 400, w=5); arrow(d, x, 520, x, 420, w=5); line(d, x + off - 90, 390, x + off + 90, 390); line(d, x + off + 90, 390, x + off + 90, 310); line(d, x + off + 90, 310, x + off - 90, 310); line(d, x + off - 90, 310, x + off - 90, 390); ring(d, x + off, 350, 9)
+    dash(d, 70, 110, 740, 110); line(d, 120, 70, 300, 70, 300, 150, 120, 150, 120, 70, c=190); a = .5; q = [(594 + math.cos(a + t) * 98, 110 + math.sin(a + t) * 98) for t in (-.42, .42, math.pi - .42, math.pi + .42, -.42)]; line(d, *[v for p in q for v in p], c=190); d.arc(P(470, -10, 718, 238), 300, 30, fill=225, width=10)
+    d.text(P(860, 120), 'm u  =  (M + m) V', font=f(84), fill=240); d.text(P(860, 270), 'same push up,', font=f(66), fill=210); d.text(P(860, 360), 'same height', font=f(66), fill=210)
+for n, fn in (('nose', c_nose), ('spin', c_spin), ('egg', c_egg), ('walk', c_walk), ('stack', c_stack), ('slinky', c_slinky), ('block', c_block)): chalk(n, fn)
 print({n: os.path.getsize(f'{out}/{n}') // 1024 for n in sorted(os.listdir(out))}, {n: os.path.getsize(f'{hall}/{n}') // 1024 for n in sorted(os.listdir(hall)) if n.startswith('chalk')})

@@ -168,6 +168,34 @@ def runout():
     for x in (.12, .92): o.append(box(x - .035, x + .035, -W, W, -.060, -.030, 'oak', .005))
     return o
 
-for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket', 'ball', 'board', 'bike', 'axle', 'racket', 'ramp', 'runout')]:
+def airgun():
+    """An air gun bolted upright to the floor: a chamber, a steel barrel, and a shelf at its mouth (z = .90) for a block to lie on. The shelf is marked off in centimetres."""
+    o = [box(-.20, .20, -.17, .17, 0, .026, 'iron', .006, 3)]
+    for x in (-.165, .165):
+        for y in (-.135, .135): o.append(lathe((x, y, .026), [(0, 0), (.016, 0), (.016, .012), (.010, .017), (0, .017)], 'steel', 6))
+    o.append(lathe((0, 0, .026), [(0, 0), (.082, 0), (.086, .010), (.086, .030), (.066, .042), (.066, .240), (.086, .252), (.086, .272), (.074, .286), (.046, .310), (.038, .330), (0, .330)], 'red', 48))
+    for z in (.085, .235): o.append(lathe((0, 0, z), [(.0665, 0), (.0715, .002), (.0715, .020), (.0665, .022)], 'brass', 48))
+    o.append(lathe((0, 0, .34), [(0, 0), (.027, 0), (.027, .50), (.034, .51), (.034, .53), (0, .53)], 'steel', 40)); o.append(lathe((0, 0, .56), [(.0275, 0), (.036, .003), (.036, .035), (.0275, .038)], 'brass', 40))
+    for a in (math.pi / 4 + k * math.pi / 2 for k in range(4)): c, s = math.cos(a), math.sin(a); o.append(tube([(c * .19, s * .19 * .8, .02), (c * .034, s * .034, .575)], .0085, 'iron', 12))
+    o.append(box(-.21, .21, -.085, .085, .872, .900, 'oak', .006, 3)); o.append(box(-.21, .21, -.089, -.084, .876, .896, 'white', .001))
+    for i in range(-16, 17): o.append(box(i * .01 - .0009, i * .01 + .0009, -.0905, -.0885, .880 if i % 5 else .877, .8955, 'red' if i == 0 else 'ebony', 0))
+    o.append(lathe((0, 0, .8995), [(.0155, 0), (.0155, .0012), (.024, .0012), (.024, 0)], 'steel', 32)); o.append(lathe((-.115, 0, .15), [(0, 0), (.016, 0), (.016, .055), (0, .055)], 'brass', 20, 'x'))
+    return o
+
+def billet():
+    """A pine block .24 x .12 x .12 m, its middle at the origin: a painted roundel at its middle and a red end, so that its turning is seen."""
+    o = [box(-.12, .12, -.06, .06, -.06, .06, 'oak', .006, 3)]
+    for s in (-1, 1): o.append(box(*sorted((s * .1205, s * .088)), -.0607, .0607, -.0607, .0607, 'red' if s > 0 else 'white', .006, 3))
+    for r, m, d in ((.034, 'white', .0012), (.027, 'ebony', .0020), (.010, 'white', .0028)): o.append(lathe((0, -.060 - d, 0), [(0, 0), (r, 0), (r, d), (0, d)], m, 40, 'y'))
+    return o
+
+def airtank():
+    """The air that drives them: a green cylinder lying on two feet, a brass valve and a dial at one end."""
+    o = [lathe((-.36, 0, .25), [(0, 0), (.06, .004), (.12, .025), (.148, .07), (.150, .10), (.150, .62), (.148, .65), (.12, .695), (.06, .716), (0, .72)], 'green', 56, 'x')]
+    for x in (-.22, .22): o.append(lathe((x - .012, 0, .25), [(.1505, 0), (.156, .002), (.156, .022), (.1505, .024)], 'iron', 56, 'x')); o.append(box(x - .03, x + .03, -.15, .15, 0, .12, 'iron', .008))
+    o.append(lathe((0, 0, .395), [(0, 0), (.020, 0), (.020, .05), (.012, .055), (.012, .10), (0, .10)], 'brass', 24)); o.append(lathe((0, .012, .535), [(0, 0), (.055, 0), (.058, .004), (.058, .022), (0, .022)], 'brass', 40, 'y')); o.append(lathe((0, .0105, .535), [(0, 0), (.050, 0), (.050, .0018), (0, .0018)], 'white', 40, 'y')); o.append(box(-.0022, .0022, .0085, .0105, .535, .575, 'red', 0))
+    return o
+
+for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket', 'ball', 'board', 'bike', 'axle', 'racket', 'ramp', 'runout', 'airgun', 'billet', 'airtank')]:
     bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); ob = finish(n, globals()[n]()); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{n}.glb', export_format='GLB', use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_animations=False, export_texcoords=False); print('PROP', n, len(ob.data.vertices), 'v')

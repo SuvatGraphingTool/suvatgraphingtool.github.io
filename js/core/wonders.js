@@ -459,4 +459,36 @@ function race(k) {
   return res;
 }
 
-export const WONDER_SOLVERS = { nose, spin, rope, egg, walk, drum, pail, stack, slinky, gyro, flip, race };
+/* ── two blocks, one hit off centre: momentum, and where the energy goes ───
+   Two pine blocks lie over two air guns. Each gun puts the same slug into its block, and the slug stays in. The push upwards is
+   the same whether or not it is in line with the middle, so they rise alike; off the middle it also has a moment, so that
+   block turns. (Past BLOCK.off the far end would go down into the shelf as it lifted: the engine stops short of that.) */
+const BLOCK = { M: 1.2, m: 0.04, u: 130, w: 0.24, h: 0.12, off: 5, shelf: 0.90, X: [-0.62, 0.22], fire: 0.6, slow: 5 };
+function block(k) {
+  const g = have(k.g) ? k.g : 9.81, cm = pick(k.d, 5), { M: Mb, m: mu, u, w, h, off, shelf, X, fire, slow } = BLOCK, d = cm / 100;
+  if (!(g > 0)) return fail('With no gravity they never stop rising: give a value for g.');
+  if (!(cm >= 0 && cm <= off)) return fail(`Slide the block from 0 to ${off} cm off the middle.`);
+  const p = mu * u, all = Mb + mu, V = p / all, T = V / g, top = (V * V) / (2 * g), lever = (d * Mb) / all, I = (Mb * (w * w + h * h)) / 12 + ((Mb * mu) / all) * d * d, om = (p * lever) / I, rev = om / (2 * Math.PI);
+  if (top > 5.2) return fail('With so little gravity they would hit the roof: give a bigger value for g.');
+  const E = (mu * u * u) / 2, up = (all * V * V) / 2, round = (I * om * om) / 2, tMax = fire + T * slow, c = (t) => clamp((t - fire) / slow, 0, T), y = (t) => V * c(t) - (g * c(t) ** 2) / 2, vy = (t) => (t < fire ? 0 : V - g * c(t)), turn = (t) => om * c(t), base = shelf + h / 2;
+  const mk = (key, name, i, second) => ({ key, name, second, sprite: 'none', t0: fire, tEnd: tMax, pos: (t) => ({ x: X[i], y: base + y(t) }), vel: (t) => ({ x: 0, y: vy(t) }), speed: vy });
+  const res = lab({ id: 'block', g, tMax, bodies: [mk('mid', 'Hit in the middle', 0), mk('off', 'Hit off the middle', 1, true)], d: cm,
+    scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 3 }, props: [] },
+    title: d > 0 ? 'It spins as well, and rises just as high.' : 'Both hit in the middle: they rise together.',
+    cols: ['Time', 'Middle: height', 'Off the middle: height', 'Turned'], units: ['m', 'm', '°'], dp: [2, 2, 0], hot: [0, 1],
+    vals: (t) => [y(t), y(t), turn(t) / RAD],
+    beats: [
+      { t: 0, h: 'Two blocks, two guns', say: `Two blocks the same, and an air gun under each. Both guns fire the same slug, straight up, at ${ms(u, 0)}. ${d > 0 ? `One block lies with its middle over the barrel. You have slid the other ${n(cm, 1)} cm along.` : 'Both blocks lie with their middles over the barrels. Slide one along, and fire again.'}` },
+      { t: fire, h: 'The same push', say: `Each slug stops inside its block, so each block takes all of its momentum. That fixes how fast its middle goes up: ${ms(V, 2)}, wherever it was hit.`, eq: M`m u = (M + m)V` },
+      ...(d > 0 ? [{ t: fire + 0.5 * T * slow, h: 'One of them turns', say: `Off the middle, the push has a moment as well. It sets that block turning ${n(rev, 1)} times a second. Turning does not lift it or hold it back.`, eq: M`omega = L/I = ${num(p * lever, 2)}/${num(I, 5)} = ${num(om, 0)} [rad s^-1]` }] : []),
+      { t: tMax, h: 'Level at the top', say: d > 0 ? `Both get ${m(top)} up. The turning took ${J(round, 1)}, and that did not come out of the climb. Each slug brought ${J(E)}, and nearly all of it goes into splitting and warming the wood. The turning block has a little less of that.` : `Both get ${m(top)} up, as they should: nothing is different about them.`, eq: M`h = V^2/(2g) = ${num(top, 2)} [m]` },
+    ],
+    work: [{ f: M`m u = (M + m)V`, s: M`${n(mu)} × ${n(u, 0)} = ${n(all)}V`, r: M`V = ${num(V, 2)} [m s^-1]` }, { f: M`h = V^2/(2g)`, s: M`${num(V, 2)}^2/(2 × ${n(g)})`, r: M`${num(top, 2)} [m]` }, ...(d > 0 ? [{ f: M`omega = L/I`, s: M`${num(p * lever, 2)}/${num(I, 5)}`, r: M`${num(om, 0)} [rad s^-1]` }] : [])] });
+  Object.assign(res.f, { wonder: 'block', X, w, h, off: d, shelf, base, fire, rise: y, vy, turn, V, top, om, rev, E, up, round, c, slow: (t) => (t > fire && t < tMax ? slow : 1),
+    share: [['going up', up, up], ['turning', 0, round], ['lost to heat', E - up, E - up - round]],
+    graph: { s: [{ label: 'Hit in the middle', fn: y }, { label: 'Hit off the middle', fn: y }], v: [{ label: 'Hit in the middle', fn: vy }, { label: 'Hit off the middle', fn: vy }], a: [{ label: 'Hit off the middle', fn: (t) => turn(t) / RAD }] }, graphUnits: ['m', 'm s⁻¹', '°'], graphNames: ['Height–film', 'Velocity–film', 'Angle–film'],
+    control: { key: 'd', letGo: true, r: 0.10, hint: 'slide the block along its shelf', at: () => ({ x: X[1] + d, y: base, z: 0.08 }), drag: (x) => clamp(Math.round((x - X[1]) * 200) / 2, 0, off), say: (z) => (z.d > 0 ? `Hit ${num(z.d, 1)} cm from its middle` : 'Hit in the middle') } });
+  return res;
+}
+
+export const WONDER_SOLVERS = { nose, spin, rope, egg, walk, drum, pail, stack, slinky, gyro, flip, race, block };
