@@ -53,6 +53,30 @@ def lever():
 def lever_arm():
     return [tube([(0, 0, -.03), (0, 0, .30), (0, 0, .62)], .0125, 'steel', 14), lathe((0, 0, .60), [(.0125, 0), (.019, .015), (.022, .06), (.022, .15), (.018, .175), (0, .18)], 'red', 24), lathe((-.014, 0, 0), [(0, 0), (.030, 0), (.030, .028), (0, .028)], 'iron', 24, 'x')]
 
-for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm')]:
+def trolley():
+    """A long flat trolley, 4.2 m by .84, its deck .235 m up; its wheels are apart."""
+    o = []; L = 2.1
+    for i in range(6): y = -.42 + i * .14; o.append(box(-L, L, y + .003, y + .137, .200, .235, 'oak', .006, 3))
+    for s in (-1, 1): o.append(box(-L - .012, L + .012, s * .40 - .02, s * .40 + .02, .140, .200, 'iron', .006)); o.append(box(s * (L - .02), s * (L + .012), -.42, .42, .140, .2365, 'iron', .006) if s > 0 else box(s * (L + .012), s * (L - .02), -.42, .42, .140, .2365, 'iron', .006))
+    for x in (-1.6, -.55, .55, 1.6): o.append(box(x - .03, x + .03, -.40, .40, .150, .200, 'iron', .004))
+    for x in (-1.6, 1.6):
+        o.append(lathe((x, .45, .095), [(0, 0), (.014, 0), (.014, .90), (0, .90)], 'steel', 16, 'y'))
+        for y in (-.36, .36): o.append(prism([(y - .03, .15), (y - .012, .075), (y + .012, .075), (y + .03, .15)], x - .035, x + .035, 'iron', .004))
+    for x in np.linspace(-L + .12, L - .12, 9):
+        for y in (-.35, .35): o.append(lathe((x, y, .2345), [(0, 0), (.009, 0), (.007, .003), (0, .004)], 'steel', 12))
+    for s in (-1, 1): o.append(box(s * 1.75 - .02, s * 1.75 + .02, -.40, .40, .2352, .2362, 'red'))
+    return o
+def wheel():
+    """A trolley wheel, its axle along y, its middle at the origin."""
+    o = [lathe((0, .027, 0), [(.066, 0), (.088, .003), (.095, .012), (.095, .042), (.088, .051), (.066, .054), (.066, 0)], 'rubber', 48, 'y'), lathe((0, .024, 0), [(.052, .0), (.068, .0), (.068, .048), (.052, .048), (.052, 0)], 'red', 48, 'y'), lathe((0, .034, 0), [(0, 0), (.020, 0), (.022, .005), (.022, .063), (.020, .068), (0, .068)], 'steel', 24, 'y')]
+    for i in range(5): a = 2 * math.pi * i / 5; o.append(tube([(.018 * math.cos(a), 0, .018 * math.sin(a)), (.056 * math.cos(a), 0, .056 * math.sin(a))], .0085, 'red', 10))
+    return o
+def bell():
+    """A brass bell on a stand with an arm: the bell hangs at the origin's 1.62 m, the foot behind it at y = +.62."""
+    o = [lathe((0, .62, 0), [(0, 0), (.17, 0), (.17, .012), (.15, .024), (.04, .034), (.022, .05), (.018, 1.88), (0, 1.88)], 'iron', 32), tube([(0, .62, 1.80), (0, .58, 1.88), (0, .48, 1.90), (0, .02, 1.90), (0, -.03, 1.885)], .013, 'iron', 12), lathe((0, 0, 1.80), [(.010, 0), (.010, .09), (0, .09)], 'iron', 12)]
+    p = [(.112, 0), (.116, .006), (.104, .022), (.086, .05), (.074, .09), (.068, .125), (.054, .150), (.030, .164), (.018, .168), (.018, .185), (0, .188)]; q = [(r - .007, z) for r, z in reversed(p[:-3])]
+    o.append(lathe((0, 0, 1.62), p, 'brass', 48)); o.append(lathe((0, 0, 1.618), [(.0, .15), (.103, .001), (.109, .0)], 'brass', 48)); o.append(lathe((0, 0, 1.60), [(0, 0), (.016, .006), (.018, .018), (.012, .032), (.005, .04), (.005, .15), (0, .15)], 'iron', 16)); o.append(tube([(0, 0, 1.60), (0, 0, 1.44)], .005, 'red', 8)); o.append(lathe((0, 0, 1.40), [(0, 0), (.014, .005), (.017, .018), (.012, .034), (0, .04)], 'red', 16)); return o
+
+for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell')]:
     bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); ob = finish(n, globals()[n]()); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{n}.glb', export_format='GLB', use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_animations=False, export_texcoords=False); print('PROP', n, len(ob.data.vertices), 'v')

@@ -183,4 +183,34 @@ function egg(k) {
   return res;
 }
 
-export const WONDER_SOLVERS = { nose, spin, rope, egg };
+/* ── a walk along a trolley: momentum ─────────────────────────────────────
+   Someone walks along a trolley that rolls freely. Nothing outside pushes either of them along, so their momenta are
+   always equal and opposite, and the point they balance about stays where it is. */
+const WALK = { M: 65, x0: -1.35, end: 1.6, bell: 2.92, arm: 0.52, start: 0.5, pace: 0.95, after: 1.6 };
+function walk(k) {
+  const M0 = pick(k.M, WALK.M), mt = pick(k.m, 32.5), D = pick(k.d, 3), { x0, end, bell, arm, start, pace } = WALK;
+  if (!(M0 > 0 && M0 <= 300 && mt > 0 && mt <= 5000)) return fail('Give both masses in kilograms: yours up to 300, the trolley’s up to 5000.');
+  if (!(D >= 0.5 && D <= 3.2)) return fail('The trolley is long enough to walk from 0.5 to 3.2 metres.');
+  const T = (D / pace) * 1.25, tMax = start + T + WALK.after, u = (t) => clamp((t - start) / T, 0, 1), s = (t) => D * ease(u(t)), ds = (t) => (t > start && t < start + T ? (D * 6 * u(t) * (1 - u(t))) / T : 0), a = mt / (M0 + mt), b = M0 / (M0 + mt);
+  const you = (t) => a * s(t), car = (t) => -b * s(t), vy = (t) => a * ds(t), vc = (t) => -b * ds(t), rings = a * D >= bell - arm - 1e-9, xc0 = x0 + end, com = (M0 * x0 + mt * xc0) / (M0 + mt);
+  const dds = (t) => (t > start && t < start + T ? (D * 6 * (1 - 2 * u(t))) / (T * T) : 0);
+  const mk = (key, name, x, v, second) => ({ key, name, second, sprite: 'none', t0: start, tEnd: start + T, pos: (t) => ({ x: x(t), y: 0 }), vel: (t) => ({ x: v(t), y: 0 }), speed: (t) => Math.abs(v(t)) });
+  const p = M0 * vy(start + T / 2), r = lab({ id: 'walk', g: 9.81, tMax, bodies: [mk('you', 'You', you, vy), mk('trolley', 'The trolley', car, vc, true)], M: M0, m: mt, d: D,
+    scene: { backdrop: 'lab', box: { xLo: -4, xHi: 3, yLo: 0, yHi: 2.4 }, props: [] },
+    title: rings ? 'Heavy as ground: you reach the bell.' : `You walked ${n(D, 1)} m and got ${num(a * D, 1)}.`,
+    cols: ['Time', 'You moved', 'The trolley moved'], units: ['m', 'm'], dp: [2, 2], hot: [0, 1],
+    vals: (t) => [you(t), car(t)],
+    beats: [
+      { t: 0, h: 'Standing still', say: `You stand at one end of a trolley that rolls freely, and there is a bell to ring. Nothing is moving, so the momentum altogether is nothing.` },
+      { t: start + T / 2, h: 'Walking', say: `To go forwards you push the trolley back with your feet. Your momentum and its are equal and opposite, so together they are still nothing.`, eq: M`${n(M0)} × ${num(vy(start + T / 2), 2)} = ${n(mt, 1)} × ${num(-vc(start + T / 2), 2)} = ${num(p, 0)} [kg m s^-1]` },
+      { t: start + T, h: rings ? 'At the bell' : 'Out of reach', say: rings ? `You went ${m(a * D)} and the trolley only ${m(b * D)}. The heavier it is, the less it gives way, and the more like solid ground it feels.` : `You took ${m(D, 1)} of steps, but the trolley rolled ${m(b * D)} back beneath you, so you are only ${m(a * D)} nearer. The bell is still ${m(bell - a * D)} away.` },
+      { t: tMax, h: 'What did not move', say: 'The point where the two of you would balance is exactly where it was. However you walk, you cannot shift it.', eq: M`${n(M0)} × ${num(a * D, 2)} = ${n(mt, 1)} × ${num(b * D, 2)}` },
+    ],
+    work: [{ f: M`m_1 d_1 = m_2 d_2`, s: M`${n(M0)}d_1 = ${n(mt, 1)}d_2`, r: M`d_1 + d_2 = ${n(D, 1)} [m]` }, { f: M`d_1 = (m_2 d)/(m_1 + m_2)`, s: M`(${n(mt, 1)} × ${n(D, 1)})/(${n(M0)} + ${n(mt, 1)})`, r: M`${num(a * D, 2)} [m]` }] });
+  Object.assign(r.f, { wonder: 'walk', s, ds, you, car, vy, vc, rings, com, x0, xc0, bellAt: x0 + bell, start, walked: start + T, accel: (t) => ({ x: a * dds(t), y: 0 }),
+    graph: { s: [{ label: 'You', fn: you }, { label: 'The trolley', fn: car }], v: [{ label: 'You', fn: vy }, { label: 'The trolley', fn: vc }], a: [{ label: 'You', fn: (t) => M0 * vy(t) }, { label: 'The trolley', fn: (t) => mt * vc(t) }] }, graphUnits: ['m', 'm s⁻¹', 'kg m s⁻¹'], graphNames: ['Displacement–time', 'Velocity–time', 'Momentum–time'],
+    control: { key: 'd', letGo: true, r: 0.16, hint: 'drag along to say how far to walk', at: () => ({ x: x0 + D, y: 0.30, z: 0.28 }), drag: (x) => clamp(Math.round((x - x0) * 10) / 10, 0.5, 3.2), say: (z) => `Walk ${num(z.d, 1)} metres along the trolley` } });
+  return r;
+}
+
+export const WONDER_SOLVERS = { nose, spin, rope, egg, walk };

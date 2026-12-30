@@ -49,4 +49,16 @@ export const WONDERS = [
       ['The slow motion', 'the flight is slowed about five times and the stop far more, so that you can see it. The clock shows real time.'],
     ],
     caveat: 'The engine works out the flight, the time the stop takes from the distance the target gives, and the force from the momentum it takes away.' },
+  { id: 'walk-the-trolley', wonder: 'walk', about: 'Momentum', name: 'Walk to the bell', sub: 'along a trolley that rolls', you: 'Walk to the bell',
+    claim: 'Walk three metres. You only get one.',
+    note: 'You stand at one end of a long trolley that rolls freely, with a bell to ring three metres away. You walk three metres towards it, and you are still two metres short, because the trolley has rolled away backwards underneath you. It is why a small boat slides away from the bank as you step off it.',
+    place: 'A physics hall, a long trolley on wheels, and a bell',
+    fields: [{ key: 'd', label: 'How far you walk along the trolley (m)' }, { key: 'm', label: 'The trolley’s mass (kg)' }, { key: 'M', label: 'Your mass (kg)', optional: true, placeholder: '65' }], example: { d: 3, m: 32.5, M: 65, g: 9.81 },
+    chips: [{ key: 'm', name: 'The trolley is', values: [32.5, 65, 390], words: ['half your weight', 'your weight', 'six times it'] }],
+    why: [
+      ['The wheels', 'real ones rub a little, which lets the floor push on the trolley, so the balance point can creep. Here they roll freely.'],
+      ['Stopping', 'when you stop walking, the trolley stops too. Neither of you can be left with any momentum if there was none to start with.'],
+      ['In space', 'there is no floor to push on at all. An astronaut who throws a tool one way drifts off the other.'],
+    ],
+    caveat: 'The engine shares out every step so that the two momenta cancel at each instant, whatever your pace.' },
 ];
