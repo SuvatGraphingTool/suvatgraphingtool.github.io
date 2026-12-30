@@ -6,6 +6,7 @@
 // None of it moves anything or works anything out.
 
 import { riverBoat } from './models3d/roadsters.js';
+import { objectOf } from '../scene/objects.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
@@ -89,6 +90,17 @@ export function makePieces(X) {
     for (let x = Math.ceil(x0 / 10) * 10; x < x1; x += 10) c.add(at(mesh(new THREE.BoxGeometry(0.12, 0.006, W * 1.7), paint(0x3a78c8), false), x, y + 0.008, 0));
   }
 
+  /** A helicopter hovering over somebody it winches: its cable from the door down to their harness, as long as the gap is. */
+  function winch({ key, y }) {
+    const b = byKey[key], spec = objectOf('helicopter'); if (!b || !spec) return;
+    const m = objects.build(spec), o = group(m), line = mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 8), iron), [rx, ry, r] = spec.rotor, black = matt(0x1b1d22), rot = group(...[0, 60, 120].map((d) => { const q = rbox(r * 2, 0.04, 0.34, 0.01, black); q.rotation.y = (d * Math.PI) / 180; return q; })); rot.position.set(rx, ry, 0); m.add(rot);
+    const p0 = b.pos(b.t0); o.position.set(p0.x - 2.1, y, -0.35); c.add(o); c.add(line);
+    c.live((t, done, now) => {
+      const p = b.pos(t), low = p.y + (b.size?.top ? b.size.top * 0.8 : 0.6), top = y + 0.9, L = Math.max(0.05, top - low); rot.rotation.y = (now || 0) / 28 + t * 9; o.position.y = y + 0.05 * Math.sin((now || 0) / 700);
+      line.position.set(p.x, low + L / 2, p.z); line.scale.set(1, L, 1);
+    });
+  }
+
   /** The boat that tows whoever is on water skis, its rope to their hands. */
   function tow({ key, gap }) {
     const b = byKey[key]; if (!b) return; const B = riverBoat(THREE, { color: 0xc8302c }), o = group(B.o), line = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 6), rope), bar = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 8).rotateX(Math.PI / 2), matt(0x1b1d22)), foam = std({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }); c.add(o, line, bar);
@@ -109,6 +121,6 @@ export function makePieces(X) {
     return g;
   }
 
-  const make = { trebuchet, net, row, girder, slide, iceTrack, tow };
+  const make = { trebuchet, net, row, girder, slide, iceTrack, tow, winch };
   return { wings, build(list) { for (const q of list || []) make[q.kind]?.(q); } };
 }

@@ -120,7 +120,7 @@ export function defaultSet(scene, words = '') {
   if (has(/\b(sea|ocean|harbour|harbor)\b/i) || (scene?.course || []).some((c) => c.piece === 'water' && !/river|lake|pond|pool/i.test(c.is || ''))) out.push({ kind: 'sea' });
   if (has(/\b(river|stream)\b/i)) out.push({ kind: 'river' });
   if (has(/\b(lake|pond)\b/i)) out.push({ kind: 'lake' });
-  if (has(/\b(ski|skier|snow|sledge|sled)\b/i)) out.push({ kind: 'snow' });
+  if (has(/(?<!\b(?:jet|water)[- ]?)\b(ski|skier|snow|sledge|sled)\b/i)) out.push({ kind: 'snow' });
   if (has(/\b(ice|frozen|rink)\b/i)) out.push({ kind: 'ice' });
   if (has(/\b(lab|laboratory|bench|trolley|air track)\b/i)) out.push({ kind: 'lab' });
   else if (has(/\b(room|classroom|ceiling|indoors|table|desk)\b/i)) out.push({ kind: 'room' });

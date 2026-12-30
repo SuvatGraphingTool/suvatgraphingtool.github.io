@@ -2291,6 +2291,14 @@ export function buildCourse(c, plan) {
 
   /** A plane: a high-winged twin-engined carrier, its hatch where what it drops leaves it. */
   function plane(b) {
+    // (a helicopter, a biplane, a hang glider, an airship: its own model, its belly just over what it carries, its rotor turning)
+    const alt = /helicopter|chopper|biplane|triplane|spitfire|microlight|paraglider|hang[- ]?glider|concorde|airship|zeppelin|blimp/.exec(b.noun || '')?.[0].replace(/^hang.?glider$/, 'hang glider'), spec = alt && objectOf(alt);
+    if (spec) {
+      const mine = (plan.riders || []).filter((r) => r.host === b.key), base = (mine.length ? Math.min(...mine.map((r) => r.off[1])) + 0.12 : 0) - (spec.rotor ? 0.75 : 0), g = group(), m = smalls().build(spec), pitch = group(m); g.add(pitch); m.position.y = Math.max(base, -0.75); { const k = clamp(18 / spec.size[0], 1, 1.9); m.scale.setScalar(k); m.position.y *= k; } c.add(g);
+      const rot = !!spec.rotor; if (rot) rotorOn(m);
+      c.live((t, done, now) => { const p = b.pos(t), v = b.vel(t), dir = b.face(t).dir; g.position.set(p.x, p.y, p.z); g.rotation.y = dir < 0 ? Math.PI : 0; pitch.rotation.z = rot ? -clamp(Math.abs(v.x) * 0.004, 0, 0.12) : clamp(Math.atan2(v.y, Math.max(Math.abs(v.x), 1)), -0.4, 0.4); });
+      return;
+    }
     // (the engine's point for a plane is the line what it carries leaves along: the fuselage is drawn round that line,
     // its belly just under what it carries, so the parcel is inside it and drops out through the open hatch)
     const mine = (plan.riders || []).filter((r) => r.host === b.key), dz = mine.length ? mine[0].off[2] : 0;
@@ -2579,10 +2587,17 @@ export function buildCourse(c, plan) {
     });
   }
 
+  /** a helicopter's rotor, turning on its mast */
+  function rotorOn(body) {
+    const [x, y, r] = objectOf('helicopter').rotor, rot = group(...[0, 60, 120].map((d) => { const q = rbox(r * 2, 0.04, 0.34, 0.01, black); q.rotation.y = (d * Math.PI) / 180; return q; }), mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.18, 14), black)); rot.position.set(x, y, 0); body.add(rot);
+    c.live((t, done, now) => { rot.rotation.y = (now || 0) / 28 + t * 9; });
+  }
+
   function objectMover(b) {
     if (/magnet/.test(b.noun || '') && things.length > 1 && b.pos(0).y - groundAt(b.pos(0).x) > 3) return liftMagnet(b);
     const O = (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects;
     const H = b.obj.size[1], g = group(), spin = group(), body = O.build(b.obj);
+    if (/helicopter|chopper/.test(b.noun || '')) rotorOn(body);
     body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
     // (what rolls: a barrel on its side, a wheel on its rim, turned by how far it has gone)
     const wheel = /\b(tyre|wheel|hoop|hula)/.test(b.noun || ''), drum = /\b(barrel|drum|keg|tin|tin can|can|cask|cylinder)s?$/.test(b.noun || '');
@@ -2600,7 +2615,7 @@ export function buildCourse(c, plan) {
     const [f0, f1] = b.flight || [0, 0], v0 = b.flight ? b.vel(f0 + 1e-3) : { x: 0 }, way = v0.x < 0 ? -1 : 1, fast = Math.min(1, Math.hypot(v0.x, v0.y || 0) / 3 + 0.25), T = f1 - f0;
     const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
     if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }
-    const nose = /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    const ahead = /paper|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
     let t0 = null;   // (when, by the clock on the wall, it struck at the very end of the run)
     c.live((t, done, now) => {
       const p = b.pos(t), u = T > 0 ? clamp((t - f0) / T, 0, 1) : 0;
@@ -2611,7 +2626,9 @@ export function buildCourse(c, plan) {
       g.position.set(p.x, p.y - (b.swims ? H * 0.45 * (b.vscaleAt ? b.vscaleAt(t) : k) : 0), p.z);   // (what swims is half in the water)
       if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t));
       if (!b.flight && b.face) turn(g, b.face(t));   // (on a slope it lies along it, and goes the way it faces)
-      if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = Math.atan2(v.y, v.x) - Math.PI / 2; return; }
+      if (/helicopter|chopper/.test(b.noun || '')) { spin.rotation.z = -clamp(Math.abs(b.vel(t).x) * 0.004, 0, 0.12); return; }   // (level, its nose a little down as it goes)
+      if (/paper/.test(b.noun || '')) spin.rotation.x = 0.7;   // (banked towards the camera: flat on, it is a line)
+      if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = ahead ? Math.atan2(v.y, v.x) : Math.atan2(v.y, v.x) - Math.PI / 2; return; }
       // (breaking, it is still turning as it strikes; otherwise it is upright again by the time it is down)
       const a = u > 0 && u < 1 ? (broken ? -way * (0.5 + turns * TAU * 0.45) * u * u * fast * 1.4 : -way * turns * TAU * smooth(0, 1, u)) : 0;
       spin.rotation.z = a; spin.rotation.x = u > 0 && u < 1 ? 0.18 * Math.sin(u * Math.PI) : 0;

@@ -23,7 +23,7 @@
 
 import { runWorld, vec } from './engine.js';
 import { checkSet, massOf } from './set.js';
-import { heightOf, lengthOf, FLIES, INDOORS } from './sizes.js';
+import { heightOf, lengthOf, FLIES, STAYS_UP, INDOORS } from './sizes.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const rad = Math.PI / 180;
@@ -51,12 +51,12 @@ export const REAL_SIZE = {
   bus: { length: 12, height: 3 }, lorry: { length: 10, height: 3.5 }, van: { length: 5, height: 2.2 }, car: { length: 4.5, height: 1.5 },
   window: { car: 1.2, van: 1.4, bus: 2.2, lorry: 2.2, train: 2.2, plane: 0, helicopter: 0, balloon: 0, boat: 1.5, default: 1.2 },
   hand: 1.6,   // a standing person's hand, above their feet
-  altitude: { plane: 500, aeroplane: 500, airplane: 500, jet: 500, helicopter: 100, drone: 50, balloon: 100, airship: 200, glider: 300 },
+  altitude: { 'hang glider': 80, paraglider: 80, microlight: 120, biplane: 200, plane: 500, aeroplane: 500, airplane: 500, jet: 500, helicopter: 100, drone: 50, balloon: 100, airship: 200, zeppelin: 200, glider: 300 },
   k: 500,      // a spring's stiffness, when no question gives it
   floor: { train: 1.2, tram: 0.4, bus: 0.4, coach: 1.0, lorry: 1.2, truck: 1.2, van: 0.6, lift: 0, elevator: 0, boat: 0.5, ship: 0, skateboard: 0.1, board: 0.1, trolley: 0.3, cart: 0.3, default: 0 },
 };
 // (vehicles a thing let go inside comes back down onto, rather than out onto the road)
-const OPEN = /\b(magnet|electromagnet|drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
+const OPEN = /\b(magnet|electromagnet|drone|plane|aeroplane|airplane|jet(?![- ]?ski)|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
 const ABOARD = (is) => OPEN.test(is || '') || (FLIES.test(is || '') && !/\b(lift|elevator|cable ?car|gondola|submarine|spaceship|spacecraft|space ?ship|shuttle)\b/i.test(is || ''));   // (let go from a broomstick or a sleigh, it falls to the ground, not onto a floor)
 const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !ABOARD(is)) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
@@ -301,8 +301,8 @@ export function compile(S0) {
     } else {
       const p = s.at ? anchor(s.at) : [0, surfaces[0] ? surfaces[0].y1 : 0];
       // (an aircraft no height was given for is flying, not parked: at a usual height, said)
-      const craft = !s.at && !fin(s.air) && !fin(s.height) && t.moves && !/^(up|down)$/.test(t.moves.dir || '') ? Object.keys(REAL_SIZE.altitude).find((k) => new RegExp(`\\b${k}`, 'i').test(t.is || '')) : null;
-      if (craft) { s.air = REAL_SIZE.altitude[craft]; say(assumed, `the ${t.is} flies ${s.air} m up (not given)`); }
+      const craft = !s.at && !fin(s.air) && !fin(s.height) && t.moves && !/^(up|down)$/.test(t.moves.dir || '') ? Object.keys(REAL_SIZE.altitude).find((k) => new RegExp(`\\b${k}s?\\b(?![- ]?ski)`, 'i').test(t.is || '')) : null;
+      if (craft) { s.air = /\b(paper|toy|model|remote|rc)\b/i.test(t.is || '') ? 2 : REAL_SIZE.altitude[craft]; say(assumed, `the ${t.is} flies ${s.air} m up (not given)`); }
       const hAbove = fin(s.air) ? s.air : fin(s.height) ? s.height : 0;
       if (fin(s.air)) p[1] += s.air; else if (fin(s.height)) p[1] += s.height;
       // this far on along the course from the point (ahead of another, across a field): up or down a slope, along its face
@@ -389,10 +389,13 @@ export function compile(S0) {
       const ac = fin(t.moves.accel) ? t.moves.accel : fin(skid) ? -skid * (fin(S.g) ? S.g : 9.8) : 0;
       steps = [{ kind: 'drive', a: heading(t.moves.dir, t.moves.angle).map((c) => c * ac), ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : comesDown(t, t.moves, ac) ? { until: { hit: 'any' } } : {}) }];
       // (a cow in a UFO's beam, a crate on a hoist: what lifts it holds on, unless the question goes on to its top or its landing)
-      const heldUp = t.moves.dir === 'up' && !/rocket|missile|firework|balloon|drone|helicopter|plane|jet|space|ball\b/i.test(t.is || '') && !(S.asks || []).some((q) => /lands|land|top|highest|max/.test(`${typeof q?.at === 'string' ? q.at : ''} ${q?.q}`) || q?.q === 'time') && (S.asks || []).some((q) => q?.at && typeof q.at === 'object' && q.at.time === t.moves.until);
+      const heldUp = t.moves.dir === 'up' && !/rocket|missile|firework|balloon|drone|helicopter|plane|jet(?![- ]?ski)|space|ball\b/i.test(t.is || '') && !(S.asks || []).some((q) => /lands|land|top|highest|max/.test(`${typeof q?.at === 'string' ? q.at : ''} ${q?.q}`) || q?.q === 'time') && (!(S.asks || []).length || (S.asks || []).some((q) => q?.at && typeof q.at === 'object' && q.at.time === t.moves.until));
+      // (an aeroplane, a helicopter, a bird: it goes on flying when the timed stage is over — nothing said its engine failed —
+      // so its story ends there too, unless the question goes on to a fall or a landing)
+      const flyer = STAYS_UP.test(t.is || '') && !/rocket|missile|firework|jet ?pack/i.test(t.is || '') && !(S.asks || []).some((q) => /lands|land|top|highest|max|ground/.test(`${typeof q?.at === 'string' ? q.at : ''} ${q?.q}`) || q?.q === 'time');
       // a rocket whose fuel runs out: after its powered time it is free (unless on the ground). A lift is held by its
       // cable, so its story ends there, where the question's timed stage ends ("the cable snaps" is a story of its own)
-      if (fin(t.moves.until) && !CABLED.test(t.is || '') && !heldUp && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
+      if (fin(t.moves.until) && !CABLED.test(t.is || '') && !heldUp && !flyer && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
     }
     else if (host && !launch && !fin(t.start.when) && !(t.start.height > 0) && /^(floor|seat|deck|bed|back|boot|roof|trailer)$/.test(t.start.spot || '')) {
       // put down on its floor or a seat, never thrown or let go: it goes where the vehicle goes
@@ -1004,7 +1007,7 @@ export function normalise(S0) {
       const F = fin(o.force) ? o.force : fin(o.thrust) ? o.thrust : 0, R = fin(o.resistance) ? Math.abs(o.resistance) : 0;
       const { force: _f, thrust: _t, resistance: _r, ...rest } = o;
       // on the level, a pull at an angle: what goes along the ground, less friction on what is left of its weight
-      const floor = (S.course || [])[0], level = fin(o.force) && F > 0 && (S.course || []).every((p) => PIECES[p?.piece]?.kind === 'flat') && !fin(t.start?.air) && !t.start?.in && !/^(up|down)$/.test(dirOf.dir || '') && !/\b(plane|rocket|jet|helicopter|drone)\b/i.test(t.is || '');
+      const floor = (S.course || [])[0], level = fin(o.force) && F > 0 && (S.course || []).every((p) => PIECES[p?.piece]?.kind === 'flat') && !fin(t.start?.air) && !t.start?.in && !/^(up|down)$/.test(dirOf.dir || '') && !/\b(plane|rocket|jet(?![- ]?ski)|helicopter|drone)\b/i.test(t.is || '');
       const th = level && fin(dirOf.angle) && dirOf.angle > 0 && dirOf.angle < 90 ? (dirOf.angle * Math.PI) / 180 : 0, mu = level && fin(floor?.mu) ? floor.mu : 0, N = m * g - F * Math.sin(th);
       if (level && (th || mu) && N > 0) {
         const f = mu * N, said = Math.abs(R - f) < 0.02 * Math.max(f, 1e-9) ? 0 : R, { angle: _a, ...flat } = rest;
