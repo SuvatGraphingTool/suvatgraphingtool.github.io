@@ -153,7 +153,8 @@ function layCourse(S, assumed) {
       shapes.push({ id, piece: p.piece, is: what, from: [x - top, y], edge: [x, y], foot: [x, y - h], height: h });
       y -= h;
     } else if (P.kind === 'rise' || P.kind === 'fall') {
-      const a = num('angle', 20, 'the angle is 20° (not given)');
+      // (a length and a height and no angle: the angle is what they make)
+      const a = !fin(p.angle) && fin(p.length) && fin(p.height) && p.height > 0 && p.height < p.length ? Math.asin(p.height / p.length) / rad : num('angle', 20, 'the angle is 20° (not given)');
       const L = fin(p.length) ? p.length : fin(p.height) ? p.height / Math.sin(a * rad) : num('length', REAL_SIZE[p.piece] ?? 5, p.piece === 'ramp' ? `the ramp is ${REAL_SIZE.ramp} m long (not given)` : null) ?? REAL_SIZE[p.piece];
       const s = P.kind === 'rise' ? 1 : -1, x2 = x + L * Math.cos(a * rad), y2 = y + s * L * Math.sin(a * rad);
       seg(id, x, y, x2, y2, { mu: p.mu });
@@ -208,8 +209,12 @@ function layCourse(S, assumed) {
   const y0 = (surfaces[0]?.y1 ?? 0);
   surfaces.push({ id: 'behind', x1: -1e6, y1: y0, x2: 0, y2: y0, behind: true });
   // and level ground on past the end of the course, at the level it ends, unless it already goes on for ever
-  const last = surfaces.filter((q) => !q.behind).reduce((m, q) => (Math.max(q.x1, q.x2) > Math.max(m?.x1 ?? -Infinity, m?.x2 ?? -Infinity) ? q : m), null);
-  if (last && Math.max(last.x1, last.x2) < 1e5) { const xe = Math.max(last.x1, last.x2), ye = last.x2 >= last.x1 ? last.y2 : last.y1; surfaces.push({ id: 'beyond', x1: xe, y1: ye, x2: 1e6, y2: ye, beyond: true }); anchors['beyond'] = [xe, ye]; }
+  // (at the far end, the lowest point there: past a box or a wall, the ground it stands on)
+  const xe = Math.max(...surfaces.filter((q) => !q.behind).map((q) => Math.max(q.x1, q.x2)));
+  if (Number.isFinite(xe) && xe < 1e5) {
+    const ye = Math.min(...surfaces.filter((q) => !q.behind).flatMap((q) => [[q.x1, q.y1], [q.x2, q.y2]]).filter(([qx]) => Math.abs(qx - xe) < 1e-9).map(([, qy]) => qy));
+    surfaces.push({ id: 'beyond', x1: xe, y1: ye, x2: 1e6, y2: ye, beyond: true }); anchors['beyond'] = [xe, ye];
+  }
   return { surfaces, anchors, shapes, low };
 }
 
@@ -374,7 +379,7 @@ function stageOf(st, t, byId, links, host, vel) {
 /** the event an ask means: the n-th of its kind (the first by default) */
 function eventFor(run, thing, at, n = 1) {
   const evs = run.events.filter((e) => e.body === thing);
-  const kinds = { lands: ['lands'], land: ['lands'], landing: ['lands'], hits: ['lands', 'collides'], top: ['top', 'turn'], highest: ['top', 'turn'], release: ['released'], bottom: ['bottom', 'end'], end: ['end'], compressed: ['compressed'], stops: ['stops'], collision: ['collides'], turn: ['turn'], bounce: ['bounces'] };
+  const kinds = { lands: ['lands'], land: ['lands'], landing: ['lands'], hits: ['lands', 'collides'], top: ['top', 'turn'], highest: ['top', 'turn'], release: ['released'], bottom: ['bottom', 'end'], end: ['end'], compressed: ['compressed'], stops: ['stops'], collision: ['collides', 'bounces'], collides: ['collides', 'bounces'], hit: ['collides', 'bounces', 'lands'], impact: ['collides', 'bounces', 'lands'], turn: ['turn'], bounce: ['bounces'], bounces: ['bounces'], rebound: ['bounces', 'leaves'], leaves: ['leaves', 'released'], rest: ['stops'], 'comes to rest': ['stops'], stop: ['stops'] };
   const want = kinds[at] || [at];
   return evs.filter((e) => want.includes(e.kind))[Math.max(0, (fin(n) ? n : 1) - 1)] || null;
 }
@@ -387,6 +392,7 @@ function firstCross(f, t0, t1, n = 20000) {
   let a = t0 + 1e-6, fa = f(a);
   for (let i = 1; i <= n; i++) {
     const b = t0 + ((t1 - t0) * i) / n, fb = f(b);
+    if (fb != null && Math.abs(fb) < 1e-12 && fa != null && Math.abs(fa) >= 1e-12) return b;   // (reaches it exactly and stays: a wall it stops against)
     if (fa != null && fb != null && (fa === 0 || Math.sign(fa) !== Math.sign(fb))) {
       let lo = a, hi = b, flo = fa;
       for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2, fm = f(m); if (fm == null) break; if (Math.sign(fm) === Math.sign(flo)) { lo = m; flo = fm; } else hi = m; }
@@ -450,26 +456,32 @@ export function answer(S, run, compiled) {
     const thing = a.thing || S.things?.[0]?.id, b = run.bodies[thing];
     if (!b) { out.push({ ask: a, ok: false, why: `nothing called “${thing}”` }); continue; }
     const start = run.events.find((e) => e.body === thing && e.kind === 'released') || { t: 0, ...b.at(0) };
-    const at = a.at || 'lands';
+    const at = a.at || (a.q === 'angle' ? 'start' : 'lands');   // ("at what angle must it be fired": the launch)
     const E = at === 'start' || (at === 'release' && !run.events.some((e) => e.body === thing && e.kind === 'released')) ? { t: start.t, p: start.p, v: start.v }
       : at === 'meet' || at === 'meets' || at === 'catch' ? meeting(run, thing, a.with || a.other, start.t)
       : at && typeof at === 'object' && (at.meet || at.meets || at.with) ? meeting(run, thing, at.meet || at.meets || at.with, start.t)
+      : typeof at === 'string' && !eventFor(run, thing, at, a.n) && !['meet', 'meets', 'catch', 'start', 'end', 'release'].includes(at) && (() => { const who = [...new Set(run.events.filter((e) => e.body !== thing && eventFor(run, e.body, at, a.n)).map((e) => e.body))]; return who.length === 1; })()
+        ? (() => { const o = run.events.find((e) => e.body !== thing && eventFor(run, e.body, at, a.n)); const ev = eventFor(run, o.body, at, a.n); const q = b.at(ev.t); return { t: ev.t, p: q.p, v: q.v, kind: 'of' }; })()
       : a.of && run.bodies[a.of] ? (() => { const o = at === 'meet' ? null : eventFor(run, a.of, at, a.n); if (!o) return null; const q = b.at(o.t); return { t: o.t, p: q.p, v: q.v, kind: 'of' }; })()
       : at && typeof at === 'object' && fin(at.distance) ? atDistance(run, thing, start.p, at.distance)
-      : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height, at.dir, start.t)
+      : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height < 0 || at.from === 'start' ? start.p[1] + at.height : at.height, at.dir, start.t)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
       : eventFor(run, thing, at, a.n);
-    if (!E && !['height', 'max height', 'clearance'].includes(a.q)) { out.push({ ask: a, ok: false, why: at === 'meet' ? `it never meets ${a.with}` : `it never ${typeof at === 'object' ? `goes ${at.distance} m` : at}` }); continue; }
+    // (a height asked at a moment that never comes is not the greatest height)
+    const atAMoment = a.at && !['lands', 'top', 'highest', 'max', 'peak'].includes(a.at);
+    if (!E && (!['height', 'max height', 'clearance'].includes(a.q) || (a.q === 'height' && atAMoment))) { out.push({ ask: a, ok: false, why: at === 'meet' ? `it never meets ${a.with}` : `it never ${typeof at === 'object' ? `goes ${at.distance} m` : at}` }); continue; }
     let value = null, unit = '';
     switch (a.q) {
       case 'time': value = E.t - (a.from === 'start' ? 0 : start.t); unit = 's'; break;
       case 'distance': case 'range': {
         // measured from: another thing (where it is then), a point of the course ("cliff.edge", "hill.bottom"), an earlier landing, or where it set off
-        const anchorAt = a.from && (compiled.anchors[a.from] || compiled.anchors[String(a.from).split('.')[0]]);
+        // ("how far up the hill" with no from: from where the hill begins)
+        const alongPiece = !a.from && a.along && !['ground', 'slope', 'surface'].includes(a.along) && compiled.anchors[a.along] ? a.along : null;
+        const anchorAt = (a.from && (compiled.anchors[a.from] || compiled.anchors[String(a.from).split('.')[0]])) || (alongPiece && compiled.anchors[alongPiece]);
         const evFrom = fin(a.fromLanding) ? eventFor(run, thing, 'lands', a.fromLanding) : null;
         const ref = a.from && run.bodies[a.from] ? run.bodies[a.from].at(E.t).p : anchorAt ? [anchorAt[0], anchorAt[1], 0] : evFrom ? evFrom.p : a.from === 'start' ? b.at(0).p : start.p;
         // along a slope (it stops, reaches the end, meets the spring): the distance along it; through the air: over the ground
-        const onSlope = (['stops', 'end', 'compressed', 'leaves'].includes(E.kind) || evFrom || a.along === 'slope' || a.along === 'surface') && a.along !== 'ground';
+        const onSlope = (['stops', 'end', 'compressed', 'leaves'].includes(E.kind) || evFrom || alongPiece || a.along === 'slope' || a.along === 'surface') && a.along !== 'ground';
         value = a.along === 'ground' || a.q === 'range' ? Math.abs(E.p[0] - ref[0]) : onSlope ? vec.len(vec.sub(E.p, ref)) : Math.hypot(E.p[0] - ref[0], E.p[2] - ref[2]);
         if (a.signed) value = E.p[0] - ref[0];
         unit = 'm'; break;
@@ -498,7 +510,8 @@ export function answer(S, run, compiled) {
       }
       case 'drop': value = start.p[1] - E.p[1]; unit = 'm'; break;
       case 'speed': value = vec.len(E.v); unit = 'm s^-1'; break;
-      case 'angle': value = (Math.atan2(-E.v[1], Math.hypot(E.v[0], E.v[2])) * 180) / Math.PI; unit = '°'; break;
+      // below the horizontal as it lands or strikes; above it at the start, as it is fired (an elevation)
+      case 'angle': value = (Math.atan2((at === 'start' || at === 'release' || at === 'leaves' ? 1 : -1) * E.v[1], Math.hypot(E.v[0], E.v[2])) * 180) / Math.PI; unit = '°'; break;
       case 'compression': value = E.compression; unit = 'm'; break;
       case 'heard': value = E.t + vec.len(vec.sub(E.p, a.listener ? compiled.anchors[a.listener] ?? start.p : start.p)) / (a.c || 340); unit = 's'; break;
       default: out.push({ ask: a, ok: false, why: `“${a.q}” is not an ask the engine answers yet` }); continue;
@@ -572,10 +585,16 @@ export function solve(S0) {
       if (y == null) { prev = null; continue; }
       if (y === 0) roots.push(x);
       else if (prev && prev.y !== 0 && Math.sign(y) !== Math.sign(prev.y)) {
-        let lo = prev.x, hi = x, ylo = prev.y;
-        for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2, ym = f(m); if (ym == null) break; if (Math.sign(ym) === Math.sign(ylo)) { lo = m; ylo = ym; } else hi = m; if (hi - lo < 1e-12 * Math.max(1, Math.abs(m))) break; }
-        const m = (lo + hi) / 2, ym = f(m);
-        if (ym != null && tol(ym)) roots.push(m);
+        let lo = prev.x, hi = x, ylo = prev.y, yhi = y;
+        for (let k = 0; k < 200; k++) {
+          const m = (lo + hi) / 2, ym = f(m);
+          if (ym == null) { const q = f(m + (hi - lo) * 1e-3); if (q == null) break; if (Math.sign(q) === Math.sign(ylo)) { lo = m; ylo = q; } else { hi = m; yhi = q; } continue; }   // (a point it cannot say, such as a corner it just grazes: step past it)
+          if (Math.sign(ym) === Math.sign(ylo)) { lo = m; ylo = ym; } else { hi = m; yhi = ym; }
+          if (hi - lo < 1e-12 * Math.max(1, Math.abs(m))) break;
+        }
+        // the end of the bracket nearer the fact; a jump across it (it clears a wall, or does not) is no root
+        const [m, ym] = Math.abs(ylo) <= Math.abs(yhi) ? [lo, ylo] : [hi, yhi];
+        if (tol(ym)) roots.push(m);
       }
       prev = { x, y };
     }

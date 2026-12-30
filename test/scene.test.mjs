@@ -401,6 +401,24 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(thr.ok && near(thr.answers.find((a) => a.ask.q === 'found').value, U, 1e-6), `scene through a point: U = ${U.toFixed(4)} (${JSON.stringify(thr.errors || thr.solved)})`);
 }
 
+// what the second solver caught on a re-check
+{
+  // the window is the top corner of a building: both angles still found, and "at what angle" is the elevation
+  const r = solve({ course: [{ piece: 'ground', length: 15 }, { piece: 'box', is: 'building', gap: 0, length: 1, height: 10 }], things: [{ id: 'w', is: 'water', start: { at: 'ground.start' }, launch: { speed: 18, angle: '?' } }], given: [{ thing: 'w', at: { distance: 15 }, height: 10 }], asks: [{ q: 'angle', thing: 'w' }] });
+  const k = g * 225 / (2 * 324), lo = Math.atan((15 - Math.sqrt(225 - 4 * k * (k + 10))) / (2 * k)) / rad, hi = Math.atan((15 + Math.sqrt(225 - 4 * k * (k + 10))) / (2 * k)) / rad;
+  const f = r.answers?.find((a) => a.ask.q === 'found');
+  ok(r.ok && near(r.answers[0].value, lo, 1e-5) && near(f.value, lo, 1e-5) && near(f.also?.[0], hi, 1e-5), `scene hose at a corner: ${lo.toFixed(2)}° or ${hi.toFixed(2)}°, an elevation (${JSON.stringify(r.errors || r.answers?.map((a) => [a.value, a.also]))})`);
+  // told as a story, and asked "how far up the hill": from the hill's bottom
+  const c = solve({ course: [{ piece: 'slope', angle: 30, length: 10 }, { piece: 'hill', angle: 20 }], things: [{ id: 'cart', is: 'cart', start: { at: 'slope.top' }, story: [{ do: 'slide', on: 'slope', until: { distance: 10 } }, { do: 'slide', on: 'hill', until: 'stops' }] }], asks: [{ q: 'distance', thing: 'cart', at: 'stops', along: 'hill' }] });
+  ok(c.ok && near(c.answers[0].value, 5 / Math.sin(20 * rad), 1e-6), `scene two slopes as a story: along the hill from its bottom (${JSON.stringify(c.errors || c.answers?.[0]?.value)})`);
+  // a height asked where it never gets to is not its greatest height
+  const n = solve({ course: [{ piece: 'ground' }], things: [{ id: 'b', is: 'ball', start: { at: 'ground.start' }, launch: { speed: 10, angle: 80 } }], asks: [{ q: 'height', thing: 'b', at: { distance: 15 } }] });
+  ok(n.ok && n.answers[0].ok === false, `scene: a height at 15 m, which it never reaches, is not answered (${JSON.stringify(n.answers?.[0])})`);
+  // a zip line 50 m long and 10 m high: the angle is what they make
+  const z = solve({ course: [{ piece: 'slope', id: 'zip', length: 50, height: 10 }, { piece: 'ground' }], things: [{ id: 'p', is: 'person', start: { at: 'zip.top' } }], asks: [{ q: 'speed', thing: 'p', at: 'end' }] });
+  ok(z.ok && near(z.answers[0].value, Math.sqrt(2 * g * 10), 1e-6), `scene zip line: √(2g·10) at the bottom (${JSON.stringify(z.errors || z.answers?.[0])})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');
