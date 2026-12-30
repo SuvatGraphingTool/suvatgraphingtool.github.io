@@ -69,7 +69,8 @@ function throwVector(speed, angle, dir, forward) {
   switch (dir) {
     case 'up': return [0, speed, 0];
     case 'down': return [0, -speed, 0];
-    case 'sideways': case 'out': return [0, 0, speed];
+    // (out of the nearside, the passenger's window in Britain: the carrier's left, −z when it drives +x)
+    case 'sideways': case 'out': return [0, 0, -f * speed];
     case 'back': case 'backward': case 'backwards': return [-f * speed * Math.cos(a), speed * Math.sin(a), 0];
     default: return [f * speed * Math.cos(a), speed * Math.sin(a), 0];
   }
@@ -274,7 +275,10 @@ export function compile(S0) {
         : spot === 'roof' ? (fin(s.height) ? s.height : REAL_SIZE[host.is]?.height ?? 1.5) : spot === 'hand' || spot === 'floor' ? floor + (fin(s.height) ? s.height : spot === 'hand' ? REAL_SIZE.hand : 0)
         : fin(s.height) ? s.height : (REAL_SIZE.window[host.is] ?? REAL_SIZE.window.default);
       if (!fin(s.height) && h > 0 && !aloft) say(assumed, `it starts ${h} m above the ${/boat|ship|yacht|ferry|canoe|kayak|raft/i.test(host.is || '') ? 'water' : /train|tram/i.test(host.is || '') ? 'rails' : /car|bus|lorry|truck|van|coach|taxi|motor|bike|cycl/i.test(host.is || '') ? 'road' : 'ground'} in the ${host.is || 'vehicle'} (not given)`);
-      pos[t.id] = [hp[0], hp[1] + h, s.spot === 'window' || !s.spot ? 0.9 : 0];
+      // (the window is on its left, the passenger's side: −z for a carrier driving +x, +z driving −x)
+      // (one standing still is turned by the 3D to face the camera, its window to the sea: kept where it was)
+      const vx = vel[host.id]?.[0] ?? 0, left = vx > 1e-9 ? -1 : 1;
+      pos[t.id] = [hp[0], hp[1] + h, s.spot === 'window' || !s.spot ? 0.9 * left : 0];
       vel[t.id] = vel[host.id].slice();
     } else if (s.hangs) {
       pos[t.id] = null;   // placed with its link below
