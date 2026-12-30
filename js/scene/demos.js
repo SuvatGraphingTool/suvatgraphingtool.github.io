@@ -66,12 +66,29 @@ export const DEMOS = {
     scene: { course: [{ piece: 'ground', length: 0.001 }, { piece: 'box', is: 'bus', gap: 4, length: 12, height: 3 }, { piece: 'ground' }], things: [{ id: 'goat', is: 'goat', start: { at: 'ground.start', height: 0.8 }, launch: { speed: 9, angle: 60 } }],
       asks: [{ q: 'time', thing: 'goat' }] },
   },
+  'lorry-motorway': {
+    title: 'A ball thrown up from a lorry on a motorway',
+    prompt: 'A lorry travels along a motorway at 25 m/s. A man on its flat back throws a ball straight up at 6 m/s. How far along the motorway does the ball travel before it comes back down to his hand?',
+    scene: { course: [{ piece: 'ground', is: 'motorway' }], things: [
+      { id: 'lorry', is: 'lorry', moves: { speed: 25 } },
+      { id: 'ball', is: 'ball', start: { in: 'lorry', spot: 'hand' }, launch: { speed: 6, dir: 'up' }, story: [{ do: 'ride', on: 'lorry', until: 0 }, { do: 'release', speed: 6, dir: 'up' }, { do: 'fly', until: { height: 2.8, dir: 'down' } }] }],
+      asks: [{ q: 'distance', thing: 'ball', along: 'ground' }] },
+  },
+  'plank-highway': {
+    title: 'A plank falls sideways off a truck on a highway',
+    prompt: 'A truck drives along a highway at 20 m/s. A plank is pushed sideways off its side at 4 m/s. How long does it fall?',
+    scene: { course: [{ piece: 'ground', is: 'highway' }], things: [
+      { id: 'truck', is: 'truck', moves: { speed: 20 } },
+      { id: 'plank', is: 'plank', start: { in: 'truck', spot: 'window' }, launch: { speed: 4, dir: 'sideways' } }],
+      asks: [{ q: 'time', thing: 'plank' }] },
+  },
   crane: {
     title: 'A crane lets go of a car over a cliff',
     prompt: 'A crane on a 40 m cliff swings a 1200 kg car on a 12 m cable from 40° and lets go at the top of the swing, out over the sea. How long does it fall?',
     scene: { course: [{ piece: 'cliff', height: 40 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', mass: 1200, start: { hangs: 'cable' },
       story: [{ do: 'swing', on: 'cable', until: 'turn' }, { do: 'release' }, { do: 'fly' }] }],
-      links: [{ id: 'cable', is: 'string', length: 12, angle: -40, holds: 'car', pivot: 'cliff.edge' }],
+      // (the jib 18 m over the cliff's edge: the car swings clear of the cliff top, 6 m over it at the bottom of the swing)
+      links: [{ id: 'cable', is: 'string', length: 12, angle: -40, holds: 'car', pivot: 'cliff.edge', above: 18 }],
       asks: [{ q: 'time', thing: 'car', at: 'lands' }] },
   },
 };

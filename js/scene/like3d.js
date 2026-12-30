@@ -30,6 +30,7 @@ import { T, num } from '../notation.js';
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const RAD = Math.PI / 180;
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 
 /* ── what a noun is drawn as ─────────────────────────────────────────────────── */
 
@@ -43,6 +44,19 @@ const VEHICLE = {
 const PEOPLE = /^(man|woman|boy|girl|person|child|student|runner|jumper|athlete|player|gymnast|diver|cyclist|astronaut|parachutist|skydiver|footballer|stuntman|stuntwoman|climber|thrower|skateboarder|snowboarder|skier)$/;
 const BOB = /^(bob|pendulum|sphere|weight|mass|particle|ball|stone)$/;
 
+/* things that are long: a board's or a pole's shape (m) — L long, W wide, T thick; round: a pole; point: nose along its path */
+const BOARD = (L, W, T) => ({ L, W, T, round: false }), POLE = (L, d, point = false) => ({ L, W: d, T: d, round: true, point });
+const LONG = {
+  board: BOARD(1.2, 0.3, 0.025), plank: BOARD(2, 0.22, 0.04), beam: BOARD(2.4, 0.15, 0.15), shelf: BOARD(0.9, 0.25, 0.022), door: BOARD(2, 0.8, 0.045),
+  sheet: BOARD(1.2, 0.8, 0.012), panel: BOARD(1.2, 0.6, 0.02), tray: BOARD(0.5, 0.35, 0.02), skateboard: BOARD(0.8, 0.21, 0.03), surfboard: BOARD(2, 0.5, 0.07),
+  sign: BOARD(0.8, 0.5, 0.02), ruler: BOARD(0.3, 0.03, 0.004), lath: BOARD(1.5, 0.05, 0.02), ladder: BOARD(3, 0.42, 0.06),
+  rod: POLE(1, 0.025), pole: POLE(2.5, 0.05), stick: POLE(0.8, 0.03), pipe: POLE(1.5, 0.06), bar: POLE(1.2, 0.03), broom: POLE(1.4, 0.03), log: POLE(1.6, 0.24),
+  javelin: POLE(2.6, 0.03, true), arrow: POLE(0.75, 0.012, true), dart: POLE(0.15, 0.008, true), spear: POLE(2, 0.03, true), pencil: POLE(0.18, 0.008, true), pen: POLE(0.14, 0.01, true),
+};
+const STONE = /^(rock|pebble|boulder|cobble|cobblestone|rubble|gravel|flint|chunk of rock|lump of rock)$/;
+/* a thing the question names without saying what it is like: drawn as a plain ball */
+const PLAIN = /^(projectile|object|body|thing|item|particle|point mass|mass|missile|pellet|cannonball|cannon ball|shell|shot|sphere|bead|ball bearing|bearing)$/;
+
 /** What a body is drawn as: { family, sprite } (sprite: the 3D stage's own mover, or 'none' when the course builds it). */
 export function familyOf(noun, { swings = false } = {}) {
   const n = String(noun || '').trim(), lo = n.toLowerCase();
@@ -53,6 +67,15 @@ export function familyOf(noun, { swings = false } = {}) {
   if (PEOPLE.test(lo)) return { family: 'person', sprite: 'jumper' };
   if (/^(block|crate|box|brick|sledge|sled|trolley|load|package)$/.test(lo)) return { family: 'block', sprite: 'none' };
   if (lo === 'parcel' || lo === 'package' || lo === 'supplies' || lo === 'aid') return { family: 'parcel', sprite: 'none' };
+  // what has a shape of its own but no model: a board or a plank is a thin board, a rod or a javelin a pole, a rock a stone,
+  // any ball a ball (a cricket ball as one), and a thing the question does not describe ('a projectile') a ball
+  const one = lo.replace(/^(a|an|the)\s+/, '').replace(/\s+of\s+\w+$/, '');
+  if (LONG[one]) return { family: 'plank', sprite: 'none', long: LONG[one] };
+  if (STONE.test(one)) return { family: 'ball', sprite: 'stone' };
+  const camel = one.replace(/\s+(\w)/g, (_, c) => c.toUpperCase());
+  const s0 = figureOf3(camel);
+  if (s0 !== 'parcel' && camel !== n) return familyOf(camel, { swings });
+  if (figureOf3(n) === 'parcel' && (/ball$/.test(one) || PLAIN.test(one))) return { family: 'ball', sprite: /^(golf)/.test(one) ? 'golfBall' : /^(tennis|squash)/.test(one) ? 'tennisBall' : /^(cricket|base|hockey|rounders)/.test(one) ? 'cricketBall' : /^(basket|net)/.test(one) ? 'basketball' : PLAIN.test(one) ? 'shot' : 'football' };
   const s = figureOf3(n);
   if (s === 'parcel') return { family: 'parcel', sprite: 'none' };   // (a noun with no model of its own: a parcel of its own size)
   if (s === 'car' || s === 'truck') return { family: s === 'car' ? 'car' : 'lorry', sprite: 'none' };
@@ -63,22 +86,24 @@ export function familyOf(noun, { swings = false } = {}) {
 /* How big each is, for the camera and whoever labels it: where its middle is above its point, how far it reaches, how tall. */
 function sizeFor(family, o) {
   switch (family) {
-    case 'car': return { lift: 0.72, r: 2.3, top: 1.5 };
-    case 'bus': return { lift: 1.5, r: 6, top: 3.1 };
-    case 'lorry': return { lift: 1.7, r: 5, top: 3.5 };
-    case 'train': return { lift: 1.6, r: 7, top: 3.9 };
+    // (a vehicle's arrows ride just over its roof, never across its bodywork; its name over them)
+    case 'car': return { lift: 1.85, r: 2.3, top: 2.1 };
+    case 'bus': return { lift: 3.45, r: 6, top: 3.7 };
+    case 'lorry': return { lift: 3.85, r: 5, top: 4.1 };
+    case 'train': return { lift: 4.2, r: 7, top: 4.5, dx: 7 };   // (on the locomotive, clear of whoever rides the wagon)
     case 'plane': return { lift: 2, r: 9.5, top: 4.6 };
     case 'creature': { const C = CREATURE[o.noun] || CREATURE.goat; return { lift: C.H * 0.75, r: C.L * 0.7, top: C.H * 1.3 }; }
     case 'skier': return { lift: 0.9, r: 1, top: 1.75 };
     case 'block': return { lift: o.s / 2, r: o.s * 0.8, top: o.s * 1.15 };
     case 'parcel': return { lift: o.s * 0.36, r: o.s * 0.8, top: o.s * 0.85 };
+    case 'plank': { const q = o.long; return { lift: q.T / 2, r: q.L / 2, top: Math.max(q.T, q.W) * 1.5 }; }
     case 'bob': return { lift: 0, r: o.r * 1.6, top: o.r * 1.2 };
     default: return null;
   }
 }
 
 /** A block's side, from its mass (wood, drawn a little larger than life so that it reads across the scene). */
-const blockSide = (m) => clamp(0.16 * Math.cbrt(fin(m) ? m : 2) * 1.25, 0.16, 0.7);
+const blockSide = (m) => clamp(0.16 * Math.cbrt(fin(m) ? m : 2) * 1.6, 0.2, 0.7);
 
 /* ── the place ───────────────────────────────────────────────────────────────── */
 
@@ -215,7 +240,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const rel = run.events.find((e) => e.body === id && e.kind === 'released');
     const ends = run.events.filter((e) => e.body === id && fin(e.t)).map((e) => e.t);
     const fly = segs.find((s) => s.kind === 'fly');
-    const o = { noun: String(noun).toLowerCase(), s: fam.family === 'block' ? blockSide(T.mass ?? B.m) : fam.family === 'parcel' ? 0.5 : 0, r: fin(T.radius) ? T.radius : 0.03 };
+    const o = { long: fam.long, noun: String(noun).toLowerCase(), s: fam.family === 'block' ? blockSide(T.mass ?? B.m) : fam.family === 'parcel' ? 0.5 : 0, r: fin(T.radius) ? T.radius : 0.03 };
     const name = String(T.name || (id.length <= 2 ? id : id[0].toUpperCase() + id.slice(1)));
     const b = {
       key: id, name, noun, family: fam.family, sprite: fam.sprite, second: i > 0,
@@ -227,8 +252,10 @@ export function sceneLike(result, { title = '' } = {}) {
       segs,
     };
     const sz = sizeFor(fam.family, o); if (sz) b.size = sz;
+    { let pk = 0; for (let j = 0; j <= 120; j++) pk = Math.max(pk, b.speed(b.t0 + ((b.tEnd - b.t0) * j) / 120)); b.vPeak = pk; }   // (for the arrows' scale)
     if (fam.family === 'block' || fam.family === 'parcel') b.side = o.s;
     if (fam.family === 'bob') b.radius = o.r;
+    if (fam.family === 'plank') b.long = fam.long;
     if (b.drives) b.line = true;
     if (fam.family === 'person' && fly) b.ay = -g;
     if (fin(T.mass)) b.kg = T.mass;
@@ -248,7 +275,11 @@ export function sceneLike(result, { title = '' } = {}) {
   const hasWell = shapes.some((s) => s.piece === 'well');
   const waterLow = shapes.some((s) => s.piece === 'water' && Math.abs(s.from[1]) < 1e-6) && !shapes.some((s) => s.piece === 'ground' && Math.abs(s.from[1]) < 1e-6 && s.to[0] - s.from[0] > 0.5);
   const snow = nouns.some((n) => /^(skier|snowboarder|sledge|sled|toboggan)$/.test(n)) || shapes.some((s) => /snow|ice/.test(String(s.is || '')));
-  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|track/.test(String(s.is || ''))) || bodies.some((b) => b.drives && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5);
+  // what kind of road, where the question says: a motorway (a highway, a dual carriageway) is a carriageway of lanes with
+  // a central barrier, a hard shoulder and crash barriers; a street is a town's; a road with nothing said, a country road
+  const roadIs = String(shapes.find((s) => s.piece === 'ground' && s.is)?.is || '').toLowerCase();
+  const roadKind = /motorway|highway|freeway|expressway|dual|carriageway|interstate|autobahn|autoroute/.test(roadIs) ? 'motorway' : /street|town|city|avenue|high street/.test(roadIs) ? 'street' : /runway|airstrip|airfield/.test(roadIs) ? 'runway' : 'country';
+  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|highway|freeway|expressway|carriageway|avenue|runway|airstrip|track/.test(String(s.is || ''))) || bodies.some((b) => b.drives && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5);
   const rails = shapes.some((s) => s.piece === 'ground' && /rail/.test(String(s.is || ''))) || bodies.some((b) => b.family === 'train');
   const air = bodies.some((b) => b.family === 'plane');
 
@@ -279,7 +310,7 @@ export function sceneLike(result, { title = '' } = {}) {
   if (!raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => b.family === 'bob')) box.yLo = 0;
 
   // ── the setting: outdoors at the golden hour (low warm sun, long shadows), or a laboratory for a rig that fits on a bench
-  const bench = !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
+  const bench = !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel', 'plank'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
   // a block sent down a short made slope (into a spring, along a floor): a timber ramp on trestles in a workshop
   const sloped = shapes.filter((s) => ['slope', 'hill', 'ramp'].includes(s.piece));
   const workshop = !bench && !hasWell && !standsUp && bw < 14 && box.yHi < 3.6 && bodies.every((b) => b.family === 'block')
@@ -322,7 +353,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const h = p0.y - under;
     if (h < 0.05 || onPiece || hasWell) continue;
     const thrown = th.launch?.by === 'person' || th.launch?.thrown;
-    if (b.family === 'ball' || b.family === 'parcel' || b.family === 'block') {
+    if (b.family === 'ball' || b.family === 'parcel' || b.family === 'plank' || b.family === 'block') {
       if (thrown || (h >= 1 && h <= 2.2)) supports.push({ kind: 'thrower', x: p0.x, y: under, hand: h, key: b.key });
       else if (h > 2.2) props.push({ kind: 'tower', x: p0.x + 0.15, h: p0.y, w: Math.max(2.4, Math.min(12, h * 0.2)) });
       else supports.push({ kind: 'wall', x: p0.x, y: under, top: p0.y });
@@ -346,7 +377,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1;
     // (the mast stands clear of everything the load swings through, on the high side)
     let reach = 0; for (const k of l.holds) { const b = bodies.find((q) => q.key === k); if (b) for (const sg of b.segs.filter((q) => q.kind === 'swing')) for (let j = 0; j <= 20; j++) reach = Math.max(reach, Math.abs(b.pos(sg.t0 + ((sg.t1 - sg.t0) * j) / 20).x - P0[0])); }
-    const xm = P0[0] + side * Math.max(9, reach + 4.5), zm = -4.5, yb = groundY(xm);
+    const xm = P0[0] + side * Math.max(10, reach + 7), zm = -7, yb = groundY(xm);   // (well clear of the load, seen apart from it)
     return { link: l.id, pivot: P0, xm, zm, yb, jibY: P0[1] + 0.9, yTop: P0[1] + 2.4, counter: 8, side };
   });
 
@@ -386,12 +417,12 @@ export function sceneLike(result, { title = '' } = {}) {
   const inclines = shapes.filter((s) => s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill');
   const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
   const sideways = carrier && across > 1;   // (thrown out of a side window: seen from a little ahead and above)
-  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [26, 15, 40, 0.8, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
+  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [14, 9, 40, 0.8, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
   // (a workshop slope is looked down on, so the floor it stands on fills the picture and the bare wall above goes out of it)
   // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
   // large, and the thing it lands on runs away from it, whole, in perspective)
   const onto = kind === 'field' && shapes.some((s) => s.piece === 'box' && s.length <= 20 && s.from[0] > sub0.pos(0).x + 0.5);
-  const [yaw, pitch, fov, fillW, fillH] = kind === 'lab' && workshop ? [12, 21, 35, 0.9, 0.88] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
+  const [yaw, pitch, fov, fillW, fillH] = kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.94, 0.9] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
@@ -444,7 +475,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
       const q = skiing.pos(Math.min(t, run.end)), q2 = skiing.pos(Math.min(t + 0.4, run.end)), cx = (q.x + q2.x) / 2, cy = (q.y + q2.y) / 2;
-      B = { ...F, x0: cx - 13, x1: cx + 13, y0: cy - 5, y1: cy + 9 };   // (the run low in the picture: the forest and the peaks over it, not an empty slope under it)
+      B = { ...F, x0: cx - 8.5, x1: cx + 8.5, y0: cy - 3.4, y1: cy + 5.6 };   // (the run low in the picture: the forest and the peaks over it, not an empty slope under it)
     }
     const c = thirds && !raised ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: groundY((B.x0 + B.x1) / 2) }) : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
@@ -458,7 +489,7 @@ export function sceneLike(result, { title = '' } = {}) {
   for (const b of bodies) if (b.ballR) {
     const want = frameH * (wellW ? 0.03 : 0.02);   // (a stone down a well a little larger: it is seen against the shaft)
     let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
-    if (wellW) r = Math.min(r, wellW * 0.3);
+    if (wellW) r = Math.min(r, wellW * 0.3, 0.09);   // (a stone in the hand is fist-sized: no bigger than his head)
     if (kind === 'track') r = Math.min(r, 0.16);
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
@@ -466,13 +497,14 @@ export function sceneLike(result, { title = '' } = {}) {
   for (const b of bodies) if (b.family === 'plane') b.drawScale = clamp((frameH * 1.6 * 0.05) / 17, 2.2, 6);
   const sub = bodies[0];
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
+  if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.08) / sub.long.L, 1, 6);
 
   const plan = {
     groundY,
     land: raised && !hasWell && !indoor ? { pts: land, snow, rough: Math.min(14, span * 0.05) } : null,
     surfaces: W.surfaces || [], g,
     shapes, links, springs, riders, supports, cranes, things: bodies,
-    road: road ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200, z: -1.75 } : null,
+    road: road ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200, z: roadKind === 'motorway' ? 0 : -1.75, kind: roadKind } : null,
     rails: rails ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200 } : null,
     snow, indoor, workshop, bench, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air,
     events: run.events, landings: landing, carrier: carrier?.key,
@@ -500,7 +532,7 @@ export function sceneLike(result, { title = '' } = {}) {
   plan.hazeMix = 0.12;
   // (a room as high as the camera sees: its back wall up past the top of the picture)
   if (indoor) { const top = ref.pos[1] + Math.max(0, ref.pos[2] + 2.6) * Math.tan(((fov / 2 - pitch + 3) * Math.PI) / 180); plan.room = { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6, Math.min(top + 0.3, 7)), back: -2.6, front: Math.max(4, ref.pos[2] + 3), ...(bench ? { y0: -0.92 } : {}) }; }
-  const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' && kind !== 'air' ? 0 : false;
+  const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
 
   return {
@@ -581,13 +613,45 @@ function overScene(g, t, o, plan, bodies) {
   const { at, D, P, L, flown, T, num } = o, h = D.h || 600, w = D.w || 960, ink = o.ink || '#ffffff', glow = ink === '#ffffff' ? 'rgba(0,0,0,0.55)' : 'rgba(255,251,244,0.95)';
   const line = (pts, { color = ink, width = 2, dash = null, alpha = 1 } = {}) => { const q = pts.filter((p) => p.seen); if (q.length < 2) return; g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.lineCap = 'round'; g.beginPath(); g.moveTo(q[0].x, q[0].y); for (const p of q.slice(1)) g.lineTo(p.x, p.y); g.stroke(); g.restore(); };
   const shadowed = (fn) => { g.save(); g.shadowColor = glow; g.shadowBlur = 5; fn(); g.restore(); };
-  // the angles of the slopes and ramps, as an arc from the level with the size in degrees
+  // the sizes the question gives, each on its thing: a short slope's length along it, the floor to a spring, a bus's
+  // height and the gap to it, the height of what something leaps from (each a line with its ends ticked, and the size)
+  const dim = (A, B, label, { side = 1, z = 1.2 } = {}) => {
+    const a = at(A[0], A[1], z), b = at(B[0], B[1], z); if (!a.seen || !b.seen) return;
+    const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy); if (ul < 18) return;
+    const nx = (-uy / ul) * side, ny = (ux / ul) * side;
+    shadowed(() => {
+      line([a, b], { width: 1.6, alpha: 0.9 });
+      for (const q of [a, b]) line([{ x: q.x - nx * 6, y: q.y - ny * 6, seen: true }, { x: q.x + nx * 6, y: q.y + ny * 6, seen: true }], { width: 1.6 });
+    });
+    L.add(label, (a.x + b.x) / 2 + nx * 16, (a.y + b.y) / 2 + ny * 16 + 5, { color: ink, size: 13, weight: 800, align: 'center', pri: 6, maxPush: 18 });
+  };
+  const metres = (v) => T`${num(v, 2, { trim: true })} [m]`;
+  plan.shapes.forEach((s, i) => {
+    const prev = plan.shapes[i - 1];
+    if ((s.piece === 'slope' || s.piece === 'hill' || s.piece === 'ramp') && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT) {
+      const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]), d = 0.32, ux = (s.to[0] - s.from[0]) / len, uy = (s.to[1] - s.from[1]) / len;
+      dim([s.from[0] - uy * d, s.from[1] + ux * d], [s.to[0] - uy * d, s.to[1] + ux * d], metres(len), { side: -Math.sign(ux) || 1, z: 0.62 });
+    }
+    if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3) dim([prev.to[0], s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - prev.to[0]), { side: 1, z: 0.62 });
+    if (s.piece === 'box' && fin(s.height)) {
+      dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
+      const back = prev ? (prev.to ? prev.to[0] : prev.from[0] + (prev.length || prev.width || 0)) : null;
+      const sup = (plan.supports || []).find((q) => q.x <= s.from[0]), x0 = sup ? sup.x : back;
+      if (fin(x0) && s.from[0] - x0 > 0.5) dim([x0, s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - x0), { side: 1, z: 1.6 });
+    }
+  });
+  for (const q of plan.supports || []) if ((q.kind === 'rock' || q.kind === 'wall') && fin(q.top) && q.top - q.y > 0.3) dim([q.x - (q.len || 0.9) * 0.8, q.y], [q.x - (q.len || 0.9) * 0.8, q.top], metres(q.top - q.y), { side: -1, z: 1.2 });
+
+  // the angles of the slopes and ramps, as an arc from the level with the size in degrees: a short slope's at its foot,
+  // between it and the floor it runs onto; a hillside's where it starts, below the level it leaves
   for (const s of plan.shapes) {
     if (!(s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill') || !fin(s.angle)) continue;
-    const rise = s.to[1] > s.from[1], v = rise ? s.from : s.from, far = s.to, dx = Math.sign(far[0] - v[0]) || 1, a = (s.angle * Math.PI) / 180;
+    const short = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT, footUp = short && s.to[1] < s.from[1];
+    const rise = s.to[1] > s.from[1] || footUp, v = footUp ? s.to : s.from, far = footUp ? s.from : s.to, dx = Math.sign(far[0] - v[0]) || 1, a = (s.angle * Math.PI) / 180;
     const R = Math.min(Math.hypot(far[0] - v[0], far[1] - v[1]) * 0.45, Math.max(1.2, plan.frame ? (plan.frame.x1 - plan.frame.x0) * 0.08 : 2));
-    const pts = []; for (let i = 0; i <= 24; i++) { const u = (i / 24) * a * (rise ? 1 : -1); pts.push(at(v[0] + dx * R * Math.cos(u), v[1] + R * Math.sin(u), 1.6)); }
-    const lvl = [at(v[0], v[1], 1.6), at(v[0] + dx * R * 1.35, v[1], 1.6)];
+    const za = short ? 0.62 : 1.6;   // (a made slope's arc on its near edge; a hillside's out in front of it)
+    const pts = []; for (let i = 0; i <= 24; i++) { const u = (i / 24) * a * (rise ? 1 : -1); pts.push(at(v[0] + dx * R * Math.cos(u), v[1] + R * Math.sin(u), za)); }
+    const lvl = [at(v[0], v[1], za), at(v[0] + dx * R * 1.35, v[1], za)];
     shadowed(() => { line(lvl, { color: ink, width: 1.6, dash: [5, 4], alpha: 0.9 }); line(pts, { color: ink, width: 2.2 }); });
     const m = pts[12]; if (m?.seen) L.add(`${num(s.angle, 0)}°`, m.x + dx * 16, m.y + (rise ? -4 : 12), { color: ink, size: 14, weight: 800, align: dx > 0 ? 'left' : 'right', pri: 7, maxPush: 16 });
   }
@@ -603,11 +667,13 @@ function overScene(g, t, o, plan, bodies) {
       shadowed(() => line(pts, { color: ink, width: 1.8, dash: [6, 5], alpha: 0.85 }));
       // and the angle it starts at, from the vertical
       const th0 = (() => { const q = b.pos(sw[0].t0); return Math.atan2(q.x - l.pivot[0], l.pivot[1] - q.y); })();
-      if (Math.abs(th0) > 0.08) {
+      // (shown while the swing is setting off, gone once it has left it: a stale angle points at nothing)
+      const s0 = sw[0], fade = 1 - smooth(s0.t0 + (Math.min(s0.t1, plan.tMax) - s0.t0) * 0.35, s0.t0 + (Math.min(s0.t1, plan.tMax) - s0.t0) * 0.7, t);
+      if (Math.abs(th0) > 0.08 && fade > 0.02) {
         const Rr = l.L * 0.3, arc = []; for (let i = 0; i <= 16; i++) { const th = (th0 * i) / 16; arc.push(at(l.pivot[0] + Rr * Math.sin(th), l.pivot[1] - Rr * Math.cos(th), l.pivot[2] || 0)); }
         const vert = [at(l.pivot[0], l.pivot[1], l.pivot[2] || 0), at(l.pivot[0], l.pivot[1] - Rr * 1.4, l.pivot[2] || 0)];
-        shadowed(() => { line(vert, { width: 1.4, dash: [4, 4], alpha: 0.8 }); line(arc, { width: 2 }); });
-        const m = arc[8]; if (m?.seen) L.add(`${num(Math.abs(th0) / RAD, 0)}°`, m.x + (th0 < 0 ? -10 : 10), m.y + 14, { color: ink, size: 14, weight: 800, align: th0 < 0 ? 'right' : 'left', pri: 7, maxPush: 16 });
+        shadowed(() => { line(vert, { width: 1.4, dash: [4, 4], alpha: 0.8 * fade }); line(arc, { width: 2, alpha: fade }); });
+        const m = arc[8]; if (m?.seen && fade > 0.5) L.add(`${num(Math.abs(th0) / RAD, 0)}°`, m.x + (th0 < 0 ? -10 : 10), m.y + 14, { color: ink, size: 14, weight: 800, align: th0 < 0 ? 'right' : 'left', pri: 7, maxPush: 16 });
       }
     }
   }
@@ -636,16 +702,73 @@ function overScene(g, t, o, plan, bodies) {
     const hidden = held || (o.visible ? !o.visible(sp.x, sp.y + (sz.lift || 0), sp.z || 0, (sz.r || 0.3) * (sb.vscale || 1)) : false);
     // (a stone falling down a well's shaft is grey on the shaft's dark stone: once it is below the lip, its marker goes with it)
     const wellP = (plan.shapes || []).find((q) => q.piece === 'well'), inShaft = !!wellP && sp.y < wellP.from[1] - 0.25;
-    if (rpx < MIN || hidden || inShaft) {
+    // (held at a car's window it is in the passenger's hand, seen there: no marker over the roof)
+    const atWindow = held && rpx >= MIN * 0.6 && (plan.riders || []).some((r) => r.key === sb.key && r.spot === 'window');
+    if ((rpx < MIN || hidden || inShaft) && !atWindow) {
       const R0 = inShaft ? Math.max(MIN * 1.3, Math.min(rpx, MIN * 1.7)) : Math.max(MIN, Math.min(rpx, MIN * 1.6));
       g.save(); g.lineWidth = 1.6; g.strokeStyle = '#1f1a14'; g.shadowColor = 'rgba(255,251,244,0.9)'; g.shadowBlur = 3;
       const fam = sb.family === 'bob' || sb.family === 'ball' ? 'ball' : sb.family;
       g.fillStyle = fam === 'ball' ? '#f2efe8' : fam === 'parcel' ? '#c89a5a' : fam === 'block' ? '#b07a48' : '#e0a33a';
+      if (fam === 'parcel' || fam === 'block') {
+        // (a box seen a little from above: its top lighter, a band of tape round it)
+        const a = R0 * 1.05, b = R0 * 0.8, d = R0 * 0.45;
+        g.beginPath(); g.rect(sc.x - a, sc.y - b + d * 0.5, 2 * a, 2 * b - d * 0.5); g.fill(); g.stroke();
+        g.fillStyle = '#e2bf86'; g.beginPath(); g.moveTo(sc.x - a, sc.y - b + d * 0.5); g.lineTo(sc.x - a + d, sc.y - b - d * 0.5); g.lineTo(sc.x + a + d, sc.y - b - d * 0.5); g.lineTo(sc.x + a, sc.y - b + d * 0.5); g.closePath(); g.fill(); g.stroke();
+        g.shadowBlur = 0; g.fillStyle = 'rgba(120,80,30,0.55)'; g.fillRect(sc.x - 1.5, sc.y - b + d * 0.5, 3, 2 * b - d * 0.5);
+        g.restore();
+      } else {
       g.beginPath(); g.arc(sc.x, sc.y, R0, 0, Math.PI * 2); g.fill(); g.stroke(); g.shadowBlur = 0;
       if (fam === 'ball') { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(sc.x + R0 * 0.25, sc.y + R0 * 0.25, R0 * 0.62, 0, Math.PI * 2); g.fill(); }
-      else { g.strokeStyle = 'rgba(60,36,14,0.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(sc.x - R0 * 0.7, sc.y); g.lineTo(sc.x + R0 * 0.7, sc.y); g.moveTo(sc.x, sc.y - R0 * 0.7); g.lineTo(sc.x, sc.y + R0 * 0.7); g.stroke(); }
       g.restore();
+      }
     }
+  }
+  // a throw sideways (out of a car's window): the velocity's two horizontal parts, each its own dashed arrow with its
+  // size — along the road (the car's) and across it (the throw) — beside the stage's one arrow for the two together
+  if (flown && !o.done && sc.seen && t > sb.t0 && sb.flight && t < sb.flight[1]) {
+    const v = sb.vel(t);
+    if (Math.abs(v.z) > 0.3 && Math.abs(v.x) > 0.3) {
+      const vmax = Math.max(...bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, plan.tMax)), b.vPeak || 0)), 1e-6), vs = (0.24 * (D.reach || 10)) / vmax;
+      const y = sp.y + (sz.lift || 0), z = sp.z || 0;
+      const eA = at(sp.x + v.x * vs, y, z + v.z * vs), eV = at(sp.x, y + v.y * vs, z), lA = Math.hypot(eA.x - sc.x, eA.y - sc.y), lV = Math.hypot(eV.x - sc.x, eV.y - sc.y);
+      const k = Math.min(1, (0.16 * h) / Math.max(lA, lV, 1e-9));
+      const ex = at(sp.x + v.x * vs, y, z), ez = at(sp.x, y, z + v.z * vs);
+      for (const [e, val] of [[ex, Math.abs(v.x)], [ez, Math.abs(v.z)]]) {
+        if (!e.seen) continue;
+        const qx = sc.x + (e.x - sc.x) * k, qy = sc.y + (e.y - sc.y) * k;
+        if (Math.hypot(qx - sc.x, qy - sc.y) < 14) continue;
+        if (o.arrow) { g.save(); g.globalAlpha = 0.85; o.arrow(g, sc.x, sc.y, qx, qy, { color: P.vel, width: 2, head: 8, dash: [3, 4] }); g.restore(); }
+        L.add(T`${num(val, 1)} [m s^-1]`, qx + (qx >= sc.x ? 8 : -8), qy + 14, { color: P.vel, size: 13, weight: 700, align: qx >= sc.x ? 'left' : 'right', pri: 5, maxPush: 24 });
+      }
+    }
+  }
+  // from the air: a plumb line from what is falling down to the ground under it, with how high it is now — the drop
+  // reads as a height, not a slant across the fields
+  if (plan.air && flown && sc.seen && sb.flight && t > sb.flight[0] && t < sb.flight[1]) {
+    const gq = at(sp.x, 0, sp.z || 0);
+    if (gq.seen) {
+      shadowed(() => line([sc, gq], { width: 1.6, dash: [5, 5], alpha: 0.85 }));
+      g.save(); g.fillStyle = 'rgba(31,26,20,0.55)'; g.beginPath(); g.ellipse(gq.x, gq.y, 9, 3.5, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      if (sp.y > 15) L.add(T`${num(sp.y, 0)} [m]`, (sc.x + gq.x) / 2 + 10, (sc.y + gq.y) / 2, { color: ink, size: 13, weight: 800, align: 'left', pri: 6, maxPush: 24 });
+    }
+  }
+  // a splash heard: the sound going back up the shaft from the water at its own speed, and the time it took the stone
+  // and the sound, the engine's — the fall to the splash, the rest of the time the question gives
+  const wellS = (plan.shapes || []).find((q) => q.piece === 'well'), splash = wellS && (plan.landings || []).find((e) => e.body === sb.key);
+  if (wellS && splash && fin(plan.heard) && t >= splash.t) {
+    const yW = splash.p[1], lip = wellS.from[1], up = Math.min(lip, yW + (t - splash.t) * plan.sound), xc = wellS.from[0] + wellS.width / 2;
+    const tSound = plan.heard - splash.t;
+    shadowed(() => {
+      for (let k = 0; k < 3; k++) {
+        const yk = up - k * 0.9; if (yk < yW) continue;
+        const a = at(xc - wellS.width * 0.42, yk, 0), b = at(xc, yk + 0.35, 0), c2 = at(xc + wellS.width * 0.42, yk, 0);
+        if (!a.seen || !c2.seen) continue;
+        g.save(); g.globalAlpha = (1 - k * 0.3) * (up >= lip ? Math.max(0, 1 - (t - splash.t - (lip - yW) / plan.sound) * 2) : 1); g.strokeStyle = '#ffd166'; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(b.x, b.y, c2.x, c2.y); g.stroke(); g.restore();
+      }
+    });
+    const q = at(xc + wellS.width * 0.6, Math.min(up, lip - 0.5), 0);
+    if (q.seen && up < lip) L.add(`the splash’s sound, rising at ${T`${num(plan.sound, 0)} [m s^-1]`}`, q.x + 10, q.y, { color: ink, size: 13, weight: 700, align: 'left', pri: 6, maxPush: 30 });
+    if (fin(tSound) && tSound > 0) L.add(`falling ${T`${num(splash.t, 2)} [s]`} + sound rising ${T`${num(tSound, 2)} [s]`} = ${T`${num(plan.heard, 2, { trim: true })} [s]`}`, w / 2, h - 28, { color: ink, size: 15, weight: 800, align: 'center', pri: 9, maxPush: 0 });
   }
   // a pulse where it is let go, a ring where it lands
   for (const e of plan.events) {

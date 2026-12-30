@@ -132,10 +132,11 @@ function framing(key, like, b0) {
   for (const t of ts) {
     const { project } = cameraAt(like, t, W, H), sb = like.bodies[0], p = sb.pos(t), sz = sb.size || { r: 0.3, lift: 0 }, c = project(p.x, p.y + (sz.lift || 0), p.z);
     const thin = ['skier', 'person', 'creature'].includes(sb.family) ? 0.5 : 1, px = (sz.r || 0.3) * thin * c.s;
-    const arcs = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'arc' ? (x, y, r) => arcs.push({ x, y, r }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    const arcs = [], rects = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'arc' ? (x, y, r) => arcs.push({ x, y, r }) : k === 'rect' ? (x, y, w, h) => rects.push({ x: x + w / 2, y: y + h / 2, w }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
     like.scene.over(g, t, { at: project, D: { w: W, h: H }, P: {}, L: { add() {} }, flown: true, done: false, T, num, ink: '#1f1a14' });
     // (where it is smaller than that, it is drawn at 7 px over itself, solid: a stand-in arc of that size at its middle)
-    const stand = arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r >= 6.5 && a.r <= 12);
+    // (a parcel's stand-in is a box of that size)
+    const stand = arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r >= 6.5 && a.r <= 12) || rects.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 6 && a.w >= 13);
     if (px * (sb.vscale || 1) < 6.5 && !stand && !(sb.rides && t < sb.t0)) small.push(`${t.toFixed(2)}: ${px.toFixed(1)} px`);
     if (arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r > 12 && a.r < 0.05 * H)) ringed.push(t.toFixed(2));
   }
