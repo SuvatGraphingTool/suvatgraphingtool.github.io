@@ -42,27 +42,35 @@ const force = (x, y, dx, dy, len, label, z = 0) => ({ x, y, z, dx: dx * len, dy:
 
 /* ── a pulley: a lab bench, the pulley clamped at its edge, the particles on the bench, a wedge, or hanging ── */
 function pulley(f) {
-  const Lo = layout(f), tMax = f.tMax, hangs = Lo.lines.A.p.hang || Lo.lines.B.p.hang;
+  const L0 = layout(f), tMax = f.tMax, hangs = L0.lines.A.p.hang || L0.lines.B.p.hang, flat = L0.lines.A.p.flat || L0.lines.B.p.flat;
+  // A RIG ON A BENCH, AS THE 2D HAS IT. Where a particle hangs or lies on a table, a long run (no floor given: the engine
+  // runs it for its own time, and A may go ten metres) is drawn as the flat stage draws it, a model on a lab bench: the
+  // whole layout taken down to bench size, every part by the same factor. The numbers are the engine's, in metres.
+  const k = (hangs || flat) ? Math.min(1, (hangs ? 0.82 : 0.5) / Math.max(-L0.floorY + L0.r, 1e-6)) : 1;
+  const sc = (q) => ({ x: q.x * k, y: q.y * k });
+  const Lo = k === 1 ? L0 : { ...L0, k, L: L0.L * k, r: L0.r * k, b: L0.b * k, floorY: L0.floorY * k,
+    d0: { A: L0.d0.A * k, B: L0.d0.B * k }, planeEnd: Object.fromEntries(Object.entries(L0.planeEnd).map(([n, v]) => [n, v * k])),
+    lines: Object.fromEntries(Object.entries(L0.lines).map(([n, l]) => [n, { ...l, attach: sc(l.attach) }])), at: (n, t) => sc(L0.at(n, t)) };
   // the floor the layout stands on: the room's own floor where a particle hangs to it, else the top of the bench
   // (a set-up too big for a bench — a long slope for a long run — stands outdoors, its blocks crates)
-  const big = -Lo.floorY + Lo.r > 2.2, base = hangs || big ? 0 : 0.92, oy = base - Lo.floorY, s = big ? Lo.b * 0.8 : clamp(Lo.b * 0.8, 0.05, 0.16);
+  const big = -Lo.floorY + Lo.r > 2.2, base = hangs || big ? 0 : 0.92, oy = base - Lo.floorY, gB = k < 1 ? 1.5 : 1, s = big ? Lo.b * 0.8 : clamp(Lo.b * 0.8 * gB, 0.05, 0.16);   // (on a model bench the masses a little larger than the model, to be seen)
   const kgS = Math.max(f.A.m, f.B.m);
   const P = (n, t) => { const q = Lo.at(n, t), l = Lo.lines[n]; return l.p.hang ? { x: q.x, y: q.y + oy } : { x: q.x + l.dir.x * s * 0.5, y: q.y + oy + l.dir.y * s * 0.5 }; };
   const V = (n, t) => { const l = Lo.lines[n], v = f.speedOf[n](t); return { x: -l.dir.x * v, y: -l.dir.y * v }; };
   // a hanging particle's point is its middle (the layout stands it half its size above the floor it meets)
-  const mass = (n) => ({ lift: 0, r: Math.max(0.08, Lo.b * 0.5), top: Lo.lines[n].p.hang ? Lo.b * 0.75 : s * 0.9 });
+  const mass = (n) => ({ lift: 0, r: Math.max(0.08, Lo.b * gB * 0.5), top: Lo.lines[n].p.hang ? Lo.b * gB * 0.75 : s * 0.9 });
   const bodies = ['A', 'B'].map((n, i) => mover(n, `${f[n].name || n}`, tMax, (t) => P(n, t), (t) => V(n, t), { kg: f[n].m, second: i === 1, size: mass(n), noPath: true }));
   // (the frame takes in the whole rig: each slope's foot as well as where the particles go)
   const feet = ['A', 'B'].filter((n) => !Lo.lines[n].p.hang && !Lo.lines[n].p.flat).map((n) => { const l = Lo.lines[n], e = Lo.planeEnd[n]; return { x: l.attach.x + l.dir.x * e, y: oy + l.attach.y + l.dir.y * e }; });
   const pts = [{ x: 0, y: oy + Lo.r }, { x: -0.3, y: base }, { x: 0.3, y: base }, ...feet, ...['A', 'B'].flatMap((n) => sample(tMax, 30, (t) => P(n, t)))];
   const box = boxOf(pts, 0.25);
   return like('pulley', tMax, bodies, {
-    backdrop: big ? 'field' : 'room', mood: 'evening', room: { x0: box.xLo - 2.5, x1: box.xHi + 2.5 }, box: { ...box, yLo: 0 },
-    cam: { fit: true, frame: big ? 1.1 : 1.2, yaw: big ? 10 : 24, pitch: big ? 12 : ['A', 'B'].some((n) => Lo.lines[n].p.flat) ? 15 : 10, fov: 40, lookY: 0.55, lim: 60 },
+    backdrop: big ? 'field' : 'room', mood: 'evening', room: { x0: box.xLo - 2.5, x1: box.xHi + 2.5 }, box: { ...box, yLo: 0 }, ...(k < 1 ? { ruler: false } : {}),
+    cam: { fit: true, frame: big ? 1.1 : k < 1 ? 1.35 : 1.2, yaw: big ? 10 : 24, pitch: big ? 12 : ['A', 'B'].some((n) => Lo.lines[n].p.flat) ? 15 : 10, fov: 40, lookY: 0.55, lim: 60 },
     build(c) {
       const { P: K, THREE } = c, py = oy, R = Lo.r;
       const wheel = K.pulley(R); wheel.o.position.set(0, py, 0); c.add(wheel.o);
-      c.live((t) => { const up = f.up || 'A'; wheel.wheel.rotation.z = (up === 'A' ? 1 : -1) * f.towards[up](Math.min(t, f.t1 ?? Infinity)) / R; });
+      c.live((t) => { const up = f.up || 'A'; wheel.wheel.rotation.z = (up === 'A' ? 1 : -1) * f.towards[up](Math.min(t, f.t1 ?? Infinity)) * k / R; });
       // what holds the pulley: the edge of the bench (a table), the top of the wedge, or a stand
       const table = ['A', 'B'].find((n) => Lo.lines[n].p.flat);
       const planes = ['A', 'B'].filter((n) => !Lo.lines[n].p.hang && !Lo.lines[n].p.flat);
@@ -70,7 +78,8 @@ function pulley(f) {
         const l = Lo.lines[table], top = py + l.attach.y - s * 0.5, x1 = l.sx * (R * 1.3), x0 = l.sx * (Lo.planeEnd[table] + 0.6);
         // a bench where it is bench height; a drop longer than that, a tall table on four legs, the mass hanging past its end to the floor
         const xa = Math.min(x0, x1), xb = Math.max(x0, x1);
-        if (top < 1.15) c.add(K.bench(xa, xb, top, 0.7));
+        // (a mass hanging off it: an open table on four legs, as the flat stage draws it, the mass clear of it to the floor)
+        if (top < 1.15 && !hangs) c.add(K.bench(xa, xb, top, 0.7));
         else {
           const slab = K.rounded(xb - xa, 0.05, 0.75, 0.012, K.M.oak); slab.position.set((xa + xb) / 2, top - 0.025, 0); c.add(slab);
           for (const lx of [xa + 0.08, xb - 0.08]) for (const lz of [-0.3, 0.3]) { const leg = K.rounded(0.06, top - 0.05, 0.06, 0.01, K.M.darkWood); leg.position.set(lx, (top - 0.05) / 2, lz); c.add(leg); }
@@ -98,7 +107,7 @@ function pulley(f) {
       const things = {}, cords = {};
       for (const n of ['A', 'B']) {
         const l = Lo.lines[n];
-        if (l.p.hang) { things[n] = K.slotted(f[n].m, 1.3); things[n].scale.setScalar(Lo.b / things[n].userData.height); }
+        if (l.p.hang) { things[n] = K.slotted(f[n].m, 1.3); things[n].scale.setScalar((Lo.b * gB) / things[n].userData.height); }
         else { things[n] = K.block(s, s * 0.8, s * 1.2, big ? 'parcel' : 'wood'); things[n].rotation.z = Math.atan2(-l.dir.y, -l.dir.x) + (l.sx < 0 ? 0 : Math.PI); }
         c.add(things[n]); cords[n] = K.cord(0.0035); c.add(cords[n].o);
       }
@@ -106,7 +115,7 @@ function pulley(f) {
       c.live((t) => {
         for (const n of ['A', 'B']) {
           const l = Lo.lines[n], q = Lo.at(n, t), m = things[n], top = { x: q.x, y: q.y + oy };
-          if (l.p.hang) { m.position.set(q.x, q.y + oy - Lo.b * 0.5, 0); top.y = q.y + oy + Lo.b * 0.5; }
+          if (l.p.hang) { m.position.set(q.x, q.y + oy - Lo.b * gB * 0.5, 0); top.y = q.y + oy + Lo.b * gB * 0.5; }
           else { const p = P(n, t); m.position.set(p.x - l.nor.x * s * 0.4, p.y - l.nor.y * s * 0.4, 0); }
           const rim = { x: l.attach.x, y: py + l.attach.y };
           const slack = f.taut && !f.taut(t) && n === f.up ? 0.04 : 0;
@@ -279,14 +288,18 @@ const varforce = (f) => (f.alpha > 0.5
 /* ── two meet on a line: railway trucks on their line, or two gliders on an air track ── */
 function collision(f) {
   const tMax = f.tMax, heavy = Math.max(f.mA, f.mB) >= 50;
-  const xs = [...sample(tMax, 80, f.xA), ...sample(tMax, 80, f.xB)], lo = Math.min(...xs), hi = Math.max(...xs);
+  const xs0 = [...sample(tMax, 80, f.xA), ...sample(tMax, 80, f.xB)];
+  // (gliders on an air track: a run longer than a bench is a model of it, as the flat stage draws it — every distance
+  // taken down by one factor, the numbers still the engine's)
+  const k = heavy ? 1 : Math.min(1, 2.6 / Math.max(Math.max(...xs0) - Math.min(...xs0), 1e-6));
+  const xs = xs0.map((x) => x * k), lo = Math.min(...xs), hi = Math.max(...xs);
   if (!heavy) {
     const top = 0.92 + 0.13, gl = 0.18;
-    const A = (t) => ({ x: f.xA(t) - gl / 2, y: top }), B = (t) => ({ x: f.xB(t) + gl / 2, y: top });
+    const A = (t) => ({ x: f.xA(t) * k - gl / 2, y: top }), B = (t) => ({ x: f.xB(t) * k + gl / 2, y: top });
     const bodies = [mover('A', 'A', tMax, A, (t) => ({ x: f.velA(t), y: 0 }), { kg: f.mA, line: true, size: { lift: 0.06, r: 0.12, top: 0.13 } }), mover('B', 'B', tMax, B, (t) => ({ x: f.velB(t), y: 0 }), { kg: f.mB, second: true, line: true, size: { lift: 0.06, r: 0.12, top: 0.13 } })];
     const span = hi - lo + 0.4;
     return like('collision', tMax, bodies, {
-      backdrop: 'room', room: { x0: lo - 2.5, x1: hi + 2.5 }, box: { xLo: lo - 0.4, xHi: hi + 0.4, yLo: 0, yHi: top + 0.4 }, ruler: 0.92,
+      backdrop: 'room', room: { x0: lo - 2.5, x1: hi + 2.5 }, box: { xLo: lo - 0.4, xHi: hi + 0.4, yLo: 0, yHi: top + 0.4 }, ruler: k < 1 ? false : 0.92,
       cam: { fit: true, yaw: 22, pitch: 12, fov: 40, near: 1.4, far: span * 1.2 + 1.2, lookY: 0.75, lim: 70 },
       build(c) {
         const K = c.P, x0 = lo - gl - 0.2, x1 = hi + gl + 0.2;
