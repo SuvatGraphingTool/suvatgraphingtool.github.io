@@ -384,6 +384,10 @@ function tidy(r) {
 /** "for how long is it more than 10 m up?" is a length of time, not the first moment it is there */
 function said(text, reply) {
   const asks = Array.isArray(reply?.scene?.asks) ? reply.scene.asks.filter((a) => a && typeof a === 'object') : [], question = text.slice(Math.max(0, text.search(/\b(?:how|what|find|calculate|work out|determine)\b/i)));
+  // (let go by a crane, read as pushed off a cliff nobody mentioned: it hangs from the crane)
+  const C = reply?.scene?.course; if (/\bcrane\b/i.test(text) && !/\b(cliff|roof|tower|building|bridge|ledge|platform|quay|edge)\b/i.test(text) && Array.isArray(C) && ['cliff', 'drop'].includes(C[0]?.piece) && fin(C[0].height) && C.length === 2 && !C[0].is) {
+    const id = C[0].id || C[0].piece, on = (reply.scene.things || []).filter((t) => String(t?.start?.at || '').split('.')[0] === id); if (on.length && on.every((t) => !t.launch && !t.moves)) { for (const t of on) t.start = { air: C[0].height + (fin(t.start.height) ? t.start.height : 0) }; reply.scene.course = C.slice(1); }
+  }
   // (its kinetic energy, answered with a speed: the energy asked for)
   for (const [re, q] of [[/kinetic energy/i, 'kinetic energy'], [/momentum/i, 'momentum']]) if (re.test(question) && !/change in|lost|loss|gain|\bspeed\b|velocity|how fast/i.test(question)) for (const a of asks) if (a.q === 'speed') a.q = q;
   // ("how far along the ground does it go", down a slope first)

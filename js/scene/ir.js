@@ -195,7 +195,7 @@ function layCourse(S, assumed) {
       if (P.kind === 'rise') { anchors[`${id}.bottom`] = [x, y]; anchors[`${id}.lip`] = anchors[`${id}.top`] = [x2, y2]; }
       else { anchors[`${id}.top`] = [x, y]; anchors[`${id}.bottom`] = [x2, y2]; }
       anchors[id] = [x, y];
-      shapes.push({ id, piece: p.piece, from: [x, y], to: [x2, y2], angle: a, mu: p.mu });
+      shapes.push({ id, piece: p.piece, ...(p.is ? { is: p.is } : {}), from: [x, y], to: [x2, y2], angle: a, mu: p.mu });
       x = x2; y = y2;
       // a ramp's lip stands over the ground below it: drop straight back down to where it started
       if (p.piece === 'ramp' && !['slope', 'drop', 'gap', 'water'].includes(S.course[i + 1]?.piece)) { seg(`${id}.back`, x, y, x, start[1]); y = start[1]; }
