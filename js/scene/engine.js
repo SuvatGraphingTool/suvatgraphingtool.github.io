@@ -202,7 +202,7 @@ function slide(st, step, W) {
     const tD = firstRoot(0.5 * a, u0, -u.dist, 0);
     if (tD == null || tD > tStop) return fail('stops-short', step, `It stops after ${(u0 * u0 / (2 * -a)).toPrecision(3)} m, before going ${u.dist} m.`);
     T = tD; ev = 'distance';
-  } else if (tEnd != null && tEnd <= tStop) { T = tEnd; ev = 'end'; }
+  } else if (tEnd != null && tEnd <= tStop) { T = tEnd; ev = u.top && Math.abs(s.y2 - s.y1) > EPS ? 'top' : 'end'; }   // (up to the top of a ramp: it is at the top)
   else { T = tStop; ev = 'stops'; }
   return { ok: true, seg: { kind: 'slide', on: s.id, t0: st.t, t1: st.t + T, at, a, d }, end: { t: st.t + T, ...at(st.t + T), from: 'slide' }, event: { kind: ev, on: s.id } };
 }

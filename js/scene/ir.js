@@ -57,6 +57,8 @@ export const REAL_SIZE = {
 const OPEN = /\b(drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
 const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !OPEN.test(is || '')) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
+// "it never …", in words
+const NEVER = { top: 'reaches the top', highest: 'reaches the top', lands: 'lands', land: 'lands', stops: 'stops', bottom: 'reaches the bottom', compressed: 'reaches the spring', collision: 'hits anything', collides: 'hits anything', hit: 'hits anything', impact: 'hits anything', bounce: 'bounces', leaves: 'leaves the spring', turn: 'turns back', release: 'is let go', end: 'gets to the end' };
 const num3 = (x) => String(+(+x).toPrecision(3));
 const say = (assumed, what) => { if (!assumed.includes(what)) assumed.push(what); };
 
@@ -404,7 +406,7 @@ function stageOf(st, t, byId, links, host, vel) {
 /** the event an ask means: the n-th of its kind (the first by default) */
 function eventFor(run, thing, at, n = 1) {
   const evs = run.events.filter((e) => e.body === thing);
-  const kinds = { lands: ['lands'], land: ['lands'], landing: ['lands'], hits: ['lands', 'collides'], top: ['top', 'turn'], highest: ['top', 'turn'], release: ['released'], bottom: ['bottom', 'end'], end: ['end'], compressed: ['compressed'], stops: ['stops'], collision: ['collides', 'bounces'], collides: ['collides', 'bounces'], hit: ['collides', 'bounces', 'lands'], impact: ['collides', 'bounces', 'lands'], turn: ['turn'], bounce: ['bounces'], bounces: ['bounces'], rebound: ['bounces', 'leaves'], leaves: ['leaves', 'released'], rest: ['stops'], 'comes to rest': ['stops'], stop: ['stops'] };
+  const kinds = { lands: ['lands'], land: ['lands'], landing: ['lands'], hits: ['lands', 'collides'], top: ['top', 'turn', 'stops'], highest: ['top', 'turn', 'stops'], release: ['released'], bottom: ['bottom', 'end'], end: ['end'], compressed: ['compressed'], stops: ['stops'], collision: ['collides', 'bounces'], collides: ['collides', 'bounces'], hit: ['collides', 'bounces', 'lands'], impact: ['collides', 'bounces', 'lands'], turn: ['turn'], bounce: ['bounces'], bounces: ['bounces'], rebound: ['bounces', 'leaves'], leaves: ['leaves', 'released'], rest: ['stops'], 'comes to rest': ['stops'], stop: ['stops'] };
   const want = kinds[at] || [at];
   return evs.filter((e) => want.includes(e.kind))[Math.max(0, (fin(n) ? n : 1) - 1)] || null;
 }
@@ -501,7 +503,7 @@ export function answer(S, run, compiled) {
     if (E?.miss != null) { out.push({ ask: a, ok: true, value: null, why: `they never meet: when level they are ${num3(E.miss)} m apart`, miss: E.miss, t: E.t }); continue; }
     // (a height asked at a moment that never comes is not the greatest height)
     const atAMoment = a.at && !['lands', 'top', 'highest', 'max', 'peak'].includes(a.at);
-    if (!E && (!['height', 'max height', 'clearance'].includes(a.q) || (a.q === 'height' && atAMoment))) { out.push({ ask: a, ok: false, why: at === 'meet' ? `it never meets ${a.with}` : `it never ${typeof at === 'object' ? (fin(at.distance) ? `goes ${at.distance} m` : fin(at.height) ? `is at a height of ${at.height} m` : 'gets there') : at}` }); continue; }
+    if (!E && (!['height', 'max height', 'clearance'].includes(a.q) || (a.q === 'height' && atAMoment))) { out.push({ ask: a, ok: false, why: at === 'meet' ? `it never meets ${a.with}` : `it never ${typeof at === 'object' ? (fin(at.distance) ? `goes ${at.distance} m` : fin(at.height) ? `is at a height of ${at.height} m` : 'gets there') : NEVER[at] || at}` }); continue; }
     let value = null, unit = '';
     switch (a.q) {
       case 'time': value = E.t - (a.from === 'start' ? 0 : start.t); unit = 's'; break;
@@ -608,10 +610,13 @@ function residual(S, g0, r) {
 export function normalise(S0) {
   if (!S0 || typeof S0 !== 'object') return S0;
   const S = { ...S0, asks: S0.asks && !Array.isArray(S0.asks) ? [S0.asks] : S0.asks, given: S0.given && !Array.isArray(S0.given) ? [S0.given] : S0.given };
+  // "it travels 2.5 m up the plane before stopping", written as a speed of 0 at 2.5 m: where it stops
+  if (Array.isArray(S.given)) S.given = S.given.map((g) => (g && g.speed === 0 && g.at && typeof g.at === 'object' && fin(g.at.distance) ? (({ speed, at, ...r }) => ({ ...r, at: 'stops', distance: at.distance }))(g) : g));
   // a spring nobody gave the stiffness of: fixed by a compression the question gives, or else a usual one, said
   const compressionGiven = (S.given || []).some((g) => fin(g?.compression)) || (S.things || []).some((t) => (t?.story || []).some((st, i) => i > 0 && st?.do === 'spring' && fin(st.compressed)));
   if (Array.isArray(S.course)) S.course = S.course.map((p) => (p?.piece === 'spring' && p.k == null ? (compressionGiven ? { ...p, k: '?' } : { ...p, k: REAL_SIZE.k, kAssumed: true }) : p));
   if (Array.isArray(S.course)) S.course = S.course.map((p) => {
+    if (p?.piece === 'gap' && p.depth === 0) return { piece: 'ground', ...(p.id ? { id: p.id } : {}), ...(fin(p.length) ? { length: p.length } : {}), ...(p.is ? { is: p.is } : {}) };   // (a gap 0 m deep is level ground)
     if (!p || !['ramp', 'slope', 'hill'].includes(p.piece)) return p;
     const q = { ...p };
     for (const k of ['length', 'height']) if (q[k] === 0) delete q[k];

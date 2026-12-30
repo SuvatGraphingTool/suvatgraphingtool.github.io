@@ -540,6 +540,25 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(k.ok && near(k.answers[0].value, x, 1e-6), `from the base of a 5 m ramp: ${x.toFixed(2)} m (${JSON.stringify(k.errors || k.answers?.[0]?.value)})`);
 }
 
+// "it travels 2.5 m up before stopping", however it is written
+{
+  const base = { g: 9.8, course: [{ piece: 'hill', id: 'plane', angle: Math.atan(3 / 4) / rad, mu: 0.5 }], things: [{ id: 'p', is: 'particle', start: { at: 'plane.bottom' }, launch: { speed: '?', dir: 'forward' } }], asks: [{ q: 'speed', thing: 'p', at: 'release' }] };
+  for (const given of [[{ thing: 'p', at: { distance: 2.5 }, speed: 0 }], [{ thing: 'p', at: 'top', distance: 2.5 }], [{ thing: 'p', at: 'stops', distance: 2.5 }]]) {
+    const r = solve({ ...base, given });
+    ok(r.ok && near(r.answers[0].value, 7, 1e-4), `up a rough plane, tan α = 3/4, μ = 0.5, stops after 2.5 m: u = 7 m/s — given ${JSON.stringify(given[0])} (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+  }
+}
+
+// up a ramp to its top; "never" said in words; a gap no deeper than the ground is ground
+{
+  const r = solve({ course: [{ piece: 'ground', length: 20 }, { piece: 'ramp', height: 5, angle: 30 }], things: [{ id: 'b', is: 'block', start: { at: 'ground.start' }, launch: { speed: 10, angle: 0 }, story: [{ do: 'slide', on: 'ground', until: { distance: 20 } }, { do: 'slide', on: 'ramp', until: 'top' }] }], asks: [{ q: 'speed', thing: 'b', at: 'top' }] });
+  ok(r.ok && near(r.answers[0].value, Math.sqrt(100 - 10 * g), 1e-6), `slid up a 5 m ramp from 10 m/s: ${Math.sqrt(100 - 10 * g).toFixed(3)} m/s at the top (${JSON.stringify(r.errors || r.answers?.[0])})`);
+  const c = solve({ course: [{ piece: 'ground' }, { piece: 'ramp', id: 'incline', height: 5 }], things: [{ id: 'cart', is: 'cart', start: { at: 'ground.start' }, moves: { speed: 3 } }], asks: [{ q: 'speed', thing: 'cart', at: 'top' }] });
+  ok(c.ok && c.answers[0].why === 'it never reaches the top', `3 m/s does not climb 5 m, and the answer says so in words (${JSON.stringify(c.answers?.[0]?.why || c.errors)})`);
+  const z = solve({ course: [{ piece: 'ground' }, { piece: 'gap', length: 5, depth: 0 }, { piece: 'ground' }], things: [{ id: 'b', is: 'ball', start: { at: 'ground.start' }, launch: { speed: 10, angle: 45 } }], asks: [{ q: 'distance', thing: 'b' }] });
+  ok(z.ok && near(z.answers[0].value, 100 / g, 1e-6), `a gap 0 m deep is level ground (${JSON.stringify(z.errors || z.answers?.[0]?.value)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');
