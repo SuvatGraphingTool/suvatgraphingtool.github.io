@@ -827,5 +827,20 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(as('a car goes round a bend of radius 50 m at 15 m/s, friction needed', { things: [{ id: 'car', is: 'car' }], quantities: [{ sym: 'r', value: 50 }, { sym: 'v', value: 15 }], motion: [{ of: 'car', kind: 'circle' }] }) === null, 'to a kit: a car round a bend is no pendulum: it stays a sketch');
 }
 
+// ── a ladder, and a particle on two strings: handed to the ladder and equilibrium kits ──
+{
+  const { kitFor } = await import('../js/scene/tokit.js');
+  const { KITS } = await import('../js/kits/index.js');
+  const { byId } = await import('../js/scenarios.js');
+  const runOf = (k) => { const K = KITS[byId(k.library).kit]; return K.solve(K.read({ g: 9.8, ...k.boxes })); };
+  const as = (text, q) => kitFor({ ok: true, sketch: true, values: q.map(([sym, value]) => ({ sym, value, given: true })), motion: [], things: [] }, { text });
+  const l1 = as('a uniform ladder 5 m long of mass 20 kg rests against a smooth wall at 60 degrees to the ground, rough ground, find the least coefficient of friction', [['L', 5], ['m', 20], ['theta', 60]]);
+  ok(l1?.boxes.find === 'mu' && near(runOf(l1).mu, 1 / (2 * Math.tan(Math.PI / 3)), 1e-3), 'to a kit: a ladder at 60° to the ground needs μ = 1/(2 tan 60°)');
+  const l2 = as('a uniform ladder of length 4 m and mass 25 kg rests against a smooth wall, ground rough with mu 0.3, find the angle at which it slips', [['L', 4], ['m', 25], ['mu', 0.3]]);
+  ok(l2?.boxes.find === 'theta' && near(runOf(l2).theta, Math.atan(1 / 0.6) * 180 / Math.PI, 1e-2), 'to a kit: with μ = 0.3 it slips at tan θ = 1/(2μ), 59.0°');
+  const s2 = as('a particle of mass 3 kg hangs in equilibrium from two strings at 30 and 60 degrees to the horizontal, find the tensions', [['m', 3], ['theta1', 30], ['theta2', 60]]);
+  ok(s2?.library === 'held-in-equilibrium' && near(runOf(s2).T1, 14.7, 1e-9) && near(runOf(s2).T2, 14.7 * Math.sqrt(3), 1e-9), 'to a kit: 3 kg on strings at 30° and 60° — 14.7 N and 25.5 N');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
