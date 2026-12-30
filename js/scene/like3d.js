@@ -337,7 +337,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const most = Math.max(0, ...run.events.filter((e) => e.kind === 'compressed').map((e) => e.compression || 0));
     const comp = (t) => { for (const u of users) { if (t < u.seg.t0) continue; return Math.max(0, u.seg.at(Math.min(t, u.seg.t1)).compression || 0); } return 0; };
     const axisY = (sh?.from[1] ?? 0) + Math.max(0.12, (users[0]?.b?.side || 0.3) / 2);
-    return { id: l.id, contact: sh ? sh.from.slice() : [0, 0], axisY, len0: clamp(most * 2.6, 0.6, 2.6), coilR: clamp((users[0]?.b?.side || 0.3) * 0.4, 0.07, 0.25), compression: comp, most, k: l.k };
+    return { id: l.id, contact: sh ? sh.from.slice() : [0, 0], axisY, len0: clamp(most * 3.2, 0.9, 3), coilR: Math.min(axisY - (sh?.from[1] ?? 0) - 0.01, clamp((users[0]?.b?.side || 0.3) * 0.48, 0.09, 0.3)), compression: comp, most, k: l.k };
   });
   const groundY = (x) => Math.max(heightAt(land, x), standsUp && x < first.edge[0] ? first.edge[1] : 0);
 
@@ -362,7 +362,8 @@ export function sceneLike(result, { title = '' } = {}) {
   let px0 = Infinity, px1 = -Infinity;
   for (const b of bodies) for (let j = 0; j <= 60; j++) { const q = b.pos(b.t0 + ((b.tEnd - b.t0) * j) / 60), r = b.size?.r || 0.3; px0 = Math.min(px0, q.x - r); px1 = Math.max(px1, q.x + r); }
   for (const s of shapes) {
-    if (s.piece === 'box') { const a = Math.max(s.from[0], px0 - 3), z = Math.min(s.from[0] + s.length, px1 + 3); if (z > a) part(a, z, s.from[1], s.from[1] + s.height, -1.3, 1.3); }
+    // (what is landed on is framed whole when it is a thing — a bus, a lorry, a wall — so it reads; a long platform only where the motion meets it)
+    if (s.piece === 'box') { const whole = s.length <= 20, a = whole ? s.from[0] : Math.max(s.from[0], px0 - 3), z = whole ? s.from[0] + s.length : Math.min(s.from[0] + s.length, px1 + 3); if (z > a) part(a, z, s.from[1], s.from[1] + s.height, -1.3, 1.3); }
     else if (s.piece === 'ramp' || ((s.piece === 'slope' || s.piece === 'hill') && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT)) part(s.from[0], s.to[0], s.from[1], s.to[1], -1.5, 1.5);
     else if (s.piece === 'well') part(s.from[0] - 2.8, s.from[0] + s.width + 2.8, s.from[1] - s.depth - 1.2, s.from[1] + 3.3, -1, 1);
     else if (s.piece === 'spring') part(s.from[0], s.from[0] + 1.4, s.from[1], s.from[1] + 1.2);
@@ -386,7 +387,8 @@ export function sceneLike(result, { title = '' } = {}) {
   const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
   const sideways = carrier && across > 1;   // (thrown out of a side window: seen from a little ahead and above)
   const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [26, 15, 40, 0.8, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [34, 8, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
-  const [yaw, pitch, fov, fillW, fillH] = look0;
+  // (a workshop slope is looked down on, so the floor it stands on fills the picture and the bare wall above goes out of it)
+  const [yaw, pitch, fov, fillW, fillH] = kind === 'lab' && workshop ? [12, 21, 35, 0.9, 0.88] : look0;
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
@@ -399,14 +401,14 @@ export function sceneLike(result, { title = '' } = {}) {
   const skiing = kind === 'side' && sub0.family === 'skier' ? sub0 : null;
   // a frame that grows with the motion: it starts on what sets it going (a crane and what it holds, the head of a well
   // and the one leaning over it) and draws back as the thing goes, until all of it is in
-  const grow = kind === 'well' || kind === 'coast' || kind === 'air';
+  const grow = kind === 'coast' || kind === 'air';
+  // a well: a frame of about 10 m that opens on its head, the one leaning over it and the stone, and follows the stone
+  // down the shaft to the water — never the whole shaft at once, which would make all of it a thin line
+  const wellS = shapes.find((s) => s.piece === 'well');
   const startBox = (() => {
     if (!grow) return null;
     const q = [];
     const add = (x0, x1, y0, y1, z0 = -1, z1 = 1) => q.push({ x0, x1, y0, y1, z0, z1 });
-    // (a well from its head and the one leaning over it down through half its depth, its bands of soil in view from
-    // the start; the frame goes on down with the stone to the water)
-    for (const s of shapes) if (s.piece === 'well') add(s.from[0] - 3.2, s.from[0] + s.width + 3.2, s.from[1] - Math.min(s.depth, Math.max(10, s.depth * 0.45)), s.from[1] + 3.3);
     for (const c of cranes) add(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
     for (const b of bodies) { const p0 = b.pos(0), r = b.family === 'plane' ? 22 : b.size?.r || 0.3; add(p0.x - r, p0.x + r, p0.y - (b.family === 'plane' ? 6 : r), p0.y + (b.family === 'plane' ? 14 : b.size?.top || 0.6)); }
     return q;
@@ -423,6 +425,16 @@ export function sceneLike(result, { title = '' } = {}) {
   };
   const place = ({ aspect = 1.6, t = 0 } = {}) => {
     let B = frameAt(clamp(t, 0, tMax));
+    if (kind === 'well' && wellS) {
+      const lip = wellS.from[1], yW = lip - wellS.depth, xc = wellS.from[0] + wellS.width / 2, land = landing.find((e) => e.body === sub0.key);
+      // (7 m of picture: at the start the head, the one at it and the stone in his hand, large; then down with the stone)
+      const tl = land ? land.t : tMax, p = sub0.pos(Math.min(t, tl)), q = sub0.pos(Math.min(t + 0.25, tl)), Hf = 6.5;
+      // (two frames, cut between: on the head with the eye above the ground, then in the shaft with the ground's lip
+      // just out of the top — between them the eye would be under the ground and looking up at the underside of it)
+      let y1 = p.y > lip - 2.3 ? lip + 4.1 : Math.min(lip - 1.5, Math.max(p.y + 1.6, q.y + 3)), y0 = y1 - Hf;
+      if (y0 < yW - 1.2) { y0 = yW - 1.2; y1 = y0 + Hf; }
+      B = { x0: xc - 3.2, x1: xc + 3.2, y0, y1, z0: -1, z1: 1 };
+    }
     if (kind === 'track') { const cx = carrier.pos(Math.min(t, run.end)).x + (carrier.family === 'train' ? 0.5 : 2); B = { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
@@ -457,7 +469,7 @@ export function sceneLike(result, { title = '' } = {}) {
     shapes, links, springs, riders, supports, cranes, things: bodies,
     road: road ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200, z: -1.75 } : null,
     rails: rails ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200 } : null,
-    snow, indoor, workshop, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air,
+    snow, indoor, workshop, bench, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air,
     events: run.events, landings: landing, carrier: carrier?.key,
     heard: heardAt, sound: S.given?.find((q) => fin(q.heard))?.c || 340,
   };
@@ -473,20 +485,16 @@ export function sceneLike(result, { title = '' } = {}) {
 
   // the scale on the ground in front of everything standing on it, where the ground is level under the motion
   const level0 = land.length ? land.every((p) => Math.abs(p[1]) < 1e-6 || p[0] < xLo - 1 || p[0] > xHi + 1) : true;
-  // the made models it would like (js/render/assets3d.js): fetched behind the veil, drawn in code where they do not come
-  // (the trees, the grass, the rocks and the cliff are the scenery's own, painted and grown: js/render/scenery3d.js)
+  // the made models it would like (js/render/assets3d.js): none now — the vehicles, the lamp posts, the trees, the grass,
+  // the rocks and the cliff are all drawn in code (js/render/models3d/roadsters.js, js/render/scenery3d.js)
   const assets = [];
-  if (!indoor && kind !== 'air') {
-    if (road) assets.push('lamp');
-    if (rails) assets.push('loco', 'flatbed');
-  }
   // the hour: one sky for every scene, a clear day, high and white (snow white, its shadows blue), the coast's as well
   // as the field's; indoors the room's own light (js/render/world3d.js)
   const coastal = waterLow || standsUp || cranes.length > 0;
   const direction = { mood: 'day', why: indoor ? 'room' : coastal ? 'coast' : snow ? 'snow' : 'open' };
   plan.hazeMix = 0.12;
   // (a room as high as the camera sees: its back wall up past the top of the picture)
-  if (indoor) { const top = ref.pos[1] + Math.max(0, ref.pos[2] + 2.6) * Math.tan(((fov / 2 - pitch + 3) * Math.PI) / 180); plan.room = { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6, Math.min(top + 0.3, 7)), back: -2.6, front: Math.max(4, ref.pos[2] + 3) }; }
+  if (indoor) { const top = ref.pos[1] + Math.max(0, ref.pos[2] + 2.6) * Math.tan(((fov / 2 - pitch + 3) * Math.PI) / 180); plan.room = { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6, Math.min(top + 0.3, 7)), back: -2.6, front: Math.max(4, ref.pos[2] + 3), ...(bench ? { y0: -0.92 } : {}) }; }
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' && kind !== 'air' ? 0 : false;
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
 
@@ -494,7 +502,7 @@ export function sceneLike(result, { title = '' } = {}) {
     kind: 'lab', any3: true, kit3: 'scene', id: `scene:${title || order.join('+')}`, tMax, bodies, units: ['m'], title, moments,
     scene: {
       // (indoors and on the snow the even light flattens everything: more of the sun, less of the sky's, darker shadows)
-      ...(indoor ? { light: { amb: 0.62, power: 3.7, fill: 0.28 } } : snow ? { light: { amb: 0.5, power: 3.4, fill: 0.22 } } : {}),
+      ...(indoor ? { light: { amb: 0.62, power: 3.7, fill: 0.28 } } : snow ? { light: { amb: 0.55, power: 3.4, fill: 0.26, skyTint: 0x7fa6e0, floorTint: 0xb8c4d6 } } : {}),
       backdrop, mood: direction.mood, direction, meadow: true, hazeMix: 0.12, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, trees: false, assets: [...new Set(assets)],
       cam: { place, yaw, pitch, fov },
       // (from the air the fields melt into the haze well before their edge: height is read by how far off the land fades)
@@ -599,24 +607,35 @@ function overScene(g, t, o, plan, bodies) {
   }
   // a height: a bar beside the drop, with its size (a plane's height, a cliff's, a well's depth)
   for (const bar of plan.bars || []) {
-    const a = at(bar.x, bar.y0, bar.z || 0), b = at(bar.x, bar.y1, bar.z || 0); if (!a.seen || !b.seen) continue;
+    // (as much of it as is in the picture: a frame that follows a stone down a deep well has only part of it in view)
+    const ys = []; for (let i = 0; i <= 80; i++) ys.push(bar.y0 + ((bar.y1 - bar.y0) * i) / 80);
+    const vis = ys.map((y) => ({ y, q: at(bar.x, y, bar.z || 0) })).filter(({ q }) => q.seen && q.y > -2 && q.y < h + 2);
+    if (vis.length < 2) continue;
+    const a = vis[0].q, b = vis[vis.length - 1].q;
     shadowed(() => {
       line([a, b], { width: 2.2 });
-      for (const y of [bar.y0, bar.y1]) { const q = at(bar.x, y, bar.z || 0); line([{ ...q, x: q.x - 7 }, { ...q, x: q.x + 7 }], { width: 2.2 }); }
-      if (bar.step) for (let y = bar.y0 + bar.step; y < bar.y1 - bar.step * 0.3; y += bar.step) { const q = at(bar.x, y, bar.z || 0); line([{ ...q, x: q.x - 4 }, { ...q, x: q.x + 4 }], { width: 1.6 }); }
+      for (const y of [bar.y0, bar.y1]) { const q = at(bar.x, y, bar.z || 0); if (q.seen && q.y > 0 && q.y < h) line([{ ...q, x: q.x - 7 }, { ...q, x: q.x + 7 }], { width: 2.2 }); }
+      if (bar.step) for (let y = bar.y0 + bar.step; y < bar.y1 - bar.step * 0.3; y += bar.step) { const q = at(bar.x, y, bar.z || 0); if (q.seen && q.y > 0 && q.y < h) line([{ ...q, x: q.x - 4 }, { ...q, x: q.x + 4 }], { width: 1.6 }); }
     });
-    L.add(bar.label, (a.x + b.x) / 2 - 12, (a.y + b.y) / 2, { color: ink, size: 14, weight: 800, align: 'right', pri: 8, maxPush: 20 });
+    L.add(bar.label, (a.x + b.x) / 2 - 12, Math.max(20, Math.min(h - 20, (a.y + b.y) / 2)), { color: ink, size: 14, weight: 800, align: 'right', pri: 8, maxPush: 20 });
   }
-  // the subject never under 7 px in radius: where it is smaller than that in the picture (a parcel from 500 m, a stone
-  // at the bottom of a deep well), it is drawn at that size over itself — a ball as a ball, a parcel as a parcel, solid,
-  // outlined; never a ring round it
+
+  // the subject is always seen. Where it is under 7 px in radius in the picture (a parcel from 500 m, a stone at the
+  // bottom of a deep well), or hidden — still inside what carries it, behind the grass, a fuselage, another body — it is
+  // drawn at that size over itself: a ball as a ball, a parcel as a parcel, anything else as a marker of its own colour;
+  // solid and outlined, never a ring round it
   const sb = bodies[0], sp = sb.pos(t), sz = sb.size || { lift: 0, r: 0.3 }, sc = at(sp.x, sp.y + (sz.lift || 0), sp.z || 0), MIN = 7 * (h / 600);
-  if (sc.seen && ['ball', 'parcel', 'block', 'bob'].includes(sb.family) && t >= (sb.rides ? sb.t0 : -1)) {
-    const rpx = (sz.r || 0.3) * (sb.vscale || 1) * sc.s;
-    if (rpx < MIN) {
+  if (sc.seen) {
+    const rpx = (sz.r || 0.3) * (sb.vscale || 1) * sc.s, held = !!sb.rides && t < sb.t0;
+    const hidden = held || (o.visible ? !o.visible(sp.x, sp.y + (sz.lift || 0), sp.z || 0, (sz.r || 0.3) * (sb.vscale || 1)) : false);
+    if (rpx < MIN || hidden) {
+      const R0 = Math.max(MIN, Math.min(rpx, MIN * 1.6));
       g.save(); g.lineWidth = 1.6; g.strokeStyle = '#1f1a14'; g.shadowColor = 'rgba(255,251,244,0.9)'; g.shadowBlur = 3;
-      if (sb.family === 'ball') { g.fillStyle = '#f2efe8'; g.beginPath(); g.arc(sc.x, sc.y, MIN, 0, Math.PI * 2); g.fill(); g.stroke(); g.shadowBlur = 0; g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(sc.x + MIN * 0.25, sc.y + MIN * 0.25, MIN * 0.62, 0, Math.PI * 2); g.fill(); }
-      else { g.fillStyle = sb.family === 'parcel' ? '#c89a5a' : '#b07a48'; g.beginPath(); g.arc(sc.x, sc.y, MIN, 0, Math.PI * 2); g.fill(); g.stroke(); g.shadowBlur = 0; g.strokeStyle = 'rgba(60,36,14,0.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(sc.x - MIN * 0.7, sc.y); g.lineTo(sc.x + MIN * 0.7, sc.y); g.moveTo(sc.x, sc.y - MIN * 0.7); g.lineTo(sc.x, sc.y + MIN * 0.7); g.stroke(); }
+      const fam = sb.family === 'bob' || sb.family === 'ball' ? 'ball' : sb.family;
+      g.fillStyle = fam === 'ball' ? '#f2efe8' : fam === 'parcel' ? '#c89a5a' : fam === 'block' ? '#b07a48' : '#e0a33a';
+      g.beginPath(); g.arc(sc.x, sc.y, R0, 0, Math.PI * 2); g.fill(); g.stroke(); g.shadowBlur = 0;
+      if (fam === 'ball') { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(sc.x + R0 * 0.25, sc.y + R0 * 0.25, R0 * 0.62, 0, Math.PI * 2); g.fill(); }
+      else { g.strokeStyle = 'rgba(60,36,14,0.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(sc.x - R0 * 0.7, sc.y); g.lineTo(sc.x + R0 * 0.7, sc.y); g.moveTo(sc.x, sc.y - R0 * 0.7); g.lineTo(sc.x, sc.y + R0 * 0.7); g.stroke(); }
       g.restore();
     }
   }

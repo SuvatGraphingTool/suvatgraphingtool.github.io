@@ -489,7 +489,7 @@ function overlay3(g, f, t, D, P, L, o) {
     if (q.seen) pulse(g, q.x, q.y - 6, Math.max(age, 0.001), 1.0, P.mark, { radius: 46 });
   }
   // what a scene says about itself on top (js/scene/like3d.js: its angles, its arcs, a height bar, a ring round a small subject)
-  if (f.scene.over) try { f.scene.over(g, t, { at, D, P, L, flown, done, arrow, stroke, pulse, T, num, withAlpha, ink }); } catch (e) { console.error('overlay3 scene', e); }
+  if (f.scene.over) try { f.scene.over(g, t, { at, D, P, L, flown, done, arrow, stroke, pulse, T, num, withAlpha, ink, visible: D.visible ? (x, y, z, r) => D.visible(x, y, z, r) : null }); } catch (e) { console.error('overlay3 scene', e); }
 }
 
 /* ── for a stage of its own (the cart, the hammer and the feather, the apple): the same place to stand in.
