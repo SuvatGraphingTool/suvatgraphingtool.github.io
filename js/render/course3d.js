@@ -541,7 +541,7 @@ export function buildCourse(c, plan) {
         if (inBare(z) || SC.rnd() > smooth(0.38, 0.62, noise2(x * 0.16 + 3.1, z * 0.21 + 7.7))) continue;
         if (onCliffRoad(x, z)) continue;
         const sight = top + (camY - top) * (1 - d / Math.max(camZ - zFront + 2, 1)), room = (sight - top) * 0.6;
-        const s = Math.min(R(0.3, 0.7) * clamp(d / 7, 0.7, 1.6), room, 1.0);
+        const s = Math.min(R(0.3, 0.7) * clamp(d / 7, 0.7, 1.6) * (plan.rails ? 0.6 : 1), room, 1.0);   // (by a railway the lineside is grazed short: low tufts, not a jungle in the foreground)
         if (s < 0.12) continue;
         list.push({ x, y: top, z, s });
       }
