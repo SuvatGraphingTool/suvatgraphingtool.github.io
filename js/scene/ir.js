@@ -414,7 +414,9 @@ export function compile(S0) {
         launch.speed = v; const text = `it is thrown at ${v} m/s (not given)`; say(assumed, text);
         (S.fills ??= []).push({ path: `things[${S.things.indexOf(t)}].launch.speed`, value: v, unit: 'm/s', word: 'the speed of the throw', text });
       }
-      vel[t.id] = throwVector(launch.speed ?? 0, launch.angle, launch.dir || 'forward', 1);
+      // (off the lip of a ramp, with no angle of its own: the way the ramp points)
+      const [base, point] = String(t.start?.at || '').split('.'), lip = point === 'lip' && launch.angle == null && !launch.dir && !launch.by && !launch.thrown && !fin(t.start?.air) && !(t.start?.height > 0) ? shapes.find((q) => q.id === base) : null;
+      vel[t.id] = throwVector(launch.speed ?? 0, lip && fin(lip.angle) ? lip.angle : launch.angle, launch.dir || 'forward', 1);
     } else if ((pos[t.id]?.[1] ?? 0) > 1e-9 && !(STANDS.test(String(t.is || t.id)) && restsOn(pos[t.id]))) steps = [{ kind: 'fly' }];
     // (a car parked on a cliff top, a crane, a person standing there — given no motion — stays where it is: steps none, at rest)
     // bounces: off whatever it lands on, e from the thing or the course, as many times as asked (3 if only e is given)
