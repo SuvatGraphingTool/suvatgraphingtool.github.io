@@ -74,6 +74,7 @@ export function familyOf(noun, { swings = false } = {}) {
       const key = Object.keys(VEHICLE).filter((k) => !/[A-Z]/.test(k)).sort((a, b) => b.length - a.length).find((k) => new RegExp(`\\b${k}s?\\b`).test(lo));
       if (key) return { family: VEHICLE[key], sprite: 'none' };
     } }
+  if (/^(lift|elevator|lift cage|cage|hoist|lift car)s?$/.test(lo)) return { family: 'lift', sprite: 'none' };
   if (/\b(motorbike|motorcycle|motor bike|scooter|moped|dirt bike|stunt bike)s?$/.test(lo)) return { family: 'motorbike', sprite: 'none' };
   if (/\b(boat|launch|ferry|yacht|barge|narrowboat|motorboat|speedboat|riverboat|steamer|tug|lifeboat|dinghy)s?$/.test(lo)) return { family: 'boat', sprite: 'none' };
   if (CREATURE[lo]) return { family: 'creature', sprite: 'none' };
@@ -108,6 +109,7 @@ function sizeFor(family, o) {
     case 'plane': return { lift: 2, r: 9.5, top: 4.6 };
     case 'creature': { const C = CREATURE[o.noun] || CREATURE.goat; return { lift: C.H * 0.75, r: C.L * 0.7, top: C.H * 1.3 }; }
     case 'skier': return { lift: 0.9, r: 1, top: 1.75 };
+    case 'lift': return { lift: 2.75, r: 1.6, top: 2.9 };   // (a lift car 2.4 m tall: js/render/course3d.js liftMover)
     case 'motorbike': return { lift: 1.75, r: 1.3, top: 1.8 };
     case 'boat': return { lift: 2.4, r: 4.2, top: 2.6 };   // (a river launch, 8 m: js/render/models3d/roadsters.js riverBoat)
     case 'block': return { lift: o.s / 2, r: o.s * 0.8, top: o.s * 1.15 };
@@ -694,7 +696,7 @@ export function sceneLike(result, { title = '' } = {}) {
   plan.hazeMix = 0.12;
   // (a room as high as the camera sees: its back wall up past the top of the picture)
   if (indoor) { const top = ref.pos[1] + Math.max(0, ref.pos[2] + 2.6) * Math.tan(((fov / 2 - pitch + 3) * Math.PI) / 180); plan.room = { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6, Math.min(top + 0.3, 7)), back: -2.6, front: Math.max(4, ref.pos[2] + 3), ...(bench ? { y0: -0.92 } : {}) }; }
-  const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
+  const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
   // (a ruler reads from where the flight begins, so the range is read off it: thrown from a window 27 m along, its 0 is there)
   const flier = bodies.filter((b) => b.flight).sort((p, q) => p.flight[0] - q.flight[0])[0], rulerX0 = flier ? flier.pos(flier.flight[0]).x : 0;

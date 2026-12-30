@@ -122,6 +122,12 @@ export const DEMOS = {
     scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway' }], things: [{ id: 'plane', is: 'propeller plane', story: [{ do: 'take off', thrust: 3000 }] }], asks: [{ q: 'distance', thing: 'plane' }] },
   },
   // ── the scenes people ask Ask Suvat for most, beyond the ones above (held to the same bar) ──
+  lift: {
+    title: 'A lift rising from rest',
+    prompt: 'A lift of mass 800 kg rises from rest with an acceleration of 2 m/s² for 3 s. Find the tension in the cable.',
+    scene: { course: [{ piece: 'ground', is: 'floor' }], set: [{ kind: 'building' }], things: [{ id: 'lift', is: 'lift', mass: 800, moves: { speed: 0, dir: 'up', accel: 2, until: 3 } }],
+      asks: [{ q: 'tension', thing: 'lift' }, { q: 'height', thing: 'lift', at: 'end' }] },
+  },
   'bridge-boat': {
     title: 'A stone dropped from a bridge onto a passing boat',
     prompt: 'A stone is dropped from a bridge 45 m above a river just as a boat moving at 5 m/s passes under it. How far has the boat gone when the stone hits the water?',
