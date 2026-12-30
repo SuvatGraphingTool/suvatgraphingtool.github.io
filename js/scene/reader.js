@@ -166,6 +166,7 @@ THE SKETCH (for everything that is not a motion along a course)
  — laws: name each law that applies; the engine solves them all, together where they share unknowns. A law's letters are its own; "of" puts them on a thing (with "of": "A", its m is A's m); "bind" names one as written ({"F": "T"} uses the shared T for its F; {"W": "W@B"} uses B's weight; {"a": "a"} the one a both share). Two forces along a line: "resultant" (R = P − Q) or "sum" (R = P + Q), bound to their symbols.
  — arrows: every force on each thing (weight down, normal reaction, friction, tension, the push), and its velocity and acceleration. Forces are drawn in ink, velocity and acceleration in their colours.
  — motion: what moves, so it is played: a line from rest or u with acceleration a, or a circle of radius r at speed v.
+ — letters: m mass, W weight, L a string's, rod's or ladder's length, l and lambda an elastic string's natural length and modulus (k a spring's stiffness), theta an angle (two angles: theta1, theta2), r a radius, u and v speeds (of a thing: "of"), e restitution, mu friction, P power, R resistance, T tension.
 LAWS:
 ${lawLines}`;
 
