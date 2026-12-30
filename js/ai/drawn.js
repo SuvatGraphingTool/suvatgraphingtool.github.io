@@ -17,10 +17,10 @@ import { applyEdit } from '../scene/patch.js';
 import { solve } from '../scene/ir.js';
 import { READER } from './capture.js';
 import { esc } from './readout.js';
-import { kitFor } from '../scene/tokit.js';
+import { kitFor, calculusFrom } from '../scene/tokit.js';
 
 // the app's kits, for a sketch one of them can move (set by createDrawn)
-let kitRuns = null, kitOpen = null;
+let kitRuns = null, kitOpen = null, kitRead = null;
 
 const SCENE = READER.replace(/\/extract$/, '/scene');
 const $ = (id) => document.getElementById(id);
@@ -115,6 +115,13 @@ const askWords = (a) => {
  * @returns {Promise<{ ok: true, title, html, scene } | { ok: false, reason }>}
  */
 export async function readScene(words, { signal, base } = {}) {
+  // a motion given as a formula in t is read from the words themselves, no model asked: the calculus kit,
+  // moving, with its graphs — and the chat says what that kit's engine found (js/scene/tokit.js)
+  const pre = !base && calculusFrom(words);
+  if (pre && kitRead && kitRuns?.(pre.library, pre.boxes)) {
+    const r0 = kitRead({ ...pre, summary: '' });
+    if (r0?.ok && r0.html) return { ok: true, title: words, html: r0.html, kit: pre, sketch: null, flight: null, result: null, base: null, text: words, invented: [], mine: [] };
+  }
   let r;
   try { r = await read(words, (p, ctx) => viaWorker(p, ctx, signal), { repairs: 2, base: base?.scene ? base : undefined }); }
   catch (e) { return { ok: false, reason: String(e?.message || e) }; }
@@ -192,8 +199,8 @@ export function rerun(d, path, v) {
  * The screen a drawn scene fills: opened on a scene, with its controls wired once.
  * @param go(step)  the app's own screen switch
  */
-export function createDrawn({ go, flight, runs, kit }) {
-  kitRuns = runs || null; kitOpen = kit || null;
+export function createDrawn({ go, flight, runs, kit, read: readKit }) {
+  kitRuns = runs || null; kitOpen = kit || null; kitRead = readKit || null;
   let shown = null, on = true, opening = 0, last = null, studio = null;
   // the side panel: the same motion in 2D and every graph of it, beside the 3D (js/render/studio.js)
   // two things beside it, each on its own button: the scene in 2D, and the graphs; the panel is open while either is
@@ -232,7 +239,7 @@ export function createDrawn({ go, flight, runs, kit }) {
     // a sketch on its own stage; a course scene in 3D (three.js and the sets loaded only now, the first time one is asked for)
     let s;
     // (a pulley, a collision, a car at full power: the app's own kit, moving, in 3D — the sketch where that cannot be)
-    if (d.sketch && d.kit && kitOpen?.(d.kit)) return;
+    if (d.kit && kitOpen?.(d.kit)) return;
     if (d.sketch) { const { openSketch } = await import('../render/sketch2d.js'); s = openSketch(d.sketch, stage, { title: d.title }); }
     else {
       const { openScene } = await import('../render/scene3d.js');
