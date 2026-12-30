@@ -516,9 +516,11 @@ export function sceneLike(result, { title = '' } = {}) {
       const tl = land ? land.t : tMax, p = sub0.pos(Math.min(t, tl)), q = sub0.pos(Math.min(t + 0.25, tl)), Hf = 6.5;
       // (two frames, cut between: on the head with the eye above the ground, then in the shaft with the ground's lip
       // just out of the top — between them the eye would be under the ground and looking up at the underside of it)
-      let y1 = p.y > lip - 2.3 ? lip + 4.1 : Math.min(lip - 1.5, Math.max(p.y + 1.6, q.y + 3)), y0 = y1 - Hf;
-      if (y0 < yW - 1.2) { y0 = yW - 1.2; y1 = y0 + Hf; }
-      B = { x0: xc - 3.2, x1: xc + 3.2, y0, y1, z0: -1, z1: 1 };
+      // (in the shaft the frame is closer — 4.4 m of it — so the stone is a stone and not a speck)
+      const inShaft = p.y <= lip - 2.3, Hs = inShaft ? 4.4 : Hf, half = inShaft ? 2.2 : 3.2;
+      let y1 = !inShaft ? lip + 4.1 : Math.min(lip - 1.5, Math.max(p.y + 1.2, q.y + 2.2)), y0 = y1 - Hs;
+      if (y0 < yW - 1.2) { y0 = yW - 1.2; y1 = y0 + Hs; }
+      B = { x0: xc - half, x1: xc + half, y0, y1, z0: -1, z1: 1 };
     }
     // (a load on a crane is framed by its swing and the jib over it — the car large, the mast running out of the
     // picture — and once it is let go the frame goes down with it, the cliff face beside it, to the water)

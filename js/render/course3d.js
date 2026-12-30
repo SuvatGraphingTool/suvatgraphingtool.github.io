@@ -112,19 +112,27 @@ function paintStrata(g, w, h, bands, H) {
       if (k >= 6) {
         // (jointed rock: angular blocks of every size, their corners shared like a cracked plate — no courses, no running
         // bond, so not a wall — each a little different in tone, lit along its upper edges and dark in the joint below)
-        { const cw = 34 + r() * 10, rows = [], cols = Math.ceil(w / cw) + 2;
+        // (it repeats across: every row's corners are the same a whole width on, and each block is drawn at that offset
+        // too, so the texture meets itself with no seam down the face)
+        { const cols = Math.max(6, Math.round(w / (34 + r() * 10))), cw = w / cols, rows = [];
           for (let y = y0 - 10; y < y1 + 60; y += (0.3 + 0.9 * r()) * ppm) rows.push(y);
-          const P2 = rows.map((y) => { const row = []; for (let i = 0; i < cols; i++) row.push([(i - 1) * cw + (r() - 0.5) * cw * 0.8, y + (r() - 0.5) * 14]); return row; });
-          for (let j = 0; j < P2.length - 1; j++) for (let i = 0; i < cols - 1; i++) {
-            if (r() < 0.45 && i < cols - 2) { // (a long block: two cells as one)
-              const q = [P2[j][i], P2[j][i + 2], P2[j + 1][i + 2], P2[j + 1][i]]; blockP(q); i++; continue; }
-            blockP([P2[j][i], P2[j][i + 1], P2[j + 1][i + 1], P2[j + 1][i]]);
+          const P2 = rows.map((y) => { const row = []; for (let i = 0; i < cols; i++) row.push([i * cw + (r() - 0.5) * cw * 0.8, y + (r() - 0.5) * 14]); row.push([row[0][0] + w, row[0][1]]); return row; });
+          const blocks = [];
+          for (let j = 0; j < P2.length - 1; j++) for (let i = 0; i < cols; i++) {
+            const long = r() < 0.45 && i < cols - 1, i2 = long ? i + 2 : i + 1;
+            blocks.push({ q: [P2[j][i], P2[j][i2], P2[j + 1][i2], P2[j + 1][i]], lit: r() < 0.5, a: 0.04 + r() * 0.12, crack: r() < 0.25 ? [r(), (r() - 0.5) * 18] : null });
+            if (long) i++;
           }
-          function blockP(q) {
-            g.fillStyle = `rgba(${r() < 0.5 ? '255,250,240' : '0,0,0'},${0.04 + r() * 0.14})`; g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (const pt of q.slice(1)) g.lineTo(pt[0], pt[1]); g.closePath(); g.fill();
-            g.strokeStyle = 'rgba(12,11,10,0.6)'; g.lineWidth = 1.6; g.stroke();
-            g.strokeStyle = 'rgba(225,220,210,0.22)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q[0][0] + 1, q[0][1] + 2); g.lineTo(q[1][0] - 1, q[1][1] + 2); g.stroke();
-            if (r() < 0.25) { g.strokeStyle = 'rgba(12,11,10,0.35)'; g.lineWidth = 1; const fx = q[0][0] + (q[1][0] - q[0][0]) * r(); g.beginPath(); g.moveTo(fx, q[0][1]); g.lineTo(fx + (r() - 0.5) * 18, q[3][1]); g.stroke(); }
+          for (const ox of [-w, 0, w]) for (const B of blocks) {
+            const q = B.q.map(([x, y]) => [x + ox, y]), top = Math.min(...q.map((p) => p[1])), bot = Math.max(...q.map((p) => p[1]));
+            if (q[1][0] < -4 || q[0][0] > w + 4) continue;
+            const path = () => { g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (const pt of q.slice(1)) g.lineTo(pt[0], pt[1]); g.closePath(); };
+            path(); g.fillStyle = `rgba(${B.lit ? '255,250,240' : '0,0,0'},${B.a})`; g.fill();
+            // (its relief: lit along its top, in shadow along its foot)
+            const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, 'rgba(255,250,240,0.16)'); gr.addColorStop(0.35, 'rgba(255,250,240,0)'); gr.addColorStop(0.75, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.22)');
+            path(); g.fillStyle = gr; g.fill();
+            path(); g.strokeStyle = 'rgba(16,14,12,0.42)'; g.lineWidth = 1.1; g.stroke();
+            if (B.crack) { g.strokeStyle = 'rgba(16,14,12,0.25)'; g.lineWidth = 0.8; const fx = q[0][0] + (q[1][0] - q[0][0]) * B.crack[0]; g.beginPath(); g.moveTo(fx, q[0][1]); g.lineTo(fx + B.crack[1], q[3][1]); g.stroke(); }
           } }
         // what water does to a rock face: rust-brown iron stains spreading from the joints, dark wet patches, and streaks
         // running down it — so it is a face of rock in the ground and not a wall built of grey blocks
