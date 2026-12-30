@@ -75,7 +75,7 @@ export function familyOf(noun, { swings = false } = {}) {
       if (key) return { family: VEHICLE[key], sprite: 'none' };
     } }
   if (CREATURE[lo]) return { family: 'creature', sprite: 'none' };
-  if (lo === 'skier' || lo === 'snowboarder') return { family: 'skier', sprite: 'none' };
+  if (/^(skier|snowboarder|ski[ -]?jumper|downhill skier|slalom skier)s?$/.test(lo)) return { family: 'skier', sprite: 'none' };
   if (PEOPLE.test(lo)) return { family: 'person', sprite: 'jumper' };
   if (/^(block|crate|box|brick|sledge|sled|trolley|load|package)$/.test(lo)) return { family: 'block', sprite: 'none' };
   if (lo === 'parcel' || lo === 'package' || lo === 'supplies' || lo === 'aid') return { family: 'parcel', sprite: 'none' };
@@ -299,7 +299,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const raised = land.some((p) => p[1] > 1e-6);
   const hasWell = shapes.some((s) => s.piece === 'well');
   const waterLow = shapes.some((s) => s.piece === 'water' && Math.abs(s.from[1]) < 1e-6) && !shapes.some((s) => s.piece === 'ground' && Math.abs(s.from[1]) < 1e-6 && s.to[0] - s.from[0] > 0.5);
-  const snow = nouns.some((n) => /^(skier|snowboarder|sledge|sled|toboggan)$/.test(n)) || shapes.some((s) => /snow|ice/.test(String(s.is || '')));
+  const snow = nouns.some((n) => /^(skier|snowboarder|ski[ -]?jumper|sledge|sled|toboggan|bobsleigh)$/.test(n)) || shapes.some((s) => /snow|ice|\bski\b|piste/.test(String(s.is || '')));
   // what kind of road, where the question says: a motorway (a highway, a dual carriageway) is a carriageway of lanes with
   // a central barrier, a hard shoulder and crash barriers; a street is a town's; a road with nothing said, a country road
   const roadIs = String(shapes.find((s) => s.piece === 'ground' && s.is)?.is || '').toLowerCase();
@@ -580,6 +580,9 @@ export function sceneLike(result, { title = '' } = {}) {
       // (and drawn back as she flies, so the lip she left stays in the picture with her, and the landing joins them)
       const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0);
       if (!fs || t >= fs.t0) { B.x0 = Math.min(B.x0, lip.x - 3); B.x1 = Math.max(B.x1, q2.x + 4); B.y0 = Math.min(B.y0, q2.y - 3); B.y1 = Math.max(B.y1, lip.y + 4); }
+      // (but on a long jump not so far back that she is a speck: at most 30 m of it, the lip let go out of the picture,
+      // the frame going on down the hill with her)
+      if (B.x1 - B.x0 > 30) { B.x0 = B.x1 - 30; B.y1 = Math.min(B.y1, Math.max(q.y, q2.y) + 12); }
     }
     const c = thirds && !raised ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: groundY((B.x0 + B.x1) / 2) }) : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };

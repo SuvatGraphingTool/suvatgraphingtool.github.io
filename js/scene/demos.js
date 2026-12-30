@@ -121,4 +121,41 @@ export const DEMOS = {
     prompt: 'A propeller plane takes off from the runway, 3000 N from the engine.',
     scene: { course: [{ piece: 'ground', is: 'runway' }], set: [{ kind: 'runway' }], things: [{ id: 'plane', is: 'propeller plane', story: [{ do: 'take off', thrust: 3000 }] }], asks: [{ q: 'distance', thing: 'plane' }] },
   },
+  // ── the scenes people ask Ask Suvat for most, beyond the ones above (held to the same bar) ──
+  'bridge-boat': {
+    title: 'A stone dropped from a bridge onto a passing boat',
+    prompt: 'A stone is dropped from a bridge 45 m above a river just as a boat moving at 5 m/s passes under it. How far has the boat gone when the stone hits the water?',
+    scene: { course: [{ piece: 'cliff', height: 45, is: 'bridge' }, { piece: 'water', is: 'river' }], things: [{ id: 'stone', is: 'stone', start: { at: 'cliff.edge' } }, { id: 'boat', is: 'boat', start: { at: 'cliff.foot' }, moves: { speed: 5 } }],
+      asks: [{ q: 'time', thing: 'stone', at: 'lands' }, { q: 'distance', thing: 'boat', at: 'lands', of: 'stone', from: 'start' }] },
+  },
+  'bike-river': {
+    title: 'A motorbike jumps a river off a ramp',
+    prompt: 'A motorbike leaves a ramp at 25° with a speed of 18 m/s to jump a river 20 m wide. The far bank is 3 m lower than the lip of the ramp. How far past the lip does it land?',
+    scene: { course: [{ piece: 'ramp', angle: 25 }, { piece: 'gap', is: 'river', length: 20 }, { piece: 'drop', height: 3 }, { piece: 'ground', is: 'bank' }],
+      things: [{ id: 'bike', is: 'motorbike', start: { at: 'ramp.lip' }, launch: { speed: 18, angle: 25 } }], asks: [{ q: 'distance', thing: 'bike', at: 'lands' }] },
+  },
+  kick: {
+    title: 'A footballer kicks a ball up the pitch',
+    prompt: 'A footballer kicks a ball from the ground at 20 m/s at 35° above the horizontal. How far up the pitch does it land?',
+    scene: { course: [{ piece: 'ground', is: 'football pitch' }], things: [{ id: 'ball', is: 'football', start: { at: 'ground.start' }, launch: { speed: 20, angle: 35 } }],
+      asks: [{ q: 'distance', thing: 'ball', at: 'lands' }] },
+  },
+  cannon: {
+    title: 'A cannon fires from a castle wall',
+    prompt: 'A cannon on a castle wall 20 m above the ground fires a ball at 40 m/s at 15° above the horizontal. How far from the foot of the wall does it land?',
+    scene: { course: [{ piece: 'cliff', height: 20, is: 'castle wall' }, { piece: 'ground', is: 'field' }], things: [{ id: 'ball', is: 'cannonball', start: { at: 'cliff.edge' }, launch: { speed: 40, angle: 15 } }],
+      asks: [{ q: 'distance', thing: 'ball', at: 'lands' }] },
+  },
+  'ski-jump': {
+    title: 'A ski jumper leaves the take-off',
+    prompt: 'A ski jumper leaves a 10° kicker at 24 m/s and lands on a slope falling away at 35° below the lip. How far down the slope does she land?',
+    scene: { course: [{ piece: 'ramp', angle: 10, length: 8, is: 'ski jump' }, { piece: 'slope', angle: 35 }], things: [{ id: 'jumper', is: 'ski jumper', start: { at: 'ramp.lip' }, launch: { speed: 24, angle: 10 } }],
+      asks: [{ q: 'distance', thing: 'jumper', at: 'lands' }] },
+  },
+  ramp: {
+    title: 'A block slides down a ramp and off the table',
+    prompt: 'A block slides from rest down a smooth ramp 1.5 m long at 30°, then off the edge of a table 0.9 m high. How far from the table does it land?',
+    scene: { course: [{ piece: 'slope', angle: 30, length: 1.5 }, { piece: 'ground', is: 'table', length: 0.4 }, { piece: 'drop', height: 0.9 }, { piece: 'ground', is: 'floor' }],
+      things: [{ id: 'block', is: 'block', start: { at: 'slope.top' } }], asks: [{ q: 'distance', thing: 'block', at: 'lands' }] },
+  },
 };
