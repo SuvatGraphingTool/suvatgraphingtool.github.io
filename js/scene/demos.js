@@ -52,10 +52,10 @@ export const DEMOS = {
   pendulum: {
     title: 'A pendulum bob strikes another',
     prompt: 'A bob of mass 0.5 kg on a 1 m string is let go with the string at 60° to the vertical. At the bottom it strikes an equal bob hanging at rest; e = 0.8. How high does each rise?',
-    // two strings side by side on a stand 1.3 m high, a bob's width (6 cm) apart, so the bobs just touch where they hang (a Newton's cradle)
-    scene: { course: [{ piece: 'ground', length: 0.06 }, { piece: 'ground' }], things: [
-      { id: 'A', is: 'bob', mass: 0.5, start: { hangs: 'sA' }, story: [{ do: 'swing', on: 'sA', until: 'bottom' }, { do: 'hit', thing: 'B', e: 0.8 }, { do: 'swing', on: 'sA', until: 'turn' }] },
-      { id: 'B', is: 'bob', mass: 0.5, start: { hangs: 'sB' }, story: [{ do: 'wait', until: 'hit', by: 'A' }, { do: 'swing', on: 'sB', until: 'turn' }] }],
+    // two strings side by side on a stand 1.3 m high, a bob's width (20 cm) apart, so the bobs just touch where they hang (a Newton's cradle)
+    scene: { course: [{ piece: 'ground', length: 0.2 }, { piece: 'ground' }], things: [
+      { id: 'A', is: 'bob', mass: 0.5, radius: 0.1, start: { hangs: 'sA' }, story: [{ do: 'swing', on: 'sA', until: 'bottom' }, { do: 'hit', thing: 'B', e: 0.8 }, { do: 'swing', on: 'sA', until: 'turn' }] },
+      { id: 'B', is: 'bob', mass: 0.5, radius: 0.1, start: { hangs: 'sB' }, story: [{ do: 'wait', until: 'hit', by: 'A' }, { do: 'swing', on: 'sB', until: 'turn' }] }],
       links: [{ id: 'sA', is: 'string', length: 1, angle: -60, holds: 'A', pivot: 'ground.start', above: 1.3 }, { id: 'sB', is: 'string', length: 1, angle: 0, holds: 'B', pivot: 'ground2.start', above: 1.3 }],
       asks: [{ q: 'height', thing: 'B' }] },
   },

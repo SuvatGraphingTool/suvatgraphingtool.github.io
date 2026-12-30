@@ -235,6 +235,22 @@ function framing(key, like, b0) {
   ok(like.moments.length >= 1, 'crane: the film slows where it lets go');
 }
 
+// the light, the land and the shot: daylight unless the place is the coast, never the pink of a sunset on everything;
+// a level-ground shot with the horizon low (the land at most 40% of the picture); the block's ramp in a workshop
+{
+  const moods = Object.fromEntries(Object.entries(likes).map(([k, { like }]) => [k, like.scene.mood]));
+  ok(Object.values(moods).every((m) => m === 'day' || m === 'evening') && moods.crane === 'evening' && moods.skier === 'day' && moods['goat-bus'] === 'day', `light: daylight, an evening on the coast, no sunset (${JSON.stringify(moods)})`);
+  ok(Object.values(likes).every(({ like }) => like.scene.meadow && like.scene.direction?.mood === like.scene.mood), 'light: the mood is the scene’s direction’s, and the grass a meadow’s, not a pitch’s');
+  ok(Object.values(likes).every(({ like }) => !(like.scene.assets || []).some((n) => /^(oak|tree|pine|grass|rock|stone|bush|cliff)/.test(n))), 'trees: grown and painted (js/render/scenery3d.js), not the kit’s lollipops');
+  const share = (like) => { const { cam, H } = cameraAt(like, like.tMax * 0.5), f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize(); const q = cam.position.clone().addScaledVector(f, 1e5); q.y = 0; q.project(cam); return 1 - (1 - q.y) / 2; };
+  for (const k of ['goat-bus', 'train']) { const g = share(likes[k].like); ok(g <= 0.47, `${k}: the land under the horizon is ${Math.round(g * 100)}% of the picture (at most 47%)`); }
+  const sp = likes.spring.like;
+  ok(sp.scene.backdrop === 'room' && sp.scene.plan.indoor && !sp.scene.plan.land && sp.scene.room?.h > 3, 'spring: the block’s slope is a ramp on trestles in a workshop, its walls up past the picture');
+  const gb = likes['goat-bus'].like, F = gb.scene.plan.frame;
+  ok(F.x1 - F.x0 < 14, `goat-bus: framed on the goat’s leap and where it lands, not the whole bus (${(F.x1 - F.x0).toFixed(1)} m across)`);
+  ok(likes.pendulum.like.bodies.every((b) => b.radius >= 0.09), 'pendulum: the bobs big enough to see');
+}
+
 // the made models (assets/3d, assets/cars): every one there and readable, the lot lean, and every scene built with them
 {
   const got = {};

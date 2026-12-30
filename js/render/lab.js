@@ -450,8 +450,15 @@ function overlay3(g, f, t, D, P, L, o) {
   for (const b of f.bodies) {
     const p = b.pos(t), z = D.sizeOf(b), cx = p.x + (z.dx || 0), bz = zOf(b, t), c = at(cx, p.y + z.lift, bz), top = at(cx, p.y + z.top, bz);
     if (!c.seen) continue;
-    if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
-    if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
+    if (f.scene.ink) {
+      // (a described scene: its words over the thing, never on it — its name and its mass in one label above its top; and
+      // none for a thing still carried inside another, which the carrier's own label stands for until it is let go)
+      const held = !!b.rides && t < b.t0, words = [f.bodies.length > 1 && b.sprite !== 'ship' && !held ? b.name : null, b.kg && !held ? T`${num(b.kg, 2, { trim: true })} [kg]` : null].filter(Boolean);
+      if (words.length) L.add(words.join(' · '), top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 26 });
+    } else {
+      if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
+      if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
+    }
     const v = b.vel(t);
     if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
       // across dashed (in the plane, or round a circle out of it), up or down solid (rule 2)
