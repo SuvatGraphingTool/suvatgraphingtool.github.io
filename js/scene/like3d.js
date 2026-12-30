@@ -520,6 +520,19 @@ export function sceneLike(result, { title = '' } = {}) {
       if (y0 < yW - 1.2) { y0 = yW - 1.2; y1 = y0 + Hf; }
       B = { x0: xc - 3.2, x1: xc + 3.2, y0, y1, z0: -1, z1: 1 };
     }
+    // (a load on a crane is framed by its swing and the jib over it — the car large, the mast running out of the
+    // picture — and once it is let go the frame goes down with it, the cliff face beside it, to the water)
+    if (kind === 'coast' && cranes.length) {
+      const cr = cranes[0], hold = bodies.find((b) => b.segs.some((g) => g.kind === 'swing')) || sub0, fs = hold.segs.find((g) => g.kind === 'fly'), tr = fs ? fs.t0 : tMax;
+      const sw = []; for (let j = 0; j <= 24; j++) sw.push(hold.pos(hold.t0 + ((tr - hold.t0) * j) / 24));
+      const xs = sw.map((p) => p.x), ys = sw.map((p) => p.y), S = { x0: Math.min(...xs) - 8, x1: Math.max(...xs) + 8, y0: Math.min(...ys) - 6, y1: Math.max(cr.pivot[1], ...ys) + 3, z0: -2, z1: 2 };
+      if (t <= tr) B = S;
+      else {
+        const te = hold.tEnd, p = hold.pos(Math.min(t, te)), q2 = hold.pos(Math.min(t + 0.4, te)), k0 = clamp((t - tr) / 0.9, 0, 1), k = k0 * k0 * (3 - 2 * k0);
+        const D = { x0: Math.min(p.x, q2.x) - 9, x1: Math.max(p.x, q2.x) + 9, y0: Math.min(p.y, q2.y) - 6, y1: Math.max(p.y, q2.y) + 5, z0: -1, z1: 1 };
+        B = Object.fromEntries(Object.keys(S).map((n) => [n, S[n] + (D[n] - S[n]) * k]));
+      }
+    }
     // (a train is framed whole from the near end of the wagon its rider is on to the locomotive's nose — js/render/course3d.js
     // kitTrain: the wagon 5.3 m, the shunter 7.6 m ahead of it — with the wagon behind running out of the picture)
     if (kind === 'track') { const px = carrier.pos(Math.min(t, run.end)).x, cx = px + (carrier.family === 'train' ? 0.5 : 2); B = carrier.family === 'train' ? { ...F, x0: px - 3.6, x1: px + 11.2 } : { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 };

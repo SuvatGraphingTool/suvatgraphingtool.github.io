@@ -918,7 +918,7 @@ export function buildCourse(c, plan) {
     // boulders fallen to the foot, sea stacks standing off behind, and the surf breaking on all of it
     const fall = [];
     const downs = things.map((b) => b.pos(plan.tMax ?? 10)).filter((q) => q.x > xe - 2);   // (where things come down: open water there, not a boulder)
-    for (let i = 0; i < 60; i++) { const z = SC.R(zB * 0.4, zF * 0.8), x = xe + coast(z) + SC.R(-0.5, 7); if ((Math.abs(z) < 5 && x > xe - 0.5) || downs.some((q) => Math.abs(q.z - z) < 10)) continue; fall.push({ x, y: 0, z, s: SC.R(0.6, 2.6), sink: 0.4 }); }
+    for (let i = 0; i < 60; i++) { const z = SC.R(zB * 0.4, zF * 0.8), x = xe + coast(z) + SC.R(-0.5, 7); if ((Math.abs(z) < 5 && x > xe - 0.5) || downs.some((q) => z > q.z - 10 && z < q.z + 40)) continue; fall.push({ x, y: 0, z, s: SC.R(0.6, 2.6), sink: 0.4 }); }
     c.add(SC.rocks(fall, 0x9a8468));
     // sea stacks: rock left standing as the cliff went back — eroded columns, ragged in plan and leaning, notched by the
     // sea at their foot, a cap of green; one flat-shaded mesh each, its rings jittered (as js/render/sets3d/coast.js)
