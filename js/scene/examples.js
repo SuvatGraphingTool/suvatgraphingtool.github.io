@@ -8,6 +8,21 @@
 
 export const BANK = [
   {
+    text: 'A lift of mass 800 kg rises from rest with an acceleration of 2 m/s² for 3 s. Find the tension in the cable.',
+    reply: { restate: 'The 800 kg lift sets off upwards from rest at 2 m/s² for 3 s. The cable must hold its weight and give it that acceleration.',
+      scene: { course: [{ piece: 'ground', is: 'floor' }], set: [{ kind: 'building' }], things: [{ id: 'lift', is: 'lift', mass: 800, moves: { speed: 0, dir: 'up', accel: 2, until: 3 } }], asks: [{ q: 'tension', thing: 'lift' }, { q: 'height', thing: 'lift', at: 'end' }] } },
+  },
+  {
+    text: 'A car of mass 1200 kg pulls away from rest with a driving force of 2400 N against a resistance of 400 N. How fast is it going after 8 s?',
+    reply: { restate: 'The 1200 kg car starts from rest on a level road, driven by 2400 N against 400 N of resistance, for 8 s.',
+      scene: { course: [{ piece: 'ground', is: 'road' }], set: [{ kind: 'road' }], things: [{ id: 'car', is: 'car', mass: 1200, moves: { speed: 0, force: 2400, resistance: 400, until: 8 } }], asks: [{ q: 'acceleration', thing: 'car' }, { q: 'speed', thing: 'car', at: 'end' }, { q: 'distance', thing: 'car', at: 'end' }] } },
+  },
+  {
+    text: 'a car crashes into a wall at 15 m/s',
+    reply: { restate: 'A car drives at 15 m/s along a road straight into a wall. How far away the wall is is not given.',
+      scene: { course: [{ piece: 'ground', is: 'road' }, { piece: 'box', is: 'wall', length: 0.5, height: 2 }], set: [{ kind: 'road' }], things: [{ id: 'car', is: 'car', moves: { speed: 15 }, story: [{ do: 'hit', thing: 'wall', e: 0 }] }], asks: [{ q: 'speed', thing: 'car', at: 'collision' }, { q: 'time', thing: 'car', at: 'collision' }] } },
+  },
+  {
     text: 'A particle is projected up a plane inclined at 20° to the horizontal, at 20 m/s at 30° to the plane. Find its range along the plane and its time of flight.',
     reply: { restate: 'The particle sets off from the bottom of a 20° plane, at 20 m/s, 30° above the plane (50° above the horizontal), and lands on the plane further up. The range is measured along the plane.',
       scene: { course: [{ piece: 'hill', id: 'plane', angle: 20 }], things: [{ id: 'p', is: 'particle', start: { at: 'plane.bottom' }, launch: { speed: 20, angle: 30, to: 'plane' } }], asks: [{ q: 'distance', thing: 'p', at: 'lands', along: 'plane' }, { q: 'time', thing: 'p', at: 'lands' }] } },
@@ -112,7 +127,9 @@ const IDEAS = {
   brake: /\b(brake|brakes|braking|decelerat|stops|comes to rest)\b/i,
   units: /\b(mph|km\/h|kmh|ft|feet|cm|km)\b/i,
   gap: /\b(jump|jumps|gap|gorge|ravine|river|canyon|chasm|far (bank|side)|lower than|below the)\b/i,
-  sketch: /\b(pulley|tension|connected|friction force|force|newtons?|\d+ ?N\b|moment|torque|power|work done|impulse|momentum|equilibrium|circle|orbit|magnetic|electric|charge|field|proton|electron|hit|push(es|ed)?|pull(s|ed)?)\b/i,
+  // a force in newtons on something that moves along: a scene of its own (F = ma drives it), not a sketch
+  driven: /\b(thrust|driving force|engine|tractive|resistance|friction|propell?[eo]r|take ?off|taking off|rocket|lift (cable|of mass)|elevator|kn\b|\d+ ?k?N\b)/i,
+  sketch: /\b(pulley|tension|connected|friction force|moment|torque|power|work done|impulse|momentum|equilibrium|circle|orbit|magnetic|electric|charge|field|proton|electron|hit|push(es|ed)?|pull(s|ed)?)\b/i,
 };
 const STOP = new Set('the a an and of to at in on is it its from with by for as how what when find far long does do are was be into off that this then has have after each up down'.split(' '));
 const words = (t) => new Set(String(t).toLowerCase().match(/[a-z]{3,}/g)?.filter((w) => !STOP.has(w)) || []);
