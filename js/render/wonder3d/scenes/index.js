@@ -2,6 +2,7 @@
 import { nose } from './nose.js';
 import { spin } from './spin.js';
 import { rope } from './rope.js';
-export const SCENES = { nose, spin, rope };
+import { egg } from './egg.js';
+export const SCENES = { nose, spin, rope, egg };
 /** The modelled things each asks for (assets/3d/wonders/props), fetched when it is first opened. */
 export const PROPS = { rope: ['piano', 'post', 'lever', 'lever_arm'] };

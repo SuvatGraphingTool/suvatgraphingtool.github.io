@@ -145,4 +145,42 @@ function rope(k) {
   return r;
 }
 
-export const WONDER_SOLVERS = { nose, spin, rope };
+/* ── the egg and the sheet: impulse ───────────────────────────────────────
+   An egg is thrown at a wall, or at a hanging sheet. Either way it has the same momentum to lose, so force × time is the
+   same. The wall takes a few thousandths of a second over it, the sheet a hundred times longer, with a hundredth of the
+   force. The film is slowed for the flight and slowed again for the stop: real(t) is the clock on the wall. */
+const EGG = { m: 0.058, breaks: 35, D: 3.15, from: [-1.45, 1.78], at: 1.42, wind: 0.75, slowFly: 5, stopFilm: 2.6, after: 1.6, give: { wall: 0.004, sheet: 0.55 } };
+function egg(k) {
+  const g = have(k.g) ? k.g : 9.81, v = pick(k.v, 18), into = pick(k.into, 1) ? 'sheet' : 'wall', { m: kg, breaks, D, from, at, wind, stopFilm } = EGG, s = pick(k.give, EGG.give[into]);
+  if (!(g >= 0)) return fail('Give g as a number of metres a second squared.');
+  if (!(v >= 5 && v <= 40)) return fail('Throw it at from 5 to 40 metres a second.');
+  if (!(s > 0 && s <= 2)) return fail('The distance it stops in can be up to 2 m.');
+  // aimed to arrive at the middle of the target: the flatter of the two throws that do
+  const dy = at - from[1], q = v * v, disc = q * q - g * (g * D * D + 2 * dy * q); if (disc < 0) return fail('Thrown that gently it does not reach.');
+  const th = g > 0 ? Math.atan((q - Math.sqrt(disc)) / (g * D)) : Math.atan(dy / D), ux = v * Math.cos(th), uy = v * Math.sin(th), fly = D / ux, vy = uy - g * fly, hit = Math.hypot(ux, vy);
+  // it is stopped by a steady force over the distance the target gives
+  const p = kg * hit, stop = (2 * s) / hit, F = p / stop, whole = F <= breaks, flyFilm = Math.max(0.7, fly * EGG.slowFly), t1 = wind + flyFilm, t2 = t1 + stopFilm, tMax = t2 + EGG.after;
+  const real = (t) => (t <= wind ? 0 : t <= t1 ? ((t - wind) / flyFilm) * fly : t <= t2 ? fly + ((t - t1) / stopFilm) * stop : fly + stop + (t - t2)), slow = (t) => (t <= wind || t > t2 ? 1 : t <= t1 ? flyFilm / fly : stopFilm / stop);
+  const speed = (t) => { const r = real(t); return t <= wind ? 0 : r <= fly ? Math.hypot(ux, uy - g * r) : Math.max(0, hit * (1 - (r - fly) / stop)); }, force = (t) => (t > t1 && t < t2 ? F : 0), given = (t) => { const r = clamp((real(t) - fly) / stop, 0, 1); return t <= t1 ? 0 : s * (2 * r - r * r); };
+  const pos = (t) => { const r = Math.min(real(t), fly); return t <= t1 ? { x: from[0] + ux * r, y: from[1] + uy * r - 0.5 * g * r * r } : { x: from[0] + D + (into === 'sheet' ? given(t) : 0), y: at }; };
+  const vel = (t) => { const r = real(t); return t <= wind ? { x: 0, y: 0 } : r < fly ? { x: ux, y: uy - g * r } : { x: speed(t), y: 0 }; };
+  const body = { key: 'egg', name: 'Egg', sprite: 'none', t0: wind, tEnd: t2, pos, vel, speed }, ms1 = (x) => (x < 0.01 ? num(x * 1000, 1) : num(x * 1000, 0));
+  const other = EGG.give[into === 'sheet' ? 'wall' : 'sheet'], Fo = p * hit / (2 * other);
+  const res = lab({ id: 'egg', g, tMax, bodies: [body], v, into: into === 'sheet' ? 1 : 0,
+    scene: { backdrop: 'lab', box: { xLo: -2.6, xHi: 2.6, yLo: 0, yHi: 2.6 }, props: [] },
+    title: whole ? 'Not a crack. It just took longer to stop.' : `Smashed: ${num(F, 0)} N on the shell.`,
+    cols: ['Time', 'Momentum', 'Force on the egg'], units: ['kg m s^-1', 'N'], dp: [2, 0], hot: [1],
+    vals: (t) => [kg * speed(t), force(t)],
+    beats: [
+      { t: wind, h: 'Thrown', say: `The egg leaves your hand at ${ms(v, 0)}. All that matters now is its momentum, which something has to take away.`, eq: M`p = mv = ${n(kg, 3)} × ${n(v, 1)} = ${num(kg * v, 2)} [kg m s^-1]` },
+      { t: t1, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
+      { t: t2, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, 2)}/${num(stop, stop < 0.01 ? 5 : 3)} = ${num(F, 0)} [N]` },
+    ],
+    work: [{ f: M`t = 2s/v`, s: M`2 × ${n(s, 3)}/${num(hit, 1)}`, r: M`${num(stop, stop < 0.01 ? 5 : 3)} [s]` }, { f: M`Ft = mv`, s: M`F × ${num(stop, stop < 0.01 ? 5 : 3)} = ${n(kg, 3)} × ${num(hit, 1)}`, r: M`F = ${num(F, 0)} [N]` }] });
+  Object.assign(res.f, { wonder: 'egg', sheet: into === 'sheet', whole, F, Fo, stop, stopo: p / Fo, p, hit, t1, t2, wind, give: s, given, force, real, slow, clock: real, breaks, from, D, at, dir: th,
+    graph: { s: [{ label: 'Momentum', fn: (t) => kg * speed(t) }], v: [{ label: 'Speed', fn: speed }], a: [{ label: 'Force on the egg', fn: force }] }, graphUnits: ['kg m s⁻¹', 'm s⁻¹', 'N'], graphNames: ['Momentum–film', 'Speed–film', 'Force–film'],
+    control: { key: 'v', letGo: true, r: 0.05, hint: 'pull the egg back', say: (z) => `Thrown at ${num(z.v, 0)} metres a second` } });
+  return res;
+}
+
+export const WONDER_SOLVERS = { nose, spin, rope, egg };

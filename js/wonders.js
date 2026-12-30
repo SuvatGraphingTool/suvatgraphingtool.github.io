@@ -37,4 +37,16 @@ export const WONDERS = [
       ['A stiff, heavy rope', 'the engine takes the rope as light and easily bent. A real one needs a little extra pull to bend it round.'],
     ],
     caveat: 'The engine takes the same friction, μ = 0.3, whether the rope is still or slipping, and a hand that can hold 200 N.' },
+  { id: 'egg-and-sheet', wonder: 'egg', about: 'Impulse', name: 'The egg you can’t break', sub: 'thrown as hard as you like, at a sheet', you: 'Throw the egg',
+    claim: 'Throw it at a sheet. It won’t break.',
+    note: 'You throw an egg as hard as you can at a hanging bed sheet, and it does not break. Throw the same egg just as hard at a wall and it is everywhere. It has the same momentum to lose both times. The sheet takes a hundred times longer to take it away, so it needs only a hundredth of the force. Airbags, crash mats and bent knees all work the same way.',
+    place: 'A physics hall, a bed sheet, a wall, and a tray of eggs',
+    fields: [{ key: 'v', label: 'Thrown at (m s⁻¹)' }, { key: 'into', label: 'Into the sheet (1) or the wall (0)' }], example: { v: 18, into: 1, g: 9.81 },
+    chips: [{ key: 'into', name: 'Throw it at', values: [1, 0], words: ['the sheet', 'the wall'] }],
+    why: [
+      ['How the force comes and goes', 'the engine takes the stopping force as steady. A real one climbs and falls, and its peak is about twice as big.'],
+      ['When a shell breaks', 'taken as 35 N, squeezed on its side. Eggs differ, and one stood on its end is a good deal stronger.'],
+      ['The slow motion', 'the flight is slowed about five times and the stop far more, so that you can see it. The clock shows real time.'],
+    ],
+    caveat: 'The engine works out the flight, the time the stop takes from the distance the target gives, and the force from the momentum it takes away.' },
 ];

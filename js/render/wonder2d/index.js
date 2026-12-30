@@ -2,4 +2,5 @@
 import * as nose from './nose.js';
 import * as spin from './spin.js';
 import * as rope from './rope.js';
-export const VIEW = { nose, spin, rope };
+import * as egg from './egg.js';
+export const VIEW = { nose, spin, rope, egg };
