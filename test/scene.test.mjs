@@ -530,6 +530,16 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(sp.ok && near(sp.answers[0].value, x, 1e-4) && sp.assumed.some((a) => /500 N\/m/.test(a)), `a spring with no k given is 500 N/m, said (${JSON.stringify(sp.errors || sp.answers?.[0]?.value)} vs ${x.toFixed(4)})`);
 }
 
+// a moment by the clock, and a height above a moving thing
+{
+  const r = solve({ course: [{ piece: 'ground', is: 'rails' }], things: [{ id: 'train', is: 'train', moves: { speed: 25 } }, { id: 'ball', is: 'ball', start: { in: 'train', spot: 'hand' }, launch: { speed: 10, dir: 'up' } }], asks: [{ q: 'height', thing: 'ball', from: 'train', at: { time: 2 } }, { q: 'distance', thing: 'ball', from: 'train', at: { time: 2 } }] });
+  ok(r.ok && near(r.answers[0].value, 20 - g * 2, 1e-9) && near(r.answers[1].value, 0, 1e-9), `after 2 s a ball thrown up at 10 m/s in a train is ${(20 - 2 * g).toFixed(1)} m above where it left the hand, and still over it (${JSON.stringify(r.errors || r.answers?.map((a) => a.value))})`);
+  // from the base of a ramp, not its lip
+  const k = solve({ course: [{ piece: 'ramp', angle: 30 }, { piece: 'ground' }], things: [{ id: 's', is: 'skateboarder', start: { at: 'ramp.lip' }, launch: { speed: 15, angle: 30 } }], asks: [{ q: 'distance', thing: 's', at: 'lands', from: 'ramp.bottom', along: 'ground' }] });
+  const t = (7.5 + Math.sqrt(56.25 + 5 * g)) / g, x = 15 * Math.cos(30 * rad) * t + 5 * Math.cos(30 * rad);
+  ok(k.ok && near(k.answers[0].value, x, 1e-6), `from the base of a 5 m ramp: ${x.toFixed(2)} m (${JSON.stringify(k.errors || k.answers?.[0]?.value)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

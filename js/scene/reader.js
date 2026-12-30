@@ -18,7 +18,7 @@ import { invented, inventedErrors } from './invented.js';
 const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
 
 export const ANCHORS = `cliff/drop: .edge (top corner), .foot, .back (far end of the top)
-ramp/hill: .bottom, .lip (= .top)        slope: .top, .bottom
+ramp/hill: .bottom (its base, its foot), .lip (= .top)        slope: .top, .bottom
 box: .roof (near corner of its top), .far    well: .top, .bottom    gap: .near, .far
 spring: .contact      ground/water: .start, .end
 A piece's id is its own "id" if given, else its piece name (a second of the same piece: name2).`;
@@ -83,7 +83,7 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
 
 LINKS: {"id","is": "string|rod|spring", "length"?, "angle"?: degrees from straight down (positive = the way the course runs), "holds": thing id, "pivot"?: an anchor it stands above, "above"?: the pivot's height above that anchor (or above the ground, with no pivot), "clear"?: how high the lowest point of the swing is above the ground, "k"?: N/m for a spring}
 
-ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
+ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
  — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}.
  — "when it is 1.8 m above the ground" = at {"height": 1.8} (on the way down; add "dir":"up" for the way up).

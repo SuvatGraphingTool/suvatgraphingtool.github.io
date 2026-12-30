@@ -492,6 +492,8 @@ export function answer(S, run, compiled) {
       : typeof at === 'string' && !eventFor(run, thing, at, a.n) && !['meet', 'meets', 'catch', 'start', 'end', 'release'].includes(at) && (() => { const who = [...new Set(run.events.filter((e) => e.body !== thing && eventFor(run, e.body, at, a.n)).map((e) => e.body))]; return who.length === 1; })()
         ? (() => { const o = run.events.find((e) => e.body !== thing && eventFor(run, e.body, at, a.n)); const ev = eventFor(run, o.body, at, a.n); const q = b.at(ev.t); return { t: ev.t, p: q.p, v: q.v, kind: 'of' }; })()
       : a.of && run.bodies[a.of] ? (() => { const o = at === 'meet' ? null : eventFor(run, a.of, at, a.n); if (!o) return null; const q = b.at(o.t); return { t: o.t, p: q.p, v: q.v, kind: 'of' }; })()
+      // a moment by the clock: "after 2 s", from when it set off
+      : at && typeof at === 'object' && fin(at.time) ? (() => { const q = b.at(start.t + at.time); return q ? { t: start.t + at.time, p: q.p, v: q.v, kind: 'time' } : null; })()
       : at && typeof at === 'object' && fin(at.distance) ? atDistance(run, thing, start.p, at.distance)
       : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height < 0 || at.from === 'start' ? start.p[1] + at.height : at.height, at.dir, start.t)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
@@ -521,6 +523,11 @@ export function answer(S, run, compiled) {
       }
       case 'height': case 'max height': {
         const ref = a.from === 'ground' ? 0 : a.from === 'start' || a.q === 'max height' ? start.p[1] : 0;
+        // above another thing: a train, a lift, a platform — above where it was let go in it, if it started in it
+        if (E && a.q === 'height' && a.from && run.bodies[a.from]) {
+          const o = run.bodies[a.from], inIt = S.things?.find((t) => t.id === thing)?.start?.in === a.from;
+          value = E.p[1] - o.at(E.t).p[1] - (inIt ? start.p[1] - o.at(start.t).p[1] : 0); unit = 'm'; break;
+        }
         if (E && a.q === 'height' && at !== 'lands' && at !== 'top') { value = E.p[1] - (a.from === 'start' ? start.p[1] : 0); unit = 'm'; break; }
         // the greatest height, after the n-th bounce if asked ("how high does it go after the second bounce")
         const after = fin(a.afterBounce) ? eventFor(run, thing, 'bounce', a.afterBounce)?.t ?? null : start.t;
