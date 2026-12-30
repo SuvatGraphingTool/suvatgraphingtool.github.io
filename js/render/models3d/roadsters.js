@@ -147,7 +147,7 @@ export function sedan(THREE, { color = 0xb8322c, open = 0, openX = -0.6 } = {}) 
  * colour, a cream band, doors at the front of the near side, wheels in arches, a roof pod, mirrors on stalks.
  * @returns { o, wheels, r, L, H }
  */
-export function coach(THREE, { L = 12, H = 3, color = 0xc8302c, pod = true } = {}) {
+export function coach(THREE, { L = 12, H = 3, color = 0xc8302c, pod = true, doors = 1 } = {}) {
   const { std, phys, mesh, at, slab, wheel } = kit(THREE);
   const g = new THREE.Group(), W = 2.55, R = 0.5, clr = 0.3, xs = [L / 2 - 2.6, -L / 2 + 3.2];
   const paint = phys({ color, roughness: 0.38, metalness: 0.15, clearcoat: 0.9, clearcoatRoughness: 0.12 });
@@ -170,12 +170,16 @@ export function coach(THREE, { L = 12, H = 3, color = 0xc8302c, pod = true } = {
     for (let i = 0; i <= n; i++) { const x = -L / 2 + 0.35 + ((L - 1.6) * i) / n; g.add(at(mesh(new THREE.BoxGeometry(0.12, hi - lo + 0.04, 0.03), paint, false), x, (lo + hi) / 2, z * 1.002)); }
     g.add(at(mesh(new THREE.BoxGeometry(L - 0.9, 0.05, 0.03), steel, false), -0.35, lo + 0.2, z * 1.004));   // (the rail where the sliding panes meet)
     g.add(at(mesh(new THREE.BoxGeometry(L - 0.1, 0.13, 0.03), cream, false), 0, lo - 0.16, z * 1.002));
-    g.add(at(mesh(new THREE.BoxGeometry(L - 0.2, 0.3, 0.035), black, false), 0, clr + 0.18, z * 1.003));
   }
   // the windscreen (raked, in two panes), the destination screen over it, the back window
   const ws = mesh(new THREE.BoxGeometry(0.03, H - 1.45, W - 0.22), glass, false); ws.position.set(L / 2 - rake * 0.55 + 0.02, (1.1 + H - 0.35) / 2, 0); ws.rotation.z = Math.atan2(rake, H - 1.05 - rf) ; g.add(ws);
   g.add(at(mesh(new THREE.BoxGeometry(0.04, H - 1.45, 0.06), black, false), L / 2 - rake * 0.55 + 0.04, (1.1 + H - 0.35) / 2, 0));
   g.add(at(mesh(new THREE.BoxGeometry(0.03, H * 0.3, W - 0.6), glass, false), -L / 2 + 0.005, H * 0.72, 0));
+  // the destination board over the windscreen, lit, and the route number on the side by the door
+  const dest = (() => { try { const cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv || !cv.getContext) return null; cv.width = 256; cv.height = 48; const q = cv.getContext('2d'); q.fillStyle = '#121212'; q.fillRect(0, 0, 256, 48); q.fillStyle = '#ffae2c'; q.font = 'bold 32px monospace'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('12  TOWN', 128, 25); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; } catch { return null; } })();
+  const destM = std({ color: dest ? 0xffffff : 0xffae2c, map: dest, emissive: 0xffffff, emissiveMap: dest, emissiveIntensity: dest ? 0.9 : 0.3, roughness: 0.4 });
+  g.add(at(mesh(new THREE.BoxGeometry(0.03, 0.3, W - 0.6), destM, false), L / 2 - rake + 0.03, H - 0.2, 0));
+  g.add(at(mesh(new THREE.BoxGeometry(0.9, 0.2, 0.02), destM, false), L / 2 - 2.4, H - 0.45, doors * (W / 2 + 0.03)));
   // lamps, grille, bumpers, plate
   const head = std({ color: 0xf6f7f8, emissive: 0xfff1d2, emissiveIntensity: 0.35, roughness: 0.1 }), tail = std({ color: 0xa3101a, emissive: 0x7a0610, emissiveIntensity: 0.5, roughness: 0.2 });
   for (const sz of [-1, 1]) {
@@ -188,10 +192,10 @@ export function coach(THREE, { L = 12, H = 3, color = 0xc8302c, pod = true } = {
   g.add(at(mesh(new THREE.BoxGeometry(0.14, 0.28, W + 0.02), black), L / 2 - 0.04, clr + 0.18, 0));
   g.add(at(mesh(new THREE.BoxGeometry(0.14, 0.28, W + 0.02), black), -L / 2 + 0.04, clr + 0.18, 0));
   g.add(at(mesh(new THREE.BoxGeometry(0.02, 0.12, 0.52), std({ color: 0xf3f1e6, roughness: 0.5 })), L / 2 + 0.04, 0.56, 0));
-  // the doors near the front of the near side, glazed, a black frame round each leaf
+  // the doors near the front, on the side named (+1 the near side), glazed, a black frame round each leaf
   for (const x of [L / 2 - 1.05, L / 2 - 1.6]) {
-    g.add(at(mesh(new THREE.BoxGeometry(0.5, H - 0.75, 0.02), glass, false), x, clr + (H - 0.75) / 2 + 0.05, W / 2 + 0.03));
-    for (const dx of [-0.25, 0.25]) g.add(at(mesh(new THREE.BoxGeometry(0.04, H - 0.7, 0.03), black, false), x + dx, clr + (H - 0.75) / 2 + 0.05, W / 2 + 0.035));
+    g.add(at(mesh(new THREE.BoxGeometry(0.5, H - 0.75, 0.02), glass, false), x, clr + (H - 0.75) / 2 + 0.05, doors * (W / 2 + 0.03)));
+    for (const dx of [-0.25, 0.25]) g.add(at(mesh(new THREE.BoxGeometry(0.04, H - 0.7, 0.03), black, false), x + dx, clr + (H - 0.75) / 2 + 0.05, doors * (W / 2 + 0.035)));
   }
   // the roof: an air-conditioning pod, in the body's colour
   if (pod) g.add(at(slab((() => { const q = new THREE.Shape(); q.moveTo(-1.6, 0); q.lineTo(1.4, 0); q.quadraticCurveTo(1.7, 0, 1.7, 0.16); q.lineTo(-1.6, 0.22); q.lineTo(-1.6, 0); return q; })(), 1.7, 0.05, cream, 3), 0.3, H - 0.02, 0));
@@ -220,8 +224,8 @@ export function quadruped(THREE, C) {
   const tg = new THREE.LatheGeometry(prof, 24), tp = tg.attributes.position;
   for (let i = 0; i < tp.count; i++) {
     const u = tp.getY(i), x = (u - 0.5) * L * 0.84, ry = tp.getZ(i), rz = tp.getX(i);
-    const y = ry * H * 0.2 - (ry < 0 ? 0.05 * H * Math.sin(u * PI) : 0) + 0.02 * H * Math.sin(u * PI * 2);   // (the belly hangs a little)
-    tp.setXYZ(i, x, legH + H * 0.16 + y, rz * L * 0.15);
+    const y = ry * H * 0.245 - (ry < 0 ? 0.06 * H * Math.sin(u * PI) : 0) + 0.02 * H * Math.sin(u * PI * 2);   // (the belly hangs a little)
+    tp.setXYZ(i, x, legH + H * 0.17 + y, rz * L * 0.175);
   }
   tg.computeVertexNormals();
   body.add(mesh(tg, coat));
@@ -230,12 +234,13 @@ export function quadruped(THREE, C) {
     const m = mesh(new THREE.SphereGeometry(1, 18, 12), coat); m.scale.set(L * sx, H * sy, L * sz * 0.62); m.position.set(x, legH + H * 0.1, s * L * 0.07); body.add(m);
   }
   // the neck, up and forward from the withers, thick at its root
-  const ng = new THREE.CylinderGeometry(L * 0.058, L * 0.095, L * 0.36, 14); const neck = mesh(ng, coat);
+  const ng = new THREE.CylinderGeometry(L * 0.068, L * 0.11, L * 0.36, 14); const neck = mesh(ng, coat);
   neck.position.set(L * 0.44, legH + H * 0.38, 0); neck.rotation.z = -0.62; body.add(neck);
   // the head: a skull, a long tapering muzzle, the nose; eyes, ears out sideways, horns swept back, a beard
   const head = new THREE.Group(); head.position.set(L * 0.56, legH + H * 0.58, 0); body.add(head);
-  const skull = mesh(new THREE.SphereGeometry(1, 20, 14), face); skull.scale.set(L * 0.085, L * 0.075, L * 0.065); head.add(skull);
-  const mz = mesh(new THREE.CylinderGeometry(L * 0.036, L * 0.06, L * 0.17, 14), face); mz.rotation.z = PI / 2 + 0.75; mz.position.set(L * 0.075, -L * 0.07, 0); head.add(mz);
+  const skull = mesh(new THREE.SphereGeometry(1, 20, 14), coat); skull.scale.set(L * 0.095, L * 0.085, L * 0.072); head.add(skull);
+  const mz = mesh(new THREE.CylinderGeometry(L * 0.042, L * 0.066, L * 0.18, 14), face); mz.rotation.z = PI / 2 + 0.75; mz.position.set(L * 0.075, -L * 0.07, 0); head.add(mz);
+  for (const s2 of [-1, 1]) { const st = mesh(new THREE.BoxGeometry(L * 0.15, L * 0.03, L * 0.012), face); st.position.set(L * 0.06, -L * 0.03, s2 * L * 0.058); st.rotation.z = -0.75; head.add(st); }
   const ns = mesh(new THREE.SphereGeometry(L * 0.04, 12, 10), nose); ns.scale.set(1, 0.8, 1.05); ns.position.set(L * 0.13, -L * 0.13, 0); head.add(ns);
   for (const s of [-1, 1]) {
     const e = mesh(new THREE.SphereGeometry(L * 0.016, 10, 8), eyeM, false); e.position.set(L * 0.035, L * 0.012, s * L * 0.058); head.add(e);
@@ -256,12 +261,87 @@ export function quadruped(THREE, C) {
   const up = legH * 0.5, low = legH * 0.5, legs = [];
   for (const [lx, front] of [[L * 0.3, true], [-L * 0.31, false]]) for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(lx, legH, s * L * 0.085);
-    const th = mesh(new THREE.CylinderGeometry(L * 0.05, L * 0.032, up, 10), coat); th.position.set(front ? 0 : -L * 0.01, -up / 2, 0); th.rotation.z = front ? 0 : -0.12; hip.add(th);
+    const th = mesh(new THREE.CylinderGeometry(L * 0.068, L * 0.04, up, 10), coat); th.position.set(front ? 0 : -L * 0.01, -up / 2, 0); th.rotation.z = front ? 0 : -0.12; hip.add(th);
     const knee = new THREE.Group(); knee.position.y = -up; hip.add(knee);
-    const jt = mesh(new THREE.SphereGeometry(L * 0.03, 10, 8), coat); knee.add(jt);
-    const sh = mesh(new THREE.CylinderGeometry(L * 0.022, L * 0.019, low - L * 0.06, 8), front ? coat : coat); sh.position.y = -(low - L * 0.06) / 2; knee.add(sh);
+    const jt = mesh(new THREE.SphereGeometry(L * 0.036, 10, 8), patch); knee.add(jt);
+    const sh = mesh(new THREE.CylinderGeometry(L * 0.03, L * 0.024, low - L * 0.06, 8), patch); sh.position.y = -(low - L * 0.06) / 2; knee.add(sh);
     for (const dz of [-1, 1]) { const hf = mesh(new THREE.CylinderGeometry(L * 0.012, L * 0.02, L * 0.05, 8), hoofM); hf.scale.set(1.3, 1, 0.8); hf.position.set(L * 0.008, -low + L * 0.025, dz * L * 0.011); knee.add(hf); }
     body.add(hip); legs.push({ hip, knee, front });
   }
   return { outer, pivot, head, tail, legs };
+}
+
+/**
+ * A diesel shunting locomotive, about 9 m long: a long bonnet ahead of the cab with its grilles and doors, the cab at
+ * the back with its windows, a running plate at deck height (1.2 m, the wagons'), handrails, buffers and a beam
+ * striped yellow and black at each end, three axles coupled by rods, on rails whose heads are at `rail`.
+ * @returns { o, wheels (turning about z), r, L }
+ */
+export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
+  const { std, phys, mesh, at, slab } = kit(THREE);
+  const g = new THREE.Group(), L = 9, W = 2.6, F = 1.2, R = 0.5, yC = rail + R;
+  const paint = phys({ color, roughness: 0.42, metalness: 0.15, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+  const yellow = phys({ color: 0xf2c230, roughness: 0.45, clearcoat: 0.6 }), black = std({ color: 0x16171a, roughness: 0.7, metalness: 0.2 });
+  const steel = std({ color: 0x8c9096, metalness: 0.85, roughness: 0.35 }), glass = phys({ color: 0x1b2632, roughness: 0.05, metalness: 0.2, clearcoat: 1 });
+  const grime = std({ color: 0x2a2826, roughness: 0.9 });
+  // the frame and running plate, the fuel tank and battery boxes under it
+  g.add(at(mesh(new THREE.BoxGeometry(L - 0.2, 0.32, W - 0.5), black), 0, F - 0.2, 0));
+  g.add(at(mesh(new THREE.BoxGeometry(L, 0.06, W), grime), 0, F, 0));
+  g.add(at(mesh(new THREE.BoxGeometry(2.4, 0.55, W - 0.7), black), 0.6, F - 0.55, 0));
+  // the bonnet: a rounded profile, narrower than the plate, with louvred doors along each side
+  const hood = new THREE.Shape(); const hx0 = -1.2, hx1 = L / 2 - 0.35, hy1 = F + 2.05;
+  hood.moveTo(hx0, F); hood.lineTo(hx1, F); hood.lineTo(hx1, hy1 - 0.25); hood.quadraticCurveTo(hx1, hy1, hx1 - 0.25, hy1); hood.lineTo(hx0, hy1); hood.lineTo(hx0, F);
+  g.add(slab(hood, 1.9, 0.12, paint, 4));
+  for (const sz of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const x = hx0 + 0.45 + i * ((hx1 - hx0 - 0.7) / 4) + 0.3;
+    g.add(at(mesh(new THREE.BoxGeometry(0.9, 1.5, 0.02), paint), x, F + 1.0, sz * 0.96));
+    for (let k = 0; k < 7; k++) g.add(at(mesh(new THREE.BoxGeometry(0.6, 0.03, 0.025), black, false), x, F + 1.35 + k * 0.07, sz * 0.97));
+    g.add(at(mesh(new THREE.BoxGeometry(0.05, 0.12, 0.03), steel, false), x + 0.36, F + 0.9, sz * 0.975));
+  }
+  // the radiator grille and a lamp at the front of the bonnet, the exhaust on top
+  g.add(at(mesh(new THREE.BoxGeometry(0.03, 1.1, 1.3), black, false), hx1 + 0.005, F + 1.15, 0));
+  for (let k = 0; k < 10; k++) g.add(at(mesh(new THREE.BoxGeometry(0.035, 0.03, 1.3), steel, false), hx1 + 0.02, F + 0.65 + k * 0.1, 0));
+  const lampM = std({ color: 0xfff6dc, emissive: 0xfff1c4, emissiveIntensity: 0.6, roughness: 0.2 });
+  g.add(at(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 16).rotateZ(Math.PI / 2), lampM), hx1 + 0.02, hy1 - 0.25, 0));
+  g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.45, 14), black), 1.6, hy1 + 0.2, 0));
+  // the cab: taller and the full width, windows all round, a curved roof
+  const cx0 = -L / 2 + 0.3, cx1 = hx0, cy1 = F + 2.75;
+  const cab = new THREE.Shape(); cab.moveTo(cx0, F); cab.lineTo(cx1, F); cab.lineTo(cx1, cy1 - 0.12); cab.quadraticCurveTo((cx0 + cx1) / 2, cy1 + 0.18, cx0, cy1 - 0.12); cab.lineTo(cx0, F);
+  g.add(slab(cab, W - 0.2, 0.1, paint, 4));
+  for (const sz of [-1, 1]) {
+    const z = sz * (W / 2 - 0.09);
+    g.add(at(mesh(new THREE.BoxGeometry(1.0, 0.85, 0.02), glass, false), (cx0 + cx1) / 2 + 0.35, F + 1.75, z));
+    g.add(at(mesh(new THREE.BoxGeometry(0.62, 1.7, 0.02), black, false), (cx0 + cx1) / 2 - 0.55, F + 1.05, z * 1.001));   // (the door)
+    g.add(at(mesh(new THREE.BoxGeometry(0.4, 0.5, 0.025), glass, false), (cx0 + cx1) / 2 - 0.55, F + 1.6, z * 1.002));
+  }
+  for (const [x, s] of [[cx1 + 0.005, 1], [cx0 - 0.005, -1]]) for (const zz of [-0.55, 0.55]) g.add(at(mesh(new THREE.BoxGeometry(0.02, 0.75, 0.85), glass, false), x, F + 1.85, zz * s));
+  // handrails along the plate, steps at the corners
+  for (const sz of [-1, 1]) {
+    const z = sz * (W / 2 - 0.05);
+    g.add(at(mesh(new THREE.CylinderGeometry(0.02, 0.02, hx1 - hx0 + 0.3, 8).rotateZ(Math.PI / 2), yellow), (hx0 + hx1) / 2, F + 0.95, z));
+    for (let x = hx0 + 0.1; x <= hx1 + 0.1; x += (hx1 - hx0) / 4) g.add(at(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 8), yellow), x, F + 0.48, z));
+    for (const x of [-L / 2 + 0.2, L / 2 - 0.25]) { g.add(at(mesh(new THREE.BoxGeometry(0.4, 0.03, 0.3), black), x, F - 0.45, sz * (W / 2 - 0.1))); g.add(at(mesh(new THREE.BoxGeometry(0.4, 0.03, 0.3), black), x, F - 0.8, sz * (W / 2 - 0.1))); }
+  }
+  // the buffer beams, striped, and the buffers
+  const stripes = (x, s) => {
+    g.add(at(mesh(new THREE.BoxGeometry(0.12, 0.5, W), yellow), x, F - 0.3, 0));
+    for (let i = -3; i <= 3; i++) { const st = mesh(new THREE.BoxGeometry(0.02, 0.62, 0.16), black, false); st.position.set(x + s * 0.065, F - 0.3, i * 0.36); st.rotation.x = 0.7; g.add(st); }
+    for (const zz of [-0.87, 0.87]) { g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.42, 14).rotateZ(Math.PI / 2), steel), x + s * 0.24, F - 0.3, zz)); g.add(at(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20).rotateZ(Math.PI / 2), steel), x + s * 0.45, F - 0.3, zz)); }
+    g.add(at(mesh(new THREE.BoxGeometry(0.3, 0.12, 0.12), black), x + s * 0.2, F - 0.32, 0));
+  };
+  stripes(L / 2, 1); stripes(-L / 2, -1);
+  // three axles, coupled: wheels with their balance weights, the coupling rods outside them, the axleboxes
+  const wheels = [], xs = [-1.9, -0.25, 1.4], rods = [];
+  const wheelM = std({ color: 0x24262a, metalness: 0.5, roughness: 0.55 }), rim = std({ color: 0xb8bcc2, metalness: 0.9, roughness: 0.3 });
+  for (const x of xs) for (const sz of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(x, yC, sz * 0.72);
+    w.add(mesh(new THREE.CylinderGeometry(R, R, 0.13, 28).rotateX(Math.PI / 2), wheelM));
+    w.add(at(mesh(new THREE.TorusGeometry(R - 0.03, 0.03, 8, 28), rim), 0, 0, sz * 0.07));
+    const bw = mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.05, 20, 1, false, 0, Math.PI * 0.7).rotateX(Math.PI / 2), black, false); bw.position.z = sz * 0.07; w.add(bw);
+    g.add(w); wheels.push(w);
+    g.add(at(mesh(new THREE.BoxGeometry(0.32, 0.36, 0.2), black), x, yC, sz * 1.0));
+  }
+  for (const sz of [-1, 1]) { const rod = mesh(new THREE.BoxGeometry(xs[2] - xs[0] + 0.2, 0.08, 0.04), steel); rod.position.set((xs[0] + xs[2]) / 2, yC, sz * 0.86); g.add(rod); rods.push(rod); }
+  const spin = (d) => { const a = -d / R; for (const w of wheels) w.rotation.z = a; for (const r of rods) { r.position.y = yC + Math.sin(a) * 0.22; r.position.x = (xs[0] + xs[2]) / 2 + Math.cos(a) * 0.22; } };
+  return { o: g, wheels, spin, r: R, L };
 }

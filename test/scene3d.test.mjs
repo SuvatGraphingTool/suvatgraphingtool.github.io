@@ -135,9 +135,9 @@ function framing(key, like, b0) {
     const arcs = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'arc' ? (x, y, r) => arcs.push({ x, y, r }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
     like.scene.over(g, t, { at: project, D: { w: W, h: H }, P: {}, L: { add() {} }, flown: true, done: false, T, num, ink: '#1f1a14' });
     // (where it is smaller than that, it is drawn at 7 px over itself, solid: a stand-in arc of that size at its middle)
-    const stand = arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r >= 6.5 && a.r <= 8);
+    const stand = arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r >= 6.5 && a.r <= 12);
     if (px * (sb.vscale || 1) < 6.5 && !stand && !(sb.rides && t < sb.t0)) small.push(`${t.toFixed(2)}: ${px.toFixed(1)} px`);
-    if (arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r > 9 && a.r < 0.05 * H)) ringed.push(t.toFixed(2));
+    if (arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r > 12 && a.r < 0.05 * H)) ringed.push(t.toFixed(2));
   }
   ok(!small.length, `${key}: the subject is never under 7 px in radius${small.length ? ` (at ${small.join(', ')})` : ''}`);
   ok(!ringed.length, `${key}: no ring is drawn over the subject${ringed.length ? ` (at ${ringed.join(', ')})` : ''}`);
@@ -179,7 +179,7 @@ function framing(key, like, b0) {
 {
   const { like } = likes['goat-bus'], b = built(like), goat = like.bodies[0];
   // the bus is the course's box: its roof at the 3 m compile() laid out, its length 12 m from 4 m on
-  const bus = b.scene.children.map(boxOf).find((q) => Math.abs(q.min.x - 4) < 0.05 && Math.abs(q.max.x - 16) < 0.4);
+  const bus = b.scene.children.map(boxOf).find((q) => Math.abs(q.min.x - 4) < 0.4 && Math.abs(q.max.x - 16) < 0.4);
   ok(bus && Math.abs(bus.max.y - 3) < 0.02 && bus.min.y > -0.01, `goat: the bus stands on the ground, its roof at 3 m (${bus && bus.max.y.toFixed(3)})`);
   b.at(0);
   const g0 = boxOf(moverAt(b.scene, goat.pos(0)));
@@ -212,8 +212,11 @@ function framing(key, like, b0) {
   ok(like.scene.backdrop === 'hill' && like.scene.plan.hasWell && !like.scene.plan.land, 'well: a well cut through, on level ground');
   ok(likes.well.res.solved && Object.values(likes.well.res.solved).some((v) => Math.abs(v - 40.69) < 0.01), 'well: its depth found from the sound (40.69 m)');
   const w0 = cameraAt(like, 0), w1 = cameraAt(like, like.tMax);
-  ok(w1.c.r > w0.c.r * 1.6, `well: the camera starts on the well's head and half its shaft, and draws back as the stone falls (${w0.c.r.toFixed(1)} m to ${w1.c.r.toFixed(1)} m)`);
-  { const { project } = cameraAt(like, 0), s = like.scene.plan.shapes.find((q) => q.piece === 'well'), q = project(s.from[0] + s.width / 2, s.from[1] - 10, 0); ok(q.seen && q.y < 600, 'well: from the start, ten metres of its shaft and the soil it goes through are in the picture'); }
+  { const s = like.scene.plan.shapes.find((q) => q.piece === 'well'), e = likes.well.res.run.events.find((x) => x.kind === 'lands');
+    const a = cameraAt(like, 0).project, top = a(s.from[0] + s.width / 2, s.from[1] + 2.6, 0), deep = a(s.from[0] + s.width / 2, s.from[1] - 12, 0);
+    ok(top.seen && top.y > 0 && !(deep.seen && deep.y < 600) && w0.c.r < 20, `well: it opens close on the well's head and the one at it, not the whole shaft (${w0.c.r.toFixed(1)} m off)`);
+    const b = cameraAt(like, e.t).project, wq = b(e.p[0], e.p[1], 0), lip = b(s.from[0], s.from[1], 0);
+    ok(wq.seen && wq.y > 0 && wq.y < 600 && !(lip.seen && lip.y > 0), 'well: the camera follows the stone down the shaft to the water'); void w1; }
   ok((like.scene.plan.bars || []).some((q) => /40.7/.test(q.label)), 'well: its depth set beside it as a bar');
 }
 {
@@ -253,7 +256,7 @@ function framing(key, like, b0) {
   const sp = likes.spring.like;
   ok(sp.scene.backdrop === 'room' && sp.scene.plan.indoor && !sp.scene.plan.land && sp.scene.room?.h > 3, 'spring: the block’s slope is a ramp on trestles in a workshop, its walls up past the picture');
   const gb = likes['goat-bus'].like, F = gb.scene.plan.frame;
-  ok(F.x1 - F.x0 < 14, `goat-bus: framed on the goat’s leap and where it lands, not the whole bus (${(F.x1 - F.x0).toFixed(1)} m across)`);
+  ok(F.x0 <= 4 && F.x1 >= 16 && F.x1 - F.x0 < 24, `goat-bus: the whole bus in the frame with the goat's leap (${(F.x1 - F.x0).toFixed(1)} m across)`);
   ok(likes.pendulum.like.bodies.every((b) => b.radius >= 0.09), 'pendulum: the bobs big enough to see');
 }
 

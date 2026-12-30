@@ -373,11 +373,12 @@ function build(o, envFor, sets) {
   // (a scene may ask for more of the sun and less of the sky's light: a stronger key and darker shadows, for a room or
   // the snow, where the even light flattens everything)
   const LS = f.scene.light || {};
-  scene.add(new THREE.HemisphereLight(K.sky, K.floor, open || indoor ? LS.amb ?? K.amb : 0.6));
+  // (on snow the light from the sky is blue: the shade on it is blue, not grey — LS.skyTint)
+  scene.add(new THREE.HemisphereLight(LS.skyTint ?? K.sky, LS.floorTint ?? K.floor, open || indoor ? LS.amb ?? K.amb : 0.6));
   const sun = new THREE.DirectionalLight(K.sun, LS.power ?? K.power); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0005; sun.shadow.normalBias = indoor ? 0.004 : 0.02;
   scene.add(sun, sun.target);
   // a soft fill from where the student stands, so a face turned away from the sun is still read (no shadow of its own)
-  const fill = new THREE.DirectionalLight(K.sky, LS.fill ?? K.fill ?? 0.35); fill.position.set(camX + 3, 4, 10); fill.target.position.set(camX, 0, 0); scene.add(fill, fill.target);
+  const fill = new THREE.DirectionalLight(LS.skyTint ?? K.sky, LS.fill ?? K.fill ?? 0.35); fill.position.set(camX + 3, 4, 10); fill.target.position.set(camX, 0, 0); scene.add(fill, fill.target);
   const lie = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
   const GW = wide * 60 + 400, GD = wide * 36 + 300, gz = -GD / 2 + wide * 6 + 60;
   const ship = f.bodies.find((b) => b.sprite === 'ship'), cliff = f.scene.props.find((p) => p.kind === 'cliff');
@@ -388,7 +389,8 @@ function build(o, envFor, sets) {
   if (indoor) {
     // a school laboratory sized to what is on show (js/render/parts3d.js room)
     scene.background = new THREE.Color(0xe8e1d4);
-    scene.add(parts().room(f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }));
+    // (a rig on a bench has the bench top at the engine's level 0: the room's floor a bench's height below it)
+    const rm = parts().room(f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }); rm.position.y = f.scene.room?.y0 || 0; scene.add(rm);
   } else if (kind === 'hill') {
     // the setting lays its own tilted ground (js/render/kits3d.js power): only the sky and the haze are the stage's
   } else if (kind === 'range') {
@@ -638,7 +640,7 @@ export async function make(opts = {}) {
   await Promise.all(Object.entries(LOAD).map(([name, get]) => get().then((m) => { if (typeof m.dress === 'function') sets[name] = m.dress; }).catch((e) => console.error('sets3d', name, e))));
   let W = null, sig = '', size = '', last = null, wideNow = false;
   let doneAt = null;   // when the motion last ended, for the swing to the side view
-  const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
+  const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), ray = new THREE.Raycaster();
 
   /** One view's camera for this instant: close on its movers and going with them, or back on the whole scene.
       A pure function of the time, so the bar can take it anywhere. */
@@ -775,6 +777,20 @@ export async function make(opts = {}) {
           return { x: cam.position.x + v3.x * q, y: cam.position.y + v3.y * q };
         },
         sizeOf,
+        /** Whether a point of radius r (m) is in clear view: nothing solid between the camera and it (glass, haze and
+            anything see-through let it through). For a scene's overlay, which stands a thing in where it is hidden. */
+        visible(x, y, z = 0, r = 0) {
+          const cam = V[0].cam; v3.set(x, y, z); const d = v3.distanceTo(cam.position); if (d < 1e-6) return true;
+          W.scene.updateMatrixWorld(); ray.set(cam.position, v3.sub(cam.position).normalize()); ray.near = cam.near; ray.far = Math.max(d - r * 1.25, cam.near * 2);
+          for (const hit of ray.intersectObjects(W.scene.children, true)) {
+            const o = hit.object, m = Array.isArray(o.material) ? o.material[0] : o.material;
+            let shown = true; for (let q = o; q; q = q.parent) if (!q.visible) { shown = false; break; }
+            if (!shown || !(o.isMesh || o.isInstancedMesh) || !m || m.visible === false) continue;
+            if ((m.transparent && (m.opacity ?? 1) < 0.7) || m.side === THREE.BackSide || o.renderOrder < -5) continue;
+            return false;
+          }
+          return true;
+        },
       };
     },
   };
