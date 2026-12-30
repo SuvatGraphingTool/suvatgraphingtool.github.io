@@ -472,7 +472,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
   // large, and the thing it lands on runs away from it, whole, in perspective)
   const onto = kind === 'field' && shapes.some((s) => s.piece === 'box' && s.length <= 20 && s.from[0] > sub0.pos(0).x + 0.5);
-  const [yaw, pitch, fov, fillW, fillH] = kind === 'coast' && cliffCar ? [16, 13, 46, 0.75, 0.82] : kind === 'coast' && cranes.length ? [0, 4, 46, 0.78, 0.82] :   /* (a crane's load seen square on: where it is let go, beyond the cliff's edge or not, is read true, not foreshortened against the clifftop behind it) */ kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.98, 0.94] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
+  const [yaw, pitch, fov, fillW, fillH] = kind === 'coast' && cliffCar ? [16, 13, 46, 0.75, 0.82] : kind === 'coast' && cranes.length ? [8, 6, 46, 0.78, 0.82] :   /* (a crane's load seen square on: where it is let go, beyond the cliff's edge or not, is read true, not foreshortened against the clifftop behind it) */ kind === 'lab' && workshop ? [10, 24, 35, 0.96, 0.92] : kind === 'lab' && bench && bodies.every((b) => b.family === 'bob') ? [10, 13, 35, 0.98, 0.94] : onto ? [-34, 7, 40, 0.86, 0.84] : look0;
   // on level ground the picture is composed in thirds: the horizon on the upper third line, the ground the motion
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
@@ -527,7 +527,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (kind === 'coast' && cranes.length) {
       const cr = cranes[0], hold = bodies.find((b) => b.segs.some((g) => g.kind === 'swing')) || sub0, fs = hold.segs.find((g) => g.kind === 'fly'), tr = fs ? fs.t0 : tMax;
       const sw = []; for (let j = 0; j <= 24; j++) sw.push(hold.pos(hold.t0 + ((tr - hold.t0) * j) / 24));
-      const xs = sw.map((p) => p.x), ys = sw.map((p) => p.y), S = { x0: Math.min(cr.xm - 2, Math.min(...xs) - 8), x1: Math.max(...xs) + 8, y0: Math.min(cr.yb, Math.min(...ys) - 6), y1: Math.max(cr.pivot[1], ...ys) + 3, z0: -2, z1: 2 };
+      const xs = sw.map((p) => p.x), ys = sw.map((p) => p.y), S = { x0: Math.min(cr.xm - 2, Math.min(...xs) - 8), x1: Math.max(...xs) + 8, y0: Math.min(cr.yb - 14, Math.min(...ys) - 6), y1: Math.max(cr.pivot[1], ...ys) + 3, z0: -2, z1: 2 };
       if (t <= tr) B = S;
       else {
         const te = hold.tEnd, p = hold.pos(Math.min(t, te)), q2 = hold.pos(Math.min(t + 0.4, te)), k0 = clamp((t - tr) / 0.9, 0, 1), k = k0 * k0 * (3 - 2 * k0);
