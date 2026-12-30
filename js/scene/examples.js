@@ -68,6 +68,16 @@ export const BANK = [
       scene: { course: [{ piece: 'ground' }], things: [{ id: 'one', is: 'ball', start: { at: 'ground.start' }, launch: { speed: 20, dir: 'up' } }, { id: 'two', is: 'ball', start: { at: 'ground.start', when: 1 }, launch: { speed: 25, dir: 'up' } }], asks: [{ q: 'time', thing: 'two', at: 'meet', with: 'one', from: 'start' }, { q: 'height', thing: 'two', at: 'meet', with: 'one' }] } },
   },
   {
+    text: 'A ball is dropped from a height of 20 m onto the floor and bounces back up to 10 m. Find the coefficient of restitution.',
+    reply: { restate: 'The ball falls 20 m from rest, bounces once, and rises to 10 m. The floor’s e is unknown; the 10 m bounce fixes it.',
+      scene: { course: [{ piece: 'ground', e: '?' }], things: [{ id: 'ball', is: 'ball', start: { at: 'ground.start', height: 20 } }], asks: [{ q: 'max height', thing: 'ball', afterBounce: 1 }], given: [{ thing: 'ball', 'max height': 10, afterBounce: 1 }] } },
+  },
+  {
+    text: 'A crate is pushed up a 20° slope, leaving the bottom at 6 m/s, and comes to rest 2 m up the slope. Find the coefficient of friction.',
+    reply: { restate: 'The crate starts up the slope at 6 m/s and slows to rest after 2 m. The slope’s μ is unknown; stopping after 2 m fixes it.',
+      scene: { course: [{ piece: 'hill', angle: 20, mu: '?' }], things: [{ id: 'crate', is: 'crate', start: { at: 'hill.bottom' }, launch: { speed: 6, dir: 'forward' } }], asks: [{ q: 'distance', thing: 'crate', at: 'stops' }], given: [{ thing: 'crate', at: 'stops', distance: 2 }] } },
+  },
+  {
     text: 'A motorbike leaves a ramp at 25° with a speed of 18 m/s to jump a river 20 m wide. The far bank is 3 m lower than the lip of the ramp. How far past the lip does it land?',
     reply: { restate: 'The bike leaves the lip at 18 m/s, 25° up, crosses the 20 m river and comes down on the far bank, 3 m below the lip.',
       scene: { course: [{ piece: 'ramp', angle: 25 }, { piece: 'gap', is: 'river', length: 20 }, { piece: 'drop', height: 3 }, { piece: 'ground', is: 'bank' }], things: [{ id: 'bike', is: 'motorbike', start: { at: 'ramp.lip' }, launch: { speed: 18, angle: 25 } }], asks: [{ q: 'distance', thing: 'bike', at: 'lands' }] } },
@@ -96,7 +106,7 @@ const IDEAS = {
   meet: /\b(meet|meets|catch|catches|overtake|level with|same time|later)\b/i,
   clear: /\b(clear|clears|wall|hedge|net|fence|over the|just)\b/i,
   swing: /\b(pendulum|string|cable|rope|swing|swings|bob)\b/i,
-  unknown: /\b(what speed|what angle|find (the )?(speed|angle|height|depth|acceleration|deceleration)|how deep|needs?)\b/i,
+  unknown: /\b(what speed|what angle|find (the )?(speed|angle|height|depth|acceleration|deceleration|coefficient)|how deep|needs?|coefficient|restitution|coeff)\b/i,
   edge: /\b(cliff|ledge|table|shelf|tower|roof|bridge|building|edge|off)\b/i,
   height: /\b(head height|above the ground|metres? up|at a height)\b/i,
   brake: /\b(brake|brakes|braking|decelerat|stops|comes to rest)\b/i,

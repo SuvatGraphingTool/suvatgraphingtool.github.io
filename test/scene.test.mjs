@@ -511,6 +511,7 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(r.ok && near(r.answers[0].value, 20 * Math.cos(30 * rad) * t, 1e-6), `far bank 5 m lower: lands ${(20 * Math.cos(30 * rad) * t).toFixed(2)} m past the lip (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
   const { examplesFor } = await import('../js/scene/reader.js');
   ok(examplesFor('A jet ski jumps a 15 m gorge and lands 5 m lower. Will it clear it?').some((e) => /far bank is 3 m lower/.test(e.text)), 'the picker hands a jump to a lower bank its worked example');
+  ok(examplesFor('a piano is pushed up a ramp with initial velocity 2m/s, it comes to rest 4m up, what is the coeff of friction?').some((e) => /coefficient of friction/.test(e.text)) && examplesFor('a ball is dropped from 20m onto a trampoline, it bounces back up to 10m, what is the restitution coeff?').some((e) => /coefficient of restitution/.test(e.text)), 'the picker hands "find μ" and "find e" their worked examples');
 }
 
 // a spring met after the motion: its compression is a fact, not a spring gun
