@@ -23,10 +23,31 @@ import { sceneLike, familyOf } from '../js/scene/like3d.js';
 import { holdArrows } from '../js/render/util.js';
 import { MODELS, pathOf, atlasOf, readGLB } from '../js/render/assets3d.js';
 import fs from 'node:fs';
+import os from 'node:os';
+import { spawn } from 'node:child_process';
 import { T, num } from '../js/notation.js';
 
+// Building every demonstration takes a couple of minutes one after another, so the file shares itself out: run with
+// nothing set, it starts SHARDS copies of itself side by side, each taking its turn of the demonstrations and of the
+// blocks below, and adds up what they say. Every check still runs, once.  (SHARD=2/6 node … runs one share alone.)
+const [ME, SHARDS] = (process.env.SHARD || '').split('/').map(Number);
+if (!SHARDS) {
+  const n = Math.max(1, Math.min(6, (os.availableParallelism?.() ?? 4) >> 1));
+  const all = await Promise.all(Array.from({ length: n }, (_, i) => new Promise((res) => {
+    const c = spawn(process.execPath, [import.meta.filename], { env: { ...process.env, SHARD: `${i}/${n}` } }); let o = '';
+    c.stdout.on('data', (d) => (o += d)); c.stderr.on('data', (d) => (o += d)); c.on('close', (code) => res({ o, code }));
+  })));
+  let p = 0, f = 0, dead = 0;
+  for (const { o, code } of all) { const m = /(\d+) passed, (\d+) failed\s*$/.exec(o); if (m) { p += +m[1]; f += +m[2]; } else dead++; const rest = o.replace(/\d+ passed, \d+ failed\s*$/, '').trimEnd(); if (rest) console.log(rest); if (code && !m) console.log(`  FAIL a share of the tests stopped (exit ${code})`); }
+  console.log(`${p} passed, ${f + dead} failed`);
+  process.exit(f + dead ? 1 : 0);
+}
+let turn = 0;
+const mine = () => turn++ % SHARDS === ME;   // (the next demonstration or block: is it this share's?)
+
 let pass = 0, failN = 0;
-const ok = (c, msg) => { if (c) pass++; else { failN++; console.log('  FAIL', msg); } };
+let muted = false;   // (a share that only passes through a check another share makes)
+const ok = (c, msg) => { if (muted) return; if (c) pass++; else { failN++; console.log('  FAIL', msg); } };
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 
 // a canvas that paints nothing: the textures' painters still run, so a mistake in one shows
@@ -49,6 +70,7 @@ const moverAt = (scene, p) => scene.children.find((o) => Math.abs(o.position.x -
 
 const likes = {};
 for (const [key, d] of Object.entries(DEMOS)) {
+  muted = !mine();
   const res = solve(d.scene);
   ok(res.ok, `${key}: the scene solves`);
   if (!res.ok) continue;
@@ -56,6 +78,7 @@ for (const [key, d] of Object.entries(DEMOS)) {
   ok(like && like.any3 && like.kind === 'lab' && like.scene && typeof like.scene.build === 'function', `${key}: a like for the 3D stage`);
   if (!like) continue;
   likes[key] = { like, res };
+  if (muted) continue;   // (every share needs every like, for the blocks below; only one builds it here)
   const { box } = like.scene, run = res.run;
 
   // the movers: one per body, where the engine has them, across as well
@@ -171,15 +194,17 @@ function framing(key, like, b0) {
   ok(!inside.length, `${key}: the camera is never inside or behind the ground${inside.length ? ` (${inside.join('; ')})` : ''}`);
 }
 
+muted = false;
+
 // what each noun is drawn as
-{
+if (mine()) {
   ok(familyOf('goat').family === 'creature' && familyOf('bus').family === 'bus' && familyOf('aeroplane').family === 'plane', 'nouns: a goat, a bus, an aeroplane');
   ok(familyOf('skier').family === 'skier' && familyOf('bob', { swings: true }).family === 'bob' && familyOf('football').family === 'ball', 'nouns: a skier, a bob on a string, a football');
   ok(familyOf('wardrobe').family === 'parcel', 'nouns: a thing with no model of its own is a parcel');
 }
 
 // the places, piece by piece
-{
+if (mine()) {
   const { like } = likes['goat-bus'], b = built(like), goat = like.bodies[0];
   // the bus is the course's box: its roof at the 3 m compile() laid out, its length 12 m from 4 m on
   const bus = b.scene.children.map(boxOf).find((q) => Math.abs(q.min.x - 4) < 0.4 && Math.abs(q.max.x - 16) < 0.4);
@@ -194,7 +219,7 @@ function framing(key, like, b0) {
   const g1 = boxOf(moverAt(b.scene, goat.pos(tl)));
   ok(Math.abs(g1.min.y - 3) < 0.01, `goat: it lands with its hooves on the roof (${g1.min.y.toFixed(3)})`);
 }
-{
+if (mine()) {
   const { like } = likes['car-window'], b = built(like), car = like.bodies.find((q) => q.family === 'car');
   b.at(0.5);
   const tyres = []; moverAt(b.scene, car.pos(0.5)).traverse((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && Math.abs(o.geometry.parameters.radiusTop - 0.335) < 1e-9) tyres.push(boxOf(o).min.y); });
@@ -203,14 +228,14 @@ function framing(key, like, b0) {
   const ball = like.bodies[0], e = likes['car-window'].res.run.events.find((x) => x.body === 'ball' && x.kind === 'lands');
   ok(Math.abs(ball.pos(e.t).z - e.p[2]) < 1e-12 && Math.abs(e.p[2]) > 1, 'car: the ball thrown sideways lands out to the side, where the engine has it');
 }
-{
+if (mine()) {
   const { like, res } = likes.spring, sp = like.scene.plan.springs[0], e = res.run.events.find((x) => x.kind === 'compressed');
   ok(sp && e && Math.abs(sp.compression(e.t) - e.compression) < 1e-9, `spring: the coil is squeezed as far as the engine squeezes it (${e && e.compression.toFixed(3)} m)`);
   ok(sp.compression(0) === 0 && sp.len0 > e.compression, 'spring: at rest before the block reaches it, and long enough to take it');
   const blk = like.bodies[0], p = blk.pos(e.t);
   ok(Math.abs(p.x - (sp.contact[0] + e.compression)) < 1e-6, 'spring: the block’s face is at the spring’s free end');
 }
-{
+if (mine()) {
   const { like } = likes.well;
   ok(like.scene.backdrop === 'hill' && like.scene.plan.hasWell && !like.scene.plan.land, 'well: a well cut through, on level ground');
   ok(likes.well.res.solved && Object.values(likes.well.res.solved).some((v) => Math.abs(v - 40.69) < 0.01), 'well: its depth found from the sound (40.69 m)');
@@ -222,13 +247,13 @@ function framing(key, like, b0) {
     ok(wq.seen && wq.y > 0 && wq.y < 600 && !(lip.seen && lip.y > 0), 'well: the camera follows the stone down the shaft to the water'); void w1; }
   ok((like.scene.plan.bars || []).some((q) => /40.7/.test(q.label)), 'well: its depth set beside it as a bar');
 }
-{
+if (mine()) {
   const { like } = likes.skier, L = like.scene.plan.land;
   ok(L && L.snow && like.scene.ground, 'skier: snow on a mountainside');
   const low = [0, 0.5, 1].map((u) => cameraAt(like, like.tMax * u)).filter(({ cam }) => cam.position.y < like.scene.plan.groundY(cam.position.x) + 1);
   ok(!low.length, 'skier: the camera is kept above the mountain');
 }
-{
+if (mine()) {
   const { like } = likes.pendulum;
   ok(like.scene.backdrop === 'room' && like.scene.box.yLo === 0, 'pendulum: in a laboratory, framed from the floor up');
   const b = built(like);
@@ -236,7 +261,7 @@ function framing(key, like, b0) {
   const [B, A] = like.bodies.map((q) => q.pos(0));
   ok(Math.abs(A.x - B.x) > 0.1, 'pendulum: the two bobs start apart');
 }
-{
+if (mine()) {
   const { like } = likes.crane;
   const b = built(like), face = b.scene.children.filter((o) => o.isMesh && o.geometry.attributes.color).map(boxOf).find((q) => Math.abs(q.max.y - 40) < 0.01 && q.min.y < 0.01);
   ok(like.scene.backdrop === 'sea' && face, 'crane: on a cliff of layered rock 40 m above the sea');
@@ -248,7 +273,7 @@ function framing(key, like, b0) {
 
 // the light, the land and the shot: one clear day everywhere, never the pink of a sunset; a level-ground shot composed
 // in thirds (the horizon on the upper third line); the block's ramp in a workshop
-{
+if (mine()) {
   const moods = Object.fromEntries(Object.entries(likes).map(([k, { like }]) => [k, like.scene.mood]));
   // (unless the scene's set says the hour: then that hour, and nothing else)
   const hourOf = (k) => (DEMOS[k].scene.set || []).find((q) => q.kind === 'sky')?.time || 'day';
@@ -270,6 +295,7 @@ function framing(key, like, b0) {
 
 // the made models (assets/3d, assets/cars): every one there and readable, the lot lean, and every scene built with them
 {
+  muted = !mine();   // (each share reads the models; the checks on them are one share's, the scenes built with them shared out)
   const got = {};
   let bytes = 0, bad = [];
   for (const n of Object.keys(MODELS)) {
@@ -282,6 +308,7 @@ function framing(key, like, b0) {
   ok(bytes < 1.5e6, `models: under 1.5 MB added (${(bytes / 1e6).toFixed(2)} MB)`);
   ok(['nature', 'train', 'roads'].every((k) => fs.existsSync(new URL(`../assets/3d/${k}/License.txt`, import.meta.url))) && fs.existsSync(new URL('../assets/3d/CREDITS.md', import.meta.url)), 'models: each kit with its licence, and the credits');
   for (const [key, { like }] of Object.entries(likes)) {
+    muted = !mine(); if (muted) continue;
     ok((like.scene.assets || []).every((n) => MODELS[n]), `${key}: it asks only for models there are`);
     like.scene.plan.got = got;
     let b, threw = null, nan = 0, kits = 0;
@@ -293,8 +320,9 @@ function framing(key, like, b0) {
     if (b) framing(`${key} (made models)`, like, b);
     delete like.scene.plan.got;
   }
+  muted = false;
   // the car with the kit's saloon still has its wheels on the road
-  {
+  if (mine()) {
     const { like } = likes['car-window']; like.scene.plan.got = got;
     const b = built(like), car = like.bodies.find((q) => q.family === 'car'); b.at(0.5);
     const box = boxOf(moverAt(b.scene, car.pos(0.5)));
@@ -304,7 +332,7 @@ function framing(key, like, b0) {
 }
 
 // ── the set (js/scene/set.js): the road, the motorway and the runway are drawn to its numbers, every one of them
-{
+if (mine()) {
   const withSet = (key, set) => { const r = solve({ ...DEMOS[key].scene, set }); const like = sceneLike(r, { title: DEMOS[key].title }); const b = built(like); b.at(0.5); return { like, b }; };
   const planes = (b) => { const out = []; b.scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry?.type === 'PlaneGeometry') out.push(o.geometry.parameters); }); return out; };
   const dashes = (b, len) => { let n = 0; b.scene.traverse((o) => { if (o.isInstancedMesh && o.geometry?.type === 'PlaneGeometry' && Math.abs(o.geometry.parameters.width - len) < 1e-9 && o.geometry.parameters.height < 0.2) n++; }); return n; };
