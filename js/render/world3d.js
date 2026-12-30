@@ -21,6 +21,7 @@
 
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { shotAt } from './shots.js';
+import { dressOf } from '../scene/people.js';
 import { makeParts } from './parts3d.js';
 import { makeHomes } from './homes3d.js';
 
@@ -87,7 +88,7 @@ const LOAD = {
 
 /* The things themselves, modelled with more care (js/render/models3d): the ship, the truck and its cannon, the people,
    the keep. Each is fetched on its own and is optional: where one is missing, or fails, the plain one below stands in. */
-const MODELS = { monkey: () => import('./models3d/monkey.js'), ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
+const MODELS = { monkey: () => import('./models3d/monkey.js'), ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), dress: () => import('./models3d/dress.js'), tower: () => import('./models3d/tower.js') };
 let KIT = {};
 /* How hard the picture works, by what the machine can do: 'high' (sharp, big soft shadows), 'mid' (a school laptop's
    integrated graphics), 'low' (software rendering, or a machine that cannot keep up). Chosen from the GPU's name when
@@ -121,7 +122,12 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mat;
 }
 const fine = (fn, ok) => { try { const v = fn(); return v && ok(v) ? v : null; } catch (e) { console.error('models3d', e); return null; } };
-const person = (suit) => fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit);
+// (who: what the question calls them — a zombie, a chef — and so what they wear, js/scene/people.js; anyone it only calls
+// a person is the plain figure, the second of them in another shirt)
+const person = (suit, who, second) => {
+  const f = fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit); if (suit || !(who || second)) return f;
+  const W = dressOf(who).wears || (second ? { top: 0x2f7f9a, leg: 0x4a4036, hair: 0x6b4626 } : null); return (W && fine(() => KIT.dress?.dress(THREE, f, W), (v) => v?.isObject3D)) || f;
+};
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const gloss = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.18, ...o });
@@ -351,13 +357,16 @@ function mover(b) {
     g.add(at(mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 20), std({ color: 0x3a3d44, roughness: 0.4, metalness: 0.9 })), 0, 1.06, 0));
     return { o: g, size: () => (s === 'mass' ? 0.36 * Math.cbrt(b.kg || 1) : 0.4), place(p) { g.scale.setScalar(this.size()); g.position.set(p.x, p.y, 0); } };
   }
-  const fig = person(s === 'astronaut'), H = s === 'astronaut' ? 1.85 : 1.75, x0 = b.pos(0).x;
+  const fig = person(s === 'astronaut', b.who || b.noun, b.second), H = (s === 'astronaut' ? 1.85 : 1.75) * (s === 'astronaut' ? 1 : dressOf(b.who || b.noun).tall), x0 = b.pos(0).x; let way = b.pos(b.tEnd ?? 0).x < x0 - 0.05 ? -1 : 1;
   return { o: fig, place(p, t = 0, now = 0) {
-    fig.scale.setScalar(H); fig.position.set(p.x, p.y, 0);
+    const vx = b.vel(t).x; if (Math.abs(vx) > 0.02) way = vx < 0 ? -1 : 1;
+    fig.scale.setScalar(H * (b.vscaleAt ? b.vscaleAt(t) : 1)); fig.position.set(p.x, p.y, p.z || 0); fig.rotation.set(0, way < 0 ? Math.PI : 0, 0);
     const v = b.vel(t), act = fig.userData.animate; if (!act) return;
     // what the engine says it is doing is what it does: going up and down is a jump, along is a run
+    if (b.towed) { act({ act: 'stand', now, pose: { lean: 0.22, chest: 0.05, head: -0.1, hN: 0.42, hF: 0.34, kN: 0.62, kF: 0.5, sN: 1.45, sF: 1.45, eN: 0.08, eF: 0.08, aN: 0.05, aF: 0.05, gN: 1.1, gF: 1.1 } }); return; }
+    if (b.sits && !b.flight) { const u = b.sits; act({ act: 'sit', now }); fig.rotation.z = -u; fig.position.x += way * H * 0.2 * Math.cos(u); fig.position.y -= H * (0.2 * Math.sin(u) + 0.012); return; }
     if (b.ay) act({ act: 'jump', u: t - (b.t0 || 0), vy: v.y, land: isFinite(b.tEnd) && t >= b.tEnd ? t - b.tEnd : undefined, now, slow: Math.sqrt(9.81 / Math.max(Math.abs(b.ay), 0.5)) ** 0.5 });
-    else if (Math.abs(v.x) > 0.3) act({ act: 'run', dist: (p.x - x0) / H, now });
+    else if (Math.abs(v.x) > 0.05) act({ act: Math.abs(v.x) / H < 1.15 ? 'walk' : 'run', dist: Math.abs(p.x - x0) / H / (b.vscaleAt ? b.vscaleAt(t) : 1), now });
     else act({ act: 'stand', now });
   } };
 }
@@ -767,7 +776,7 @@ function build(o, envFor, sets) {
     const P = parts();
     // (the grass the course lays is grass, by the sea as well: the sea's own blue is its water's, never its turf's)
     const turf = kind === 'sea' && !o.ground && !f.scene.ground ? new THREE.Color('#6f9a55') : far;
-    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: (suit) => person(!!suit), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: (suit, who, second) => person(!!suit, who, second), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
   }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.

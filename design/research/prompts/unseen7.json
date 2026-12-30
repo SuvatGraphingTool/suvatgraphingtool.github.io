@@ -1,0 +1,313 @@
+[
+ {
+  "kind": "gcse",
+  "text": "A cheetah starts from rest and reaches 27 m/s in 3 s. Work out its acceleration and how far it runs in that time.",
+  "want": [
+   9,
+   40.5
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A paper aeroplane of mass 0.005 kg is flying at 4 m/s. Calculate its kinetic energy.",
+  "want": [
+   0.04
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A forklift truck raises a 400 kg pallet by 3 m. Using g = 10 N/kg, how much work does it do?",
+  "want": [
+   12000
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A bobsleigh of mass 600 kg is pushed from rest with a resultant force of 900 N for 4 s. How fast is it going?",
+  "want": [
+   6.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A van travels 90 km in 1.5 hours. What is its average speed in m/s?",
+  "want": [
+   16.66667
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A 70 kg ice hockey player skating at 6 m/s grabs hold of a stationary 50 kg player. How fast do they move off together?",
+  "want": [
+   3.5
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A parrot of weight 5 N sits 0.6 m from the middle of a perch that balances on a pivot at its middle. Where must a 7.5 N parrot sit on the other side to balance it?",
+  "want": [
+   0.4
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A stone is dropped from a bridge and hits the river 1.5 s later. Using g = 10 m/s², how high is the bridge?",
+  "want": [
+   11.25
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A water skier of mass 60 kg is towed by a rope with a force of 500 N. The resistance on the skier is 380 N. Find the acceleration.",
+  "want": [
+   2
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected with speed 25 m/s at an angle α above the horizontal, where tan α = 3/4, from a point 10 m above horizontal ground. Find the time taken for the particle to reach the ground.",
+  "want": [
+   3.62431
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two stones are thrown vertically upwards from the same point with speed 19.6 m/s, the second one second after the first. How long after the first is thrown do they collide?",
+  "want": [
+   2.5
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A cricket ball is hit from a height of 1 m at 26 m/s at 35° above the horizontal. The boundary fence is 60 m away and 2 m high. By how much does the ball clear the fence?",
+  "want": [
+   2.1238
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block of mass 5 kg is pushed up a rough plane inclined at 20° to the horizontal by a force of 40 N acting parallel to the plane. The coefficient of friction is 0.25. Find the acceleration of the block.",
+  "want": [
+   2.34596
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 1200 kg moves up a road inclined at 4° to the horizontal at a constant speed of 15 m/s. The resistance to motion is 500 N. Find the power of the engine.",
+  "want": [
+   19805.04197
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A train of mass 200 tonnes slows from 30 m/s to 10 m/s in a distance of 1 km. Find the total retarding force.",
+  "want": [
+   80000.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle moves in a straight line with velocity v = 6t - 2t² m/s. Find the distance it travels before it first comes to rest again.",
+  "want": [
+   9.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A smooth sphere A of mass 3 kg moving at 4 m/s collides directly with a sphere B of mass 2 kg moving towards it at 1 m/s. After the collision A is at rest. Find the speed of B and the coefficient of restitution.",
+  "want": [
+   5.0,
+   1.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle of mass 0.4 kg is attached to one end of a light inextensible string of length 0.5 m and moves in a vertical circle. At the lowest point its speed is 6 m/s. Find the tension in the string at the lowest point.",
+  "want": [
+   32.72
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform beam AB of length 5 m and weight 200 N rests on supports at A and at C, where AC = 4 m. A load of 80 N hangs from B. Find the reaction at C.",
+  "want": [
+   225.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A non-uniform plank AB of length 4 m and weight 150 N rests horizontally on supports at its ends. The reaction at A is 60 N. Find the distance of the centre of mass from A.",
+  "want": [
+   2.4
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is thrown from the top of a tower 30 m high at 12 m/s at 25° below the horizontal. How far from the foot of the tower does it land?",
+  "want": [
+   21.86452
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two particles of mass 2 kg and 5 kg hang from the ends of a light string over a smooth pulley. They are released from rest with the 5 kg particle 2 m above the floor. Find the speed with which it hits the floor.",
+  "want": [
+   4.09878
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A cyclist passes a parked police motorcycle at a steady 8 m/s. At that moment the motorcycle sets off from rest with acceleration 2 m/s². How far does the motorcycle travel before it catches the cyclist?",
+  "want": [
+   64
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A bead of mass 0.1 kg slides from rest down a smooth straight wire inclined at 30° to the horizontal. Find its speed after it has moved 2.5 m.",
+  "want": [
+   4.94975
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A hoist lifts a bucket of cement of mass 40 kg from rest with an acceleration of 0.5 m/s². Find the tension in the cable.",
+  "want": [
+   412.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A cable car of mass 900 kg hangs at rest from a cable, the two parts of which each make an angle of 10° with the horizontal. Find the tension in the cable.",
+  "want": [
+   25396.17783
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A motorcyclist rides off the end of a horizontal ramp 2.5 m above the ground at 20 m/s to jump over a row of buses. How far does the motorcyclist travel horizontally before landing?",
+  "want": [
+   14.28571
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A ball is dropped from the top of a lift shaft 45 m deep. At the same moment a lift starts from the bottom and rises at a steady 5 m/s. When does the ball hit the lift?",
+  "want": [
+   2.5629
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A yo-yo of mass 0.05 kg is whirled in a horizontal circle of radius 0.9 m at 2 revolutions per second. Find the force needed towards the centre.",
+  "want": [
+   7.10612
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A diver steps off a board 10 m above the water. Find the speed at which the diver enters the water.",
+  "want": [
+   14.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A tug pulls two barges, each of mass 5000 kg, in a line with a force of 4000 N. The water resists each barge with a force of 800 N. Find the acceleration and the tension in the cable between the barges.",
+  "want": [
+   0.24,
+   2000.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A child of mass 25 kg slides from rest down a playground slide 4 m long at 35° to the horizontal. The coefficient of friction is 0.2. Find the speed at the bottom.",
+  "want": [
+   5.66781
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A wizard riding a flying hippo at a steady 18 m/s, 78.4 m above a lake, lets go of a teapot. How far ahead of the point below does the teapot hit the lake?",
+  "want": [
+   72
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A gorilla throws a barrel along a girder from rest with an acceleration of 1.2 m/s². How fast is the barrel rolling after 15 m?",
+  "want": [
+   6
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A zombie walks towards a farmer at 1 m/s. The farmer, 45 m away, walks towards the zombie at 1.5 m/s. After how long do they meet?",
+  "want": [
+   18
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A mermaid leaps straight up out of the sea at 9 m/s. How high above the water does she rise?",
+  "want": [
+   4.13265
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A knight fires a pig from a trebuchet at 30 m/s at 45° above the horizontal from ground level. How far away does the pig land?",
+  "want": [
+   91.83673
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A giraffe of mass 1000 kg stands in a lift that is accelerating downwards at 2 m/s². Find the force the floor exerts on the giraffe.",
+  "want": [
+   7800.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A jelly slides off the edge of a kitchen worktop 0.9 m high at 1.2 m/s. How far from the foot of the worktop does it land?",
+  "want": [
+   0.51429
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A robot on Mars, where g = 3.7 m/s², drops a spanner from 2 m. How long does it take to land?",
+  "want": [
+   1.03975
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "Two dodgem cars, one of mass 200 kg moving at 3 m/s and one of mass 250 kg at rest, bump and lock together. Find their speed afterwards.",
+  "want": [
+   1.33333
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A tarantula of mass 0.08 kg hangs from two threads, each at 40° to the vertical. Find the tension in each thread.",
+  "want": [
+   0.51172
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A mammoth slides from rest down a smooth icy hill 40 m long at 12° to the horizontal. How fast is it going at the bottom?",
+  "want": [
+   12.76725
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A clown is fired from a cannon at 15 m/s at 50° above the horizontal and lands in a net at the same height. How long is the clown in the air?",
+  "want": [
+   2.34503
+  ]
+ }
+]

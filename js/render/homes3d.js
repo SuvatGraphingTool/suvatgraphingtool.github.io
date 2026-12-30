@@ -167,6 +167,17 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
       for (const z of [-0.6, 0, 0.6]) g.add(box(0.04, h - 0.08, 0.08, x - 0.005, h / 2 - 0.04, z, matt(0x7c5a36)));
       return g;
     }
+    if (/diving|spring ?board|high board/.test(what)) {
+      // a diving tower at a pool: a concrete column behind, a platform cantilevered out to the edge, a ladder, rails
+      const W = 1.8, D = 2.6 + Math.min(2, h * 0.12), con = matt(0xe4e7ea, { roughness: 0.8 }), st = std({ color: 0xc4ccd2, roughness: 0.25, metalness: 0.85 }), blue = matt(0x1f6fb8, { roughness: 0.6 }), cx = x - D + 0.45;
+      g.add(soft(0.8, h - 0.16, 1.1, cx, (h - 0.16) / 2, 0, 'paint', '#e4e7ea', 0.05), soft(D, 0.16, W, x - D / 2, h - 0.1, 0, 'paint', '#e4e7ea', 0.03), box(D - 0.02, 0.024, W - 0.1, x - D / 2, h - 0.012, 0, blue), box(1.3, h * 0.03 + 0.2, 0.9, cx + 0.7, h - 0.26, 0, con));
+      for (let y = 3; y < h - 1.5; y += 3) g.add(soft(D * 0.6, 0.12, W * 0.85, cx + D * 0.3 - 0.2, y, 0, 'paint', '#e4e7ea', 0.02), box(D * 0.6, 0.02, W * 0.8, cx + D * 0.3 - 0.2, y + 0.068, 0, blue));
+      for (const z of [-W / 2 + 0.06, W / 2 - 0.06]) { for (const q of [x - 0.9, x - 0.9 - (D - 0.95) / 2, x - D + 0.05]) g.add(box(0.045, 0.95, 0.045, q, h + 0.47, z, st)); for (const y of [0.5, 0.95]) g.add(box(D - 0.9, 0.04, 0.04, x - D / 2 - 0.45, h + y, z, st)); }
+      for (const z of [-0.24, 0.24]) g.add(box(0.05, h + 0.9, 0.05, x - D - 0.12, (h + 0.9) / 2, z, st)); for (let y = 0.3; y < h; y += 0.3) g.add(box(0.035, 0.035, 0.5, x - D - 0.12, y, 0, st));
+      // (the pool's edge it stands on: tiles, a dark line round it)
+      g.add(box(9, 0.5, 26, x - 1.1 - 4.5, 0.05, -4, matt(0xdfe5e6)), box(0.3, 0.52, 26, x - 1.2, 0.06, -4, matt(0x2a7fb5)));
+      return g;
+    }
     if (/shelf|shelves|ledge|mantel|sill/.test(what)) {
       const W = 1.7; g.add(soft(L, 0.028, W, x - L / 2, h - 0.014, -0.1, 'oak', '#d2a36c', 0.006));
       for (const z of [-0.75, 0.55]) g.add(at(O.build({ parts: [{ s: 'box', d: [0.02, 0.2, 0.03], at: [0.01, 0.1, 0], m: 'iron' }, { s: 'box', d: [L * 0.85, 0.02, 0.03], at: [L * 0.42, 0.19, 0], m: 'iron' }, { s: 'tube', p: [[0.02, 0.02, 0], [L * 0.3, 0.07, 0], [L * 0.75, 0.18, 0]], r: 0.007, m: 'iron' }] }), x - L, h - 0.228, z));
@@ -182,7 +193,7 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
     if (/machine|launcher|server/.test(what)) {
       // a ball machine: a wheeled case, a hopper of balls on it, and the barrel they come out of, its mouth at the edge
       const w = 0.5, c0 = matt(0x23508c, { roughness: 0.5 }), dk = matt(0x24262a), yl = std({ color: 0xd7e84a, roughness: 0.8 }), q = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 24, 1, true).rotateZ(Math.PI / 2), std({ color: 0x1b1d22, roughness: 0.5, side: THREE.DoubleSide })); q.position.set(x - 0.17, h + 0.03, 0); q.castShadow = true;
-      g.add(soft(w, h - 0.02, 0.5, x - 0.17 - w / 2 + 0.05, (h - 0.02) / 2 + 0.1, 0, c0, undefined, 0.05), soft(w + 0.1, 0.05, 0.6, x - 0.17 - w / 2 + 0.05, h + 0.14, 0, dk, undefined, 0.02), q);
+      g.add(soft(w, h - 0.02, 0.5, x - 0.17 - w / 2 + 0.05, (h - 0.02) / 2 + 0.1, 0, 'gloss', '#23508c', 0.05), soft(w + 0.1, 0.05, 0.6, x - 0.17 - w / 2 + 0.05, h + 0.14, 0, 'paint', '#24262a', 0.02), q);
       for (const s of [-1, 1]) for (const d of [0.05, 0.4]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 24).rotateX(Math.PI / 2), dk); t.position.set(x - 0.13 - d, 0.08, s * 0.24); t.castShadow = true; g.add(t); }
       for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), yl); const a = i * 2.4, r = 0.2 * Math.sqrt((i % 13) / 13); b.position.set(x - 0.37 + Math.cos(a) * r, h + 0.2 + (i > 12 ? 0.045 : 0), Math.sin(a) * r); b.castShadow = true; g.add(b); }
       return g;
