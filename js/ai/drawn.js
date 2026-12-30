@@ -265,7 +265,7 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
         const m = main && M.motionOf(res, main.id);
         if (m && my === opening) {
           const others = list.slice(1).map((o) => M.motionOf(res, o.id)).filter(Boolean);
-          studio = createStudio($('dr-side'), m, { name: main.is, others, surfaces: res.compiled?.world?.surfaces || [], res: { ...res, scene: { ...(res.scene || d.scene), set: (res.scene || d.scene)?.set?.length ? (res.scene || d.scene).set : d.base?.scene?.set || defaultSet(d.scene, d.text || '') } }, seek: (t) => { s.pause(); s.seek(t); on = false; setPlay(); } });
+          studio = createStudio($('dr-side'), m, { name: main.is, others, surfaces: res.compiled?.world?.surfaces || [], res: { ...res, words: d.text || '', scene: { ...(res.scene || d.scene), set: (res.scene || d.scene)?.set?.length ? (res.scene || d.scene).set : d.base?.scene?.set || defaultSet(d.scene, d.text || '') } }, seek: (t) => { s.pause(); s.seek(t); on = false; setPlay(); } });
           $('dr-2d-btn').hidden = $('dr-graphs-btn').hidden = false; sideOn(true);
         }
       }

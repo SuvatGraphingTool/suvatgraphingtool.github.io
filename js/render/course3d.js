@@ -354,6 +354,7 @@ export function buildCourse(c, plan) {
 
   if (plan.edgeKind === 'ship' || plan.edgeKind === 'ice') vessel(plan.edgeKind, { c, SC, std, mesh, plan });
   if (plan.coaster) coaster(plan.coaster);
+  if (plan.tree) treeStand(plan.tree);
   /* ── the movers ────────────────────────────────────────────────────────────── */
   for (let b of things) {
     const f = b.family;
@@ -363,7 +364,8 @@ export function buildCourse(c, plan) {
       const spec = objectOf(b.board), L0 = b.obj ? b.obj.size[0] * (b.vscale || 1) : creatureOf(b.noun)?.L || 0.5;
       if (spec) { const k = Math.max(1, (L0 * 0.95) / spec.size[0]), g = group((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects.build(spec)), b0 = b, h = spec.size[1] * k; g.scale.setScalar(k); c.add(g); c.live((t) => { const p = b0.pos(t); g.position.set(p.x, p.y, p.z); turn(g, b0.face(t)); }); b = { ...b, pos: (t) => { const p = b0.pos(t); return { ...p, y: p.y + h }; } }; }
     }
-    if (f === 'car') carMover(b);
+    if (f === 'stream') streamMover(b);
+    else if (f === 'car') carMover(b);
     else if (f === 'bus' || f === 'lorry') { const v = f === 'bus' ? coach(THREE, { L: 12, H: 3, color: 0xc8302c }) : lorry(10, 3.5, { flat: (plan.riders || []).some((r) => r.host === b.key && (r.spot === 'hand' || byKey[r.key]?.family === 'plank')) }); vehicle(b, v); }
     else if (f === 'train') train(b);
     else if (f === 'plane') { if (b.airliner) airlinerMover(b); else plane(b); }
@@ -1189,6 +1191,8 @@ export function buildCourse(c, plan) {
     else if (/lorry|truck|van/.test(is)) o = lorry(L, H);
     else if (/wall|fence|hedge/.test(is)) o = wall(L, H);
     else if (/table|desk|bench/.test(is)) o = table(L, H);
+    // (something thrown at a real building: a house, a block of flats, its near wall where the course has it)
+    else if (H > 4 && /building|house|flats?|tower|office|skyscraper|hotel|school|castle/.test(is) && L < 30) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build({ what: is, x: 0, h: H }); if (q) { const f = group(); f.add(q); f.scale.x = -1; f.position.set(x0, y0, 0); c.add(f); return; } o = building(L, H); }
     else if (/roof|building|house|platform|shed|garage/.test(is)) o = building(L, H);
     else if (/car/.test(is)) { const cc = P.car(0x2f6fb0); o = { o: cc.o }; }
     else o = container(L, H);
@@ -1470,6 +1474,39 @@ export function buildCourse(c, plan) {
       for (let i = 0; i < 26; i++) sc0.push({ x: s.x + (ro() - 0.7) * 4.5, y: s.y, z: (ro() - 0.5) * 3.4, s: 0.06 + ro() * 0.12 });
       c.add(SC.rocks(near, 0x9b8f80), SC.rocks(sc0, 0x8a8278));
     } else c.add(at(rbox(len, h, 1.2, 0.03, std({ map: texOf('stone', len / 0.9, h / 0.45), color: 0xb87656, roughness: 0.92 })), s.x - len / 2 + 0.2, s.y + h / 2, 0));
+  }
+
+  /** A tree with a branch out to where something leaves it, h up; and the squirrel, the cat or the monkey on it. */
+  function treeStand({ x, h, who }) {
+    const gy = groundAt(x + 0.2), bark = std({ color: 0x6a5138, roughness: 0.96, map: texOf('rock', 1, 5) }), T3 = (a, b, d) => new THREE.Vector3(a, b, d), R = clamp(h * 0.045, 0.2, 0.55), tx = x - clamp(h * 0.24, 1.2, 2.6), tz = -0.9, H = h * 1.35 + 1.4, q = T3(0, 0, 0);
+    const limb = (pts, r0, r1) => { const cv = new THREE.CatmullRomCurve3(pts), n = 36, geo = new THREE.TubeGeometry(cv, n, 1, 14, false), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 15) / n, r = lerp(r0, r1, u) * (1 + 0.08 * noise2(u * 14, i % 15)); cv.getPointAt(Math.min(1, u), q); p.setXYZ(i, q.x + (p.getX(i) - q.x) * r, q.y + (p.getY(i) - q.y) * r, q.z + (p.getZ(i) - q.z) * r); } geo.computeVertexNormals(); c.add(mesh(geo, bark)); };
+    limb([T3(tx - 0.25, gy - 0.2, tz), T3(tx, gy + h * 0.4, tz + 0.08), T3(tx - 0.12, gy + h * 0.85, tz), T3(tx + 0.15, gy + H * 0.86, tz - 0.3)], R, R * 0.3);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3; limb([T3(tx - 0.2, gy + R * 1.8, tz), T3(tx - 0.2 + Math.cos(a) * R * 1.6, gy + 0.14, tz + Math.sin(a) * R * 1.6), T3(tx - 0.2 + Math.cos(a) * R * 3, gy - 0.12, tz + Math.sin(a) * R * 3)], R * 0.45, R * 0.12); }
+    // (the branch it leaves: its top just under the point, and out of the way of what falls past it)
+    const tip = R * 0.2; limb([T3(tx, h - 0.75, tz), T3(tx + (x - tx) * 0.45, h - 0.2, tz * 0.6), T3(x - 0.12, h - tip - 0.03, -0.06)], R * 0.42, tip);
+    limb([T3(tx - 0.1, h * 0.72, tz), T3(tx - 1, h * 0.88, tz - 0.3), T3(tx - 2, h * 1.02, tz - 0.2)], R * 0.4, R * 0.12); limb([T3(tx, h + 0.4, tz), T3(tx + 1.1, h + 1.2, tz - 0.7), T3(tx + 1.9, h + 2.1, tz - 0.9)], R * 0.34, R * 0.1);
+    c.add(SC.broadleaf([[0.1, 0.5, 1], [-1.7, -0.4, 0.8], [1.7, -1.5, 0.8], [0.2, -1.9, 0.9]].map(([a, d, s]) => ({ x: tx + a * (0.6 + h * 0.06), y: gy + h * 0.98 - 0.6, z: tz + d - 0.5, h: clamp(h * 0.62, 2.6, 6) * s })), { crowns: true }));
+    if (!who) return;
+    if (/monkey|chimp/.test(who)) { import('./models3d/monkey.js').then((m) => { const f = m.monkey(THREE); f.scale.setScalar(clamp(h * 0.24, 1.2, 2)); f.position.set(x - clamp(h * 0.09, 0.45, 0.9), h - tip * 1.4, 0.1); f.traverse?.((o) => { if (o.isMesh) o.castShadow = true; }); c.add(f); c.live((t, done, now) => f.userData.animate?.({ t: 0, now, falling: false, caught: false })); }).catch(() => {}); return; }
+    const A = creatureOf(who) || creatureOf('cat'), a = animal(THREE, A.key), k = clamp((h * 0.075) / A.top, 1, 3.4); a.outer.scale.setScalar(k); a.outer.position.set(x - A.long * k * 0.5 - 0.15, h - tip - 0.03, -0.1); c.add(a.outer);
+  }
+
+  /** Water from a hose: every drop of it follows the engine's one path, so the stream is that path, as far as the first has got. */
+  function streamMover(b) {
+    const [f0, f1] = b.flight || [b.t0, b.tEnd], N = 520, rnd = P.rng(31), p0 = b.pos(f0), v0 = b.vel(f0 + 1e-3), a = Math.atan2(v0.y, v0.x), span = Math.max(4, Math.hypot(b.pos(f1).x - p0.x, b.pos(f1).y - p0.y)), k = clamp(span * 0.1, 1, 4.5);
+    const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0x58aee0, roughness: 0.08, transparent: true, opacity: 0.8, clearcoat: 1, depthWrite: false }), N), M = new THREE.Matrix4(), J = Array.from({ length: N }, () => [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, 0.6 + rnd() * 0.8, rnd()]); m.frustumCulled = false; m.castShadow = true; c.add(m);
+    const O = smalls(), noz = group(); noz.add(O.build({ parts: [{ s: 'lathe', p: [[0, -0.6], [0.06, -0.6], [0.065, -0.3], [0.045, -0.12], [0.03, 0], [0.02, 0], [0, -0.05]], at: [0, 0, 0], m: 'brass' }, { s: 'torus', R: 0.075, r: 0.018, at: [0, -0.5, 0], rot: [90, 0, 0], m: 'rubber' }] })); noz.scale.setScalar(k); noz.rotation.z = a - Math.PI / 2; noz.position.set(p0.x, p0.y, p0.z || 0); c.add(noz);
+    const gy = groundAt(p0.x), bx = p0.x - Math.cos(a) * 0.55 * k, by = p0.y - Math.sin(a) * 0.55 * k, hose = new THREE.CatmullRomCurve3([new THREE.Vector3(bx, Math.max(by, gy + 0.05), 0), new THREE.Vector3(bx - 0.5 * k, gy + 0.06 * k, 0.1), new THREE.Vector3(bx - 1.6 * k, gy + 0.05 * k, 0.5 * k), new THREE.Vector3(bx - 2.8 * k, gy + 0.05 * k, -0.3 * k), new THREE.Vector3(bx - 4 * k, gy + 0.3 * k, -1.2 * k)]); c.add(mesh(new THREE.TubeGeometry(hose, 50, 0.05 * k, 10), matt(0xb8322a, { roughness: 0.8 })));
+    const eng = /fire ?(engine|truck|fighter)|firem[ae]n|fire brigade/.test(plan.words || '') && (objectOf('fire engine') || null); if (eng) { const e = O.build(eng), L = eng.size[0]; e.position.set(bx - 4 * k - L / 2 + 0.5, gy, -1.6 * k); c.add(e); }
+    c.live((t, done, now) => {
+      const T = clamp(t, f0, f1) - f0, run = ((now || 0) / 1000) * 0.6, end = b.pos(f1), hit = t >= f1 - 1e-3;
+      for (let i = 0; i < N; i++) {
+        const j = J[i], u = ((i / N + run) % 1), age = u * T, q = b.pos(f0 + age), g = age / Math.max(f1 - f0, 1e-6), sp = (0.03 + 0.12 * g) * k, s = T < 1e-4 ? 0 : (0.075 + 0.1 * g) * k * j[3];
+        if (hit && i % 6 === 0) { const w = (j[4] + run * 1.7) % 1; M.makeScale(s * 0.6 * (1 - w), s * 0.6 * (1 - w), s * 0.6 * (1 - w)); M.setPosition(end.x - w * 1.1 * k * Math.abs(j[0] + 0.3), end.y + (j[1] * 2.6 * w - 1.4 * w * w) * k, j[2] * 2.6 * w * k); } else { M.makeScale(s, s, s); M.setPosition(q.x + j[0] * sp, q.y + j[1] * sp, (q.z || 0) + j[2] * sp); }
+        m.setMatrixAt(i, M);
+      }
+      m.instanceMatrix.needsUpdate = true;
+    });
   }
 
   /** A great tree whose branch comes forward over the swing, and the vine (or the rope) from it to whoever is on it. */

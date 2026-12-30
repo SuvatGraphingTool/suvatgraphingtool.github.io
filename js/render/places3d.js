@@ -17,7 +17,7 @@ export function placeOf(words, { g = 9.8, small = false } = {}) {
   const w = String(words || '').toLowerCase();
   if (/\bmoon\b|\blunar\b/.test(w) || Math.abs(g - 1.62) < 0.07) return 'moon';
   if (/\bmars\b|\bmartian\b/.test(w) || Math.abs(g - 3.7) < 0.06) return 'mars';
-  if (/\b(curling|ice hockey|ice rink|rink|ice skat\w*|puck|on ice|frozen lake|the ice)\b/.test(w)) return 'ice';
+  if (/\b(curling|ice hockey|ice rink|rink|ice skat\w*|puck|on ice|frozen lake|the ice)\b/.test(w) || (/\bice\b(?![ -]?(?:cream|berg|cube|lolly|pack|axe|bucket))/.test(w) && !/block of ice|ice block|lump of ice|slope|hill|floe|cliff|ledge/.test(w))) return 'ice';
   if (/\b(lily ?pads?|pond)\b/.test(w)) return 'pond';
   if (small) return 'garden';
   if (/\b(tennis|badminton|court)\b/.test(w) && !/table tennis|squash|basketball|netball|floor|room|indoor/.test(w)) return 'court';

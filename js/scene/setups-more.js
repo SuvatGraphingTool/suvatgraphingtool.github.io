@@ -129,6 +129,11 @@ export const MORE = {
     if (n === 1 && still.test(t)) { const s = t.search(still), ms = [...t.matchAll(/\d[\d.]*\s*(?:kg|g|tonnes?)\b/g)].map((m) => m.index), first = Math.abs(ms[0] - s) < Math.abs(ms[1] - s); r = first ? { m1: m2, m2: m1, u1: a, u2: 0 } : { m1, m2, u1: a, u2: 0 }; } else if (n === 2 && /opposite|towards each other|head-?on/.test(t)) r = { m1, m2, u1: a, u2: -b }; else if (n === 2 && /same (?:direction|line)|ahead|behind|catches/.test(t)) r = { m1, m2, u1: a, u2: b }; if (!r) return null;
     const w = thing(t, ['trolley', 'truck', 'wagon', 'car', 'ball', 'skater'], 'block'); return { given: r, asks: ['E', ...(/speed|velocity/.test(t.slice(t.search(/find|calculate|what|work out/))) ? ['v'] : [])], of: { m1: 'A', m2: 'B' }, things: [['A', w, 'floor'], ['B', w, 'floor']], arrows: [F('A', 'u1', 'right', 'velocity'), F('A', 'v', 'right', 'velocity')], motion: [{ of: 'A', kind: 'line', dir: 'right', u: 'u1', v: 'v', for: 2 }] }; } },
 
+  hold_on_slope: { what: 'a mass m kept from sliding down a rough slope at theta by a force P up it, on the point of slipping down: friction F helps, up the slope', letters: { m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'slope'], mu: ['', 'coefficient of friction'], R: ['N', 'normal reaction'], F: ['N', 'friction'], P: ['N', 'force up the slope'] }, eqs: [
+    E('R = mg cos(theta)', ['R', 'm', 'g', 'theta'], (q) => q.R - q.m * q.g * cos(q.theta), 'across the slope'), E('P + F = mg sin(theta)', ['P', 'F', 'm', 'g', 'theta'], (q) => q.P + q.F - q.m * q.g * sin(q.theta), 'up the slope, both holding it'), E('F = mu R', ['F', 'mu', 'R'], (q) => q.F - q.mu * q.R, 'friction at its limit')],
+  has: /\b(?:slope|incline|inclined|plane|ramp|hill)\b/, not: /horizontal force|horizontally|pulley|m\/s|accelerat|up the (?:slope|plane) at|angle of .* (?:to|with) the (?:plane|slope)|begin|then/, read: ({ q, t }) => { if (!/(?:about|point|verge) (?:to|of) (?:slid|slip|mov)\w*(?: down)?|(?:least|minimum|smallest) force|(?:prevent|stop|keep)s? it (?:from )?slid/.test(t) || /(?:slid|slip|mov)\w* up/.test(t) || !/up the|parallel to|along the/.test(t) || !/down|prevent|stop|least|minimum|smallest/.test(t)) return null; const m = q.take('mass'), th = q.take('angle'), P = q.take('force'), mu = q.take(null, /coefficient of friction (?:is|of|between .{0,60} is)\s*$/); if (!fin(m) || !fin(th) || fin(P) === fin(mu)) return null;
+    return { given: { m, theta: th, P, mu }, asks: [...(fin(P) ? ['mu'] : ['P']), 'R', 'F'], of: { m: 'A' }, things: [['A', thing(t, ['crate', 'box', 'sledge', 'block', 'parcel', 'barrel', 'piano'], 'particle'), 'slope', th]], arrows: [F('A', 'P', th), F('A', 'F', th), F('A', 'R', 90 + th)] }; } },
+
   friction_on_slope: { what: 'a mass m going d down a rough slope at theta from speed u to v: work done against friction W, friction F, coefficient mu', letters: { m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'slope'], d: ['m', 'distance down the slope'], u: ['m s^-1', 'speed at the top'], v: ['m s^-1', 'speed at the bottom'], W: ['J', 'work done against friction'], F: ['N', 'friction'], R: ['N', 'normal reaction'], mu: ['', 'coefficient of friction'] }, eqs: [
     E('W = mgd sin(theta) - (1/2)m(v^2 - u^2)', ['W', 'm', 'g', 'd', 'theta', 'v', 'u'], (q) => q.W - q.m * q.g * q.d * sin(q.theta) + (q.m * (q.v ** 2 - q.u ** 2)) / 2, 'the height lost, less the speed gained'), E('W = Fd', ['W', 'F', 'd'], (q) => q.W - q.F * q.d, 'friction all the way down'), E('R = mg cos(theta)', ['R', 'm', 'g', 'theta'], (q) => q.R - q.m * q.g * cos(q.theta), 'across the slope'), E('F = mu R', ['F', 'mu', 'R'], (q) => q.F - q.mu * q.R, 'friction at its limit')],
   has: /\b(?:slope|incline|inclined|plane|ramp|hill|slide)\b/, not: /pulley|string|rope|\bup\b|horizontal (?:floor|ground|surface)|then/, read: ({ q, t }) => { if (!/work done|energy lost|lost to friction|frictional? force|coefficient/.test(t) || !/from rest|released|m\/s|m s/.test(t) || !/rough|friction|resist/.test(t)) return null; const m = q.take('mass'), d = q.take('length'), th = q.take('angle'), n = q.count('speed'), a = q.take('speed'), b = q.take('speed'); if (![m, d, th, a].every(fin) || (n === 1 && !/from rest|released/.test(t))) return null;
@@ -186,6 +191,12 @@ export function legsFrom(raw, taker) {
   if (legs.length < 2 || legs[0].do === 'wait' || legs.at(-1).do === 'wait') return null;
   return { setup: 'legs', scene: { course: [{ piece: 'ground', is: /train/.test(who) ? 'railway' : 'road' }], things: [{ id: who, is: who, moves: { speed: legs[0].speed }, story: legs }], asks: [{ q: 'average speed', thing: who, at: 'end' }] } };
 }
+/** a train right through a tunnel, over a bridge or past a platform: its own length on top */
+export function throughFrom(raw, taker) {
+  const t = raw.toLowerCase(), place = (t.match(/\b(tunnel|bridge|platform|station|viaduct)\b/) || [])[1]; if (!place || !/\btrain|\btram\b/.test(t) || !/completely|entirely|right through|wholly|clear|whole train|pass/.test(t) || !/how long|time/.test(t) || /accelerat|from rest|to rest|two trains|another/.test(t)) return null;
+  const q = taker(raw), v = q.take('speed'), a = q.take('length'), b = q.take('length'); if (![v, a, b].every((x) => x > 0) || q.left()) return null;
+  return { setup: 'through', scene: { course: [{ piece: 'ground', is: 'railway' }], set: [{ kind: 'railway' }], things: [{ id: 'train', is: 'train', moves: { speed: v }, story: [{ do: 'drive', accel: 0, until: { distance: a + b } }] }], asks: [{ q: 'time', thing: 'train', at: 'end' }, { q: 'distance', thing: 'train', at: 'end' }] } };
+}
 /** the thinking distance and then the braking: a scene, and how far it goes in all */
 export function stoppingFrom(raw, taker) {
   const t = raw.toLowerCase(); if (!/think|reaction/.test(t) || !/stopping distance|(?:total|whole) distance|how far/.test(t) || /mass|force|wet|friction|\bhits?\b|deer|obstacle|ahead/.test(t)) return null;
@@ -198,7 +209,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x }) {
-  for (const f of [raceFrom, legsFrom, stoppingFrom]) { const r = f(raw, taker); if (r) return r; }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom]) { const r = f(raw, taker); if (r) return r; }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (!S.has.test(t) || S.not.test(t)) continue;
