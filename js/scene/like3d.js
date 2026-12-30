@@ -49,7 +49,7 @@ const BOB = /^(bob|pendulum|sphere|weight|mass|particle|ball|stone)$/;
 /* things that are long: a board's or a pole's shape (m) — L long, W wide, T thick; round: a pole; point: nose along its path */
 const BOARD = (L, W, T) => ({ L, W, T, round: false }), POLE = (L, d, point = false) => ({ L, W: d, T: d, round: true, point });
 const LONG = {
-  board: BOARD(1.2, 0.3, 0.025), plank: BOARD(2, 0.22, 0.04), beam: BOARD(2.4, 0.15, 0.15), shelf: BOARD(0.9, 0.25, 0.022), door: BOARD(2, 0.8, 0.045),
+  board: BOARD(1.2, 0.3, 0.025), plank: BOARD(3.9, 0.225, 0.063),   /* (a scaffold board, as one lies on a truck's bed) */ beam: BOARD(2.4, 0.15, 0.15), shelf: BOARD(0.9, 0.25, 0.022), door: BOARD(2, 0.8, 0.045),
   sheet: BOARD(1.2, 0.8, 0.012), panel: BOARD(1.2, 0.6, 0.02), tray: BOARD(0.5, 0.35, 0.02), skateboard: BOARD(0.8, 0.21, 0.03), surfboard: BOARD(2, 0.5, 0.07),
   sign: BOARD(0.8, 0.5, 0.02), ruler: BOARD(0.3, 0.03, 0.004), lath: BOARD(1.5, 0.05, 0.02), ladder: BOARD(3, 0.42, 0.06),
   rod: POLE(1, 0.025), pole: POLE(2.5, 0.05), stick: POLE(0.8, 0.03), pipe: POLE(1.5, 0.06), bar: POLE(1.2, 0.03), broom: POLE(1.4, 0.03), log: POLE(1.6, 0.24),
@@ -113,6 +113,9 @@ function sizeFor(family, o) {
     default: return null;
   }
 }
+
+// a vehicle's nose, from its middle, and the height of its body and of its roof there (js/render/course3d.js models)
+const NOSE = { car: { dx: 2.25, lift: 0.75, top: 1.5 }, bus: { dx: 6.05, lift: 1.5, top: 3.15 }, lorry: { dx: 5.05, lift: 1.6, top: 3.6 }, train: { dx: 10.6, lift: 1.8, top: 4.1 } };
 
 /** A block's side, from its mass (wood, drawn a little larger than life so that it reads across the scene). */
 const blockSide = (m) => clamp(0.16 * Math.cbrt(fin(m) ? m : 2) * 1.6, 0.2, 0.7);
@@ -269,6 +272,16 @@ export function sceneLike(result, { title = '' } = {}) {
     if (fam.family === 'bob') b.radius = o.r;
     if (fam.family === 'plank') b.long = fam.long;
     if (b.drives) b.line = true;
+    // (the engine's own acceleration along each driven stage of its story — a take-off run at F/m — for its arrow)
+    { const st = Array.isArray(T.story) ? T.story : [];
+      if (st.length === segs.length && st.some((q) => fin(q?.accel) && Math.abs(q.accel) > 1e-6)) b.accelAt = (tq) => { const i = segs.findIndex((q) => tq >= q.t0 - 1e-9 && tq < q.t1); return i >= 0 && fin(st[i]?.accel) ? st[i].accel : null; }; }
+    // a vehicle driving along: its arrow comes out of its nose at the height of its body, pointing the way it goes, and
+    // its name stands over its cab there — not over the middle of a flatbed 2.5 m above the deck, where both hung in the
+    // air over the field behind it (a car on a crane's hook, falling, keeps its middle)
+    if (b.drives && NOSE[fam.family]) {
+      const N = NOSE[fam.family], k = b.vel(b.t0 + (b.tEnd - b.t0) / 2).x < 0 ? -1 : 1;
+      b.size = { ...b.size, dx: k * N.dx, lift: N.lift, top: N.top };
+    }
     if (fam.family === 'person' && fly) b.ay = -g;
     if (fin(T.mass)) b.kg = T.mass;
     // a ball at its own size where the scene is small enough to see it (the stage draws balls larger than life across a field)
@@ -585,7 +598,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (cliffCar && wayKind !== 'runway') {
       const p0 = cliffCar.pos(0), still = cliffCar.vPeak < 1e-3, rid = riders.find((r) => r.host === cliffCar.key), oz = rid ? rid.off[2] : 0;
       R.cliff = { y: topY, edge: first.edge[0], still, car: cliffCar.key, cx: still ? p0.x - oz : p0.x, cz: still ? p0.z + oz : p0.z };
-      if (still) cliffCar.parked = { x: R.cliff.cx, z: R.cliff.cz, turn: Math.PI / 2 };
+      if (still) cliffCar.parked = { x: R.cliff.cx, z: R.cliff.cz, turn: -Math.PI / 2 };   // (facing the camera, along the road: in its left-hand lane, the sea on its nearside, Britain)
     }
     return R;
   }
@@ -708,6 +721,17 @@ function overScene(g, t, o, plan, bodies) {
   // a point of the path resolved (js/render/scene3d.js resolveAt): there, the velocity the engine has at that instant,
   // its horizontal part dashed and its vertical part solid, each labelled, the whole of it thinner — as the stage's own
   // arrows are (colour the quantity, dash the direction)
+  // a vehicle speeding up (a take-off run, a car pulling away): the engine's acceleration as an arrow from its nose, the
+  // way it goes, in the acceleration's colour and dashed (it is along the ground), its value on it
+  for (const b of bodies) {
+    const a = b.accelAt?.(t); if (!fin(a) || !o.arrow || o.done) continue;
+    const z = D.sizeOf ? D.sizeOf(b) : { lift: 0 }, p = b.pos(t), v = b.vel(t), k = Math.hypot(v.x, v.y) > 0.1 ? Math.sign(v.x || 1) : 1;
+    const c0 = at(p.x + (z.dx || 0), p.y + (z.lift || 0), p.z || 0), c1 = at(p.x + (z.dx || 0) + k * 4, p.y + (z.lift || 0), p.z || 0);
+    if (!c0.seen || !c1.seen) continue;
+    const ux = c1.x - c0.x, uy = c1.y - c0.y, ul = Math.hypot(ux, uy) || 1, len = 58, ex = c0.x + (ux / ul) * len * Math.sign(a), ey = c0.y + (uy / ul) * len * Math.sign(a) + 16, sy = c0.y + 16;
+    shadowed(() => o.arrow(g, c0.x, sy, ex, ey, { color: P.acc || '#7c3aed', width: 2.6, head: 9, dash: [6, 4] }));
+    L.add(T`a = ${num(Math.abs(a), 2)} [m s^-2]`, ex + (ex >= c0.x ? 8 : -8), ey + 4, { color: P.acc || '#7c3aed', size: 13, weight: 800, align: ex >= c0.x ? 'left' : 'right', pri: 7, maxPush: 20 });
+  }
   if (plan.resolve && Number.isFinite(plan.resolve.t)) {
     const b = bodies.find((q) => q.key === plan.resolve.id) || bodies[0], tr = Math.min(Math.max(plan.resolve.t, 0), plan.tMax), p = b.pos(tr), v = b.vel(tr);
     // (at the stage's own scale and from the same point as its arrows — js/render/lab.js overlay3 — so where the film
