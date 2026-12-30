@@ -300,8 +300,10 @@ export function sceneLike(result, { title = '' } = {}) {
   // a car, a bus or a lorry on the top of a cliff: a road along the top of it, never the bare grass
   const topY = standsUp && (first.is || 'cliff') === 'cliff' ? first.edge[1] : null;
   const onTop = (b) => topY != null && Math.abs(b.pos(0).y - topY) < 0.5 && b.pos(0).x <= first.edge[0] + 0.1;
-  const cliffCar = bodies.find((b) => b.drives && ['car', 'bus', 'lorry'].includes(b.family) && onTop(b)) || null;
-  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|highway|freeway|expressway|carriageway|avenue|runway|airstrip|track/.test(String(s.is || ''))) || bodies.some((b) => b.drives && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5)
+  // (a vehicle on the road: one that drives, or one that stands there — the engine has it wait where it stands)
+  const onRoad = (b) => b.segs.length > 0 && b.segs.every((sg) => sg.kind === 'drive' || sg.kind === 'wait');
+  const cliffCar = bodies.find((b) => onRoad(b) && ['car', 'bus', 'lorry'].includes(b.family) && onTop(b)) || null;
+  const road = shapes.some((s) => s.piece === 'ground' && /road|street|motorway|highway|freeway|expressway|carriageway|avenue|runway|airstrip|track/.test(String(s.is || ''))) || bodies.some((b) => onRoad(b) && ['car', 'bus', 'lorry'].includes(b.family) && b.pos(0).y < 0.5)
     || ownSet.some((q) => WAYS[q.kind]) || !!cliffCar;
   const wayKind = way && (ownSet.some((q) => q.kind === way.kind) || WAYS[way.kind] !== 'country' || roadKind === 'country') ? WAYS[way.kind] : roadKind;
   const rails = shapes.some((s) => s.piece === 'ground' && /rail/.test(String(s.is || ''))) || bodies.some((b) => b.family === 'train');

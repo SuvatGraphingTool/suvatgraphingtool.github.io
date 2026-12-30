@@ -94,7 +94,7 @@ export const DEMOS = {
   'car-cliff': {
     title: 'A ball thrown from a car on a cliff top into the sea',
     prompt: 'A car is parked on top of a 100 m cliff. A ball is thrown from its window at 8 m/s at 40° above the horizontal, out over the sea. How long until it hits the water?',
-    scene: { course: [{ piece: 'cliff', height: 100 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.edge', along: -3 }, moves: { speed: 0 } },
+    scene: { course: [{ piece: 'cliff', height: 100 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.edge', along: -3 } },
       { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' }, launch: { speed: 8, angle: 40 } }],
       asks: [{ q: 'time', thing: 'ball' }] },
   },
