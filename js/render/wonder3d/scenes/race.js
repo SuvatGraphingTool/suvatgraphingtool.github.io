@@ -23,14 +23,14 @@ export function race(K) {
     for (const b of f.lanes) { const g = set[b.key], d = b.s(go), p = on(d, b.R); g.position.set(p[0], p[1], lane[b.key]); g.scale.setScalar(b.R); g.rotation.z = -d / b.R - (d <= f.L ? th : th * 0); }
     // the gate stands just below the biggest of them, and swings up out of the way
     const open = f.gate(go), G = f.L + 0.02 - 0.19; void G; gate.position.set(-(f.L - 0.185), 0.255, 0); gate.rotation.z = 1.9 * smooth(open);
-    const bar = new THREE.Vector3(-0.0, 0, 0); void bar; const top2 = on(0.185), hold = [top2[0] + 0.255 * s, top2[1] + 0.255 * c]; top = { x: on(-0.10)[0], y: on(-0.10)[1] + 0.02, z: 0.56 };
+    const bar = new THREE.Vector3(-0.0, 0, 0); void bar; const top2 = on(0.185), hold = [top2[0] + 0.255 * s, top2[1] + 0.255 * c]; top = { x: on(-0.10)[0], y: on(-0.10)[1] + 0.02, z: 0.56 }, top.x += 0.12;
     // whoever lifts it stands behind the top of the ramp, both hands on its bar; then looks down after them
     const away = smooth(go, f.wait + 0.1, f.wait + 0.9), lead = f.lanes[1], q = on(Math.min(lead.s(go), f.L + 0.6), 0.1), px = hold[0] - 0.02, crouch = Math.max(0, 0.86 - hold[1]) * 0.55;
     who.pose({ at: [px, -0.98], yaw: 0.10 + 0.55 * away, now: o.now, lean: (0.20 + crouch * 0.9) * (1 - away) + 0.05, hips: { y: -0.02 - crouch * 0.55 * (1 - away), z: -0.05 * (1 - away) }, look: go < f.wait ? [hold[0] + 0.1, hold[1], 0] : [q[0], q[1], 0],
       hand: { L: { fist: away < 0.1, at: mix([hold[0] + 0.02, hold[1] + 0.03, -0.655], [px + 0.42, 1.05, -0.62], away), dir: away < 0.1 ? [-1, 0, 0.1] : [0.5, 0.2, 0.7], back: [0, 1, 0], pole: [0.8, -0.8, -0.4] }, R: { at: mix([hold[0] - 0.17, hold[1] + 0.05, -0.62], [px - 0.26, 0.92, -0.80], away), pole: [-0.8, -0.8, -0.4] } }, feet: { L: [0.13, 0, 0.05, 0.15], R: [-0.13, 0, -0.05, -0.2] } });
   }
   const camera = (f, t, o) => {
-    const a = { pos: [-0.45, 1.95, 4.75], at: [-1.62, 0.62, -0.15], fov: 37, reach: 3.4 }, b = { pos: [1.75, 1.25, 2.75], at: [-0.05, 0.42, -0.15], fov: 38, reach: 3.0 };
+    const a = { pos: [-0.45, 1.95, 4.95], at: [-1.72, 0.62, -0.15], fov: 37, reach: 3.4 }, b = { pos: [1.75, 1.25, 2.75], at: [-0.05, 0.42, -0.15], fov: 38, reach: 3.0 };
     if (o.wide === true || o.armed) return a; const lead = f.lanes[1], u = smooth(t, f.wait + 0.35 * lead.T, f.wait + lead.T - 0.05); return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 37, reach: 3.2, focus: mix([-1.4, 0, 0], [-0.4, 0, 0], u) };
   };
   return { group, update, camera, who, grip: () => top, plane: () => ({ p: [0, LIFT, 0.56], n: [0, 0, 1] }) };
