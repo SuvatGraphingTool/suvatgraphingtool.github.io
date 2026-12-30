@@ -19,7 +19,7 @@ export function over(g, f, t, S) {
   // which way, and how fast: an arrow round the turntable that grows with the spin
   if (!S.flat) {
     const n = 48, sweep = clamp(rps * 2.7, 0.45, 5.2), pts = []; for (let i = 0; i <= n; i++) { const q = 2.2 - (sweep * i) / n, a = at(0.62 * Math.cos(q), 0.03, 0.62 * Math.sin(q)); if (a.s > 0) pts.push(a); }
-    if (pts.length > 6) { stroke(g, pts.slice(0, -8), { color: P.vel, width: 6 }); const e = pts[pts.length - 1], b = pts[Math.max(0, pts.length - (sweep > 1.6 ? 8 : 14))]; S.arrow(g, b.x, b.y, e.x, e.y, { color: P.vel, width: 6, head: 22 }); }
+    if (pts.length > 6) { stroke(g, pts.slice(0, -5), { color: 'rgba(0,0,0,0.42)', width: 10 }); stroke(g, pts.slice(0, -8), { color: P.vel, width: 6 }); const e = pts[pts.length - 1], b = pts[Math.max(0, pts.length - (sweep > 1.6 ? 8 : 14))]; S.arrow(g, b.x, b.y, e.x, e.y, { color: P.vel, width: 6, head: 22 }); }
   }
   const lb = at(S.flat ? 0 : 0.60, S.flat ? 0 : 0.06, S.flat ? 0 : 0.25); if (S.done) L.add(`it was ${num(f.w(f.out) / TAU, 2)}`, lb.x + (S.flat ? 0 : 14), lb.y + (S.flat ? 44 : 24), { color: '#e6e6ea', size: phone ? 13 : 15, weight: 700, align: S.flat ? 'center' : 'left', pri: 8, maxPush: 30 }); L.add(`${num(rps, 2)} turns a second`, lb.x + (S.flat ? 0 : 14), lb.y + (S.flat ? 22 : 0), { color: '#ffffff', size: phone ? 14 : 17, weight: 800, align: S.flat ? 'center' : 'left', pri: 9, maxPush: 30 });
   // the thing itself: spread across, spin up. The area is what cannot change

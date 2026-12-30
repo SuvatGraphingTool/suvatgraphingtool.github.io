@@ -11,18 +11,21 @@ export function egg(K) {
 
   const X = 1.70, Y0 = 1.42;
   // the sheet: a grid, hung from a rail by clips; it takes a dent where the egg is, and a fold along its foot to catch it
-  const sheetG = new THREE.Group(), NU = 46, NV = 46, W = 1.9, H = 1.72, TOP = 2.28, g = new THREE.PlaneGeometry(W, H, NU, NV), p0 = g.attributes.position, cloth = mesh(g, new THREE.MeshStandardMaterial({ color: 0x3f86cf, roughness: 0.88, side: THREE.DoubleSide })); cloth.receiveShadow = false; sheetG.add(cloth); group.add(sheetG);
+  const sheetG = new THREE.Group(), NU = 46, NV = 46, W = 1.9, H = 1.72, TOP = 2.28, g = new THREE.PlaneGeometry(W, H, NU, NV), p0 = g.attributes.position, cloth = mesh(g, new THREE.MeshStandardMaterial({ color: 0x3f86cf, emissive: 0x123f70, roughness: 0.88, side: THREE.DoubleSide })); cloth.receiveShadow = false; sheetG.add(cloth); group.add(sheetG);
   const uv = []; for (let i = 0; i < p0.count; i++) uv.push([p0.getX(i), p0.getY(i) + H / 2]);     // [across, up from the foot]
   const rail = mesh(new THREE.CylinderGeometry(0.014, 0.014, W + 0.25, 16), M.steel); rail.rotation.x = Math.PI / 2; rail.position.set(X, TOP + 0.03, 0); sheetG.add(rail);
   for (const z of [-1, 1]) { const zz = z * (W / 2 + 0.09); sheetG.add(at(mesh(new THREE.CylinderGeometry(0.015, 0.015, TOP + 0.05, 16), M.dark), X, (TOP + 0.05) / 2, zz), at(mesh(new THREE.SphereGeometry(0.026, 20, 14), M.brass), X, TOP + 0.07, zz)); for (const d of [[0.34, 0], [-0.34, 0], [0, 0.22 * z]]) { const l = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 12), M.dark); K.span(l, [X, 0.30, zz], [X + d[0], 0.012, zz + d[1]]); sheetG.add(l); } }
   for (let i = 0; i < 9; i++) sheetG.add(at(mesh(new THREE.BoxGeometry(0.022, 0.07, 0.028), i % 2 ? M.red : M.brass), X, TOP - 0.005, -W / 2 + 0.06 + (i * (W - 0.12)) / 8));
+  // (the cloth is darker close round the egg, where it has hold of it)
+  const tint = new Float32Array(p0.count * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); cloth.material.vertexColors = true;
   const drape = (depth, y, z) => {
     const P = g.attributes.position; for (let i = 0; i < uv.length; i++) {
       const [u, v] = uv[i], up = v / H, fold = Math.max(0, 0.30 - v) / 0.30, wave = 0.020 * Math.sin(u * 13 + 0.6 * Math.sin(v * 3)) * (1 - 0.55 * up) + 0.008 * Math.sin(u * 29 + 1);
       const yy = TOP - (H - v) * 0.985, d = Math.hypot((u - z) / 0.62, (yy - y) / 0.72), dent = depth * (Math.exp(-d * d * 1.9) * 0.55 + 0.45 * Math.max(0, 1 - Math.hypot(u - z, yy - y) / 0.95) ** 1.35) * Math.min(1, (1 - up) * 4.5), an = Math.atan2(yy - y, u - z), crease = depth * 0.075 * Math.cos(an * 9 + 0.8 * Math.sin(an * 2)) * smooth(d, 0.12, 0.5) * Math.exp(-d * d * 1.1) * Math.min(1, (1 - up) * 4.5);
+      { const q = 1 - 0.62 * Math.exp(-(((u - z) ** 2 + (yy - y) ** 2) / 0.0075)) * Math.min(1, depth * 6); tint[i * 3] = tint[i * 3 + 1] = tint[i * 3 + 2] = q; }
       // its foot is turned up towards the thrower, in a gutter
       P.setXYZ(i, X + wave * (1 - Math.min(1, dent * 3)) + dent + crease - Math.sin(fold * 1.7) * 0.19, yy + fold * fold * 0.23 + dent * 0.10, u);
-    } P.needsUpdate = true; g.computeVertexNormals();
+    } P.needsUpdate = g.attributes.color.needsUpdate = true; g.computeVertexNormals();
   };
   // the wall: a slab of painted brick on a frame
   const wall = new THREE.Group(), brick = std({ color: 0x8d5a48, roughness: 0.92 }), lime = std({ color: 0xcfc6b6, roughness: 0.95 }); wall.add(at(mesh(new THREE.BoxGeometry(0.20, 2.02, 1.7), lime), X + 0.115, 1.06, 0)); { const n = [], bw = 0.215, bh = 0.065, gp = 0.010; for (let r = 0; r < 27; r++) for (let c = -1; c < 9; c++) { let a = -0.85 + c * (bw + gp) + (r % 2 ? (bw + gp) / 2 : 0), b = a + bw; a = Math.max(a, -0.848); b = Math.min(b, 0.848); if (b - a > 0.02) n.push([0.055 + r * (bh + gp) + bh / 2, (a + b) / 2, b - a, (r * 7 + c * 13) % 10]); }
@@ -50,7 +53,7 @@ export function egg(K) {
       hand: { R: { at: h, pole: mix([-0.8, 0.2, -0.7], [-0.7, -0.6, 0.1], u) }, L: { at: mix([X0 + 0.50, 1.36, -0.24], [X0 + 0.12, 1.02, -0.30], go < w ? u : 1), pole: [0.7, -0.8, -0.2] } }, feet: { L: [0.10, 0, 0.26, 0.05], R: [-0.12, 0, -0.24, -0.5, 0] } });
     // the egg
     const stopd = go >= f.t2, fall = smooth(go, f.t2, f.t2 + 0.62), roll = go * 9; let e = ex;
-    if (S && go > f.t1) { const d = f.given(go), rest = mix([X + d - 0.036, f.at, 0], [X - 0.088, 0.862, 0], fall * fall); e = rest; drape(d * (1 - smooth(go, f.t2, f.t2 + 0.9)), mix(f.at, 0.9, fall), 0); } else if (S) drape(0, f.at, 0);
+    if (S && go > f.t1) { const d = f.given(go), rest = mix([X + d - 0.024, f.at + 0.05 * d, 0], [X - 0.088, 0.862, 0], fall * fall); e = rest; drape(d * (1 - smooth(go, f.t2, f.t2 + 0.9)), mix(f.at, 0.9, fall), 0); } else if (S) drape(0, f.at, 0);
     theEgg.visible = S || go <= f.t1; theEgg.position.set(e[0] + (go < w ? 0.045 : 0), e[1] + (go < w ? 0.02 : 0), e[2]); theEgg.rotation.set(0, 0, go < w ? 0.5 : S && stopd ? 1.35 : 0.5 - Math.min(roll - w * 9, 14));
     if (!S && go > f.t1) {
       const k = smooth(go, f.t1, f.t1 + 1.7), s = Math.pow(k, 0.45), dr = smooth(go, f.t1 + 1.0, f.t1 + 4.2); splat.position.set(X - 0.004, f.at, 0); wsp.scale.set(s * 1.1, s, 1); ysp.scale.set(s, s, 1); for (const q of splat.children) if (q.userData.fleck) q.visible = s > q.userData.fleck * 1.9;
@@ -58,6 +61,6 @@ export function egg(K) {
       const tt = (go - f.t1) * (go < f.t2 ? 0.16 : 1) + (go > f.t2 ? 0 : 0), rt = go < f.t2 ? (go - f.t1) * 0.16 : (f.t2 - f.t1) * 0.16 + (go - f.t2); void tt; for (const b of bits) { const { v, w: sp } = b.userData; b.visible = true; const y = f.at + v[1] * rt - 4.9 * rt * rt; b.position.set(X - 0.02 + v[0] * rt, Math.max(0.008, y), v[2] * rt * 0.6); const c = y > 0.008 ? rt : 0.8; b.rotation.set(sp[0] * c, sp[1] * c, sp[2] * c); }
     } else for (const b of bits) b.visible = false;
   }
-  const camera = (f, t, o) => { const wide = { pos: [0.35, 1.72, 6.7], at: [0.55, 1.28, 0], fov: 37 }, near = f.sheet ? { pos: [-0.10, 1.66, 2.35], at: [1.62, 1.26, 0.02], fov: 36 } : { pos: [0.05, 1.62, 2.15], at: [1.62, 1.33, 0], fov: 36 }; const u = o.wide === true || o.armed ? 0 : smooth(t, f.wind + 0.05, f.t1 + 0.1) ; const z = f.sheet && o.wide !== true && !o.armed ? smooth(t, f.t2 + 0.4, f.t2 + 1.6) : 0; if (z > 0) { const hem = { pos: [0.20, 1.48, 1.75], at: [1.42, 1.02, -0.10], fov: 36 }; return { pos: mix(near.pos, hem.pos, z), at: mix(near.at, hem.at, z), fov: 36, focus: [1.2, 0, 0], reach: 3 }; } return { pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u), fov: mix(wide.fov, near.fov, u), focus: [mix(-0.2, 1.2, u), 0, 0], reach: 3 }; };
+  const camera = (f, t, o) => { const wide = { pos: [0.35, 1.72, 6.7], at: [0.55, 1.28, 0], fov: 37 }, near = f.sheet ? { pos: [-0.10, 1.66, 2.35], at: [1.62, 1.26, 0.02], fov: 36 } : { pos: [0.05, 1.62, 2.15], at: [1.62, 1.33, 0], fov: 36 }; const u = o.wide === true || o.armed ? 0 : smooth(t, f.wind + 0.05, f.t1 + 0.1) ; const z = f.sheet && o.wide !== true && !o.armed ? smooth(t, f.t2 + 0.4, f.t2 + 1.6) : 0; if (z > 0) { const hem = { pos: [0.90, 1.58, 2.25], at: [1.18, 1.04, 0], fov: 37 }; return { pos: mix(near.pos, hem.pos, z), at: mix(near.at, hem.at, z), fov: 36, focus: [1.2, 0, 0], reach: 3 }; } return { pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u), fov: mix(wide.fov, near.fov, u), focus: [mix(-0.2, 1.2, u), 0, 0], reach: 3 }; };
   return { group, update, camera, who, grip: () => ({ x: held[0] + 0.045, y: held[1] + 0.02, z: held[2] }), plane: () => ({ p: [0, 0, 0.3], n: [0, 0, 1] }) };
 }

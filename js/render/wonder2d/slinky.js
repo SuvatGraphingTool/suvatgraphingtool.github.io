@@ -15,11 +15,12 @@ export function over(g, f, t, S) {
   // a line under the bottom of it, where it hung from the first: it is still there at the end
   const level = (y, x0, x1, c, s, pri) => { const p = at(x0, y, 0), q = at(x1, y, 0); g.save(); g.setLineDash([4, 7]); g.lineCap = 'round'; for (const [cc, W] of [['rgba(0,0,0,0.4)', 5], [c, 2.4]]) { g.strokeStyle = cc; g.lineWidth = W; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); if (s) L.add(s, q.x + 8, q.y, { color: c, size: phone ? 14 : 17, weight: 800, align: 'left', pri, maxPush: 26 }); };
   level(low, -0.26, 0.26, gold, !armed && go > f.wait + 0.2 ? 'it has not moved' : null, 9);
+  if (go > f.wait + 0.3) level(f.h, -0.20, 0.24, '#ffffff', 'dropped from here', 6);
   if (go > f.wait) {
     const c = at(0.10, f.top(go), 0), v = f.vTop(go), a = at(0, 0, 0), b = at(0, 1, 0), one = Math.abs(a.y - b.y), l = clamp(v * 0.05 * one, 22, 130); S.noteMover(g, at(0, f.top(go), 0).x, c.y, 10, { strong: true });
     if (!S.done) { S.arrow(g, c.x + 24, c.y - l * 0.2, c.x + 24, c.y + l * 0.8, { color: S.P.vel, width: 5, head: 15 }); L.add(T`${num(v, 1)} [m s^-1]`, c.x + 40, c.y + l * 0.2, { color: '#ffffff', size: phone ? 13 : 16, weight: 800, align: 'left', pri: 8, maxPush: 30 }); }
     // the middle of all of it, which falls as anything would
-    const m = at(0.10, f.mid(go), 0), m0 = at(0.10, f.mid(0), 0); if (go > f.wait + 0.5) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 6; g.beginPath(); g.moveTo(m0.x + 14, m0.y); g.lineTo(m.x + 14, m.y); g.stroke(); g.strokeStyle = S.P.disp; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(m.x + 14, m.y, 5.5, 0, TAU); g.fill(); g.strokeStyle = S.P.disp; g.stroke(); g.restore(); if (!S.done) L.add('middle of mass', m.x + 26, m.y, { color: '#ffffff', size: phone ? 13 : 14, weight: 700, align: 'left', pri: 6, maxPush: 26 }); }
+    const m = at(0.10, f.mid(go), 0), m0 = at(0.10, f.mid(0), 0); if (go > f.wait + 0.5) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 6; g.beginPath(); g.moveTo(m0.x + 14, m0.y); g.lineTo(m.x + 14, m.y); g.stroke(); g.strokeStyle = S.P.disp; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(m.x + 14, m.y, 5.5, 0, TAU); g.fill(); g.strokeStyle = S.P.disp; g.stroke(); g.restore(); L.add('middle of mass', m.x + 26, S.done ? m0.y + 4 : m.y, { color: '#ffffff', size: phone ? 13 : 14, weight: 700, align: 'left', pri: 6, maxPush: 26 }); }
   }
   const sl = f.slow(go); if (!armed && !S.done && sl > 1.1) L.add(`slowed ${num(sl, 0)} times`, w / 2, phone ? 214 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
 }

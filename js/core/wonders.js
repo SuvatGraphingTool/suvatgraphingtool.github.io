@@ -433,7 +433,7 @@ function flip(k) {
    Four things let go together at the top of a slope, rolling without slipping. Each one's energy is shared between
    going along and going round, in a proportion that its shape settles alone: mass and size both cancel. */
 const RACE = { L: 3.6, run: 0.75, lanes: [
-  { key: 'marble', name: 'Marble', R: 0.02, kg: 0.084, k: 0.4 }, { key: 'ball', name: 'Bowling ball', R: 0.108, kg: 5.4, k: 0.4 },
+  { key: 'marble', name: 'Marble', R: 0.03, kg: 0.28, k: 0.4 }, { key: 'ball', name: 'Bowling ball', R: 0.108, kg: 5.4, k: 0.4 },
   { key: 'log', name: 'Solid roller', R: 0.09, kg: 3, k: 0.5 }, { key: 'hoop', name: 'Steel hoop', R: 0.16, kg: 1.6, k: 1 }] };
 function race(k) {
   const g = have(k.g) ? k.g : 9.81, th = pick(k.th, 10), { L, run } = RACE;

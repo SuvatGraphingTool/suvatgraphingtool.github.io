@@ -36,7 +36,7 @@ export function nose(K) {
       const k = s === 'L' ? 1 : -1, G = grip(s), push = f.hit ? Math.sin(Math.PI * clamp(go / 0.42, 0, 1)) * 0.30 : 0; let a = mix(G.on, G.off, letgo); a = [a[0] + push, a[1] + push * 0.4, a[2]];
       // it is coming back: the hands go behind them, or up over the head
       a = mix(a, [stand0 + 0.13, 1.30, -k * 0.30], brace * (1 - duck)); a = mix(a, [stand0 + 0.27, 1.245, -k * 0.125], duck);
-      hand[s] = letgo < 0.5 && !duck ? { at: a, dir: [0.86, 0.42, -k * 0.28], back: [0.36, -0.86, -k * 0.40], pole: [k * 0.30, -1, -0.05] } : { at: a, pole: mix([k * 0.7, -0.6, -0.5], [k * 0.9, -0.35, 0.55], duck), ...(brace > 0.5 && !duck ? { dir: [0.30, 0.95, -k * 0.1], back: [-0.9, 0.3, 0] } : {}) };
+      hand[s] = letgo < 0.5 && !duck ? { at: a, dir: [0.86, 0.42, -k * 0.28], back: [0.36, -0.86, -k * 0.40], pole: [k * 0.30, -1, -0.05] } : { at: a, pole: mix([k * 0.7, -0.6, -0.5], [k * 0.9, -0.35, 0.55], duck), ...(brace > 0.5 && !duck ? { dir: [0.62, 0.72, -k * 0.30], back: [-0.72, 0.62, 0] } : {}) };
     }
     const seen = [p.x, p.y, 0];
     who.pose({ at: [stand0 - 0.10 * duck, 0], yaw: Math.PI / 2, now: o.now, still: brace > 0.6, lean: -0.06 * brace + 0.62 * duck, hips: { y: -0.40 * duck - 0.004, z: -0.10 * duck }, nod: (-0.05 * face - 0.10 * brace) * (1 - duck) + 0.35 * duck, look: seen, hand,

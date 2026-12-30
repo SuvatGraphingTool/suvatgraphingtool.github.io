@@ -19,9 +19,9 @@ export function slinky(K) {
   function update(f, t, o) {
     const go = o.armed ? 0 : t; wind(f, go); grab = [0, f.h, 0]; ball.visible = f.tied; ball.position.set(0, f.base - S - 0.068, 0);
     // both hands pinch the top coil; let go, they spring apart and stay there, and the eyes go down with the spring
-    const open = smooth(go, f.wait - 0.14, f.wait + 0.12), low = smooth(go, f.wait + 0.6, f.tMax), Lp = [0.080, f.h + 0.004, -0.045], Rp = [-0.045, f.h + 0.004, 0.080], dn = smooth(go, f.wait + 0.5, f.wait + 1.3), Lo = mix([0.13, f.h + 0.01, -0.15], [-0.22, 1.32, -0.52], dn), Ro = mix([-0.15, f.h + 0.01, 0.13], [-0.55, 1.32, -0.08], dn);
+    const open = smooth(go, f.wait - 0.14, f.wait + 0.12), low = smooth(go, f.wait + 0.6, f.tMax), Lp = [0.070, f.h + 0.030, -0.045], Rp = [-0.045, f.h + 0.030, 0.070], Lo = [0.115, f.h + 0.02, -0.125], Ro = [-0.125, f.h + 0.02, 0.115];
     who.pose({ at: [P0[0], HIGH, P0[1]], yaw: YAW, now: o.now, lean: 0.06 + 0.06 * low, look: [0, go < f.wait ? f.h - 0.2 : mix(f.top(go), f.base, 0.4 * low), 0.02],
-      hand: { L: { at: mix(Lp, Lo, open), dir: mix(mix([-0.55, 0.12, 0.42], [-0.1, 0.55, 0.45], open), [0.1, -1, 0.05], dn), pole: [0.9, -0.8, -0.2] }, R: { at: mix(Rp, Ro, open), dir: mix(mix([0.42, 0.12, -0.55], [0.45, 0.55, -0.1], open), [0.1, -1, 0.05], dn), pole: [-0.9, -0.8, -0.2] } }, feet: { L: [0.11, 0, 0.03, 0.15], R: [-0.11, 0, -0.03, -0.15] } });
+      hand: { L: { at: mix(Lp, Lo, open), dir: mix([-0.55, 0.25, 0.42], [-0.28, 0.75, 0.40], open), pole: [0.9, -0.8, -0.2] }, R: { at: mix(Rp, Ro, open), dir: mix([0.42, 0.25, -0.55], [0.40, 0.75, -0.28], open), pole: [-0.9, -0.8, -0.2] } }, feet: { L: [0.11, 0, 0.03, 0.15], R: [-0.11, 0, -0.03, -0.15] } });
   }
   const camera = (f, t, o) => {
     const a = { pos: [1.35, 1.62, 4.10], at: [0.12, 1.66, -0.05], fov: 37, reach: 2.4 }, b = { pos: [1.05, f.base + 0.50, 3.05], at: [0.10, f.base + 0.66, -0.02], fov: 38, reach: 2.2 };

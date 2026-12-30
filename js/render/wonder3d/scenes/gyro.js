@@ -10,7 +10,7 @@ export function gyro(K) {
   const arm = new THREE.Group(), wheel = K.prop('bike'), rod = K.prop('axle'); arm.rotation.order = 'YZX'; arm.add(rod, wheel); group.add(arm);
   // where the free end has been, and a chalk ring on the floor under the way it goes
   const NT = 120, tg = new THREE.BufferGeometry(), tp = new Float32Array(NT * 3); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); void tg;
-  const floor = mesh(new THREE.RingGeometry(0.292, 0.308, 90), K.std({ color: 0xf6f2e6, roughness: 1, transparent: true, opacity: 0.75, polygonOffset: true, polygonOffsetFactor: -2 }), false); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.002; group.add(floor);
+  const floor = mesh(new THREE.RingGeometry(0.292, 0.308, 90), K.std({ color: 0xf6f2e6, roughness: 1, transparent: true, opacity: 0.75, polygonOffset: true, polygonOffsetFactor: -2 }), false); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.002; group.add(floor); floor.visible = false;
   let end = { x: 0.3, y: 1.42, z: 0 }, spun = 0, last = null, from = 0;
 
   function update(f, t, o) {

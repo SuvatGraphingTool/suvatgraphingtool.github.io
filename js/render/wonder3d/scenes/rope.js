@@ -4,7 +4,7 @@ import { cord } from './cord.js';
 
 export function rope(K) {
   const { THREE, M, mesh, at, span } = K, group = new THREE.Group(), who = K.person({ look: 'a' }); 
-  const PX = -1.75, DX = 0.92, DY = 1.15, r = 0.019, RAD = 0.142 + r, UP = 4.12, BEAM = 6.33, MAT = 0.31, PITCH = 0.050, YAW = 0.86;
+  const PX = -1.75, DX = 0.92, DY = 1.15, r = 0.019, RAD = 0.142 + r, UP = 3.96, BEAM = 6.33, MAT = 0.31, PITCH = 0.050, YAW = 0.86;
   // the post, and whoever holds the rope that comes off it, are turned about the post: said below as if it faced us, and put so here
   const about = new THREE.Group(), rig = new THREE.Group(); about.position.x = DX; about.rotation.y = YAW; rig.position.x = -DX; about.add(rig); group.add(about); const cw = Math.cos(YAW), sw = Math.sin(YAW), out = ([x, y, z]) => [DX + (x - DX) * cw + z * sw, y, -(x - DX) * sw + z * cw], into = ([x, y, z]) => [DX + (x - DX) * cw - z * sw, y, (x - DX) * sw + z * cw];
   const piano = K.prop('piano'), post = K.prop('post'), stand = K.prop('lever'), arm = K.prop('lever_arm'); piano.position.x = PX; post.position.set(DX, DY, 0); group.add(piano); rig.add(who.group, post, stand, arm);
