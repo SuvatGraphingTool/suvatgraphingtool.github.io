@@ -111,7 +111,7 @@ export async function readScene(words, { signal } = {}) {
     const fl = flightsOf(res), asked = new Set((res.answers || []).map((a) => a.ask?.thing).filter(Boolean));
     flight = readingOf(fl.find((f) => asked.has(f.id)) || fl[0], { title: '' });
   }
-  return { ok: true, title, html, scene: r.reply.scene, sketch: res.sketch ? res : null, flight };
+  return { ok: true, title, html, scene: r.reply.scene, sketch: res.sketch ? res : null, flight, result: res.sketch ? null : res };
 }
 
 /**
@@ -119,7 +119,10 @@ export async function readScene(words, { signal } = {}) {
  * @param go(step)  the app's own screen switch
  */
 export function createDrawn({ go, flight }) {
-  let shown = null, on = true, opening = 0, last = null;
+  let shown = null, on = true, opening = 0, last = null, studio = null;
+  // the side panel: the same motion in 2D and every graph of it, beside the 3D (js/render/studio.js)
+  const sideOn = (v) => { $('dr-body').dataset.side = v ? 'on' : 'off'; $('dr-side-btn').setAttribute('aria-pressed', String(!!v)); window.dispatchEvent(new Event('resize')); };
+  $('dr-side-btn').addEventListener('click', () => sideOn($('dr-body').dataset.side !== 'on'));
   // THE SAME PROJECTILE IN 2D: the app's own flight, with its resolve and its graphs (js/scene/flight2d.js)
   $('dr-2d').addEventListener('click', () => {
     if (!last) return;
@@ -134,7 +137,8 @@ export function createDrawn({ go, flight }) {
   /** open a scene read by readScene */
   async function open(d) {
     const my = ++opening;
-    shown?.destroy?.(); shown = null;
+    shown?.destroy?.(); shown = null; studio?.destroy(); studio = null;
+    $('dr-side-btn').hidden = true; sideOn(false);
     const stage = $('dr-stage');
     stage.replaceChildren();
     $('dr-title').textContent = d.title || '';
@@ -144,7 +148,24 @@ export function createDrawn({ go, flight }) {
     // a sketch on its own stage; a course scene in 3D (three.js and the sets loaded only now, the first time one is asked for)
     let s;
     if (d.sketch) { const { openSketch } = await import('../render/sketch2d.js'); s = openSketch(d.sketch, stage, { title: d.title }); }
-    else { const { openScene } = await import('../render/scene3d.js'); s = await openScene({ scene: d.scene, title: d.title }, stage); }
+    else {
+      const { openScene } = await import('../render/scene3d.js');
+      s = await openScene({ scene: d.scene, title: d.title }, stage, { onTime: (t) => studio?.setTime(t) });
+      // the studio, on the scene the 3D solved: its projectile in 2D, its graphs
+      if (s?.ok && my === opening) {
+        const [{ createStudio }, M, { solve }] = await Promise.all([import('../render/studio.js'), import('../scene/motion.js'), import('../scene/ir.js')]);
+        // (the engine's own run of the scene: the reader's, or run again — the same numbers either way)
+        let res = d.result;
+        if (!res?.run) { try { res = solve(d.scene); } catch { res = null; } }
+        const list = res?.ok ? M.movers(res) : [], main = list[0];
+        const m = main && M.motionOf(res, main.id);
+        if (m && my === opening) {
+          const others = list.slice(1).map((o) => M.motionOf(res, o.id)).filter(Boolean);
+          studio = createStudio($('dr-side'), m, { name: main.is, others, surfaces: res.compiled?.world?.surfaces || [], seek: (t) => { s.pause(); s.seek(t); on = false; setPlay(); } });
+          $('dr-side-btn').hidden = false; sideOn(true);
+        }
+      }
+    }
     if (my !== opening) { s?.destroy?.(); return; }
     if (!s.ok) { const p = document.createElement('p'); p.className = 'why'; p.textContent = s.reason; stage.append(p); return; }
     shown = s; on = true; setPlay();
