@@ -8,6 +8,8 @@
 
 import { fitCanvas, palette, clamp, labels, arrow, withAlpha, unview, hudBoxes, cssVar, noteMover } from './util.js';
 import { T, num } from '../notation.js';
+import { ownWords } from './standin.js';
+import { lang, translateText } from '../i18n.js';
 import { VIEW } from './wonder2d/index.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -93,7 +95,7 @@ const said = (c, i) => c.words?.[i] || (c.unit === '°' ? T`${num(c.values[i], 1
 
 export function render(canvas, cam, o) {
   const { traj: f, t: tRaw, fired = true } = o; if (!f?.wonder) return null;
-  const { ctx: g, w, h } = fitCanvas(canvas), P = palette(), L = labels(), phone = w < 520, armed = pending();
+  const { ctx: g, w, h } = fitCanvas(canvas), P = palette(), L = labels(), kept = [], keep = L.reserve, phone = w < 520, armed = pending(); L.reserve = (b) => { kept.push(b); keep(b); };
   const t = fired && !armed ? clamp(tRaw, 0, f.tMax) : 0, done = fired && !armed && t >= f.tMax - 1e-9, since = done && rig.phase === 'done' ? (now() - rig.at) / 1000 : done ? 9 : 0;
   const HUD = hudBoxes(w, phone ? 2 : Math.min(3, f.units.length)); for (const b of HUD) L.reserve(b);
   let D = null;
@@ -145,7 +147,21 @@ export function render(canvas, cam, o) {
   const cy = phone ? h - 26 : h - 40; rig.hits.view = failed ? null : chip(g, 14, cy, rig.view === '3d' ? '2D' : '3D', false);
   rig.hits.wide = D && !phone ? chip(g, rig.hits.view.x + rig.hits.view.w + 8, cy, rig.wide === true ? 'Follow' : 'Wide view', false) : null;
   for (const r of [rig.hits.view, rig.hits.wide]) if (r) L.reserve(r);
-  const mid = w / 2, y0 = Math.max(phone ? 206 : 84, lowest + 30), dy = phone ? 22 : 25, say = (s, y, size, wt, c = '#ffffff', pri = 10) => L.add(s, mid, y, { color: c, size, weight: wt, align: 'center', pri, maxPush: 60 });
+  // What is asked and what happened are never left out for want of room: they go in the middle, or in the middle of what the
+  // cards leave; if one line will not go there, along the foot of the picture; and on two lines only if it must.
+  const y0 = Math.max(phone ? 206 : 84, lowest + 30), dy = phone ? 22 : 25; let under = 0;
+  const free = (y, bh) => { let a = 8, b = w - 8; for (const q of kept) if (q.y < y + bh / 2 && q.y + q.h > y - bh / 2) { if (q.x + q.w / 2 > w / 2) b = Math.min(b, q.x - 8); else a = Math.max(a, q.x + q.w + 8); } return [a, b]; };
+  const say = (s, y, size, wt, c = '#ffffff', pri = 10) => {
+    const bh = size + 10, wide = (x) => { g.save(); g.font = `${wt} ${size}px ${FONT()}`; const q = g.measureText(x).width + 14; g.restore(); return q; }, words = (s = lang() === 'ar' ? translateText(String(ownWords(s))) : String(ownWords(s))).split(' '); y = Math.max(y, under);
+    const put = (y1) => { const [a, b] = free(y1, bh), tw = wide(s); if (tw > b - a) return false; L.add(s, clamp(w / 2, a + tw / 2, b - tw / 2), y1, { color: c, size, weight: wt, align: 'center', pri: pri + 1 }); kept.push({ x: a, y: y1 - bh / 2, w: b - a, h: bh }); return true; };
+    if (put(y)) { under = y + dy; return; } if (!phone && put(h - 40)) return;
+    let two = [s]; if (words.length > 3) { let best = Infinity; for (let i = 1; i < words.length; i++) { const q = [words.slice(0, i).join(' '), words.slice(i).join(' ')], m = Math.max(...q.map(wide)); if (m < best) { best = m; two = q; } } }
+    for (let d = 0; d <= 160; d += 20) for (const lines of [[s], two]) {
+      const at = lines.map((x, i) => { const yy = y + d + i * (size + 12), [a, b] = free(yy, bh), tw = wide(x); return tw > b - a ? null : [clamp(w / 2, a + tw / 2, b - tw / 2), yy]; }); if (at.some((q) => !q)) continue;
+      const x = lines.length > 1 ? (Math.min(...at.map((q) => q[0])) + Math.max(...at.map((q) => q[0]))) / 2 : at[0][0]; lines.forEach((l, i) => L.add(l, x, at[i][1], { color: c, size, weight: wt, align: 'center', pri: pri + 1 - i * 0.1 })); under = at.at(-1)[1] + dy; return;
+    }
+    L.add(s, w / 2, y, { color: c, size, weight: wt, align: 'center', pri });
+  };
   if (rig.phase === 'armed' && !rig.drag) {
     say(f.ui?.prompt || 'Start it', y0, phone ? 16 : 19, 800);
     say(`${C ? `${C.hint}, ` : ''}${C?.letGo ? 'and let go' : phone ? 'then tap to start' : 'then click to start'}`, y0 + dy, 14, 600, '#e6e6ea', 9);
