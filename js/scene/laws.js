@@ -159,6 +159,7 @@ export function solveLaws(quantities = [], laws = [], { g = 9.8 } = {}) {
     else wanted.add(k);
   }
   // each law with its letters bound to quantities
+  const declared = new Set(quantities.filter((q) => q && typeof q.sym === 'string').map((q) => keyOf(q.sym, q.of)));
   const bound = [];
   laws.forEach((L, i) => {
     const def = LAWS[L?.law];
@@ -169,6 +170,13 @@ export function solveLaws(quantities = [], laws = [], { g = 9.8 } = {}) {
       // a letter left unbound is the law's thing's own (its m, its a)
       const to = L.bind?.[v];
       map[v] = typeof to === 'string' && to ? to.replace(/@$/, '') : keyOf(v, L.of);
+      // a name that is no quantity's, where one quantity is plainly meant: "m" for the lift's m, "W@lift" for a W of no
+      // one thing — the law's own thing's first, else the only quantity of that letter (a small model's loose binding)
+      if (!declared.has(map[v])) {
+        const sym = map[v].split('@')[0], own = keyOf(sym, L.of), bare = keyOf(sym);
+        const all = [...declared].filter((k) => k.split('@')[0] === sym);
+        map[v] = declared.has(own) ? own : declared.has(bare) ? bare : all.length === 1 ? all[0] : map[v];
+      }
       // g, when no quantity is g: the planet's, or Earth's
       if (v === 'g' && !values.has(map[v])) values.set(map[v], { value: g, std: true });
     }

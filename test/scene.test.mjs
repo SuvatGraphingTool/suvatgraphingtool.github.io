@@ -717,5 +717,20 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(near(plane.answers[1].value, 30 * 30 / (2 * 3000 / 1100), 0.2), 'thrust: and leaves the ground after v² ÷ 2a along the runway');
 }
 
+
+// ── into a wall, up in a lift, up on a rocket: the motion carries the force ──
+{
+  const wall = solve({ course: [{ piece: 'ground' }, { piece: 'box', is: 'wall', length: 0.5, height: 2 }], things: [{ id: 'car', is: 'car', moves: { speed: 15 }, story: [{ do: 'hit', thing: 'wall', e: 0 }] }], asks: [{ q: 'speed', thing: 'car', at: 'collision' }, { q: 'time', thing: 'car', at: 'collision' }] });
+  ok(wall.ok && wall.answers[0].value === 15 && near(wall.answers[1].value, 2, 1e-9) && wall.assumed.some((a) => /30 m ahead/.test(a)), 'wall: a car driven into "the wall" goes the 30 m to it first (said), and strikes it at its speed');
+  const lift = solve({ course: [{ piece: 'ground' }], things: [{ id: 'lift', is: 'lift', mass: 800, moves: { speed: 0, dir: 'up', accel: 2, until: 3 } }], asks: [{ q: 'tension', thing: 'lift' }] });
+  ok(lift.ok && near(lift.answers[0].value, 800 * (9.8 + 2), 1e-3), 'lift: the cable\'s tension rising at 2 m/s² is m(g + a)');
+  const rocket = solve({ course: [{ piece: 'ground' }], things: [{ id: 'r', is: 'rocket', mass: 1000, moves: { speed: 0, dir: 'up', thrust: 20000, until: 10 } }], asks: [{ q: 'acceleration', thing: 'r' }, { q: 'max height', thing: 'r' }] });
+  const ar = 20000 / 1000 - 9.8, vb = ar * 10, hb = 0.5 * ar * 100;
+  ok(rocket.ok && near(rocket.answers[0].value, ar, 1e-6) && near(rocket.answers[1].value, hb + vb * vb / (2 * 9.8), 0.05), 'rocket: thrust less its weight while it burns, then up freely to its top');
+  const { solveLaws } = await import('../js/scene/laws.js');
+  const sk = solveLaws([{ sym: 'm', of: 'lift', value: 800 }, { sym: 'a', of: 'lift', value: 2 }, { sym: 'T', value: '?' }, { sym: 'W', value: '?' }], [{ law: 'weight', of: 'lift' }, { law: 'newton2', of: 'lift', bind: { F: 'R', m: 'm', a: 'a' } }, { law: 'resultant', bind: { R: 'R', P: 'T', Q: 'W' } }]);
+  ok(sk.ok && near(sk.values.get('T').value, 9440, 1e-6), 'sketch: a loosely bound law ("m" for the lift\'s m, W of no one) still finds its quantity');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
