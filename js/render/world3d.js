@@ -831,7 +831,8 @@ export async function make(opts = {}) {
   function aim(view, o, t, vw, vh, F = null) {
     const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, u = o.cam || {};
     // the film's five shots (js/render/shots.js) hold the camera until the student takes it: a drag, a zoom or the Wide view chip
-    const film = F && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
+    // (a scene that holds its own framing — the hammer and the feather, held out and let go — is not filmed)
+    const film = F && !f.scene.fixed && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
     // OVER THE SHOULDER (a kick down a field): the camera stands behind the player, a little above and to one side,
     // looking down the field; once the ball is away it rises and swings to keep it in the picture, and settles on
     // where it lands. Wide view is the side-on picture, as everywhere else.

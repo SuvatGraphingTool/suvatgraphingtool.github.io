@@ -119,7 +119,7 @@ function moondropLike(f) {
   return { kind: 'lab', any3: true, id: 'any:moondrop', tMax: T, bodies, units: ['m'], title: '', moments: [T],
     scene: { backdrop: 'field', mood: 'moon', ground: '#9fa2a8', box: { xLo: -1.6, xHi: 1.6, yLo: 0, yHi: Math.max(2.1, f.h + 0.5) },
       props: [{ kind: 'person', act: 'hold', suit: true, x: 0, out: OUT, reach: f.h + GRIP }], join: true,
-      hint: 'click to let go · drag to look round' } };
+      hint: 'click to let go · drag to look round', fixed: true } };
 }
 
 /* AIM ABOVE THE APPLE in a farmyard: the archer at the line, the barn's end wall D off with the apple on its corner
