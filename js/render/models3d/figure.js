@@ -8,6 +8,12 @@
 // so the stage's clock can be scrubbed backwards and the pose follows:
 //
 //   o.act   'throw'  wait cocked; at u = 0 the ball goes; follow through; then stand and watch
+//           'kick'   wait with the near leg drawn back over a ball on the ground; at u = 0 the foot meets it; the leg
+//                    follows through as high as the ball was sent (o.aim), the body leaning back with it, arms out
+//           'hold'   an arm out to each side, a thing in each hand, at o.hold (from holdFor below); let go at u = 0,
+//                    the hands open and the head goes down after what fell
+//           'draw'   a bow at full draw along o.aim, the string hand at the cheek; at u = 0 it is loosed and the string
+//                    hand flies back past the ear
 //           'jump'   wait crouched; at u = 0 the feet leave; arms up, a tuck at the top, legs down to land;
 //                    from o.land (seconds since landing) the knees take it and it stands again
 //           'run'    a stride, by o.dist (metres gone, in body heights) so the feet do not slide
@@ -18,6 +24,7 @@
 //   o.vy    for a jump, the vertical velocity now (m/s; its sign is what matters)
 //   o.look  where the eyes go, as an angle above the horizontal (radians), or undefined
 //   o.slow  1 on the Earth; larger stretches the act out (the Moon)
+//   o.grip  how far the fingers are curled (0 open, about 1.2 a fist); each act has its own
 //   o.pose  any joints (named as in POSE below) set outright, over what the act has them at
 //
 // No imports: THREE is handed in. Deterministic. Every mesh casts and receives shadow.
@@ -35,9 +42,10 @@ const SHIN = 0.245, THIGH = 0.245, ANKLE = 0.045, UPPER = 0.165, FORE = 0.15;
    sN sF   the near and far shoulder: 0 hangs, π/2 points forward, π straight up, − behind
    aN aF   how far that arm is out to the side         eN eF   the elbows: + bends the forearm forward
    hN hF   the near and far hip: + the thigh forward    kN kF   the knees: + bends the shin back
-   fN fF   the ankles: + points the toes down
+   fN fF   the ankles: + points the toes down            gN gF   the fingers: + curls them into the palm
+   turn    the head turned on the neck (y): + to the far side
    drop    how much lower than the legs alone put it the pelvis sits (in air poses, 0) */
-const BASE = { lean: 0, chest: 0, head: 0, twist: 0, sN: 0.08, sF: -0.06, aN: 0.06, aF: 0.06, eN: 0.18, eF: 0.22, hN: 0.02, hF: -0.02, kN: 0.04, kF: 0.04, fN: 0, fF: 0 };
+const BASE = { lean: 0, chest: 0, head: 0, twist: 0, sN: 0.08, sF: -0.06, aN: 0.06, aF: 0.06, eN: 0.18, eF: 0.22, hN: 0.02, hF: -0.02, kN: 0.04, kF: 0.04, fN: 0, fF: 0, gN: 0.45, gF: 0.45, turn: 0 };
 const P = (o) => ({ ...BASE, ...o });
 const POSE = {
   stand: P({}),
@@ -59,6 +67,16 @@ function along(keys, x) {
   return keys[keys.length - 1][1];
 }
 
+// where the shoulders are, in body heights, standing straight (the skeleton below), and an arm's reach to the grip
+const SH_Y = 0.82, SH_Z = 0.105, REACH = UPPER + FORE + 0.045;
+/** The arm that puts a hand's grip `out` to the side of the body's middle and `y` up (body heights), as straight as it
+    can be, and how far in front of the body that hand then is. For 'hold'. (A target out of reach: the arm points at it.) */
+export function holdFor(out, y, suit) {
+  const lat = Math.max(out - SH_Z * (suit ? 1.35 : 1), 0.001), dy = SH_Y - y, d = Math.min(Math.hypot(lat, dy), REACH * 0.995);
+  const s = Math.acos(d / REACH), a = Math.atan2(lat, dy);
+  return { s, a, fwd: REACH * Math.sin(s) };
+}
+
 /** What the body is doing at this instant. */
 function poseOf(o, suit) {
   const now = (o.now || 0) / 1000, s = o.slow || 1, u = o.u ?? 0;
@@ -73,6 +91,30 @@ function poseOf(o, suit) {
       const a = o.aim ?? 0.6, rel = { ...POSE.release, sN: HALF + a, head: POSE.release.head + a * 0.4 };
       p = along([[0, POSE.cocked], [0.1, rel], [0.42, POSE.follow], [1.1, POSE.watch]], u);
       if (u > 1.1) p = idle(p);
+    }
+  } else if (o.act === 'kick') {
+    // the near leg is the kicking one; the steeper the ball is sent, the higher the leg follows it and the further back the body leans
+    const a = clamp(o.aim ?? 0.6, 0, 1.45);
+    const back = P({ lean: 0.04, chest: 0.02, twist: -0.22, head: -0.22, sN: -0.35, aN: 0.55, eN: 0.5, sF: 0.55, aF: 0.75, eF: 0.45, hN: -0.62, kN: 1.35, fN: 0.55, hF: 0.16, kF: 0.3, fF: -0.1 });
+    const meet = P({ lean: 0.08 + a * 0.2, chest: 0.02, twist: 0.05, head: -0.1, sN: 0.35, aN: 0.85, eN: 0.4, sF: -0.25, aF: 0.9, eF: 0.4, hN: 0.32 + a * 0.12, kN: 0.22, fN: 0.65, hF: 0.12, kF: 0.32, fF: -0.12 });
+    const through = P({ lean: 0.22 + a * 0.42, chest: 0.05 + a * 0.1, twist: 0.28, head: 0.05 + a * 0.45, sN: 0.95, aN: 0.65, eN: 0.35, sF: -0.6, aF: 0.7, eF: 0.45, hN: 0.75 + a * 0.95, kN: 0.12, fN: 0.5, hF: 0.1, kF: 0.38, fF: -0.2 });
+    if (u <= 0) p = idle(back);
+    else { p = along([[0, meet], [0.05, meet], [0.34, through], [0.6, through], [1.25, POSE.watch]], u); if (u > 1.25) p = idle(p); }
+  } else if (o.act === 'hold') {
+    const H = o.hold || holdFor(0.3, 0.75, suit), b = 0.012 * Math.sin(now * 1.7);
+    const held = P({ lean: -0.02, head: -0.18 + b, sN: H.s, sF: H.s, aN: H.a, aF: H.a, eN: 0.03, eF: 0.03, gN: 1.15, gF: 1.15, hN: 0.05, hF: -0.05, kN: 0.03, kF: 0.03 });
+    p = u <= 0 ? held : { ...held, gN: 0.1, gF: 0.1, sN: H.s + 0.03, sF: H.s + 0.03, head: held.head - Math.min(u * 1.2, 0.4) };
+  } else if (o.act === 'draw') {
+    // stood side on to the target, which is on the far side (the stage turns the body to face the student): the bow
+    // arm straight out at o.bow above level, the string drawn to the chin, the head turned to the target along o.aim;
+    // loosed at u = 0, the string hand opens and flies back past the ear
+    const a = clamp(o.aim ?? 0, -0.6, 1.2), b = clamp(o.bow ?? a, -0.6, 1.2);
+    const full = P({ lean: -0.02, head: a * 0.9, turn: HALF, sF: 0.3, aF: HALF + b, eF: 0.04, gF: 1.15,
+      sN: 0.7, aN: HALF + 0.06 + b * 0.4, eN: 2.4, gN: 0.8, hN: 0.12, kN: 0.06, hF: -0.12, kF: 0.06 });
+    if (u <= 0) p = idle(full);
+    else {
+      const k = ease(u / 0.12); p = { ...full, eN: full.eN - 1.15 * k, aN: full.aN + 0.1 * k, gN: 0.8 - 0.7 * k };
+      if (u > 1.4) p = mix(p, { ...POSE.watch, head: full.head, turn: HALF, aF: 0.6, gF: 1.1 }, ease((u - 1.4) / 0.9));
     }
   } else if (o.act === 'jump') {
     if (u <= 0) p = idle(POSE.crouch);
@@ -130,6 +172,7 @@ export function figure(THREE, suit) {
   const hip = { N: joint(pelvis, 0, 0, 0.056 * fat), F: joint(pelvis, 0, 0, -0.056 * fat) };
   const knee = { N: joint(hip.N, 0, -THIGH, 0), F: joint(hip.F, 0, -THIGH, 0) };
   const ankle = { N: joint(knee.N, 0, -SHIN, 0), F: joint(knee.F, 0, -SHIN, 0) };
+  const fingers = {};
 
   // ── the body on it
   for (const s of ['N', 'F']) {
@@ -144,7 +187,11 @@ export function figure(THREE, suit) {
     else ring(shoulder[s], 0.058, 0.026, look.stripe, -UPPER * 0.62);
     seg(elbow[s], FORE, 0.031 * fat, 0.023 * fat, suit ? look.top : look.skin);
     const wrist = joint(elbow[s], 0, -FORE, 0);
-    seg(wrist, 0.065, 0.024 * fat, 0.02 * fat, look.glove, 1.1, 0.65);               // hand
+    // the hand: a palm, the fingers from the knuckles (curled by the pose's g), and a thumb on the front of it
+    seg(wrist, 0.042, 0.022 * fat, 0.024 * fat, look.glove, 1.2, 0.62);                 // palm
+    const kn = joint(wrist, 0, -0.04, 0); fingers[s] = kn;
+    seg(kn, 0.036, 0.021 * fat, 0.014 * fat, look.glove, 1.25, 0.55);                   // the four fingers together
+    const th = joint(wrist, 0.016 * fat, -0.012, 0); th.rotation.z = 0.75; seg(th, 0.03, 0.011 * fat, 0.009 * fat, look.glove);   // thumb
   }
   seg(pelvis, 0.06, 0.082 * fat, 0.08 * fat, suit ? look.leg : look.leg, 1, 1.2, 0.04);  // hips, shorts
   seg(chest, 0.19, 0.088 * fat, 0.078 * fat, look.top, 1, 1.22, 0.17);                 // the chest, down to the waist
@@ -171,10 +218,11 @@ export function figure(THREE, suit) {
   /** Set every joint for one instant (see the head of this file). */
   root.userData.animate = (o = {}) => {
     const p = poseOf(o, suit);
-    waist.rotation.set(0, 0, p.lean); chest.rotation.set(0, p.twist, p.chest); neck.rotation.set(0, -p.twist * 0.6, p.head);
+    waist.rotation.set(0, 0, p.lean); chest.rotation.set(0, p.twist, p.chest); neck.rotation.set(0, -p.twist * 0.6 + p.turn, p.head);
     for (const [s, side] of [['N', 1], ['F', -1]]) {
       shoulder[s].rotation.set(-side * p['a' + s], 0, p['s' + s], 'XZY');
       elbow[s].rotation.set(0, 0, p['e' + s]);
+      fingers[s].rotation.set(side * (o.grip ?? p['g' + s]), 0, 0);
       hip[s].rotation.set(-side * 0.03, 0, p['h' + s]);
       knee[s].rotation.set(0, 0, -p['k' + s]);
       ankle[s].rotation.set(0, 0, p['k' + s] - p['h' + s] - p['f' + s]);
@@ -187,5 +235,6 @@ export function figure(THREE, suit) {
     if (o.act === 'jump' && o.u > 0 && !(o.land >= 0)) pelvis.position.x = -stand.x * 0.5;
   };
   root.userData.animate({ act: 'stand' });
+  root.userData.hands = fingers;   // (the knuckles, near and far: what a hand holds is hung here)
   return root;
 }

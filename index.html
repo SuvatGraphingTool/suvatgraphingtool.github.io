@@ -53,6 +53,7 @@
 <link rel="modulepreload" href="./js/working.js">
 <link rel="modulepreload" href="./js/kitresolve.js">
 <link rel="modulepreload" href="./js/render/stage3.js">
+<link rel="modulepreload" href="./js/render/veil3d.js">
 <link rel="modulepreload" href="./js/render/scene.js">
 <link rel="modulepreload" href="./js/render/exhibit.js">
 <link rel="modulepreload" href="./js/render/panes.js">
@@ -169,7 +170,6 @@
 <link rel="modulepreload" href="./js/kits/bow.js">
 <link rel="modulepreload" href="./js/kits/lab.js">
 <link rel="modulepreload" href="./js/render/lab.js">
-<link rel="modulepreload" href="./js/render/veil3d.js">
 <link rel="modulepreload" href="./js/render/shots.js">
 <link rel="modulepreload" href="./js/render/kits3d.js">
 <link rel="modulepreload" href="./js/render/recipe3d.js">
@@ -849,16 +849,17 @@
           <!-- shown over a blurred stage before an exhibit runs -->
           <!-- THE GATE. An experiment opens behind a veil: its name, what it is about, and one button. Past it the
                stage is the student's and waits for them to do the thing (js/app.js gatePending). -->
-          <div class="exp-gate" id="exp-gate" hidden>
+          <div class="exp-gate" id="exp-gate" data-holds-veil hidden>
             <div class="exp-gate-card" role="dialog" aria-labelledby="exp-gate-title">
               <p class="exp-gate-k">Experiment</p>
               <h2 class="exp-gate-h" id="exp-gate-title"></h2>
               <p class="exp-gate-claim" id="exp-gate-claim"></p>
               <button type="button" class="exp-gate-go" id="exp-gate-go">Start experiment</button>
+              <div class="exp-gate-bar" aria-hidden="true"><div class="exp-gate-fill" id="exp-gate-fill"></div></div>
               <p class="exp-gate-hint" id="exp-gate-hint"></p>
             </div>
           </div>
-          <div class="intro" id="intro" hidden>
+          <div class="intro" id="intro" data-holds-veil hidden>
             <div class="intro-card" role="dialog" aria-labelledby="intro-title">
               <p class="intro-eyebrow" id="intro-eyebrow">Experiment</p>
               <h2 class="intro-h" id="intro-title"></h2>
@@ -872,7 +873,7 @@
           </div>
 
           <!-- one decision between the values and the flight: how fast -->
-          <div class="intro pace" id="pace" hidden>
+          <div class="intro pace" id="pace" data-holds-veil hidden>
             <div class="intro-card pace-card" role="dialog" aria-labelledby="pace-title">
               <p class="intro-eyebrow">Before it runs</p>
               <h2 class="intro-h" id="pace-title">How fast should it go?</h2>

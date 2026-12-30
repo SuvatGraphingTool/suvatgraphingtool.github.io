@@ -58,7 +58,7 @@ const TEX = {
 
 /* The hour each place is painted at (its cover's sky), so the light on the things is the light of that sky:
    a low orange sun and long shadows where the sun is setting, a hard white one in the desert. */
-const MOOD = { 'any:monkey': 'sunset', ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
+const MOOD = { 'any:monkey': 'evening', ship: 'sunset', cliff: 'sunset', twice: 'dusk', odd: 'evening', backfire: 'desert' };   // by the engine's own name for it (f.id)
 const LIGHT = {
   day: { sun: 0xfff2dc, power: 2.9, dir: [-0.16, 2, 0.62], sky: 0xdcecff, floor: 0x6a705a, amb: 0.7, exp: 1.02, top: '#3f86dc', low: '#d9ecfa', cloud: '255,255,255', disc: [-0.5, 0.8, -0.55] },
   sunset: { sun: 0xff9448, power: 4.2, dir: [1.5, 0.62, 0.3], sky: 0xb79ae0, floor: 0x5a4658, amb: 0.95, exp: 1.08, top: '#4a3f7c', low: '#ffb07a', cloud: '255,190,170', disc: [0.78, 0.075, -0.62] },
@@ -228,7 +228,7 @@ function sizeOf(b) {
   if (s === 'bead') return { lift: 0, r: SIZE.bead, top: SIZE.bead };
   if (s === 'none') return { lift: 0, r: 0.2, top: 0.3 };
   if (s === 'monkey') return { lift: -0.6, r: 0.7, top: 0.55 };
-  if (s === 'mass' || s === 'block') { const q = s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4; return { lift: q / 2, r: q * 0.6, top: q * 1.15 }; }
+  if (s === 'mass' || s === 'block') { const q = s === 'mass' ? 0.36 * Math.cbrt(b.kg || 1) : 0.4; return { lift: q / 2, r: q * 0.6, top: q * 1.15 }; }
   const H = s === 'astronaut' ? 1.85 : 1.75; return { lift: H * 0.5, r: H * 0.4, top: H };
 }
 const BALL = {
@@ -290,7 +290,49 @@ function mover(b) {
   }
   if (s === 'ship') {
     const sh = fine(() => KIT.ship?.sailingShip(THREE, tex), (v) => v.hull?.isObject3D && v.tall?.isObject3D && v.top?.isObject3D) || sailingShip(), g = new THREE.Group(); g.add(sh.hull, sh.tall, sh.top);
-    return { o: g, place(p) { const L = SIZE.ship, m = Math.max(b.mast - p.y, 0.1); sh.hull.scale.setScalar(L); sh.tall.scale.set(L, m, L); sh.top.scale.setScalar(L); sh.top.position.y = m; g.position.set(p.x, p.y, 0); } };
+    // the arm at the masthead the ball hangs from, out ahead of the mast (b.arm, the engine's), with a stay and a little cup at its end
+    const arm = new THREE.Group(), A = b.arm || 0;
+    if (A > 0) {
+      const wood = std({ color: 0x5a3a22, roughness: 0.7 }), iron = std({ color: 0x2a2a2e, roughness: 0.45, metalness: 0.6 });
+      arm.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.08, A + 0.25, 12).rotateZ(Math.PI / 2), wood), (A + 0.25) / 2 - 0.12, 0, 0));
+      const stay = mesh(new THREE.CylinderGeometry(1, 1, 1, 6), iron); span(stay, 0, 0.9, A, 0.02, 0.014); arm.add(stay);
+      arm.add(at(mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 20).rotateX(Math.PI / 2), iron), A, -0.06, 0));
+      g.add(arm);
+    }
+    return { o: g, place(p) { const L = SIZE.ship, m = Math.max(b.mast - p.y, 0.1); sh.hull.scale.setScalar(L); sh.tall.scale.set(L, m, L); sh.top.scale.setScalar(L); sh.top.position.y = m; arm.position.set(0, m + 0.08, 0); g.position.set(p.x, p.y, 0); } };
+  }
+  if (s === 'hammer') {
+    // a geologist's hammer, held by the end of its handle, the handle out to the side (−x) and the head upright at its
+    // end: its point is the bottom of the head, the grip 6 cm above it (where the astronaut's hand is: stage3 moondropLike)
+    const g = new THREE.Group(), wood = std({ map: TEX.wood(), color: 0xa8743f, roughness: 0.55 }), iron = std({ color: 0x8e959e, roughness: 0.32, metalness: 0.95 });
+    g.add(at(mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.36, 12).rotateZ(Math.PI / 2), wood), -0.16, 0.06, 0));
+    g.add(at(mesh(new THREE.BoxGeometry(0.036, 0.075, 0.04), iron), -0.33, 0.085, 0));                                  // the striking end, up
+    g.add(at(mesh(new THREE.ConeGeometry(0.02, 0.07, 4).rotateZ(Math.PI).rotateY(Math.PI / 4), iron), -0.33, 0.012 + 0.035, 0));   // the pick, down
+    return { o: g, place(p) { g.position.set(p.x, p.y, 0); } };
+  }
+  if (s === 'feather') {
+    // a falcon's feather held by its quill, the vane out to the side (+x), drooping a little: its point is the vane's
+    // tip, the lowest of it, the quill 6 cm above
+    const ft = tex('feather', 256, 64, (c, w, h) => {
+      c.clearRect(0, 0, w, h); const m = h / 2;
+      for (let i = 0; i < 120; i++) { const x = 28 + (i / 120) * (w - 34), half = (h * 0.42) * Math.sin(Math.PI * Math.min(1, (x - 20) / (w - 20)) ** 0.8);
+        c.strokeStyle = i % 9 < 4 ? 'rgba(92,64,40,0.95)' : 'rgba(196,170,132,0.95)'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(x, m); c.lineTo(x + 7, m - half); c.moveTo(x, m); c.lineTo(x + 7, m + half * 0.8); c.stroke(); }
+      c.strokeStyle = '#efe6d6'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, m); c.lineTo(w, m); c.stroke();
+    });
+    const g = new THREE.Group(), vane = mesh(new THREE.PlaneGeometry(0.26, 0.065), new THREE.MeshStandardMaterial({ map: ft, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.9 }));
+    vane.position.set(0.13, 0, 0); const arm = new THREE.Group(); arm.add(vane); arm.rotation.z = -Math.atan2(0.055, 0.26); arm.position.set(0, 0.06, 0); g.add(arm);
+    return { o: g, place(p) { g.position.set(p.x, p.y, 0); } };
+  }
+  if (s === 'arrow') {
+    // an arrow, its point at the engine's point, lying along its velocity: a shaft, a steel head, three fletches
+    const g = new THREE.Group(), L = 0.9, R = 0.008;
+    g.add(at(mesh(new THREE.CylinderGeometry(R, R, L, 8).rotateZ(Math.PI / 2), std({ color: 0xc8a06a, roughness: 0.5 })), -L / 2 - 0.04, 0, 0));
+    g.add(at(mesh(new THREE.ConeGeometry(0.016, 0.06, 4).rotateZ(-Math.PI / 2), std({ color: 0x9aa3ae, roughness: 0.25, metalness: 0.95 })), -0.03, 0, 0));
+    const fl = new THREE.MeshStandardMaterial({ color: 0xd9262b, roughness: 0.7, side: THREE.DoubleSide }), fw = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.7, side: THREE.DoubleSide });
+    for (let i = 0; i < 3; i++) { const v = mesh(new THREE.PlaneGeometry(0.12, 0.04).translate(0, 0.026, 0), i ? fw : fl, false); v.position.x = -L + 0.02; v.rotation.x = (i * 2 * Math.PI) / 3; g.add(v); }
+    g.add(at(mesh(new THREE.CylinderGeometry(R * 1.4, R * 1.4, 0.02, 8).rotateZ(Math.PI / 2), std({ color: 0x25262b, roughness: 0.5 })), -L - 0.035, 0, 0));
+    return { o: g, place(p, t = 0) { const te = Math.min(Math.max(t, 0), (b.tEnd ?? 1e9) - 1e-4), v = b.vel(te); g.position.set(p.x, p.y, 0); g.rotation.z = Math.atan2(v.y, v.x); } };
   }
   if (s === 'bead') {
     const m = mesh(new THREE.SphereGeometry(1, 28, 20), std({ color: b.second ? 0xc0407a : 0xd9a441, roughness: 0.22, metalness: 0.9 }));
@@ -298,9 +340,14 @@ function mover(b) {
   }
   if (s === 'mass' || s === 'block') {
     const g = new THREE.Group();
-    g.add(mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: s === 'mass' ? 0xcfd3d9 : b.second ? 0xc2457a : 0x3f79c4, roughness: 0.28, metalness: s === 'mass' ? 0.95 : 0.1 })));
+    if (s === 'mass') {
+      // a slotted iron laboratory mass: a painted cylinder, a brass band, a hook on top (the lighter one a paler grey)
+      g.add(mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.92, 32).translate(0, 0.46, 0), std({ color: b.second ? 0x6b7380 : 0x30353d, roughness: 0.42, metalness: 0.55 })));
+      g.add(mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.08, 32).translate(0, 0.74, 0), std({ color: 0xd9a441, roughness: 0.25, metalness: 0.95 })));
+      g.add(mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.1, 12).translate(0, 0.97, 0), std({ color: 0xd9a441, roughness: 0.25, metalness: 0.95 })));
+    } else g.add(mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: b.second ? 0xc2457a : 0x3f79c4, roughness: 0.28, metalness: 0.1 })));
     g.add(at(mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 20), std({ color: 0x3a3d44, roughness: 0.4, metalness: 0.9 })), 0, 1.06, 0));
-    return { o: g, size: () => (s === 'mass' ? 0.26 * Math.cbrt(b.kg || 1) : 0.4), place(p) { g.scale.setScalar(this.size()); g.position.set(p.x, p.y, 0); } };
+    return { o: g, size: () => (s === 'mass' ? 0.36 * Math.cbrt(b.kg || 1) : 0.4), place(p) { g.scale.setScalar(this.size()); g.position.set(p.x, p.y, 0); } };
   }
   const fig = person(s === 'astronaut'), H = s === 'astronaut' ? 1.85 : 1.75, x0 = b.pos(0).x;
   return { o: fig, place(p, t = 0, now = 0) {
@@ -482,6 +529,7 @@ function build(o, envFor, sets) {
 
   // ── what stands there
   const props = new THREE.Group(), live = []; scene.add(props);
+  let fire = null;   // (the truck's red button, where there is one: fireRig)
   const put = (m, when) => { props.add(m); if (when === 'end') live.push((t, done) => { m.visible = done; }); return m; };
   const steel = std({ color: 0x9aa3ae, roughness: 0.28, metalness: 0.95 }), brass = std({ color: 0xd9a441, roughness: 0.2, metalness: 1 }), timber = std({ map: TEX.wood(), roughness: 0.75 }), black = std({ color: 0x25262b, roughness: 0.5, metalness: 0.6 });
   for (const p of f.scene.props) {
@@ -527,6 +575,35 @@ function build(o, envFor, sets) {
       put(at(mesh(new THREE.TorusGeometry(p.r, 3.4 * px, 18, 120), brass), p.cx, p.cy, 0));
       put(at(mesh(new THREE.BoxGeometry(p.r * 0.84, 10 * px, p.r * 0.5), timber), p.cx, 5 * px, 0));
       put(at(mesh(new THREE.SphereGeometry(7 * px, 20, 14), black), p.cx, p.cy + p.r, 0));
+    } else if (p.kind === 'pulley' && f.bodies.find((b) => b.key === p.a)?.sprite === 'mass') {
+      // a laboratory pulley as wide as the two masses are apart, so each string hangs straight: a spoked brass wheel in
+      // a steel fork, hung from a timber beam across the room
+      const A = f.bodies.find((b) => b.key === p.a), B = f.bodies.find((b) => b.key === p.b), R = Math.abs(B.pos(0).x - A.pos(0).x) / 2, wheel = new THREE.Group();
+      wheel.position.set(p.x, p.y, 0); put(wheel);
+      wheel.add(mesh(new THREE.TorusGeometry(R, 0.028, 10, 64), brass));
+      wheel.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 20).rotateX(Math.PI / 2), brass), 0, 0, 0));
+      for (let i = 0; i < 6; i++) { const sp = mesh(new THREE.CylinderGeometry(0.011, 0.011, R, 8), brass); sp.rotation.z = (i * Math.PI) / 3; sp.position.set(-Math.sin(sp.rotation.z) * R / 2, Math.cos(sp.rotation.z) * R / 2, 0); wheel.add(sp); }
+      for (const z of [-0.06, 0.06]) put(at(mesh(new THREE.BoxGeometry(0.035, 0.5, 0.012), steel), p.x, p.y + 0.22, z));
+      put(at(mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 8).rotateX(Math.PI / 2), steel), p.x, p.y, 0));
+      put(at(mesh(new THREE.BoxGeometry(0.1, 0.06, 0.16), steel), p.x, p.y + 0.48, 0));
+      const beamY = p.y + 0.6;
+      put(at(mesh(new THREE.BoxGeometry(7.5, 0.22, 0.24), std({ map: TEX.wood(), color: 0x8a5a34, roughness: 0.7 })), p.x, beamY, -0.02));
+      const cord = std({ color: 0xe9e2cf, roughness: 0.85 }), over = mesh(new THREE.TorusGeometry(R + 0.012, 0.007, 6, 40, Math.PI), cord); put(at(over, p.x, p.y, 0));
+      const sa = put(mesh(new THREE.CylinderGeometry(1, 1, 1, 6), cord)), sb = put(mesh(new THREE.CylinderGeometry(1, 1, 1, 6), cord));
+      const tall = (b) => 0.36 * Math.cbrt(b.kg || 1) * 1.12;
+      live.push((t) => { const a = A.pos(t), b = B.pos(t); span(sa, a.x, a.y + tall(A), p.x - R - 0.012, p.y, 0.007); span(sb, b.x, b.y + tall(B), p.x + R + 0.012, p.y, 0.007); wheel.rotation.z = -a.y / R; });
+    } else if (p.kind === 'stand') {
+      // a clamp stand: a base on the floor, a rod, an arm, and the electromagnet that holds the ball until it is let go
+      const S = new THREE.Group(); S.position.set(p.x, 0, -0.32); put(S);
+      S.add(at(mesh(new THREE.BoxGeometry(0.34, 0.03, 0.24), black), 0.05, 0.015, 0));
+      const top = p.h + 2 * SIZE.ball.shot;   // (the top of the ball, where the magnet holds it)
+      S.add(at(mesh(new THREE.CylinderGeometry(0.012, 0.012, top + 0.25, 10), steel), 0, (top + 0.25) / 2, 0));
+      S.add(at(mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 8).rotateX(Math.PI / 2), steel), 0, top + 0.085, 0.17));
+      S.add(at(mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), black), 0, top + 0.085, 0));
+      S.add(at(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 18), std({ color: 0xb33a2e, roughness: 0.45 })), 0, top + 0.035, 0.32));
+      // and a metre rule stood beside it, the height to fall
+      const rule = tex('metreRule', 64, 512, (c, w, hh) => { c.fillStyle = '#f2d34a'; c.fillRect(0, 0, w, hh); c.fillStyle = '#222'; for (let i = 0; i <= 100; i++) { const y = hh - (i / 100) * hh; c.fillRect(0, y - 0.5, i % 10 === 0 ? w * 0.7 : i % 5 === 0 ? w * 0.45 : w * 0.25, 1); } });
+      put(at(mesh(new THREE.BoxGeometry(0.04, p.h, 0.006), std({ map: rule, roughness: 0.6 })), p.x + 0.3, p.h / 2, -0.05));
     } else if (p.kind === 'pulley') {
       const R = 0.2, wheel = new THREE.Group(); wheel.position.set(p.x, p.y, 0);
       const rim = mesh(new THREE.CylinderGeometry(R, R, R * 0.36, 48), brass); rim.rotation.x = Math.PI / 2; wheel.add(rim);
@@ -537,7 +614,7 @@ function build(o, envFor, sets) {
       const cord = std({ color: 0x2f3742, roughness: 0.9 }), A = f.bodies.find((b) => b.key === p.a), B = f.bodies.find((b) => b.key === p.b);
       const over = mesh(new THREE.TorusGeometry(R, 1.1 * px, 6, 28, Math.PI), cord); put(at(over, p.x, p.y, 0));
       const sa = put(mesh(new THREE.CylinderGeometry(1, 1, 1, 6), cord)), sb = put(mesh(new THREE.CylinderGeometry(1, 1, 1, 6), cord));
-      const tall = (b) => 0.26 * Math.cbrt(b.kg || 1) * 1.1;
+      const tall = (b) => 0.36 * Math.cbrt(b.kg || 1) * 1.1;
       live.push((t) => { const a = A.pos(t), b = B.pos(t); span(sa, a.x, a.y + tall(A), p.x - R, p.y, 1.1 * px); span(sb, b.x, b.y + tall(B), p.x + R, p.y, 1.1 * px); wheel.rotation.z = -a.y / R; });
     } else if (p.kind === 'flag') {
       const g = new THREE.Group(); g.position.set(p.x, 0, 0);
@@ -545,15 +622,69 @@ function build(o, envFor, sets) {
       const c = new THREE.Shape(); c.moveTo(0, 34 * fp); c.lineTo(16 * fp, 28 * fp); c.lineTo(0, 22 * fp);
       g.add(mesh(new THREE.ShapeGeometry(c), std({ color: p.when === 'end' ? (o.mark || '#2fbf71') : '#e5484d', roughness: 0.8, side: THREE.DoubleSide })));
       put(g, p.when);
+    } else if (p.kind === 'person' && p.act === 'hold') {
+      // an astronaut facing the student, an arm out to each side, the near hand's grip at (−out, reach) and the far
+      // hand's at (+out, reach), both on the motion's plane (js/render/models3d/figure.js holdFor)
+      const H = p.suit ? 1.85 : 1.75, g = person(!!p.suit), R = KIT.figure?.holdFor?.(p.out / H, p.reach / H, !!p.suit);
+      g.scale.setScalar(H); g.rotation.y = -Math.PI / 2; g.position.set(p.x || 0, 0, -(R ? R.fwd * H : 0.35)); put(g, p.when);
+      live.push((t, done, now) => g.userData.animate?.({ act: 'hold', hold: R, u: t, now }));
+    } else if (p.kind === 'person' && p.act === 'draw') {
+      // an archer side on to the target (which is along +x), turned to face the student; the bow in the far hand at the
+      // arrow's point, the string drawn back to the arrow's nock until it is loosed. Every bit of it waits on the arrow:
+      // the engine's flight (p.of, the arrow body) is where the arrow is.
+      const H = 1.75, g = person(false), arrowB = f.bodies.find((b) => b.sprite === 'arrow');
+      const SY = 0.82, SZ = 0.105, RE = 0.165 + 0.15 + 0.045, lift = Math.asin(clamp((p.h / H - SY) / RE, -0.9, 0.9));
+      const hx = -0.05 - (SZ + RE * Math.cos(lift)) * H;   // (the figure's middle: the bow hand just behind the arrow's point)
+      g.scale.setScalar(H); g.rotation.y = -Math.PI / 2; g.position.set(hx, 0, -0.23); put(g, p.when);   // (the hands, and the bow, on the arrow's plane)
+      const bow = new THREE.Group(), R = 1.05, half = Math.asin(0.72 / R), wood = std({ color: 0x5b3820, roughness: 0.45 });
+      bow.add(at(mesh(new THREE.TorusGeometry(R, 0.016, 8, 40, half * 2).rotateZ(-half), wood), -R, 0, 0));
+      bow.add(at(mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.14, 10), std({ color: 0x1f1f22, roughness: 0.7 })), 0, 0, 0));
+      const tipX = -R + R * Math.cos(half), cord = std({ color: 0xf2efe6, roughness: 0.6 }), s1 = mesh(new THREE.CylinderGeometry(1, 1, 1, 5), cord, false), s2 = s1.clone();
+      const strings = new THREE.Group(); strings.add(s1, s2); bow.add(strings); put(bow);
+      const wp = new THREE.Vector3(), np = new THREE.Vector3();
+      live.push((t, done, now) => {
+        // (the aim is read off the arrow as it leaves, so a new aim does not build the place again)
+        const u = t - (arrowB?.t0 || 0), v0 = movers.find((m) => m.b.sprite === 'arrow')?.b.vel(0) || arrowB?.vel(0) || { x: 1, y: 0 }, th = Math.atan2(v0.y, v0.x);
+        g.userData.animate?.({ act: 'draw', aim: th, bow: lift, u, now });
+        g.updateMatrixWorld(true); g.userData.hands?.F?.getWorldPosition(wp); g.userData.hands?.N?.getWorldPosition(np);
+        bow.position.set(wp.x, wp.y, wp.z); bow.rotation.z = th;
+        // the string: drawn to the string hand until loosed (in the bow's own frame); then straight, humming
+        const dx = np.x - wp.x, dy = np.y - wp.y, c = Math.cos(-th), sn = Math.sin(-th), nx = dx * c - dy * sn, ny = dx * sn + dy * c;
+        const k = u <= 0 ? 0 : Math.exp(-u * 8), drawX = u <= 0 ? nx : tipX + Math.sin(u * 90) * 0.02 * k, drawY = u <= 0 ? ny : 0;
+        span(s1, tipX, 0.72, drawX, drawY, 0.004); span(s2, drawX, drawY, tipX, -0.72, 0.004);
+        s1.position.z = s2.position.z = u <= 0 ? (np.z - wp.z) / 2 : 0;
+      });
+    } else if (p.kind === 'barn') {
+      // a red barn, its gable end facing the archer at x, its near corner at z = 0.25, and the corner post the apple hangs on
+      const B = new THREE.Group(), W = 9, D = 7, E = 4.2, ridge = 6.6; B.position.set(p.x, 0, 0.25 - D / 2);
+      const boards = tex('barnBoards', 256, 256, (c, w, hh) => { c.fillStyle = '#9b2b22'; c.fillRect(0, 0, w, hh); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.04)'; c.fillRect(i * 32, 0, 32, hh); c.fillStyle = 'rgba(40,10,8,0.6)'; c.fillRect(i * 32, 0, 2, hh); } for (let k = 0; k < 60; k++) { c.fillStyle = 'rgba(30,8,6,0.18)'; c.fillRect((k * 53) % w, (k * 97) % hh, 1.5, 9); } });
+      const red = std({ map: tiled(boards, D / 2.2, E / 2.2), roughness: 0.85 }), white = std({ color: 0xf1ede4, roughness: 0.7 }), roof = std({ color: 0x3b3f45, roughness: 0.75, metalness: 0.3 });
+      B.add(at(mesh(new THREE.BoxGeometry(W, E, D), red), W / 2, E / 2, 0));
+      const gable = new THREE.Shape(); gable.moveTo(-D / 2, 0); gable.lineTo(D / 2, 0); gable.lineTo(0, ridge - E); gable.lineTo(-D / 2, 0);
+      const gg = new THREE.ExtrudeGeometry(gable, { depth: W, bevelEnabled: false }); gg.rotateY(Math.PI / 2);
+      B.add(at(mesh(gg, std({ map: tiled(boards, D / 2.2, 1), roughness: 0.85 })), 0, E, 0));
+      const slope = Math.atan2(ridge - E, D / 2), rl = Math.hypot(ridge - E, D / 2) + 0.4;
+      for (const sd of [-1, 1]) { const r = at(mesh(new THREE.BoxGeometry(W + 0.6, 0.1, rl), roof), W / 2, E + (ridge - E) / 2 + 0.05, sd * (D / 4 + 0.05)); r.rotation.x = sd * slope; B.add(r); }
+      // the big doors on the end the archer faces, trimmed in white, crossed
+      const door = std({ map: tiled(boards, 1.6, 1.6), color: 0xd8d0c8, roughness: 0.85 });
+      B.add(at(mesh(new THREE.BoxGeometry(0.06, 3.1, 3.0), door), -0.03, 1.55, -0.9));
+      for (const [y, z, w, h] of [[3.1, -0.9, 3.1, 0.12], [0.06, -0.9, 3.1, 0.12]]) B.add(at(mesh(new THREE.BoxGeometry(0.08, h, w), white), -0.05, y, z));
+      for (const z of [-2.45, 0.65]) B.add(at(mesh(new THREE.BoxGeometry(0.08, 3.1, 0.12), white), -0.05, 1.55, z));
+      for (const sd of [-1, 1]) { const x = at(mesh(new THREE.BoxGeometry(0.07, 4.2, 0.1), white), -0.06, 1.55, -0.9); x.rotation.x = sd * Math.atan2(3.0, 3.1); B.add(x); }
+      for (const z of [-D / 2, D / 2]) B.add(at(mesh(new THREE.BoxGeometry(0.1, E, 0.14), white), -0.02, E / 2, z));
+      put(B);
+      // the corner post, a little proud of the wall, a nail at the apple's height
+      put(at(mesh(new THREE.BoxGeometry(0.16, E + 0.2, 0.16), std({ map: TEX.wood(), color: 0x9b7a55, roughness: 0.8 })), p.x - 0.1, (E + 0.2) / 2, 0.12));
+      if (p.nail) put(at(mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 6).rotateZ(Math.PI / 2), steel), p.x - 0.2, p.nail, 0.04));
     } else if (p.kind === 'person') {
-      const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, 0); put(g, p.when);
-      const mine = f.bodies.filter((b) => (BALL[b.sprite] || b.sprite === 'banana') && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5);
+      const g = person(false); g.scale.setScalar(1.75); g.position.set(p.x, p.y || 0, p.z || 0); put(g, p.when);
+      const mine = f.bodies.filter((b) => (BALL[b.sprite] || b.sprite === 'banana') && Math.abs(b.pos(0).x - p.x) < 2.2 && Math.abs(b.pos(0).y - (p.y || 0)) < 2.5 && (p.z == null || Math.abs((b.z || 0) - p.z) < 0.6));
       if (g.userData.animate && mine.length) {
         const angs = mine.map((b) => { const v = b.vel((b.t0 || 0) + 1e-4); return Math.atan2(v.y, Math.max(Math.abs(v.x), 1e-6) * Math.sign(v.x || 1)); }).sort((a, c) => a - c);
         const aim = angs[Math.floor(angs.length / 2)], t0 = Math.min(...mine.map((b) => b.t0 || 0)), eye = (p.y || 0) + 1.62;
         live.push((t, done, now) => {
           const b = mine[mine.length - 1], q = b.pos(t);
-          g.userData.animate({ act: 'throw', u: t - t0, aim, now, look: t > t0 ? Math.atan2(q.y - eye, Math.max(q.x - p.x, 0.6)) : undefined });
+          g.userData.animate({ act: p.act || 'throw', u: t - t0, aim, now, look: t > t0 + 0.4 ? Math.atan2(q.y - eye, Math.max(q.x - p.x, 0.6)) : undefined });
         });
       }
     }
@@ -565,16 +696,66 @@ function build(o, envFor, sets) {
     // the cannon on its tail, its mouth at the height the ball leaves from
     const L = SIZE.truck, R = SIZE.ball[shell.sprite] || 0.2, y0 = shell.pos(0).y + R, bed = 0.175 * L, gun = new THREE.Group();
     const piece = fine(() => KIT.truck?.cannon(THREE), (v) => v.isObject3D);
+    const truckM = movers.find((m) => m.b === truck);
     if (piece) {
       piece.scale.setScalar(R); piece.position.set(R, y0, 0); gun.add(piece);
       if (y0 - 3 * R > bed) gun.add(at(mesh(new THREE.BoxGeometry(0.12 * L, y0 - 3 * R - bed, 0.14 * L), timber), R * 5.5, bed + (y0 - 3 * R - bed) / 2, 0));
-      scene.add(gun); live.push((t) => { gun.position.x = truck.pos(t).x; });
+      scene.add(gun);
+      if (f.scene.fire) fireRig(gun, piece, truckM, R, y0, bed, L);
+      else live.push((t) => { gun.position.x = truckM.b.pos(t).x; });
     } else {
     const barrel = mesh(new THREE.CylinderGeometry(R * 1.35, R * 1.7, 0.2 * L, 24), std({ color: 0x2b2e34, roughness: 0.3, metalness: 0.95 })); barrel.rotation.z = Math.PI / 2; gun.add(at(barrel, 0.115 * L, y0, 0));
     const lip = at(mesh(new THREE.TorusGeometry(R * 1.42, R * 0.22, 10, 24), brass), 0.016 * L, y0, 0); lip.rotation.y = Math.PI / 2; gun.add(lip);
     if (y0 - R * 1.6 > bed) gun.add(at(mesh(new THREE.BoxGeometry(0.07 * L, y0 - R * 1.6 - bed, 0.12 * L), timber), 0.15 * L, bed + (y0 - R * 1.6 - bed) / 2, 0));
-    scene.add(gun); live.push((t) => { gun.position.x = truck.pos(t).x; });
+    scene.add(gun); live.push((t) => { gun.position.x = truckM.b.pos(t).x; });
     }
+  }
+  /* THE BIG RED BUTTON, and what pressing it does. The truck is already driving (the engine's run-in); the button is on
+     its bed beside the cannon, pressed on the stage (js/render/lab.js). At t = 0 the cannon goes off: the barrel kicks
+     forward on its mount and the truck jolts, a flash at the mouth, smoke left hanging in the air where it was fired, and
+     dust thrown up off the road. All of it is staging, on the wall clock from the moment it fired; the ball's path is the engine's. */
+  function fireRig(gun, piece, truckM, R, y0, bed, L) {
+    const puff = (inner, outer) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, inner); q.addColorStop(0.45, outer); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+    // the button: a yellow-and-black box on the bed, a big red cap, lit from inside
+    const btn = new THREE.Group(), cap = mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 28), std({ color: 0xe0242c, roughness: 0.3, emissive: 0x7a0000, emissiveIntensity: 0.6 }));
+    btn.add(at(mesh(new THREE.BoxGeometry(0.56, 0.36, 0.56), std({ color: 0xf2c230, roughness: 0.55 })), 0, 0.18, 0));
+    for (const dz of [-0.2, 0, 0.2]) btn.add(at(mesh(new THREE.BoxGeometry(0.58, 0.07, 0.07), std({ color: 0x1a1a1c, roughness: 0.6 })), 0, 0.2, dz));
+    btn.add(at(mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.05, 28), std({ color: 0x2a2a2e, roughness: 0.4, metalness: 0.5 })), 0, 0.385, 0));
+    btn.add(at(cap, 0, 0.47, 0));
+    btn.position.set(0.17 * L, bed, 0.32 * L * 0.55); gun.add(btn);
+    const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff('rgba(255,250,220,1)', 'rgba(255,170,60,0.85)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    flash.visible = false; scene.add(flash);
+    const smokeMat = () => new THREE.SpriteMaterial({ map: puff('rgba(235,232,226,0.95)', 'rgba(200,196,188,0.5)'), depthWrite: false, transparent: true });
+    const dustMat = () => new THREE.SpriteMaterial({ map: puff('rgba(196,160,112,0.9)', 'rgba(176,140,96,0.45)'), depthWrite: false, transparent: true });
+    const N = 9, smoke = [], dust = [];
+    for (let i = 0; i < N; i++) { const s = new THREE.Sprite(smokeMat()); s.visible = false; scene.add(s); smoke.push(s); const d = new THREE.Sprite(dustMat()); d.visible = false; scene.add(d); dust.push(d); }
+    const hsh = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    let at0 = null, x0 = 0;
+    live.push((t, done, now) => {
+      const b = truckM.b, xT = b.pos(t).x;
+      if (t > 0 && at0 == null) { at0 = now; x0 = b.pos(0).x; } else if (t <= 0) at0 = null;
+      const age = at0 == null ? -1 : Math.max(0, (now - at0) / 1000);
+      // the kick: the barrel thrown forward on its mount and run back, the truck jolted on its springs
+      const kick = age >= 0 ? Math.exp(-age / 0.16) * Math.cos(age * 22) : 0;
+      gun.position.x = xT; piece.position.x = R + 0.55 * R * Math.max(kick, -0.3);
+      truckM.o.position.x += 0.06 * kick; truckM.o.rotation.z = -0.012 * kick;
+      cap.position.y = 0.47 - (age >= 0 && age < 0.25 ? 0.05 : 0);
+      cap.material.emissiveIntensity = age >= 0 ? 0.25 : 0.45 + 0.35 * Math.sin(now / 180);
+      // the flash at the mouth
+      const fl = age >= 0 && age < 0.12 ? 1 - age / 0.12 : 0;
+      flash.visible = fl > 0; if (fl > 0) { flash.position.set(x0 - 0.2, y0, 0); flash.scale.setScalar(1.6 + 1.4 * (1 - fl)); flash.material.opacity = fl; }
+      // smoke where it was fired, and dust off the road below it
+      for (let i = 0; i < N; i++) {
+        const s = smoke[i], d = dust[i], a = age - i * 0.03, on = a > 0 && a < 2.6;
+        s.visible = d.visible = on; if (!on) continue;
+        const u = a / 2.6, h1 = hsh(i), h2 = hsh(i + 9.3);
+        s.position.set(x0 - 0.4 - (1.6 + 2.2 * h1) * (1 - Math.exp(-a * 3)), y0 + 0.1 + 0.9 * u + (h2 - 0.5) * 0.5, (h2 - 0.5) * 1.1);
+        s.scale.setScalar(0.6 + 2.4 * Math.sqrt(u) + h1 * 0.5); s.material.opacity = 0.75 * Math.pow(1 - u, 1.4);
+        d.position.set(x0 - 0.5 + (h1 - 0.5) * 3.2 * Math.sqrt(u), 0.25 + 0.7 * Math.sqrt(u) * (0.5 + h2), (h2 - 0.5) * 2.6 + 0.6);
+        d.scale.setScalar(0.5 + 2.2 * Math.sqrt(u)); d.material.opacity = 0.6 * Math.pow(1 - u, 1.8);
+      }
+    });
+    fire = { btn: () => { const v = new THREE.Vector3(); cap.getWorldPosition(v); return v; } };
   }
   // ── the dressing of this place
   let tick = null; const dresser = sets[f.scene.set || SETS[f.id]];
@@ -608,7 +789,7 @@ function build(o, envFor, sets) {
   for (const v of views) if (v.side) v.cam.layers.enable(v.side);
   // two things far apart at once (a round fired, a round dropped): a camera on each, side by side
   const each = f.scene.views === 'each' ? movers.map((m) => ({ cam: new THREE.PerspectiveCamera(), side: 0, each: true, of: [m] })) : null;
-  return { each, scene, sun, movers, live, water, wide, camX, ship, cliff, K, tick, views, domes, kind, level };
+  return { each, scene, sun, movers, live, water, wide, camX, ship, cliff, K, tick, views, domes, kind, level, fire };
 }
 
 function tidy(W) {
@@ -624,9 +805,10 @@ const sigOf = (o) => JSON.stringify([o.f.kit3 ? uid(o.f) : 0, o.f.id, o.f.scene.
    motion starts, so it looks along it), pitch how far above; `wide` begins on the whole scene and not close on the movers. */
 const CAM = {
   cart: { yaw: 26, pitch: 12, near: 1.35, fov: 44 },
-  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 16, pitch: 3, dist: 0.95, lookY: 0.5 },
-  chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.6 },
-  odd: { yaw: -32, pitch: 3 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
+  'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 20, pitch: 6, dist: 0.95, lookY: 0.44, fov: 46 },
+  chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.55, lookY: 0.56 },
+  odd: { wide: true, yaw: -24, pitch: 4, dist: 1.25, lookY: 0.56 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
+  'any:moondrop': { wide: true, yaw: 14, pitch: 3, dist: 0.5, lookY: 0.42, fov: 40 }, 'any:bow': { wide: true, yaw: -24, pitch: 5, dist: 0.8 },
 };
 const RAD = Math.PI / 180, lerp = (a, b, u) => a + (b - a) * u;
 
@@ -653,7 +835,19 @@ export async function make(opts = {}) {
   function aim(view, o, t, vw, vh, F = null) {
     const f = o.f, box = f.scene.box, S = { yaw: 30, pitch: 8, fov: 52, lim: 72, ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, u = o.cam || {};
     // the film's five shots (js/render/shots.js) hold the camera until the student takes it: a drag, a zoom or the Wide view chip
-    const film = F && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
+    // (a scene that holds its own framing — the hammer and the feather, held out and let go — is not filmed)
+    const film = F && !f.scene.fixed && !(u.yaw || u.pitch || (u.zoom && u.zoom !== 1) || o.wide != null) ? F : null;
+    // OVER THE SHOULDER (a kick down a field): the camera stands behind the player, a little above and to one side,
+    // looking down the field; once the ball is away it rises and swings to keep it in the picture, and settles on
+    // where it lands. Wide view is the side-on picture, as everywhere else.
+    if (f.scene.shoulder && !o.wide) {
+      const bs = f.bodies.filter((b) => !b.noPath), n = bs.length || 1, zc = bs.reduce((s, b) => s + (b.z || 0), 0) / n, T0 = Math.max(...bs.map((b) => (isFinite(b.tEnd) ? b.tEnd : f.tMax)));
+      let bx = 0, by = 0, top = 0; for (const b of bs) { const q = b.pos(clamp(t, 0, T0)); bx += q.x / n; by += q.y / n; top = Math.max(top, b.pos(Math.min(T0 / 2, b.tEnd || T0)).y); }
+      const e = t <= 0 ? 0 : (() => { const x = clamp(t / Math.min(0.8, T0 * 0.35), 0, 1); return x * x * (3 - 2 * x); })();
+      const pos = [lerp(-2.9, -4.6, e), lerp(1.65, 2.1 + top * 0.1, e), zc + lerp(2.5, 2.9, e)];
+      const look = [lerp(7, Math.max(bx * 0.8, 5), e), lerp(1.1, clamp(by * 0.5, 1.1, 4.5), e), zc - lerp(1.3, 0.6, e)];
+      S.place = () => ({ pos, look, fov: lerp(50, 60, e) });
+    }
     if (S.place) {
       // a scene that frames itself (js/scene/like3d.js): where to stand and what to look at, for this picture's shape;
       // a drag turns round what it looks at, the wheel goes closer, as everywhere else
@@ -665,7 +859,7 @@ export async function make(opts = {}) {
       if (c.floor) Pp.y = Math.max(Pp.y, c.floor(Pp.x, Pp.z));
       cam.position.copy(Pp); cam.up.set(0, 1, 0); cam.lookAt(L);
       cam.fov = c.fov; cam.aspect = vw / vh; cam.near = c.near || 0.2; cam.far = c.far || 6000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-      wideNow = true;
+      wideNow = !f.scene.shoulder;
       return r0;
     }
     const yawD = clamp(S.yaw + (u.yaw || 0), -S.lim, S.lim), pitchD = clamp(S.pitch + (u.pitch || 0), -3, 62);
@@ -676,7 +870,7 @@ export async function make(opts = {}) {
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
     let mx = 0, my = 0, n = 0, spread = 0;
     const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
-    for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, 0)), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
+    for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, Math.min(t, 0))), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
     const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1);
@@ -738,9 +932,12 @@ export async function make(opts = {}) {
       if (key !== size) { size = key; renderer.setPixelRatio(dpr); renderer.setSize(o.w, o.h, false); }
       const { w, h, t } = o, box = o.f.scene.box;
       // (a mover is where the engine says, across as well: a position's own z first, else the mover's zAt or z)
+      // (the motion may have been solved again since the place was made — a chip, a branch, the moment it was fired: the
+      //  things in it go by the motion as it is now)
+      if (W.fNow !== o.f) { W.fNow = o.f; W.movers.forEach((m, i) => { const b = o.f.bodies[i]; if (b && b.sprite === m.b.sprite) m.b = b; }); }
       for (const m of W.movers) { const p = m.b.pos(t); m.place(p, t, o.now); const z = Number.isFinite(p?.z) ? p.z : m.b.zAt ? m.b.zAt(t) : m.b.z; if (z) m.o.position.z = z; }
       for (const fn of W.live) fn(t, !!o.done, o.now);
-      if (W.tick) { try { W.tick(t, o.now, !!o.done); } catch (e) { console.error('sets3d', e); W.tick = null; } }
+      if (W.tick) { try { W.tick(t, o.now, !!o.done, o.f); } catch (e) { console.error('sets3d', e); W.tick = null; } }
       if (W.water) W.water.bumpMap.offset.set(o.now / 9000, o.now / 14000);
 
       // the sun, where this place's hour has it (by day nearly overhead, so a shadow keeps under its mover)
@@ -783,6 +980,8 @@ export async function make(opts = {}) {
           v3.set(x, y, z).project(cam);
           return { v: i, x: i * vw + (v3.x * 0.5 + 0.5) * vw, y: (-v3.y * 0.5 + 0.5) * h, s: depth > 0 ? h / (2 * Math.tan(cam.fov * RAD / 2) * depth) : 0, seen: depth > 0.2 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15 };
         },
+        /** Where the truck's red button is in the picture (null where there is none). */
+        fireAt() { if (!W.fire) return null; const p = W.fire.btn(); return this.project(p.x, p.y, p.z); },
         /** And back: the point of the motion's plane under a place in the picture (null where the plane is not under it). */
         toPlane(sx, sy) {
           const i = n > 1 && sx >= vw ? 1 : 0, cam = V[i].cam;

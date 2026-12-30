@@ -104,6 +104,9 @@ const busy = () => rig.phase === 'running' || rig.phase === 'auto' || rig.phase 
 const chipAt = (x, y) => rig.hits.chips.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
 function go(ctx) { rig.phase = 'running'; ctx.start(); }
 function begin(ctx) {
+  // the truck already on its way: it fires where it has got to when the button is pressed (the engine solves it from there)
+  const f0 = ctx.solved?.f;
+  if (f0?.scene.cruise) { const p = rig.view === 'road' ? Math.max(rig.pre || 0, 0) : 0; if (p > 0) ctx.set({ x0: (f0.x0 || 0) - f0.v * p }); go(ctx); return; }
   if (!onRoad(ctx.solved?.f)) { go(ctx); return; }
   rig.cut = rig.pre > RUNUP.near + 0.05 ? now() : 0;           // (from further back it is a cut, not a wait)
   rig.pre = Math.min(rig.pre || RUNUP.near, RUNUP.near); rig.phase = 'lead'; rig.lead = { at: now(), from: rig.pre };   // (counted on the wall clock: a slow frame does not slow the cars)
@@ -114,7 +117,8 @@ export const hand = {
     if (!ctx.solved?.f) return false;
     // a new experiment is looked at from where its own camera starts, not from where the last one was left
     if (ctx.solved.f.id !== rig.camFor) { rig.camFor = ctx.solved.f.id; rig.cam = { yaw: 0, pitch: 0, zoom: 1 }; rig.wide = null; rig.grab = null; }
-    if (why === 'launch') { rig.phase = 'auto'; rig.wait = 0.7; return true; }
+    if (ctx.solved.f.scene.cruise && ctx.solved.f.x0) ctx.set({ x0: undefined });   // (the truck comes down the road again from the start)
+    if (why === 'launch' && !ctx.solved.f.scene.cruise) { rig.phase = 'auto'; rig.wait = 0.7; return true; }
     rig.phase = 'armed';
     return true;
   },
@@ -122,10 +126,14 @@ export const hand = {
     if (kind === 'down') {
       if (ctx.solved?.f?.id !== rig.camFor && ctx.solved?.f?.any3) { rig.camFor = ctx.solved.f.id; rig.cam = { yaw: 0, pitch: 0, zoom: 1 }; rig.wide = null; }
       if (inRect(rig.hits.ride, x, y)) { rig.wide = !rig.wideNow; return 'pointer'; }
+      // the truck's red button
+      const fb = rig.hits.fire;
+      if (fb && rig.phase === 'armed' && (Math.hypot(x - fb.x, y - fb.y) < fb.r || inRect(fb.pill, x, y))) { begin(ctx); return 'pointer'; }
       if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === 'road' ? 'side' : 'road'; return 'pointer'; }
       // the end of a wire, taken hold of: it goes round the rim with the pointer
       const f0 = ctx.solved?.f, idle = rig.phase !== 'running' && rig.phase !== 'auto';
-      const hd = idle && (f0?.scene.handles || []).find((q) => nearTo(q, x, y));
+      const hd = idle && !(ctx.playing && ctx.t > 0) && (f0?.scene.handles || []).find((q) => nearTo(q, x, y));
+      if (hd?.pick) { ctx.set({ [hd.key]: f0.scene.drag(hd.key, hd.x, hd.y) }); rig.drag = hd.key; return 'grabbing'; }
       if (hd) { rig.drag = hd.key; rig.phase = 'armed'; return 'grabbing'; }
       const c = chipAt(x, y);
       if (c && !busy()) { ctx.set({ [c.key]: c.v }); rig.phase = 'armed'; return 'pointer'; }
@@ -151,6 +159,7 @@ export const hand = {
       rig.drag = null; return 'grab';
     }
     if (kind === 'move' && rig.phase !== 'running' && (ctx.solved?.f?.scene.handles || []).some((q) => nearTo(q, x, y))) { rig.hot = 'handle'; return 'grab'; }
+    if (kind === 'move' && rig.hits.fire) { const fb = rig.hits.fire, on = Math.hypot(x - fb.x, y - fb.y) < fb.r || inRect(fb.pill, x, y); if (on !== (rig.hot === 'fire')) { rig.hot = on ? 'fire' : null; return on ? 'pointer' : 'default'; } if (on) return 'pointer'; }
     if (kind === 'move') { const hot = chipAt(x, y) || inRect(rig.hits.view, x, y) || inRect(rig.hits.ride, x, y) ? 'chip' : null; if (hot !== rig.hot) { rig.hot = hot; return hot ? 'pointer' : 'default'; } }
     return false;
   },
@@ -332,7 +341,7 @@ function drawProps(g, f, F, w, h, t, P, n, done, marksOnly = false) {
 
 /* ── the movers ───────────────────────────────────────────────────────── */
 
-function ship(g, x, y, mastTop, k, n) {
+function ship(g, x, y, mastTop, k, n, arm = 0) {
   const L = clamp(k * 14, 90, 190), hh = L * 0.13;
   g.fillStyle = n ? '#5a4329' : '#8a5a34'; g.beginPath(); g.moveTo(x - L * 0.62, y); g.lineTo(x + L * 0.5, y); g.quadraticCurveTo(x + L * 0.44, y + hh * 1.5, x + L * 0.3, y + hh * 1.6); g.lineTo(x - L * 0.5, y + hh * 1.6); g.quadraticCurveTo(x - L * 0.6, y + hh, x - L * 0.62, y); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(30,18,6,0.7)'; g.lineWidth = 1.2; g.stroke();
@@ -341,7 +350,13 @@ function ship(g, x, y, mastTop, k, n) {
   // a sail, set behind the mast so the ball's fall is in clear air
   g.fillStyle = n ? 'rgba(220,214,200,0.55)' : 'rgba(250,246,236,0.9)'; g.beginPath(); g.moveTo(x - 4, mastTop + (y - mastTop) * 0.12); g.quadraticCurveTo(x - L * 0.36, mastTop + (y - mastTop) * 0.5, x - 4, y - (y - mastTop) * 0.12); g.closePath(); g.fill();
   g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(x, mastTop); g.lineTo(x - 16, mastTop + 5); g.lineTo(x, mastTop + 10); g.closePath(); g.fill();
-  g.fillStyle = n ? '#5a4329' : '#8a5a34'; g.fillRect(x - 9, mastTop + 8, 18, 4);     // the top: where the ball is let go from
+  g.fillStyle = n ? '#5a4329' : '#8a5a34'; g.fillRect(x - 9, mastTop + 8, 18, 4);     // the top
+  if (arm > 0) {   // the arm the ball hangs from, out ahead of the mast, with its stay
+    const ax = x + arm * k;
+    g.strokeStyle = n ? '#8a6a44' : '#5a3a22'; g.lineWidth = Math.max(3, L * 0.018); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, mastTop + 10); g.lineTo(ax, mastTop + 10); g.stroke();
+    g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, mastTop - 2); g.lineTo(ax, mastTop + 9); g.stroke(); g.lineCap = 'butt';
+  }
 }
 
 function drawBody(g, b, F, t, P, n, f) {
@@ -359,7 +374,7 @@ function drawBody(g, b, F, t, P, n, f) {
     if (b.sprite === 'police') { g.fillStyle = Math.floor(now() / 220) % 2 ? '#3e8ed0' : '#e5484d'; g.fillRect(cx - 7, yb - L * 0.36 - 5, 14, 5); }
     return { x: cx, y: yb - L * 0.2, r: L * 0.4, top: yb - L * (b.sprite === 'runner' ? 1 : 0.42) };
   }
-  if (b.sprite === 'ship') { ship(g, x, yb, Y(b.mast), k, n); return { x, y: yb, r: 30, top: Y(b.mast) }; }
+  if (b.sprite === 'ship') { ship(g, x, yb, Y(b.mast), k, n, b.arm || 0); return { x, y: yb, r: 30, top: Y(b.mast) }; }
   if (b.sprite === 'bead') { const R = 7; const bg = g.createRadialGradient(x - 2, yb - 2, 1, x, yb, R); bg.addColorStop(0, '#fff3c4'); bg.addColorStop(1, b.second ? '#b03a6a' : '#b8862e'); g.fillStyle = bg; g.beginPath(); g.arc(x, yb, R, 0, TAU); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.stroke(); return { x, y: yb, r: R }; }
   if (b.sprite === 'block') {
     const s = clamp(k * 0.32, 14, 22);
@@ -385,6 +400,74 @@ function drawBody(g, b, F, t, P, n, f) {
 /* ── what is said about the motion, laid over the place. The same statements the flat stage makes (the scale along the
    ground, the paths, where each was at equal times, the velocity in its two parts: across dashed, up or down solid),
    each set where the camera sees that point of the motion's plane (D.project). Nothing is worked out here. */
+/* THE SQUARE LAW, set out on the stage. Twice the speed is about one equation, s = v²/2a: it is drawn large, and
+   each car's numbers go into it — the result appears as that car stops. At the end, the punchline: twice the speed,
+   four times the distance, because the speed is squared; and the same square elsewhere (P = I²R). Every number is the
+   engine's (f.scene.square); this only sets them out. Stacked fractions are drawn as fractions (CLAUDE.md rule 1). */
+function squarePanel(g, f, t, w, h, o) {
+  const S = f.scene.square, n0 = (x) => num(x, 2, { trim: true }), font = (wt, px, it) => `${it ? 'italic ' : ''}${wt} ${px}px Inter, system-ui, sans-serif`;
+  const W = o.phone ? Math.min(w - 20, 340) : 372, x0 = o.phone ? (w - W) / 2 : w - W - 18, y0 = o.phone ? h - 340 : o.flat ? 104 : 168;
+  const rows = [{ name: 'Slower car', v: S.v1, d: S.d1, at: S.t1, col: '#ffffff' }, { name: 'Faster car', v: S.v2, d: S.d2, at: S.t2, col: '#ffd666' }];
+  const end = o.done || t >= S.t2 - 1e-9, H = end ? 318 : 222;
+  g.save();
+  g.fillStyle = 'rgba(10,12,20,0.72)'; g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x0, y0, W, H, 14); g.fill(); g.stroke();
+  g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+  // s = v² over 2a, big
+  const frac = (x, y, top, bot, px, wt = 700) => {
+    g.font = font(wt, px); const tw = Math.max(g.measureText(top).width, g.measureText(bot).width) + 8;
+    g.textAlign = 'center'; g.fillText(top, x + tw / 2, y - px * 0.62); g.fillText(bot, x + tw / 2, y + px * 0.68);
+    g.fillRect(x, y - 1, tw, 2); g.textAlign = 'left'; return tw;
+  };
+  let cx = x0 + 22; const cy = y0 + 48;
+  g.font = font(700, 30, true); g.fillText('s', cx, cy); cx += g.measureText('s').width + 10;
+  g.font = font(500, 30); g.fillText('=', cx, cy); cx += g.measureText('=').width + 10;
+  frac(cx, cy, T`v^2`, T`2a`, 26);
+  g.font = font(600, 13); g.fillStyle = 'rgba(255,255,255,0.7)'; g.textAlign = 'right'; g.fillText('stopping distance', x0 + W - 18, cy); g.textAlign = 'left';
+  // each car, its numbers in it
+  rows.forEach((r, i) => {
+    const y = y0 + 112 + i * 56, shown = t >= r.at - 1e-9 && !o.waiting;
+    g.fillStyle = r.col; g.font = font(700, 14); g.fillText(r.name, x0 + 22, y);
+    let x = x0 + 118; g.fillStyle = '#ffffff'; g.font = font(600, 17, true); g.fillText('s', x, y); x += 14; g.font = font(500, 17); g.fillText('=', x, y); x += 18;
+    x += frac(x, y, T`${n0(r.v)}^2`, T`2 × ${n0(S.a)}`, 15, 600) + 8;
+    g.font = font(500, 17); g.fillText('=', x, y); x += 18;
+    g.fillStyle = shown ? r.col : 'rgba(255,255,255,0.35)'; g.font = font(800, 17); g.fillText(shown ? T`${num(r.d, 1)} [m]` : '…', x, y);
+  });
+  if (end) {
+    const y = y0 + 236;
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x0 + 18, y - 26, W - 36, 1);
+    g.font = font(800, 18); g.fillStyle = '#ffd666'; g.fillText(num(S.ratio, 0) === '4' ? 'Twice the speed, four times as far.' : `Twice the speed, ${num(S.ratio, 0)} times as far.`, x0 + 22, y);
+    g.font = font(600, 13); g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.fillText('The speed is squared. The same square is in a circuit:', x0 + 22, y + 30);
+    g.fillText(`twice the current, four times the heat, ${T`P = I^2 R`}.`, x0 + 22, y + 50);
+  }
+  g.restore();
+}
+
+/* The truck's red button, on the stage: a ring that breathes round it and FIRE beside it, and the two speeds said
+   where they are — the truck's, forwards, over the truck, and the cannon's, backwards, at its mouth. */
+function fireButton(g, f, t, D, L) {
+  const a = D.fireAt?.(); if (!a?.seen) return;
+  const pulse = 0.5 + 0.5 * Math.sin(now() / 260), r = 22 + 6 * pulse, hot = rig.hot === 'fire';
+  g.save();
+  g.strokeStyle = `rgba(255,90,90,${0.55 + 0.4 * pulse})`; g.lineWidth = 3; g.beginPath(); g.arc(a.x, a.y, r, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = hot ? 2.4 : 1.4; g.beginPath(); g.arc(a.x, a.y, 15, 0, TAU); g.stroke();
+  // the pill: FIRE
+  const tx = a.x + 30, ty = a.y - 36, pw = 74, ph = 32;
+  g.fillStyle = hot ? '#ff3b3b' : '#e0242c'; g.beginPath(); g.roundRect(tx, ty, pw, ph, 16); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#ffffff'; g.font = '800 15px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FIRE', tx + pw / 2, ty + ph / 2 + 1);
+  g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a.x + 15, a.y - 8); g.lineTo(tx + 6, ty + ph - 4); g.stroke();
+  g.restore();
+  rig.hits.fire = { x: a.x, y: a.y, r: 40, pill: { x: tx, y: ty, w: pw, h: ph } };
+  // the two speeds
+  const tr = f.bodies.find((b) => b.sprite === 'truck');
+  if (tr) {
+    const p = tr.pos(t), q = D.project(p.x + 4.5, 4.6), m = D.project(p.x - 0.8, f.h + 0.9);
+    if (q.seen) L.add(`Truck ${T`${num(f.v, 0)} [m s^-1]`} →`, q.x, q.y, { color: '#ffffff', size: 15, weight: 800, align: 'center', pri: 9, maxPush: 20 });
+    if (m.seen) L.add(`← cannon ${T`${num(f.w, 0)} [m s^-1]`}`, m.x - 8, m.y, { color: '#ffd666', size: 14, weight: 800, align: 'right', pri: 8, maxPush: 24 });
+  }
+}
+
 function overlay3(g, f, t, D, P, L, o) {
   const { flown, done } = o, box = f.scene.box, at = (x, y, z = 0) => D.project(x, y, z), ink = f.scene.ink?.text || '#ffffff', mid = (box.xLo + box.xHi) / 2;
   // (a scene in daylight sets its words dark on a pale halo: white on a golden sky does not read)
@@ -433,7 +516,79 @@ function overlay3(g, f, t, D, P, L, o) {
     const c = f.scene.grow(t), pts = []; for (let i = 0; i <= 72; i++) { const a = (i / 72) * TAU; pts.push(at(c.cx + Math.cos(a) * c.r, c.cy + Math.sin(a) * c.r)); }
     run(pts, { color: P.disp, width: 2.4, dash: [7, 6] });
   }
-  if (f.scene.handles && !(flown && !done)) {
+  // the angle each ball is sent at, drawn where it leaves the ground: the level, the arc, the line it goes along
+  for (const A of f.scene.angles || []) {
+    const r = 1.9, col = A.second ? P.second : P.disp, rad = (A.a * Math.PI) / 180, pts = [];
+    for (let i = 0; i <= 24; i++) { const q = (rad * i) / 24; pts.push(at(r * Math.cos(q), r * Math.sin(q), A.z || 0)); }
+    const o0 = at(0, 0, A.z || 0), lv = at(r + 0.9, 0, A.z || 0), ray = at((r + 1.4) * Math.cos(rad), (r + 1.4) * Math.sin(rad), A.z || 0);
+    if (!o0.seen) continue;
+    g.save(); g.globalAlpha = flown && t > 0.5 ? 0.55 : 1;
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.6; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(o0.x, o0.y); g.lineTo(lv.x, lv.y); g.stroke();
+    g.strokeStyle = col; g.lineWidth = 2.6; g.beginPath(); g.moveTo(o0.x, o0.y); g.lineTo(ray.x, ray.y); g.stroke(); g.setLineDash([]);
+    g.lineWidth = 3; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.stroke();
+    g.restore();
+    const m = at(r * 1.32 * Math.cos(rad / 2), r * 1.32 * Math.sin(rad / 2), A.z || 0);
+    if (m.seen) L.add(T`${num(A.a, 0)}°`, m.x + 4, m.y, { color: col, size: 16, weight: 800, align: 'left', pri: 9, maxPush: 26 });
+  }
+  // the monkey's tree: every branch a place to put it; the aim, from the hand to the monkey; and, in flight, how far
+  // each has fallen below where it would be with no gravity (the engine's positions, and the line it was aimed on)
+  // a fall, second by second: a bracket beside the stone for each whole second gone, how far, and how many firsts
+  if (f.scene.secs) {
+    const xs = (f.scene.box.xHi - f.scene.box.xLo) * 0.06, cols = ['#ffd666', '#7fd1ff', '#ff9f7a', '#b9f27c'];
+    for (const [i, S] of f.scene.secs.entries()) {
+      if (!(t >= S.t - 1e-9 || done)) continue;
+      const a = at(xs, S.top), b = at(xs, S.bot), c = at(0, S.bot);
+      if (!a.seen || !b.seen) continue;
+      const col = cols[i % cols.length];
+      g.save(); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x - 6, a.y); g.lineTo(a.x + 6, a.y); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.moveTo(b.x - 6, b.y); g.lineTo(b.x + 6, b.y); g.stroke();
+      if (c.seen) { g.setLineDash([4, 5]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(c.x, c.y, 6, 0, TAU); g.fill(); g.stroke(); }
+      g.restore();
+      const my = (a.y + b.y) / 2;
+      L.add(`${['1st', '2nd', '3rd', '4th'][i] || `${S.t}th`} second: ${T`${num(S.d, 1)} [m]`}`, a.x + 14, my - 9, { color: col, size: 14, weight: 800, align: 'left', pri: 9, maxPush: 30 });
+      L.add(S.k === 1 ? 'the first' : `${S.k} times the first`, a.x + 14, my + 10, { color: '#ffffff', size: 13, weight: 700, align: 'left', pri: 8, maxPush: 30 });
+    }
+  }
+  if (f.scene.join && f.bodies.length > 1) {
+    const zs = f.bodies.slice(0, 2).map((b) => { const p = b.pos(Math.max(t, 0)), z = D.sizeOf(b); return at(p.x, p.y + 0.03, zOf(b, t)); });
+    if (zs.every((q) => q.seen)) {
+      g.save(); g.setLineDash([7, 6]); g.lineWidth = 2; g.strokeStyle = 'rgba(255,214,102,0.9)'; g.beginPath(); g.moveTo(zs[0].x, zs[0].y); g.lineTo(zs[1].x, zs[1].y); g.stroke(); g.restore();
+      if (t > 0) L.add('level all the way down', (zs[0].x + zs[1].x) / 2, (zs[0].y + zs[1].y) / 2 - 12, { color: '#ffd666', size: 13, weight: 700, align: 'center', pri: 6, maxPush: 30 });
+    }
+  }
+  if (f.scene.aim) {
+    const A = f.scene.aim, a0 = at(A.x0, A.y0), a1 = at(A.x1, A.y1);
+    if (a0.seen && a1.seen) {
+      g.save(); g.setLineDash([9, 7]); g.lineWidth = 2; g.strokeStyle = flown ? 'rgba(255,214,102,0.45)' : 'rgba(255,214,102,0.95)';
+      g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.stroke(); g.restore();
+      if (!flown) L.add(A.label || 'aimed straight at the monkey', (a0.x + a1.x) / 2, (a0.y + a1.y) / 2 - 14, { color: '#ffd666', size: 13, weight: 700, align: 'center', pri: 6, maxPush: 30 });
+      // the aim, taken hold of on the wall: a ring where it points, dragged up or down
+      if (A.drag && !(flown && t > 0)) {
+        g.lineWidth = 2.4; g.strokeStyle = '#ffd666'; g.fillStyle = 'rgba(255,214,102,0.22)'; g.beginPath(); g.arc(a1.x, a1.y, 13, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(a1.x - 6, a1.y); g.lineTo(a1.x + 6, a1.y); g.moveTo(a1.x, a1.y - 6); g.lineTo(a1.x, a1.y + 6); g.stroke();
+      }
+    }
+    if (flown && t > 0 && (A.drag || f.bodies[1])) {
+      const tt = Math.min(t, f.tMax), b = f.bodies[0].pos(tt), m = A.drag ? null : f.bodies[1].pos(tt);
+      const pairs = [[{ x: A.x0 + A.ux * tt, y: A.y0 + A.uy * tt }, b], ...(m ? [[{ x: m.x, y: A.y1 }, m]] : [])];
+      for (const [i, [gh, bd]] of pairs.entries()) {
+        const s0 = at(gh.x, gh.y), s1 = at(bd.x, bd.y), fall = gh.y - bd.y;
+        if (!s0.seen || !s1.seen || !(fall > 0.02)) continue;
+        g.strokeStyle = '#ffd666'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(s1.x, s1.y); g.stroke();
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.strokeStyle = '#ffd666'; g.lineWidth = 1.6; g.beginPath(); g.arc(s0.x, s0.y, 5, 0, TAU); g.fill(); g.stroke();
+        L.add(`${T`${num(fall, 2)} [m]`}${i ? '' : ' fallen'}`, (s0.x + s1.x) / 2 + (i ? 12 : -12), (s0.y + s1.y) / 2, { color: '#ffd666', size: 13, weight: 800, align: i ? 'left' : 'right', pri: 8, maxPush: 26 });
+      }
+    }
+  }
+  if (f.scene.handles && f.scene.handles[0]?.pick) {
+    if (!(flown && t > 0)) {
+      for (const q of f.scene.handles) {
+        const a = at(q.x, q.y + 0.03); if (!a.seen) continue;
+        g.lineWidth = 2; g.strokeStyle = q.on ? '#ffd666' : 'rgba(255,255,255,0.85)'; g.fillStyle = q.on ? 'rgba(255,214,102,0.25)' : 'rgba(255,255,255,0.14)';
+        g.beginPath(); g.arc(a.x, a.y, q.on ? 14 : 9, 0, TAU); g.fill(); g.stroke();
+      }
+      const b0 = at(f.scene.aim?.x0 ?? 0, 0); L.add('tap a branch, or drag the monkey · Space throws', b0.x + 20, b0.y + 30, { color: '#ffffff', size: 14, weight: 700, align: 'left', pri: 5 });
+    }
+  } else if (f.scene.handles && f.scene.props.some((p) => p.kind === 'ring') && !(flown && !done)) {
     const wires = f.scene.props.filter((p) => p.kind === 'wire'), ring = f.scene.props.find((p) => p.kind === 'ring'), c0 = at(ring.cx, ring.cy);
     f.scene.handles.forEach((q, i) => {
       const a = at(q.x, q.y), on = rig.drag === q.key;
@@ -577,7 +732,16 @@ export function render(canvas, cam, o) {
     for (const m of shot.marks) if (m.seen) L.add(m.name, m.x, m.y, { color: m.second ? P.second : '#ffffff', size: 13, weight: 700, align: 'center', pri: 4, maxPush: 20 });
   } else {
   // ── the stage as a place to stand in (js/render/world3d.js), where it has arrived: what is said about the motion is laid over its picture
-  if (can3(f) && rig.view === 'road') { try { deep = draw3({ f, t, done, k, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark, cam: rig.cam, wide: rig.wide }, canvas) || null; } catch (e) { console.error(e); deep = null; w3d = null; } }
+  // (a truck already on its way: while the stage waits it is seen driving, over and over, for the few seconds of road
+  //  before the button is pressed — js/core/labs.js backfire, CRUISE)
+  let tv = t, dip3 = 0;
+  rig.hits.fire = null;
+  if (f.scene.cruise && waiting && rig.view === 'road') {
+    const sp = f.scene.cruise;
+    if (rig.phase === 'armed') { const ph = (now() / 1000) % sp; rig.pre = sp - ph; dip3 = 0.6 * Math.max(1 - ph / 0.18, (ph - (sp - 0.18)) / 0.18, 0); }
+    tv = -Math.max(rig.pre || 0, 0);
+  }
+  if (can3(f) && rig.view === 'road') { try { deep = draw3({ f, t: tv, done, k, w: Math.round(w), h: Math.round(h), now: now(), ground: LAB_BACK[f.id]?.ground, mark: P.mark, cam: rig.cam, wide: rig.wide }, canvas) || null; } catch (e) { console.error(e); deep = null; w3d = null; } }
   if (deep) {
     g.drawImage(deep.canvas, 0, 0, w, h);
     const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.5, w / 2, h * 0.56, Math.max(w, h) * 0.82); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.3)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
@@ -585,7 +749,9 @@ export function render(canvas, cam, o) {
     if (deep.split) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(deep.split - 1, 0, 2, h); }
     rig.wideNow = deep.wide;
     rig.fit = { at: (x, y) => deep.project(x, y), inv: (sx, sy) => deep.toPlane(sx, sy) };
-    overlay3(g, f, t, deep, P, L, { flown: fired && !waiting && t > 0, done });
+    if (dip3 > 0) { g.fillStyle = `rgba(4,6,14,${Math.min(dip3, 1) * 0.85})`; g.fillRect(0, 0, w, h); }
+    overlay3(g, f, tv, deep, P, L, { flown: fired && !waiting && t > 0, done });
+    if (f.scene.fire && waiting) fireButton(g, f, tv, deep, L);
   } else {
   backdrop(g, f.scene.backdrop, w, h, gy, n, f.id);
   drawProps(g, f, F, w, h, t, P, n, done);
@@ -619,7 +785,7 @@ export function render(canvas, cam, o) {
     g.save(); g.setLineDash([7, 6]); g.strokeStyle = P.disp; g.lineWidth = 2.2; g.beginPath(); g.arc(X(c.cx), Y(c.cy), c.r * k, 0, TAU); g.stroke(); g.restore();
   }
   // ── the ends that can be taken round the rim, and what each wire is: its length, and what its bead gains a second
-  if (f.scene.handles && !(flown && !done)) {
+  if (f.scene.handles && !f.scene.handles[0]?.pick && f.scene.props.some((p) => p.kind === 'ring') && !(flown && !done)) {
     const wires = f.scene.props.filter((p) => p.kind === 'wire'), ring = f.scene.props.find((p) => p.kind === 'ring');
     f.scene.handles.forEach((q, i) => {
       const hx = X(q.x), hy = Y(q.y), on = rig.drag === q.key;
@@ -666,7 +832,8 @@ export function render(canvas, cam, o) {
       // a group that would run off the edge starts a row of its own
       const need = c.values.reduce((sum, v) => sum + g.measureText(chipText(v, c.unit)).width + 34, 0);
       if (x > x0 && x + need > w - 8) { x = x0; cy += 42; }
-      if (!phone) { g.save(); g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.fillStyle = dark ? '#d8d8dc' : P.muted; g.textBaseline = 'middle'; const tw = g.measureText(c.name).width; g.fillText(c.name, x, cy + 1); g.restore(); x += tw + 12; }
+      // (the group's name, on a dark pill of its own: over a bright sky or a white wall it was lost)
+      if (!phone) { g.save(); g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.textBaseline = 'middle'; const tw = g.measureText(c.name).width; if (deep) { g.fillStyle = 'rgba(12,14,20,0.62)'; g.beginPath(); g.roundRect(x - 9, cy - 12, tw + 18, 26, 13); g.fill(); } g.fillStyle = deep ? '#ffffff' : dark ? '#d8d8dc' : P.muted; g.fillText(c.name, x, cy + 1); g.restore(); x += tw + 12; }
       for (const v of c.values) {
         // and a chip that would run off it starts the next (the stage is narrow beside the going-over)
         if (x > x0 && x + g.measureText(chipText(v, c.unit)).width + 26 > w - 8) { x = x0; cy += 42; }
@@ -696,10 +863,11 @@ export function render(canvas, cam, o) {
     if (f.title) L.add(f.title, w / 2, Math.max(phone ? 190 : 150, low + 24), { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
   }
   // ── speeds that add: each as an arrow from one line, and under them what they come to
+  if (f.scene.square) squarePanel(g, f, t, w, h, { done, phone, waiting, flat: !shot && !deep });
   if (f.scene.sum) {
     // (over the place itself it stands to one side, under the clock, so that the truck is not behind it)
     const rows = f.scene.sum, W = Math.min(360, w - 24), left = deep && !phone ? w - W - 16 : (w - W) / 2, rh = 28,
-      lowChip = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0, top = deep && !phone ? 92 : Math.max(phone ? 250 : 214, lowChip + 78, done && !phone ? Math.max(...HUD.map((b) => b.y + b.h)) + 36 : 0);
+      lowChip = rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y + c.h)) : 0, top = deep && !phone ? (rig.hits.chips.some((c) => c.x + c.w > left - 8) ? lowChip + 14 : 92) : Math.max(phone ? 250 : 214, lowChip + 78, done && !phone ? Math.max(...HUD.map((b) => b.y + b.h)) + 36 : 0);
     const axis = left + W * 0.6, sc = (W * 0.2) / Math.max(...rows.map((r) => Math.abs(r.v)), 1e-6), ink = dark ? '#ffffff' : P.ink;
     g.save();
     g.fillStyle = dark ? 'rgba(10,12,20,0.62)' : 'rgba(255,255,255,0.78)'; g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)'; g.lineWidth = 1;
@@ -716,10 +884,12 @@ export function render(canvas, cam, o) {
     g.restore();
   }
 
+  // a kit worked by its own hand (js/render/stage3.js over): what to do, until it is done
+  if (f.scene.hint && deep && !(t > 0)) L.add(phone ? f.scene.hint.replace('click', 'tap') : f.scene.hint, w / 2, h - 34, { color: '#ffffff', size: 15, weight: 700, align: 'center', pri: 10 });
   if (rig.phase === 'armed') {
     const yy = (phone ? 204 : 152) + (rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y)) - (phone ? 147 : 95) : 0);
     L.add(f.ui?.prompt || 'Start it', w / 2, yy, { color: deep || (dark && f.scene.backdrop === 'earthmoon') ? '#ffffff' : P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });
-    L.add(deep ? (phone ? 'tap to start · drag to look round' : 'click to start · drag to look round') : phone ? 'tap anywhere' : 'click anywhere, or press Space', w / 2, yy + 24, { color: deep || (dark && f.scene.backdrop === 'earthmoon') ? '#e6e6ea' : P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
+    L.add(deep && f.scene.fire ? 'press FIRE on the truck · drag to look round' : deep ? (phone ? 'tap to start · drag to look round' : 'click to start · drag to look round') : phone ? 'tap anywhere' : 'click anywhere, or press Space', w / 2, yy + 24, { color: deep || (dark && f.scene.backdrop === 'earthmoon') ? '#e6e6ea' : P.muted, size: 13, weight: 600, align: 'center', pri: 9 });
   }
 
   L.draw(g, w, h);

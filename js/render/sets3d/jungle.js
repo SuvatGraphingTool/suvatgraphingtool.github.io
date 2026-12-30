@@ -290,6 +290,11 @@ function build(c, THREE, scene) {
   const props = f.scene && Array.isArray(f.scene.props) ? f.scene.props : [];
   for (const p of props) if (p && p.kind === 'branch') { bx = fin(p.x, bx); by = fin(p.y, by); }
   bx = clamp(bx, 2, 60); by = clamp(by, 1.5, 40);
+  // A tree with every branch a monkey can be on (the flat stage's own list, f.scene.branches): the monkey moves
+  // between them without the place being made again, and whichever one it is on springs back when it lets go.
+  const BR = Array.isArray(f.scene?.branches) && f.scene.branches.length ? f.scene.branches.filter((b) => isFinite(b.x) && isFinite(b.y)) : null;
+  const multi = !!(BR && BR.length);
+  const bxC = multi ? Math.max(bx, ...BR.map((b) => b.x)) : bx, byC = multi ? Math.max(by, ...BR.map((b) => b.y)) : by;
 
   // the sun
   let sd = [1.4, 0.8, 0.35];
@@ -315,12 +320,14 @@ function build(c, THREE, scene) {
     const qx = LX0 + s * LDX - x, qy = LY0 + s * LDY - y;
     return qx * qx + qy * qy + z * z < r * r;
   };
-  const inCorridor = (x, z, r) => (x + r > -1 && x - r < bx + 0.5 && Math.abs(z) - r < 2) || ((x - HX) * (x - HX) + z * z < (1.8 + r) * (1.8 + r));
+  const inCorridor = (x, z, r) => (x + r > -1 && x - r < bxC + 0.5 && Math.abs(z) - r < 2) || ((x - HX) * (x - HX) + z * z < (1.8 + r) * (1.8 + r));
   const inFront = (x, z, r) => z + r > 2.2 && z - r < D + 3 && Math.abs(x - camX) - r < 0.6 * D + 3;
   const nearCam = (x, z, r) => (x - camX) * (x - camX) + (z - D) * (z - D) < (3 + r) * (3 + r);
   const PC = { x: Math.min(-6, bx * 0.5 - 14), z: -11, rx: 5.6, rz: 3.3 }; // the pond
   const inPond = (x, z, pad) => { const u = (x - PC.x) / (PC.rx + pad), v = (z - PC.z) / (PC.rz + pad); return u * u + v * v < 1; };
-  const tall = (x, z, r) => inCorridor(x, z, r) || inFront(x, z, r) || nearCam(x, z, r) || inPond(x, z, r + 0.5);
+  // (the tree of many branches stands in a clearing: nothing tall between the hunter, the tree and the camera)
+  const inClearing = (x, z, r) => multi && x + r > -12 && x - r < bxC + 14 && z + r > -20;
+  const tall = (x, z, r) => inCorridor(x, z, r) || inFront(x, z, r) || nearCam(x, z, r) || inPond(x, z, r + 0.5) || inClearing(x, z, r);
 
   /* ---------- geometry helpers ---------- */
   function merge(list) {
@@ -403,7 +410,7 @@ function build(c, THREE, scene) {
 
   /* ---------- leaf clusters: gathered, then one instanced mesh ---------- */
   const leafs = []; // x,y,z,s,rx,ry,rz,r,g,b
-  const corridorRoof = by + 1.2;
+  const corridorRoof = byC + 1.2;
   function addLeaf(x, y, z, s, shade, list = leafs) {
     if (nearLine(x, y, z, s * 0.55 + 0.35)) return false;
     if (list === leafs && y - s * 0.75 < corridorRoof && inCorridor(x, z, s * 0.75)) return false;
@@ -444,8 +451,8 @@ function build(c, THREE, scene) {
   }
 
   /* ---------- the great tree ---------- */
-  const tx = bx + 2.4, tz = -1.5;
-  const H = Math.max(by + 6.5, 15);
+  const tx = multi ? fin(f.scene.trunk, bxC + 3.4) : bx + 2.4, tz = multi ? -0.9 : -1.5;
+  const H = multi ? Math.max(byC + 3.6, 15) : Math.max(by + 6.5, 15);
   const lean = (y) => 0.35 * (y / H) * (y / H);
   const trunkR = (y) => 0.46 + 0.45 * Math.exp(-y / 1.3) + 0.1 * (1 - y / H);
   const wood = [];
@@ -489,9 +496,22 @@ function build(c, THREE, scene) {
   }
   // the limb, from the trunk out to the branch
   const yL = Math.min(by + 1.6, H - 2);
-  const limbCurve = curveOf([v3(tx - 0.05 + lean(yL), yL + 0.35, tz), v3(tx - 0.95, yL - 0.05, tz - 0.25), v3(bx + 0.85, by + 0.32, -1.62), v3(bx + 0.18, by + 0.08, -1.32), v3(bx, by + 0.03, -1.0)]);
-  wood.push(tube(limbCurve, 28, 12, (u) => 0.44 + (0.1 - 0.44) * Math.pow(u, 0.75)));
-  { const k = new THREE.SphereGeometry(0.13, 12, 8); k.scale(1, 0.9, 1.2); k.translate(bx, by + 0.03, -1.0); wood.push(k); }
+  const limbCurve = multi ? null : curveOf([v3(tx - 0.05 + lean(yL), yL + 0.35, tz), v3(tx - 0.95, yL - 0.05, tz - 0.25), v3(bx + 0.85, by + 0.32, -1.62), v3(bx + 0.18, by + 0.08, -1.32), v3(bx, by + 0.03, -1.0)]);
+  if (!multi) {
+    wood.push(tube(limbCurve, 28, 12, (u) => 0.44 + (0.1 - 0.44) * Math.pow(u, 0.75)));
+    { const k = new THREE.SphereGeometry(0.13, 12, 8); k.scale(1, 0.9, 1.2); k.translate(bx, by + 0.03, -1.0); wood.push(k); }
+  }
+  // (every branch: a limb from the trunk, rising to it as the flat stage's does, out to an elbow; past the elbow the
+  //  end that the monkey holds, made below so that it can spring)
+  const ELB = 1.5, limbs = [];
+  if (multi) for (const b of BR) {
+    const yT = Math.min(b.y + Math.min(1.4, 0.22 * (tx - b.x)) + 0.4, H - 1.2), ex = b.x + ELB, ey = b.y + 0.03 + 0.05, ez = -0.12;
+    const cv = curveOf([v3(tx - 0.1 + lean(yT), yT, tz + 0.05), v3(tx - 0.9, yT - 0.12, tz + 0.2), v3((tx + ex) / 2, (yT + ey) / 2 - 0.05, (tz + ez) / 2 + 0.15), v3(ex, ey, ez)]);
+    const r0 = clamp(0.1 + 0.022 * (tx - b.x), 0.16, 0.3);
+    wood.push(tube(cv, 26, 10, (u) => r0 + (0.075 - r0) * Math.pow(u, 0.8)));
+    { const k = new THREE.SphereGeometry(0.078, 10, 8); k.translate(ex, ey, ez); wood.push(k); }
+    limbs.push({ b, curve: cv, ex, ey, ez });
+  }
   // boughs up into the crown, and the crown's lobes
   const lobes = [];
   const lobeN = 7;
@@ -503,7 +523,7 @@ function build(c, THREE, scene) {
     lobes.push([lx, ly, lz, R(2.2, 3.1), R(1.3, 1.9)]);
   }
   lobes.push([tx + lean(H) + 0.3, H + 2.2, tz, 3, 1.6]);
-  lobes.push([bx - 0.6, Math.max(H - 1.2, by + 4), -1.6, 2.4, 1.3]); // overhanging the branch, well above it
+  if (!multi) lobes.push([bx - 0.6, Math.max(H - 1.2, by + 4), -1.6, 2.4, 1.3]); // overhanging the branch, well above it
   for (const [lx, ly, lz] of lobes) {
     const y0 = H * R(0.78, 0.92);
     const cv = curveOf([v3(tx + lean(y0), y0, tz), v3((tx + lx) / 2, (y0 + ly) / 2 + 0.6, (tz + lz) / 2), v3(lx, ly - 0.4, lz)]);
@@ -544,7 +564,7 @@ function build(c, THREE, scene) {
     const x = lb[0] + R(-lb[3], lb[3]) * 0.8, z = lb[2] + R(-lb[3], lb[3]) * 0.8, y = lb[1] - lb[4] * 0.7;
     hangVine(x, y, z, R(3, Math.max(3.2, y - 0.8)), R(0.018, 0.035));
   }
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < (multi ? 0 : 6); k++) {
     limbCurve.getPointAt(R(0.08, 0.6), V);
     if (V.x < bx + 0.75) continue;
     hangVine(V.x + R(-0.1, 0.1), V.y - 0.3, V.z + R(-0.3, 0.05), R(1.5, Math.max(1.6, V.y - 1.2)), R(0.016, 0.03));
@@ -561,6 +581,7 @@ function build(c, THREE, scene) {
   }
   // leaves along the top of the limb
   for (let i = 0; i < 18; i++) {
+    if (multi) { const L = limbs[i % limbs.length]; L.curve.getPointAt(R(0.15, 0.7), V); addLeaf(V.x + R(-0.4, 0.4), V.y + R(0.5, 1.1), V.z + R(-1.3, -0.4), R(0.7, 1.2), R(0.3, 0.8)); continue; }
     limbCurve.getPointAt(R(0.1, 0.85), V);
     addLeaf(V.x + R(-0.4, 0.4), V.y + R(0.45, 1.1), V.z + R(-1.3, 0.1), R(0.8, 1.4), R(0.3, 0.8));
   }
@@ -580,32 +601,46 @@ function build(c, THREE, scene) {
   if (vines.length) group.add(mesh(merge(vines), vineM));
 
   /* ---------- the branch: it flexes about where it leaves the limb ---------- */
-  const pivot = v3(bx, by + 0.03, -1.0);
-  const branchG = new THREE.Group();
-  branchG.position.copy(pivot);
-  group.add(branchG);
-  const bwood = [];
-  const bCurve = curveOf([v3(bx, by + 0.03, -1.0), v3(bx, by + 0.012, -0.5), v3(bx, by, 0), v3(bx + 0.02, by - 0.03, 0.7), v3(bx + 0.06, by - 0.1, 1.5)]);
-  bwood.push(tube(bCurve, 30, 10, (u) => 0.03 + 0.07 * Math.pow(1 - u, 1.6)));
-  { const tip = new THREE.SphereGeometry(0.032, 8, 6); tip.translate(bx + 0.06, by - 0.1, 1.5); bwood.push(tip); }
-  const twigs = [
-    [v3(bx + 0.02, by - 0.03, 0.75), v3(bx + 0.22, by + 0.35, 0.92), v3(bx + 0.34, by + 0.72, 1.06)],
-    [v3(bx, by + 0.01, -0.55), v3(bx - 0.14, by + 0.42, -0.72), v3(bx - 0.18, by + 0.8, -0.88)],
-    [v3(bx + 0.05, by - 0.08, 1.3), v3(bx - 0.1, by + 0.2, 1.62), v3(bx - 0.2, by + 0.45, 1.9)],
-    [v3(bx, by + 0.02, -0.8), v3(bx + 0.3, by + 0.5, -0.95), v3(bx + 0.45, by + 0.95, -1.05)],
-  ];
-  const bleafs = [];
-  for (const tw of twigs) {
-    bwood.push(tube(curveOf(tw), 8, 5, (u) => 0.022 - 0.014 * u));
-    const e = tw[2];
-    for (let k = 0; k < 3; k++) addLeaf(e.x + R(-0.25, 0.25), e.y + R(-0.05, 0.3), e.z + R(-0.25, 0.25), R(0.5, 0.85), R(0.35, 0.85), bleafs);
-  }
-  const bGeo = merge(bwood);
-  bGeo.translate(-pivot.x, -pivot.y, -pivot.z);
-  branchG.add(mesh(bGeo, barkM));
-  {
+  // (one branch, along z through the hanging point; or, on the tree of many, the end of each limb past its elbow)
+  const ends = [];
+  function branchEnd(pivot, pts, twigs, axis) {
+    const branchG = new THREE.Group();
+    branchG.position.copy(pivot);
+    group.add(branchG);
+    const bwood = [];
+    bwood.push(tube(curveOf(pts), 30, 10, (u) => 0.03 + (axis === 'z' ? 0.07 : 0.045) * Math.pow(1 - u, 1.6)));
+    { const e = pts[pts.length - 1], tip = new THREE.SphereGeometry(0.032, 8, 6); tip.translate(e.x, e.y, e.z); bwood.push(tip); }
+    const bleafs = [];
+    for (const tw of twigs) {
+      bwood.push(tube(curveOf(tw), 8, 5, (u) => 0.022 - 0.014 * u));
+      const e = tw[2];
+      for (let k = 0; k < 3; k++) addLeaf(e.x + R(-0.25, 0.25), e.y + R(-0.05, 0.3), e.z + R(-0.25, 0.25), R(0.5, 0.85), R(0.35, 0.85), bleafs);
+    }
+    const bGeo = merge(bwood);
+    bGeo.translate(-pivot.x, -pivot.y, -pivot.z);
+    branchG.add(mesh(bGeo, barkM));
     for (let i = 0; i < bleafs.length; i += 10) { bleafs[i] -= pivot.x; bleafs[i + 1] -= pivot.y; bleafs[i + 2] -= pivot.z; }
     if (bleafs.length) branchG.add(instanced(clusterGeo(), leafM, bleafs, 10, true, true));
+    return branchG;
+  }
+  if (!multi) {
+    const pivot = v3(bx, by + 0.03, -1.0);
+    const g = branchEnd(pivot, [v3(bx, by + 0.03, -1.0), v3(bx, by + 0.012, -0.5), v3(bx, by, 0), v3(bx + 0.02, by - 0.03, 0.7), v3(bx + 0.06, by - 0.1, 1.5)], [
+      [v3(bx + 0.02, by - 0.03, 0.75), v3(bx + 0.22, by + 0.35, 0.92), v3(bx + 0.34, by + 0.72, 1.06)],
+      [v3(bx, by + 0.01, -0.55), v3(bx - 0.14, by + 0.42, -0.72), v3(bx - 0.18, by + 0.8, -0.88)],
+      [v3(bx + 0.05, by - 0.08, 1.3), v3(bx - 0.1, by + 0.2, 1.62), v3(bx - 0.2, by + 0.45, 1.9)],
+      [v3(bx, by + 0.02, -0.8), v3(bx + 0.3, by + 0.5, -0.95), v3(bx + 0.45, by + 0.95, -1.05)],
+    ], 'z');
+    ends.push({ x: bx, y: by, g, axis: 'z' });
+  } else for (const L of limbs) {
+    const { b, ex, ey, ez } = L, gx = b.x, gy = b.y + 0.03;
+    // out from the elbow to where the monkey's hands are, and a little on past them, towards the hunter
+    const g = branchEnd(v3(ex, ey, ez), [v3(ex, ey, ez), v3(gx + 0.75, gy + 0.03, -0.06), v3(gx, gy, 0), v3(gx - 0.45, gy + 0.04, 0.04)], [
+      [v3(gx + 0.55, gy + 0.02, -0.05), v3(gx + 0.7, gy + 0.36, -0.3), v3(gx + 0.85, gy + 0.66, -0.5)],
+      [v3(gx - 0.3, gy + 0.03, 0.03), v3(gx - 0.5, gy + 0.32, -0.25), v3(gx - 0.62, gy + 0.6, -0.42)],
+      [v3(gx + 1.0, gy + 0.05, -0.08), v3(gx + 1.1, gy + 0.4, 0.2), v3(gx + 1.2, gy + 0.7, 0.32)],
+    ], 'x');
+    ends.push({ x: b.x, y: b.y, g, axis: 'x', arm: Math.hypot(ex - gx, ey - gy) });
   }
 
   /* ---------- the jungle round about ---------- */
@@ -615,8 +650,8 @@ function build(c, THREE, scene) {
   // tall trees
   const bgT = [];
   let tries = 0, trees = 0;
-  while (trees < 58 && tries++ < 900) {
-    const a = R(0, TAU), d = R(9, 52);
+  while (trees < (multi ? 40 : 58) && tries++ < 900) {
+    const a = R(0, TAU), d = R(multi ? 13 : 9, 52);
     const x = cxj + Math.cos(a) * d * 1.15, z = czj + Math.sin(a) * d;
     const r0 = R(0.28, 0.62);
     if (tall(x, z, 2.5) || !free(x, z, 2.2)) continue;
@@ -990,7 +1025,7 @@ function build(c, THREE, scene) {
   for (let i = 0; i < NL; i++) {
     const o = i * 10;
     let z = R(-0.95, 1.6); if (Math.abs(z) < 0.3) z = z < 0 ? -0.3 - rnd() * 0.4 : 0.3 + rnd() * 0.5;
-    flB[o] = bx + R(-0.45, 0.5); flB[o + 1] = by + R(0.05, 0.9); flB[o + 2] = z;
+    flB[o] = R(-0.45, 0.5); flB[o + 1] = R(0.05, 0.9); flB[o + 2] = z;     // (from the branch the monkey is on, wherever that is)
     flB[o + 3] = R(0.02, 0.6);      // let go after
     flB[o + 4] = R(0.55, 1.05);     // falling speed
     flB[o + 5] = R(0.18, 0.42);     // sway
@@ -1020,12 +1055,12 @@ function build(c, THREE, scene) {
       const o = i * 10;
       const tau = te - flB[o + 3];
       if (!(tau > 0)) { S.setScalar(0); P.set(flB[o], flB[o + 1], flB[o + 2]); Q.identity(); M.compose(P, Q, S); fallM.setMatrixAt(i, M); continue; }
-      const v = flB[o + 4], y0 = flB[o + 1];
+      const v = flB[o + 4], y0 = flB[o + 1] + OY;
       const tLand = (y0 - 0.02) / v + 1 / KF;
       const tc = Math.min(tau, tLand);
       const y = Math.max(0.018, y0 - v * (tc - (1 - Math.exp(-KF * tc)) / KF));
       const sw = flB[o + 5] * Math.min(1, tc * 1.5), w = flB[o + 6], ph = flB[o + 7];
-      const x = flB[o] + Math.sin(tc * w + ph) * sw - 0.12 * tc;
+      const x = flB[o] + OX + Math.sin(tc * w + ph) * sw - 0.12 * tc;
       const z = flB[o + 2] + Math.cos(tc * w * 0.7 + ph) * sw * 0.7;
       const landed = tau >= tLand;
       if (landed) E.set(0, flB[o + 9] + tLand * 0.8, 0);
@@ -1037,8 +1072,15 @@ function build(c, THREE, scene) {
   };
   setLeaves(0);
 
-  return (t, now, done) => {
+  let lastF = null;
+  let OX = bx, OY = by, onEnd = ends[0];
+  return (t, now, done, fNow) => {
     try {
+      // which branch the monkey is on now (it can be moved without the place being made again)
+      if (multi && fNow && fNow !== lastF) {
+        lastF = fNow;
+        try { const p = fNow.bodies[1].pos(0); let best = ends[0], bd = Infinity; for (const e of ends) { const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2; if (d < bd) { bd = d; best = e; } } if (best !== onEnd) { onEnd.g.rotation.set(0, 0, 0); onEnd = best; OX = best.x; OY = best.y; lastLeafT.v = NaN; } } catch (e) { /* keep the last */ }
+      }
       const tt = fin(t, 0), nn = fin(now, 0);
       let te = tt;
       if (done && tt > 0) {
@@ -1048,8 +1090,9 @@ function build(c, THREE, scene) {
 
       // the branch: held down by the monkey, then free — it springs up and rings down
       const disp = te > 0 ? FLEX_A * (1 - Math.exp(-te / FLEX_TAU) * Math.cos(FLEX_W * te)) : 0;
-      branchG.rotation.x = -Math.atan(disp / ARM);
-      branchG.rotation.z = te > 0 ? 0.012 * Math.exp(-te / 0.5) * Math.sin(TAU * 3.3 * te) : 0;
+      const ring = te > 0 ? 0.012 * Math.exp(-te / 0.5) * Math.sin(TAU * 3.3 * te) : 0;
+      if (onEnd.axis === 'z') { onEnd.g.rotation.x = -Math.atan(disp / ARM); onEnd.g.rotation.z = ring; }
+      else { onEnd.g.rotation.z = -Math.atan((disp * 1.6) / onEnd.arm); onEnd.g.rotation.x = ring; }
 
       if (te !== lastLeafT.v) { lastLeafT.v = te; setLeaves(te); }
 
