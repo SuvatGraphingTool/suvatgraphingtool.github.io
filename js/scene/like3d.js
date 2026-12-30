@@ -598,13 +598,23 @@ export function sceneLike(result, { title = '' } = {}) {
       // the road's from the camera, and the road's middle on its near side)
       R.W = W; R.lanes = n; R.z = n > 1 ? (W - w) / 2 : 0;
       for (const k of ['surface', 'markings', 'kerb', 'pavement', 'verge', 'lamps']) R[k] = r[k];
+      // (a single-track lane — one lane, under 4.5 m — is a country lane, as it is in Britain: no kerb, no pavement, no
+      // lamps, no lines, the grass verge and the hedge at its very edge, and a passing place now and then)
+      const lane = n === 1 && W < 4.5;
       R.surface ||= 'tarmac'; R.markings ||= 'centre'; R.verge ||= 'grass'; R.kerb ??= true; R.pavement ??= true; R.lamps ??= true;
+      if (lane) {   // (what the question's own set does not say of it, a lane's way: the set's defaults are a street's)
+        const own = ownSet.find((q) => q.kind === 'road' || q.kind === 'street' || q.kind === 'lane') || {};
+        R.lane = true; if (own.markings == null) R.markings = 'none'; if (own.kerb == null) R.kerb = false; if (own.pavement == null) R.pavement = false; if (own.lamps == null) R.lamps = false;
+      }
     }
     // (on a cliff top: the road at its height, along its edge — a car stood still on it is parked side on to the sea)
     if (cliffCar && wayKind !== 'runway') {
       const p0 = cliffCar.pos(0), still = cliffCar.vPeak < 1e-3, rid = riders.find((r) => r.host === cliffCar.key), oz = rid ? rid.off[2] : 0;
-      R.cliff = { y: topY, edge: first.edge[0], still, car: cliffCar.key, cx: still ? p0.x - oz : p0.x, cz: still ? p0.z + oz : p0.z };
-      if (still) cliffCar.parked = { x: R.cliff.cx, z: R.cliff.cz, turn: -Math.PI / 2 };   // (facing the camera, along the road: in its left-hand lane, the sea on its nearside, Britain)
+      // (parked side on, facing the camera in its left-hand lane, the sea on its nearside, Britain: its window — on its
+      // left, the passenger's — is then seaward, |oz| out from its middle, and the car stands so that window is where
+      // the engine starts the throw)
+      R.cliff = { y: topY, edge: first.edge[0], still, car: cliffCar.key, cx: still ? p0.x - Math.abs(oz) : p0.x, cz: still ? p0.z + oz : p0.z };
+      if (still) cliffCar.parked = { x: R.cliff.cx, z: R.cliff.cz, turn: -Math.PI / 2 };
     }
     return R;
   }

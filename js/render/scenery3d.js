@@ -10,6 +10,16 @@
 // Nothing here moves.
 
 const TAU = Math.PI * 2;
+/** Break a rounded lump into a rock: cut it by k planes at random, each pushing what lies beyond it back onto it, so
+    it has the flat faces and sharp edges a stone broken off a bed has. (Its normals are then the faces'.) */
+export function fracture(THREE, geo, rnd, k = 8) {
+  const q = geo.attributes.position, v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let j = 0; j < k; j++) {
+    n.set(rnd() * 2 - 1, rnd() * 1.6 - 0.4, rnd() * 2 - 1).normalize(); const d = 0.55 + rnd() * 0.3;
+    for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); const e = v.dot(n) - d; if (e > 0) { v.addScaledVector(n, -e); q.setXYZ(i, v.x, v.y, v.z); } }
+  }
+  q.needsUpdate = true; return geo;
+}
 const lcg = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 const wrap3 = (w, h, fn) => { for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) fn(dx, dy); };
 
@@ -285,7 +295,7 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
       far: true for trees seen from far off (from the air): fewer, larger clusters. */
   function broadleaf(list, { far = false } = {}) {
     const g = new THREE.Group(); if (!list.length) return g;
-    const lobesN = far ? 2 : 4, per = far ? 5 : 15;
+    const lobesN = far ? 2 : 4, per = far ? 5 : 24;   // (near, the crown is filled with leaves through to its middle — no solid core to show between them)
     const cards = inst(clusterGeo(), leafM, list.length * (lobesN + 1) * per), cores = inst(new THREE.IcosahedronGeometry(1, 1), coreM, list.length * (lobesN + 1), !far);
     const trunks = inst(trunkGeo(), barkM, list.length), boughs = inst(branchG, barkM, far ? 0 : list.length * 3);
     let k = 0, kc = 0, kb = 0;
@@ -298,12 +308,12 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
       for (let j = 0; j < lobesN; j++) { const a = (j / lobesN) * TAU + R(-0.5, 0.5); lobes.push([Math.cos(a) * spread * R(0.6, 1), R(-0.12, 0.06) * H, Math.sin(a) * spread * R(0.5, 0.9), H * R(0.16, 0.22)]); }
       for (const [ox, oy, oz, rl] of lobes) {
         const lx = t.x + ox, ly = crownY + oy, lz = t.z + oz;
-        cores.setMatrixAt(kc++, M4.compose(V.set(lx, ly, lz), Q.identity(), SC.set(rl * 0.66, rl * 0.52, rl * 0.66)));
+        if (far) cores.setMatrixAt(kc++, M4.compose(V.set(lx, ly, lz), Q.identity(), SC.set(rl * 0.66, rl * 0.52, rl * 0.66)));
         if (!far && kb < list.length * 3 && oy < H * 0.1) { A.set(t.x, t.y + H * R(0.36, 0.48), t.z); B.set(lx, ly - rl * 0.3, lz); limb(boughs, kb++, A, B, tw * 0.55); }
         for (let q = 0; q < per; q++) {
-          const th = R(0, TAU), ph = Math.acos(R(-0.7, 1)), dd = 0.55 + 0.45 * Math.sqrt(rnd()), sy = Math.cos(ph), sx = Math.sin(ph) * Math.cos(th), sz = Math.sin(ph) * Math.sin(th);
+          const th = R(0, TAU), ph = Math.acos(R(-0.7, 1)), dd = far ? 0.55 + 0.45 * Math.sqrt(rnd()) : 0.2 + 0.8 * Math.sqrt(rnd()), sy = Math.cos(ph), sx = Math.sin(ph) * Math.cos(th), sz = Math.sin(ph) * Math.sin(th);
           V.set(lx + sx * dd * rl, ly + sy * dd * rl * 0.8, lz + sz * dd * rl);
-          const s = rl * R(0.85, 1.25) * (far ? 1.5 : 1), sh = Math.min(1, Math.max(0, 0.18 + 0.42 * (sy * 0.5 + 0.5) + 0.22 * Math.max(0, sx * S.x + sz * S.z) + 0.25 * rnd())), warm = rnd();
+          const s = rl * R(0.85, 1.25) * (far ? 1.5 : 1), sh = Math.min(1, Math.max(0, 0.18 + 0.42 * (sy * 0.5 + 0.5) + 0.22 * Math.max(0, sx * S.x + sz * S.z) + 0.25 * rnd())) * (far ? 1 : 0.45 + 0.55 * dd), warm = rnd();   // (darker inside)
           cards.setMatrixAt(k, M4.compose(V, Q.setFromEuler(E.set(R(-0.6, 0.6), R(0, TAU), R(-0.6, 0.6))), SC.set(s, s, s)));
           cards.setColorAt(k++, srgb(0.42 + 0.5 * sh + warm * 0.06, 0.55 + 0.45 * sh, 0.3 + 0.26 * sh - warm * 0.05));
         }
@@ -391,6 +401,7 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
   function rocks(list, color = 0x9d9a92) {
     const geo = new THREE.IcosahedronGeometry(1, 2), p = geo.attributes.position, col = [];
     for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i); const n = 1 + 0.22 * (noise2(V.x * 2.2 + 5, V.z * 2.2 + V.y) - 0.5) + 0.1 * (noise2(V.x * 6, V.y * 6) - 0.5); p.setXYZ(i, V.x * n, Math.min(V.y * n, 0.85), V.z * n); /* (flattened a little on top, not to a disc: a flat one reads as a cowpat) */ const v = 0.62 + 0.38 * (V.y + 1) / 2; col.push(v * (V.y > 0.4 ? 0.92 : 1), v, v * (V.y > 0.4 ? 0.88 : 0.97)); }
+    fracture(THREE, geo, lcg(seed * 31 + 7), 7);   // (broken faces, not river-rounded pebbles)
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const m = inst(geo, std({ color, roughness: 0.93, vertexColors: true, map: c.TEX?.rock ? c.TEX.rock() : null }), list.length);
     list.forEach((t, i) => { m.setMatrixAt(i, M4.compose(V.set(t.x, t.y - t.s * (t.sink ?? 0.25), t.z), Q.setFromEuler(E.set(R(-0.2, 0.2), R(0, TAU), R(-0.2, 0.2))), SC.set(t.s * R(1, 1.35), t.s * R(0.75, 1.05), t.s * R(0.9, 1.2)))); m.setColorAt(i, C.setRGB(R(0.85, 1.05), R(0.85, 1.02), R(0.85, 1))); });
@@ -525,5 +536,15 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     m.material.userData.peek = 'shadow'; m.renderOrder = 2; m.scale.set(r0 * 2, 1, r0 * 2);
     return m;
   }
-  return { broadleaf, conifers, tufts, undergrowth, rocks, floor, treeline, ridge, farmland, contact, R, rnd };
+  /** A hedge's leaves: [{ x, y, z, s, sh }] — leaf clusters (the trees' own) over a hedge's body, sh its light (0 deep
+      inside, 1 on its sunlit top). */
+  function hedgeLeaves(list) {
+    const m = inst(clusterGeo(), leafM, list.length);
+    list.forEach((t, i) => {
+      m.setMatrixAt(i, M4.compose(V.set(t.x, t.y, t.z), Q.setFromEuler(E.set(R(-0.7, 0.7), R(0, TAU), R(-0.7, 0.7))), SC.set(t.s, t.s, t.s)));
+      const warm = rnd(); m.setColorAt(i, srgb(0.36 + 0.5 * t.sh + warm * 0.05, 0.5 + 0.45 * t.sh, 0.26 + 0.22 * t.sh - warm * 0.04));
+    });
+    done(m); return m;
+  }
+  return { broadleaf, conifers, tufts, undergrowth, rocks, floor, treeline, ridge, farmland, contact, hedgeLeaves, R, rnd };
 }
