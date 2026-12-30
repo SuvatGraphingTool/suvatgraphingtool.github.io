@@ -436,6 +436,17 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(r.ok && near(r.answers[0].value, 1.2 / Math.sqrt(1.6 / g), 1e-6), `scene cat: ${(1.2 / Math.sqrt(1.6 / g)).toFixed(3)} m/s (${JSON.stringify(r.errors || r.answers?.map((a) => a.value))})`);
 }
 
+// every worked example the reader can be shown is a scene the engine runs and answers
+{
+  const { EXAMPLES, examplesFor, readerPrompt } = await import('../js/scene/reader.js');
+  const { BANK } = await import('../js/scene/examples.js');
+  const bad = [...EXAMPLES, ...BANK].filter((e) => e.reply.scene && !(() => { const r = solve(e.reply.scene); return r.ok && r.answers.every((a) => a.ok); })());
+  ok(!bad.length, `reader: all ${EXAMPLES.length + BANK.length} worked examples run and are answered (${bad.map((e) => e.text.slice(0, 40)).join(' | ')})`);
+  const ex = examplesFor('A projectile is fired at 30° to an inclined plane of 20°. Find the range up the plane.');
+  ok(ex.length === 9 && ex.some((e) => /inclined at 20/.test(e.text)) && ex.some((e) => e.reply.outside), 'reader: a question about an inclined plane is shown the inclined-plane example, and always the pulley');
+  ok(examplesFor('a spring gun fires a ball off a table').some((e) => /spring gun/.test(e.text)) && readerPrompt('a spring gun').length < readerPrompt('x', { examples: [...EXAMPLES, ...BANK] }).length, 'reader: a spring gun is shown the spring gun, in a prompt shorter than the whole bank');
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

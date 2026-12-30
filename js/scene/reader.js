@@ -12,6 +12,7 @@
 // in node for the bench (tools/drawbench), and in tests with a stub.
 
 import { PIECES, solve } from './ir.js';
+import { BANK, pick } from './examples.js';
 
 const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
 
@@ -178,8 +179,15 @@ export const EXAMPLES = [
 
 const fence = (o) => JSON.stringify(o);
 
-/** the instructions and the worked examples: the same for every question (a system prompt, where a model takes one) */
-export function readerSystem({ examples = EXAMPLES } = {}) {
+/** the examples for one question: the car window, the bus thrown backwards and the pulley every time, then the six most like it (js/scene/examples.js) */
+export function examplesFor(text) {
+  const always = [EXAMPLES[0], EXAMPLES.find((e) => /bus window/.test(e.text)), EXAMPLES.at(-1)].filter(Boolean);
+  return pick(String(text || ''), { always, pool: [...EXAMPLES.filter((e) => !always.includes(e)), ...BANK], k: 6 });
+}
+
+/** the instructions and the worked examples (a system prompt, where a model takes one) */
+export function readerSystem({ examples, text } = {}) {
+  examples ??= text != null ? examplesFor(text) : EXAMPLES;
   const shots = examples.map((e) => `QUESTION: ${e.text}\nREPLY: ${fence(e.reply)}`).join('\n\n');
   return `${SYSTEM}\n\nEXAMPLES\n\n${shots}`;
 }
@@ -194,8 +202,8 @@ export function repairTurn(text, reply, errors) {
 }
 
 /** the whole prompt for one question, as one text */
-export function readerPrompt(text, { examples = EXAMPLES } = {}) {
-  return `${readerSystem({ examples })}\n\n${readerTurn(text)}`;
+export function readerPrompt(text, { examples } = {}) {
+  return `${readerSystem({ examples, text })}\n\n${readerTurn(text)}`;
 }
 
 /** the prompt that sends a reply back with what the engine found wrong, as one text */
