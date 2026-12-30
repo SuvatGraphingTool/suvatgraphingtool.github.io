@@ -169,6 +169,8 @@ let drawn = null;   // the 3D screen for a question the scene engine draws (js/a
 const win = panes.createWindow(4);
 let paneSig = null;                 // the solve the panes were last built from
 let scenario = null, solved = null, traj = null, second = null, ghost = null, dirty = true;
+// a flight handed over from a drawn scene (js/ai/drawn.js): it can go back to it
+let from3d = false;
 let recap = null;   // the going-over an experiment ends on (js/recap.js), made once the page's handlers are
 let veiled = null;                   // a composed scene's arrival still under way: one at a time, and only its own launch
 
@@ -2387,6 +2389,8 @@ function go(step) {
   // every other screen, the chat's box included)
   if (step !== 'flight') { hideDone(); closeAskAt(); closePace(); closeIntro(); }
   if (step !== 'drawn') drawn?.leave();
+  // ALWAYS 3D AND 2D: a projectile's flight goes back to (or into) its 3D scene
+  if (step === 'flight') $('to-3d').hidden = !from3d;
   state.step = step;
   $('app').dataset.step = step;
   // The whiteboard draws only while it is on screen.
@@ -3693,6 +3697,8 @@ function applyReading(x, opts) {
   // the student's own word for what moves wins over the model's ball (js/compose/registry.js)
   if (!opts?.part) x = ownWord(x, heard);
   if (!opts?.part) gFrom = typeof x?.gFrom === 'string' ? x.gFrom.slice(0, 20) : '';
+  // (a flight handed over from a drawn scene can go back to it; any other reading starts afresh)
+  if (!opts?.part) from3d = !!x?.fromScene;
   stayPut = true;
   let r;
   try { r = readInto(x, opts); } finally { stayPut = false; }
@@ -4123,7 +4129,13 @@ function showFlight() {
   } else launch();
 }
 // a question the scene engine draws: a screen of its own, in 3D (js/ai/drawn.js)
-drawn = createDrawn({ go });
+drawn = createDrawn({
+  go,
+  // the drawn scene's projectile, as the app's own flight: resolve it anywhere, its graphs (js/scene/flight2d.js)
+  // (seen flat, side on, where it can be resolved at any point; the stage's own 3D chip is still one press away)
+  flight(x) { const r = applyReading(x, { graph: true }); stage3.setView('2d'); if (r.ok && traj) showFlight(); else go('values'); },
+});
+$('to-3d').addEventListener('click', () => { drawn.resume(); });
 const ask = createAsk({
   drawn,
   apply: applyReading,

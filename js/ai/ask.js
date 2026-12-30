@@ -22,7 +22,7 @@ import { gAskHTML, parseG } from './gchoice.js';
 import { loadChats, getChat, saveChat, deleteChat, newChatRecord, titleOf, nameFrom, thumbOf, onChats } from './chats.js';
 import { plainOf } from '../notation.js';
 import { wantsOwn, saysNumber } from '../compose/sense.js';
-import { readScene, wantsScene } from './drawn.js';
+import { readScene, wantsScene, questionFrom, isGreeting } from './drawn.js';
 
 const $ = (id) => document.getElementById(id);
 const PDF_MAX = 4_000_000;          // the Worker's own limit, checked here first
@@ -300,6 +300,13 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     openChat();
     echo(words, a);
     text.value = ''; detach();
+    // SMALL TALK is answered at once, never read and never drawn ("yoo" was a ball off a cliff; "wsp" got nothing)
+    if (!a && !modes.search && isGreeting(words)) {
+      const back = /^\s*(thanks?|thx|ty)\b/i.test(words) ? 'Any time! Send me the next one.' : /^\s*(bye)\b/i.test(words) ? 'See you! Come back with the next question.'
+        : 'Hey! Ask me any mechanics question — a ball thrown off a moving truck, a crane letting go of a car, a box pulled up a slope — and I’ll draw it, with every number worked.';
+      reply(`<p>${esc(back)}</p>`);
+      return;
+    }
     busy = new AbortController(); sync();
     const my = gen, ctl = busy;
     const searching = modes.search, asked = Date.now();
@@ -367,16 +374,18 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     // What the app's own pieces cannot run, or would draw wrongly (a throw from a
     // moving car keeps the car's speed only in the scene engine): read again as a
     // scene and drawn in 3D, on a screen of its own (js/ai/drawn.js).
-    const asWords = a ? '' : said.join('\n').slice(-2000);
-    if (drawn && asWords && (!r.ok || !r.runnable || wantsScene(asWords))) {
+    // (the question being asked NOW: the last message, unless it leans on the one before — never the whole chat)
+    const asWords = a ? '' : questionFrom(said).slice(-2000);
+    if (drawn && asWords && !r.chat && (!r.ok || !r.runnable || wantsScene(asWords))) {
       busy = new AbortController(); sync();
       const ctl2 = busy;
-      reply(thinkingHTML(false, '<p class="ask-wait">Drawing it in 3D…</p>'), { busy: true });
+      reply(thinkingHTML(false, '<p class="ask-wait">Drawing it…</p>'), { busy: true });
       const d = await readScene(asWords, { signal: ctl2.signal });
       if (gen !== my) return;
       const stopped2 = ctl2.signal.aborted;
       busy = null; sync();
       if (stopped2) { reply('<p class="ro-sum">Stopped.</p>'); return; }
+      if (d.chat) { reply(`<p>${esc(d.chat)}</p>`); return; }
       if (d.ok) {
         if (chat) chat.last = null;
         const acts = '<div class="ask-acts"><button type="button" class="fire sm ask-draw">Show me the scene</button></div>';

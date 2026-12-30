@@ -94,6 +94,9 @@ function pairOf(traj, second, scenario) {
     scene: { backdrop: gun ? 'range' : 'field', views: gun && second ? 'each' : undefined, box: { xLo: xLo - 3, xHi: xHi + 4, yLo: 0, yHi: yHi + 2 }, props } };
 }
 
+/** Which way the flight is seen: '3d' (a place to stand in) or '2d' (the flat stage, with its resolve). */
+export function setView(v) { lab.rig.view = v === '2d' ? 'side' : 'road'; if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize')); }
+
 /** Is this scenario one the 3D stage can take? (Then its pointer comes here first.) */
 export const wanted = (scenario, K, traj, second) => !!likeOf(K, traj, scenario, second);
 
