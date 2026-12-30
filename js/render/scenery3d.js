@@ -293,7 +293,7 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
 
   /** Broad-leaved trees: [{ x, y, z, h }], each a flared trunk, boughs, and a crown of leaf clusters in lobes.
       far: true for trees seen from far off (from the air): fewer, larger clusters. */
-  function broadleaf(list, { far = false } = {}) {
+  function broadleaf(list, { far = false, crowns = false } = {}) {
     const g = new THREE.Group(); if (!list.length) return g;
     const lobesN = far ? 2 : 4, per = far ? 5 : 24;   // (near, the crown is filled with leaves through to its middle — no solid core to show between them)
     const cards = inst(clusterGeo(), leafM, list.length * (lobesN + 1) * per), cores = inst(new THREE.IcosahedronGeometry(1, 1), coreM, list.length * (lobesN + 1), !far);
@@ -321,6 +321,7 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     });
     boughs.count = kb; cards.count = k; cores.count = kc;
     done(cards, cores, trunks, boughs);
+    if (crowns) { g.add(cards); return g; }   // (leaves alone, for a tree whose trunk and boughs are its own)
     g.add(trunks, cores, cards); if (kb) g.add(boughs);
     return g;
   }

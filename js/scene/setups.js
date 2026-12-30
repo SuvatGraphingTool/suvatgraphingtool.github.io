@@ -75,7 +75,7 @@ export const SETUPS = {
     E('P cos(theta) - F = ma', ['P', 'theta', 'F', 'm', 'a'], (q) => q.P * cos(q.theta) - q.F - q.m * q.a, 'along the ground')] },
   slope_pull: { what: 'a load m on a slope at theta (mu, 0 if smooth) pulled up it by T along the slope, accelerating up it at a (0: steady or at rest)', letters: ['m', 'theta', 'mu', 'g', 'R', 'F', 'T', 'a'], eqs: [
     E('R = mg cos(theta)', ['R', 'm', 'g', 'theta'], (q) => q.R - q.m * q.g * cos(q.theta), 'across the slope'),
-    E('F = mu R', ['F', 'mu', 'R'], (q) => q.F - q.mu * q.R, 'friction at its limit, down the slope'),
+    E('F = mu R', ['F', 'mu', 'R'], (q) => Math.abs(q.F) - q.mu * q.R, 'friction at its limit, down the slope (below zero: up it)', { F: (q) => [q.mu * q.R, -q.mu * q.R], mu: (q) => [Math.abs(q.F) / q.R], R: (q) => [Math.abs(q.F) / q.mu] }),
     E('T - F - mg sin(theta) = ma', ['T', 'F', 'm', 'g', 'theta', 'a'], (q) => q.T - q.F - q.m * q.g * sin(q.theta) - q.m * q.a, 'up the slope')] },
   beam: { what: 'a uniform beam (mass m, length L) level on supports at x1 and x2 from its left end, and a load of mass M at x3 (0 if none): reactions R1, R2', letters: ['m', 'g', 'W', 'L', 'x1', 'x2', 'M', 'x3', 'R1', 'R2'], eqs: [
     E('W = mg', ['W', 'm', 'g'], (q) => q.W - q.m * q.g, 'the beam’s weight, at its middle'),

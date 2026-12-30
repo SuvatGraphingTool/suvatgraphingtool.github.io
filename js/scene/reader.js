@@ -108,7 +108,7 @@ ${setLines()}
  Anything not in the list: {"kind":"assembly","name":"goalpost","parts":[{"shape":"box|cylinder|sphere|cone|wedge|torus|capsule|plane","size":[length,height,width],"at":[along,up,across],"colour":"#rrggbb"}]} at real sizes in metres.
  Pick the kind the words mean, with common sense: a car or truck goes on a "road" (a "highway" for a motorway or dual carriageway), a plane on a "runway", a train on a "railway"; never a park for a car.
 
-ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance|lead|average speed", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
+ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance|lead|average speed|time above", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
  — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}. "by how many seconds does it win the 50 m race" = q "lead", "with" the other, at {"distance": 50} (from the start line).
  — "when it is 1.8 m above the ground" = at {"height": 1.8} (on the way down; add "dir":"up" for the way up).
@@ -380,6 +380,12 @@ function tidy(r) {
   return r;
 }
 
+/** "for how long is it more than 10 m up?" is a length of time, not the first moment it is there */
+function said(text, reply) {
+  if (!/\b(?:for how long|how long is (?:it|the)|(?:length of|total|the) time (?:for which|during which|that)|how (?:much|long) .{0,30}time)\b[^.?]{0,70}\b(?:above|more than|higher than|at least|over|exceed\w*)\b/i.test(text)) return;
+  for (const a of Array.isArray(reply?.scene?.asks) ? reply.scene.asks : []) if (a?.q === 'time' && a.at && typeof a.at === 'object' && fin(a.at.height)) { a.q = 'time above'; if (/above (?:its|the) (?:starting|start|point of projection|point it)/i.test(text)) a.from = 'start'; }
+}
+
 /**
  * Read a question into a solved scene.
  * @param {string} text
@@ -425,6 +431,7 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
     return { ok: false, errors: [...lost.map((x) => ({ code: 'forgotten', path: '', hint: `The question says “${x.near}” and nothing in your reply uses it. Give it its place: how long a stage lasts ("until": {"time": …}), how far, how fast, a distance given. If this cannot be a scene, reply with a sketch whose laws use it. If it truly changes nothing, send the same reply again.` })), ...nil.map((a) => ({ code: 'comes-to-nothing', path: `asks ${JSON.stringify(a.ask)}`, hint: `This came out as 0, so what makes it is missing: the force, the launch, the thing it is joined to, or the moment it is asked at. If a scene cannot hold it, reply with a sketch and its laws.` }))] };
   };
   for (let round = 0; ; round++) {
+    said(text, reply);
     if (!reply) return kept || drawable || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
     if (typeof reply.chat === 'string' && !reply.scene && !reply.sketch) return { ok: false, chat: reply.chat.slice(0, 400), reply, rounds: round, log };
     let result;

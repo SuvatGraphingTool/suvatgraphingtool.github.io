@@ -58,6 +58,10 @@ function eased(p) {
   return out;
 }
 
+/** a material's colour, or the part's own, for the flat view (js/render/flat.js); and what reads its points */
+export function colourOf(name, colour) { const q = MATTER[name] || MATTER.plastic; return { c: /^#[0-9a-f]{6}$/i.test(colour || '') ? colour : q.c, glass: q.glass || 0, glow: q.glow || null }; }
+export const partsOf = { eased, pts };
+
 /** the makers, for one stage (THREE, and its wood texture when it has one) */
 export function makeObjects(THREE, TEX) {
   const cache = new Map();
