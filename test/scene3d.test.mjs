@@ -348,6 +348,9 @@ function framing(key, like, b0) {
     b.at(td.t + 4); const m = b.scene.children.find((o) => Math.abs(o.position.x - pl.pos(td.t + 4).x) < 1e-6 && o.children.length), bx = m && boxOf(m);
     ok(bx && bx.max.x - bx.min.x > 36 && bx.max.x - bx.min.x < 40, `plane: 37.6 m long (${bx && (bx.max.x - bx.min.x).toFixed(1)} m)`);
     ok(bx && Math.abs(bx.min.y) < 0.15, `plane: rolling on its wheels after touchdown (${bx && bx.min.y.toFixed(2)})`); }
+  // the ruler reads from where the ball is let go, so the range is read straight off it (31.25 m, not 55)
+  { const { like } = likes['car-cliff'], ball = like.bodies.find((q) => q.flight), x0 = like.scene.rulerX0, xl = ball.pos(ball.flight[1]).x;
+    ok(Math.abs(x0 - ball.pos(ball.flight[0]).x) < 1e-9 && Math.abs(xl - x0 - 31.25) < 0.05, `cliff: the ruler's 0 is at the window, the landing ${(xl - x0).toFixed(2)} m along it`); }
   // a car parked on a cliff top: a road along the top, the car on it, side on to the sea
   { const { like } = likes['car-cliff'], R = like.scene.plan.road, car = like.bodies.find((q) => q.family === 'car');
     ok(R && R.cliff && Math.abs(R.cliff.y - 100) < 1e-9, 'cliff: a car on a cliff top is on a road along the top');

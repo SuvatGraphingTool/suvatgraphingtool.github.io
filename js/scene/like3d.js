@@ -74,6 +74,7 @@ export function familyOf(noun, { swings = false } = {}) {
       const key = Object.keys(VEHICLE).filter((k) => !/[A-Z]/.test(k)).sort((a, b) => b.length - a.length).find((k) => new RegExp(`\\b${k}s?\\b`).test(lo));
       if (key) return { family: VEHICLE[key], sprite: 'none' };
     } }
+  if (/\b(boat|launch|ferry|yacht|barge|narrowboat|motorboat|speedboat|riverboat|steamer|tug|lifeboat|dinghy)s?$/.test(lo)) return { family: 'boat', sprite: 'none' };
   if (CREATURE[lo]) return { family: 'creature', sprite: 'none' };
   if (/^(skier|snowboarder|ski[ -]?jumper|downhill skier|slalom skier)s?$/.test(lo)) return { family: 'skier', sprite: 'none' };
   if (PEOPLE.test(lo)) return { family: 'person', sprite: 'jumper' };
@@ -106,6 +107,7 @@ function sizeFor(family, o) {
     case 'plane': return { lift: 2, r: 9.5, top: 4.6 };
     case 'creature': { const C = CREATURE[o.noun] || CREATURE.goat; return { lift: C.H * 0.75, r: C.L * 0.7, top: C.H * 1.3 }; }
     case 'skier': return { lift: 0.9, r: 1, top: 1.75 };
+    case 'boat': return { lift: 2.4, r: 4.2, top: 2.6 };   // (a river launch, 8 m: js/render/models3d/roadsters.js riverBoat)
     case 'block': return { lift: o.s / 2, r: o.s * 0.8, top: o.s * 1.15 };
     case 'parcel': return { lift: o.s * 0.36, r: o.s * 0.8, top: o.s * 0.85 };
     case 'plank': { const q = o.long; return { lift: q.T / 2, r: q.L / 2, top: Math.max(q.T, q.W) * 1.5 }; }
@@ -363,13 +365,13 @@ export function sceneLike(result, { title = '' } = {}) {
   else if (hasWell) backdrop = 'hill';
   else if (waterLow) backdrop = 'sea';
   else if (snow) ground = '#f3f6fa';
-  const props = [];
+  const props = []; let bridgeAt = null;
   if (standsUp) {
     // (a cliff is the course's own, layered rock with the surf at its foot: js/render/course3d.js; the rest the stage stands up)
     const what = first.is || 'cliff', x = first.edge[0], h = first.edge[1];
     if (what === 'tower') props.push({ kind: 'tower', x, h, w: Math.max(2.4, Math.min(12, h * 0.2)) });
     else if (what === 'table') props.push({ kind: 'table', x, h });
-    else if (what === 'bridge') props.push({ kind: 'deck', x, h });
+    else if (what === 'bridge') bridgeAt = { x, h };   // (a bridge across the river, its parapet at the edge: js/render/course3d.js bridge)
     else if (what !== 'cliff') props.push({ kind: 'building', x, h, w: Math.max(6, Math.min(24, h * 0.5)) });
   }
   const span = Math.max(bw, 20);
@@ -393,7 +395,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const p0 = b.pos(0), under = heightAt(land, p0.x);
     const onPiece = shapes.some((s) => (s.piece === 'ramp' || s.piece === 'box' || s.piece === 'slope' || s.piece === 'hill') && p0.x >= Math.min(s.from[0], s.to?.[0] ?? s.from[0] + (s.length || 0)) - 0.05 && p0.x <= Math.max(s.from[0], s.to?.[0] ?? s.from[0] + (s.length || 0)) + 0.05);
     const h = p0.y - under;
-    if (h < 0.05 || onPiece || hasWell) continue;
+    if (h < 0.05 || onPiece || hasWell || (bridgeAt && Math.abs(p0.x - bridgeAt.x) < 1.5)) continue;   // (dropped from the bridge: it stands on the bridge)
     const thrown = th.launch?.by === 'person' || th.launch?.thrown;
     if (b.family === 'ball' || b.family === 'parcel' || b.family === 'plank' || b.family === 'block') {
       if (thrown || (h >= 1 && h <= 2.2)) supports.push({ kind: 'thrower', x: p0.x, y: under, hand: h, key: b.key });
@@ -660,7 +662,7 @@ export function sceneLike(result, { title = '' } = {}) {
     groundY,
     land: raised && !hasWell && !indoor ? { pts: land, snow, rough: Math.min(14, span * 0.05) } : null,
     surfaces: W.surfaces || [], g,
-    shapes, links, springs, riders, supports, cranes, things: bodies,
+    shapes, links, springs, riders, supports, cranes, things: bodies, bridge: bridgeAt,
     road: road ? roadPlan() : null,
     rails: rails ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200 } : null,
     snow, indoor, workshop, bench, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air, set, grounded: grounded?.key || null,
@@ -692,6 +694,8 @@ export function sceneLike(result, { title = '' } = {}) {
   if (indoor) { const top = ref.pos[1] + Math.max(0, ref.pos[2] + 2.6) * Math.tan(((fov / 2 - pitch + 3) * Math.PI) / 180); plan.room = { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6, Math.min(top + 0.3, 7)), back: -2.6, front: Math.max(4, ref.pos[2] + 3), ...(bench ? { y0: -0.92 } : {}) }; }
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
+  // (a ruler reads from where the flight begins, so the range is read off it: thrown from a window 27 m along, its 0 is there)
+  const flier = bodies.filter((b) => b.flight).sort((p, q) => p.flight[0] - q.flight[0])[0], rulerX0 = flier ? flier.pos(flier.flight[0]).x : 0;
 
   return {
     kind: 'lab', any3: true, kit3: 'scene', id: `scene:${title || order.join('+')}`, tMax, bodies, units: ['m'], title, moments,
@@ -699,7 +703,7 @@ export function sceneLike(result, { title = '' } = {}) {
       // (indoors and on the snow the even light flattens everything: more of the sun, less of the sky's, darker shadows)
       // (a bench rig: the room dim and the sun through the window doing the work, a pool of it on the bench and the shadows thrown forward)
       ...(indoor && bench ? { light: { amb: 0.36, power: 2.2, fill: 0.14, exp: 0.9 } } : indoor ? { light: { amb: 0.62, power: 3.7, fill: 0.28 } } : snow ? { light: { amb: 0.6, power: 3.1, fill: 0.22, skyTint: 0x6f98d8, floorTint: 0xaab8cc, dir: [-1.35, 1.1, -0.3], exp: 0.94 } } : {}),
-      backdrop, mood: direction.mood, direction, meadow: true, hazeMix: 0.12, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, trees: false, assets: [...new Set(assets)],
+      backdrop, mood: direction.mood, direction, meadow: true, hazeMix: 0.12, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, rulerX0, trees: false, assets: [...new Set(assets)],
       cam: { place, yaw, pitch, fov },
       // (from the air the fields melt into the haze well before their edge: height is read by how far off the land fades)
       // (and along a runway the air is clear: from the approach, 50 m up, the threshold, its lights and the PAPI are plain,

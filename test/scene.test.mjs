@@ -733,6 +733,15 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
 }
 
 
+// ── a lift held by its cable: after its timed stage it is where that stage left it, never falling back to the floor ──
+{
+  const { EXAMPLES: EX } = await import('../js/scene/reader.js');
+  const e = (EX || []).find((x) => /lift of mass 800/.test(x.text)) || (Object.values(await import('../js/scene/examples.js')).find(Array.isArray) || []).find((x) => /lift of mass 800/.test(x.text));
+  const r = solve(structuredClone(e.reply.scene)), L = r.run.bodies.lift;
+  ok(r.ok && near(L.at(3).p[1], 9) && near(L.at(6).p[1], 9), `lift: 9 m up at the end of its 3 s, and still 9 m up after (${L.at(6).p[1]})`);
+  ok(!r.run.events.some((q) => q.body === 'lift' && q.kind === 'lands'), 'lift: it never lands');
+}
+
 // ── a parked car stays parked; "bounces back at" finds e; a sideways throw keeps its sideways speed ──
 {
   const park = solve({ course: [{ piece: 'cliff', height: 100 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.edge', along: -4 } }, { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' }, launch: { speed: 8, angle: 40 } }], asks: [{ q: 'time', thing: 'ball' }] });
