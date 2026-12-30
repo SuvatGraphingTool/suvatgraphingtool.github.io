@@ -1088,7 +1088,7 @@ export function buildCourse(c, plan) {
     if (s.mu > 0) {
       // rough: a sheet of coarse abrasive glued along the board, dark and gritty, its edges taped, so it reads as rough
       // (coarse enough to see from the back of the room: grains a centimetre or two, light on dark, and raised by a bump map)
-      const gritT = painted('scene3d-grit3', 128, 128, (g, w, h) => { g.fillStyle = '#34302b'; g.fillRect(0, 0, w, h); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) { const k = r(); g.fillStyle = k < 0.4 ? '#5a534b' : k < 0.7 ? '#1a1714' : '#463f37'; const z = 0.8 + r() * 1.6;   /* (fine dark grains, low in contrast: far off it is a dark gritty strip, not a lace of pale dots) */ g.beginPath(); g.ellipse(r() * w, r() * h, z, z * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill(); } });
+      const gritT = painted('scene3d-grit4', 128, 128, (g, w, h) => { g.fillStyle = '#6a6056'; g.fillRect(0, 0, w, h); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) { const k = r(); g.fillStyle = k < 0.4 ? '#988c7d' : k < 0.7 ? '#2e2924' : '#7f7365';   /* (grey-brown emery: rough to the eye from across the room, never a black belt) */ const z = 0.8 + r() * 1.6;   /* (fine dark grains, low in contrast: far off it is a dark gritty strip, not a lace of pale dots) */ g.beginPath(); g.ellipse(r() * w, r() * h, z, z * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill(); } });
       const gm = gritT ? tiled(gritT, len / 0.35, (W * 0.7) / 0.35) : null;
       const grit = rbox(len * 0.97, 0.006, W * 0.7, 0.002, std({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.1, map: gm, bumpMap: gm, bumpScale: 1.2, polygonOffset: true, polygonOffsetFactor: -2 }));
       grit.rotation.z = dir * a; grit.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.004, 0); c.add(grit);
@@ -1366,7 +1366,7 @@ export function buildCourse(c, plan) {
 
   /** A spring fixed to a wall: a real coil, squeezed as the engine squeezes it; a smooth floor up to it. */
   function spring(sp) {
-    const x0 = sp.contact[0], y0 = sp.contact[1], L0 = sp.len0, R = sp.coilR, wire = R * 0.17, turns = Math.max(7, Math.round(L0 / (R * 0.9))), ay = sp.axisY;
+    const x0 = sp.contact[0], y0 = sp.contact[1], L0 = sp.len0, R = sp.coilR, wire = R * 0.23, turns = Math.max(7, Math.round(L0 / (R * 0.9))), ay = sp.axisY;
     const floor = (plan.surfaces || []).find((q) => q.id === `${plan.shapes.find((s) => s.piece === 'spring')?.id || 'spring'}.floor`);
     if (floor) { const x2 = Math.min(floor.x2, x0 + L0 + 0.45); const f = mesh(new THREE.PlaneGeometry(x2 - floor.x1, plan.indoor ? 0.9 : 1.6), plan.indoor ? planks(1.5, (x2 - floor.x1) / 1.2, 0xd9c4a4, { polygonOffset: true, polygonOffsetFactor: -2 }) : std({ color: 0x9aa2a8, roughness: 0.35, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 }), false); f.rotation.x = -Math.PI / 2; f.position.set((floor.x1 + x2) / 2, y0 + 0.004, 0); c.add(f); }
     // the wall it is fixed to
@@ -1378,7 +1378,7 @@ export function buildCourse(c, plan) {
       for (const sz of [-0.3, 0.3]) { const br = rbox(0.05, Math.hypot(0.4, bh * 0.8), 0.05, 0.01, sm); br.position.set(x0 + L0 + 0.32, y0 + bh * 0.4, sz); br.rotation.z = Math.atan2(0.4, bh * 0.8); c.add(br); }
     } else c.add(at(rbox(0.45, Math.max(1.3, ay * 2 + 0.6), 2, 0.03, P.M.concrete), x0 + L0 + 0.225 + 0.02, y0 + Math.max(1.3, ay * 2 + 0.6) / 2, 0));
     c.add(at(mesh(new THREE.BoxGeometry(0.03, R * 2.6, R * 2.6), steel), x0 + L0 + 0.005, y0 + ay, 0));
-    const coilMat = std({ color: 0x8e979f, roughness: 0.3, metalness: 0.95 });
+    const coilMat = std({ color: 0xc4ccd4, roughness: 0.22, metalness: 0.95 });   // (bright spring steel: it reads against the dark buffer)
     class Helix extends THREE.Curve { constructor(a, b) { super(); this.a = a; this.b = b; } getPoint(u, out = new THREE.Vector3()) { const q = u * turns * Math.PI * 2; return out.set(lerp(this.a, this.b, u), y0 + ay + R * Math.cos(q), R * Math.sin(q)); } }
     const coil = mesh(new THREE.BufferGeometry(), coilMat); c.add(coil);
     const plate = mesh(new THREE.CylinderGeometry(R * 1.2, R * 1.2, 0.035, 28), steel); plate.rotation.z = Math.PI / 2; c.add(plate);
