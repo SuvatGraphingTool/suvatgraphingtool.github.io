@@ -5,6 +5,7 @@
 // out of the motion's way, and what the thing leaves (the shelf, the table, the worktop) stands with its edge exactly
 // where the engine has it. Everything here is set dressing: nothing moves, and nothing is measured from it.
 
+import { vantageOf } from '../scene/vantage.js';
 import { makeObjects } from './objects3d.js';
 import { OBJECTS, objectOf } from '../scene/objects.js';
 import { lengthOf } from '../scene/sizes.js';
@@ -211,6 +212,10 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
       for (let i = 0; i < 7; i++) g.add(box(0.03, 0.85, 0.03, x - 0.08 - i * 0.15, h + 0.42, -1, matt(0xf6f4ee))); g.add(box(D, 0.05, 0.07, x - D / 2, h + 0.87, -1, boards(1, 0.2, 0x8a5c38)));
       return g;
     }
+    // a thing of its own to be thrown from (js/scene/vantage.js): its edge at x, its top at h. A vehicle is only made taller or lower
+    const v = vantageOf(what);
+    if (v?.afloat) { const s = objectOf(what) || OBJECTS['hot air balloon'], o = O.build(s, {}); o.position.set(x, h + 0.12, 0); g.add(o); return g; }
+    if (v) { const k = h / v.top, w = v.rigid ? Math.max(0.85, Math.min(1.25, k)) : k, o = O.build({ parts: v.parts }, {}); o.scale.set(w, k, w); o.position.set(x, 0, 0); g.add(o); return g; }
     if (/wall|fence|hedge|gate|rampart|battlement/.test(what)) {
       const T = Math.max(0.25, Math.min(L, h * 0.35)), W = Math.max(5, h * 5), hedge = /hedge/.test(what), fence = /fence|gate/.test(what);
       const m = hedge ? matt(0x3f6a30, { roughness: 1 }) : fence ? boards(W / 1.2, 1, 0xb88a5a) : std({ ...(TEX?.stone ? { map: tiled(TEX.stone(), W / 1.2, h / 1.2) } : {}), color: /castle|city|rampart|battlement/.test(what) ? 0xb5aa98 : 0xb87a5e, roughness: 0.94 });
@@ -219,8 +224,9 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
     }
     // anything the library has, at the height it is given: a fridge, a piano, a wardrobe, a chair
     const spec = objectOf(what) || OBJECTS.table, k = h / (/chair|stool/.test(what) ? (/chair/.test(what) ? 0.468 : 0.6) : /^bed|sofa|couch/.test(what) ? 0.52 : spec.size[1]);
-    const o = O.build(spec, { scale: Math.max(0.5, Math.min(2.2, k)) }), long = spec.size[0] * Math.max(0.5, Math.min(2.2, k));
-    if (Math.abs(k - Math.max(0.5, Math.min(2.2, k))) > 1e-6) o.scale.y *= k / Math.max(0.5, Math.min(2.2, k));
+    const most = h > 3.5 ? 1e3 : 2.2;   // (a tall thing grows as a whole; a table is only made taller)
+    const o = O.build(spec, { scale: Math.max(0.5, Math.min(most, k)) }), long = spec.size[0] * Math.max(0.5, Math.min(most, k));
+    if (Math.abs(k - Math.max(0.5, Math.min(most, k))) > 1e-6) o.scale.y *= k / Math.max(0.5, Math.min(most, k));
     o.position.set(x - long / 2, 0, -0.05); g.add(o); return g;
   }
   return { home, support, objects: O, lengthOf };

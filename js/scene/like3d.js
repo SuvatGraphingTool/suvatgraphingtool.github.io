@@ -35,6 +35,7 @@ import { cleanSpec } from '../render/objects3d.js';
 import { roomKind } from '../render/homes3d.js';
 import { buildingOf } from '../render/buildings3d.js';
 import { PLACE, placeOf } from '../render/places3d.js';
+import { outside, vantageOf } from './vantage.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -43,11 +44,13 @@ const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u
 
 /* What the thing leaves is drawn as, by what it is called and how high it is. */
 function standOf(is, h) {
+  if (vantageOf(is)) return 'stand';   // (a thing with a model of its own to be thrown from: js/scene/vantage.js)
   if (/\b(cliff|crag|bluff|precipice|mountain|volcano|hill|ravine|gorge|canyon|quarry|waterfall|dune|mound|outcrop|headland)\b/.test(is)) return 'cliff';
   if (/\b(tree|branch|bough|treetop)\b/.test(is)) return 'stand';
   if (/\b(bridge|viaduct|footbridge|aqueduct|flyover)\b/.test(is)) return 'bridge';
   if (/\b(tower|steeple|spire|lighthouse|windmill|chimney|silo|castle|church|minaret|turret|mast|pylon|big ben|crane)\b/.test(is) && !/wall/.test(is)) return 'tower';
-  if (/\b(building|house|flats?|block|skyscraper|office|school|hotel|hospital|roof|rooftop|balcony|window|storey|story|floor|barn|garage|shed|bungalow|stadium|apartment)\b/.test(is) && !(h < 2.2)) return 'building';
+  if (/\b(building|house|flats?|block|skyscraper|office|school|hotel|hospital|roof|rooftop|balcony|fire escape|window|storey|story|floor|barn|garage|shed|bungalow|stadium|apartment)\b/.test(is) && !(h < 2.2)) return 'building';
+  if (objectOf(is) && !/\b(?:ice(?:berg)?|glacier|ledge|edge|bank|rocks?|boulders?|stones?|ground|moon|mars|crater)\b/.test(is)) return 'stand';   // (anything the library has can be stood on, at any height)
   if (h < 14 && (heightOf(is) !== undefined || INDOORS.test(is) || h < 3.5)) return 'stand';
   return h < 3.5 ? 'stand' : 'cliff';
 }
@@ -461,7 +464,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // inside a house, a school, a sports hall: said by the set, or by what it stands on, and small enough to be in a room
   const setIs = (Array.isArray(S.set) ? S.set : []).map((q) => q?.kind), words = [title, edgeIs, ...nouns, ...shapes.map((q) => q.is || ''), ...(Array.isArray(S.set) ? S.set.map((q) => q?.name || '') : [])].join(' ');
   const inside = !setIs.includes('lab') && ((byHand && /\b(floor|tiles?|lino|carpet)\b/.test(words.toLowerCase()) && !OUTDOORS.test(title)) || setIs.includes('room') || setIs.includes('gym') || (STAND === 'stand' && (INDOORS.test(edgeIs) || /^(?:pub )?bar(?: top| counter)?$/.test(edgeIs)) && !OUTDOORS.test(words)) || (INDOORS.test(words) && !OUTDOORS.test(edgeIs === 'cliff' && !/cliff/i.test(title) ? words.replace(/\bcliff\b/, '') : words) && !setIs.some((k) => k && k !== 'field')));
-  const homely = inside && !bench && !workshop && !hasWell && !waterLow && bw < 16 && box.yHi < 7 && !strings0 && !bodies.some((b) => ['car', 'bus', 'lorry', 'train', 'plane', 'boat', 'motorbike', 'lift', 'skier'].includes(b.family)) && (!standsUp || STAND === 'stand') && !shapes.some((q) => ['slope', 'hill', 'ramp', 'spring', 'gap', 'water'].includes(q.piece));
+  const homely = inside && !(STAND === 'stand' && outside(edgeIs)) && !bench && !workshop && !hasWell && !waterLow && bw < 16 && box.yHi < 7 && !strings0 && !bodies.some((b) => ['car', 'bus', 'lorry', 'train', 'plane', 'boat', 'motorbike', 'lift', 'skier'].includes(b.family)) && (!standsUp || STAND === 'stand') && !shapes.some((q) => ['slope', 'hill', 'ramp', 'spring', 'gap', 'water'].includes(q.piece));
   // an open place that is not a field — the Moon, an ice rink, a pond, a garden path (js/render/places3d.js): on level ground
   // with nothing built on it; a small thing said to be there is there, and not on a lab bench
   const pads = /lily|\bpond\b/.test(words) && shapes.every((q) => q.piece === 'gap' || (q.piece === 'ground' && Math.abs(q.from[1] - q.to[1]) < 1e-6 && Math.abs(q.from[1] - shapes.find((w) => w.piece === 'ground').from[1]) < 1e-6));
@@ -552,7 +555,8 @@ export function sceneLike(result, { title = '' } = {}) {
 
   // ── the things that make the motion and the things it lands on: they are in the picture from the start
   const parts = [];   // boxes { x0, x1, y0, y1, z0, z1 }
-  const part = (x0, x1, y0, y1, z0 = -1, z1 = 1) => parts.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0: Math.min(y0, y1), y1: Math.max(y0, y1), z0, z1 });
+  const level = (y) => (Math.abs(y) < 1e-6 ? 0 : y);   // (a landing at −4e−15 m is on the ground: taken as below it, the camera backed off to look underneath)
+  const part = (x0, x1, y0, y1, z0 = -1, z1 = 1) => parts.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0: level(Math.min(y0, y1)), y1: Math.max(y0, y1), z0, z1 });
   for (const b of bodies) for (const t of [0, b.t0, b.tEnd]) {
     const q = b.pos(t), s = b.size || { r: 0.2, top: 0.4 }, r = b.family === 'plane' ? 17 : b.family === 'train' ? 8 : s.r;
     part(q.x - r, q.x + r, q.y - (b.family === 'plane' ? 1 : 0), q.y + (b.family === 'plane' ? 12 : s.top), q.z - (tiny ? 0.05 : 1), q.z + (tiny ? 0.05 : 1));
@@ -576,6 +580,7 @@ export function sceneLike(result, { title = '' } = {}) {
   }
   const nearby = mite ? 0.12 : homely || (STAND === 'stand' && first.edge[1] < 3) ? 0.45 : 2;   // (a room, a garden wall: framed close)
   for (const e of landing) part(e.p[0] - nearby, e.p[0] + nearby, e.p[1], e.p[1] + nearby / 2);
+  { const v = STAND === 'stand' ? vantageOf(edgeIs) : null; if (v?.afloat) { const a = objectOf(edgeIs)?.size || [3, 3]; part(first.edge[0] - a[0] / 2, first.edge[0] + a[0] / 2, first.edge[1], first.edge[1] + a[1] + 0.3, -0.5, 0.5); } else if (v) part(first.edge[0] - (first.edge[1] < 2.5 ? 2.2 : Math.min(v.rigid ? 5 : 0.7 * first.edge[1], 14)), first.edge[0] + 0.2, 0, first.edge[1] * (v.tall ?? 1.06), -0.5, 0.5); }   // (what it is, taken in, not only its edge)
   if (STAND === 'stand') part(first.edge[0] - Math.min(lengthOf(edgeIs) ?? 1, 1), first.edge[0] + 0.2, first.edge[1] - 0.2, first.edge[1] + 0.35, -0.3, 0.3);
   // (lifted by a flying saucer: it hangs over whatever goes up, its beam down on it)
   const ufo = /\b(ufo|flying saucer|alien (?:space)?(?:ship|craft))\b/i.test(title) && !bodies.some((b) => b.obj && /saucer|ufo|alien/.test(b.noun.toLowerCase())) ? bodies.find((b) => Math.max(b.pos(b.tEnd).y, b.pos((b.t0 + b.tEnd) / 2).y) > b.pos(b.t0).y + 1) : null;
@@ -763,7 +768,8 @@ export function sceneLike(result, { title = '' } = {}) {
       // the frame going on down the hill with her)
       if (B.x1 - B.x0 > 30) { B.x0 = B.x1 - 30; B.y1 = Math.min(B.y1, Math.max(q.y, q2.y) + 12); }
     }
-    const c = thirds && !treed && (!raised || spot) ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: groundY((B.x0 + B.x1) / 2) }) : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
+    const c = thirds && !treed && (!raised || spot) ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: STAND === 'stand' ? Math.min(groundY((B.x0 + B.x1) / 2), groundY(B.x1)) : groundY((B.x0 + B.x1) / 2) })   // (never the top of what it is thrown from)
+      : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
   };
   const ref = place({ aspect: 1.6, t: tMax });
