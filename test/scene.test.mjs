@@ -430,6 +430,12 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(d.ok && near(d.answers[0].value, Rd, 1e-6), `scene down an inclined plane: ${Rd.toFixed(3)} m down it (${JSON.stringify(d.errors || d.answers?.map((a) => a.value))})`);
 }
 
+// a cat from a 1.6 m shelf to a 0.8 m table 1.2 m away, leaving horizontally: the gap after the shelf is floor, and "what speed" is the launch
+{
+  const r = solve({ course: [{ piece: 'cliff', height: 1.6, is: 'shelf' }, { piece: 'gap', length: 1.2 }, { piece: 'box', is: 'table', height: 0.8, gap: 0 }], things: [{ id: 'cat', is: 'cat', start: { at: 'cliff.edge' }, launch: { speed: '?', angle: 0 } }], asks: [{ q: 'speed', thing: 'cat' }], given: [{ thing: 'cat', at: { distance: 1.2 }, height: 0.8 }] });
+  ok(r.ok && near(r.answers[0].value, 1.2 / Math.sqrt(1.6 / g), 1e-6), `scene cat: ${(1.2 / Math.sqrt(1.6 / g)).toFixed(3)} m/s (${JSON.stringify(r.errors || r.answers?.map((a) => a.value))})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

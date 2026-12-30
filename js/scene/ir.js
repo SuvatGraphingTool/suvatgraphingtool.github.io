@@ -187,7 +187,9 @@ function layCourse(S, assumed) {
       shapes.push({ id, piece: 'well', is: p.is || 'well', from: [x, y], width: w, depth: d });
       x += w;
     } else if (P.kind === 'gap') {
-      const L = num('length', REAL_SIZE.gap, `the gap is ${REAL_SIZE.gap} m wide (not given)`), d = fin(p.depth) ? p.depth : 30;
+      // (straight after a drop it is already at the bottom: "a shelf 1.6 m high, a table 1.2 m away" is floor between them)
+      const afterDrop = i > 0 && ['cliff', 'drop', 'tower', 'table', 'roof', 'building', 'wall', 'bridge'].includes(S.course[i - 1]?.piece);
+      const L = num('length', REAL_SIZE.gap, `the gap is ${REAL_SIZE.gap} m wide (not given)`), d = fin(p.depth) ? p.depth : afterDrop ? 0 : 30;
       seg(`${id}.near`, x, y, x, y - d); seg(`${id}.floor`, x, y - d, x + L, y - d, { water: p.is === 'river' }); seg(`${id}.far`, x + L, y - d, x + L, y);
       anchors[`${id}.near`] = [x, y]; anchors[`${id}.far`] = [x + L, y]; anchors[id] = [x, y];
       shapes.push({ id, piece: 'gap', is: p.is, from: [x, y], length: L, depth: d });
@@ -642,5 +644,8 @@ export function solve(S0) {
   // what was found from the facts is an answer too ("find the speed and the height of the window")
   const unitOf = (p) => /speed$/.test(p) ? 'm s^-1' : /accel$/.test(p) ? 'm s^-2' : /angle$/.test(p) ? '°' : /\.k$/.test(p) ? 'N m^-1' : /\.(e|mu)$/.test(p) ? '' : /when$/.test(p) ? 's' : 'm';
   const found = Object.entries(solved).filter(([p]) => p !== 'others').map(([p, v]) => ({ ask: { q: 'found', path: p }, ok: true, value: v, unit: unitOf(p), also: solved.others?.[p] }));
-  return { ok: true, answers: [...answer(T, r.run, r.compiled), ...found], run: r.run, compiled: r.compiled, assumed: r.compiled.assumed, solved, scene: T };
+  // "what speed does it need", when its launch speed was the unknown: the speed it is launched at, not the one it lands with
+  const unknownOf = (id, k) => qs.some((p) => p === `things.${S.things.findIndex((t) => t.id === id)}.launch.${k}`);
+  const T2 = { ...T, asks: (T.asks || []).map((a) => (!a.at && (a.q === 'speed' || a.q === 'angle') && unknownOf(a.thing || S.things?.[0]?.id, a.q) ? { ...a, at: 'start' } : a)) };
+  return { ok: true, answers: [...answer(T2, r.run, r.compiled), ...found], run: r.run, compiled: r.compiled, assumed: r.compiled.assumed, solved, scene: T };
 }
