@@ -108,25 +108,40 @@ function paintStrata(g, w, h, bands, H) {
       const step = k === 4 ? 0.22 * ppm : k === 5 ? 0.06 * ppm : 0.5 * ppm;
       for (let y = y0 + step * r(); y < y1; y += step * (0.6 + r() * 0.8)) { g.strokeStyle = k === 5 ? 'rgba(40,36,32,0.35)' : 'rgba(60,45,30,0.4)'; g.lineWidth = k === 5 ? 1 : 1.6; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin((x / w) * TAU * 3 + y) * 2); g.stroke(); }
       if (k === 4) for (let n = 0; n < area * 0.6; n++) { const x = r() * w, y = y0 + r() * th, L = 20 + r() * 40; g.strokeStyle = 'rgba(90,70,45,0.3)'; g.lineWidth = 1; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(x + q * 6, y); g.lineTo(x + q * 6 + L, y + L * 0.3); g.stroke(); } }
-      // the rock at the bottom: in beds broken by joints into blocks, each joint a dark crack with a lit edge under it,
-      // the blocks a little different in tone
+      // the rock at the bottom: in beds, fractured, stained by the water in it
       if (k >= 6) {
-        // (blocks about as tall as they are wide, half a metre to a metre, so it reads as rock and not as boards or flagstones)
-        let bh = 0.8 * ppm;
-        for (let y = y0, row = 0; y < y1; y += bh, row++) {
-          bh = (0.35 + 0.4 * r()) * ppm;
-          let x = -r() * 60;
-          while (x < w) {
-            const bw = 22 + r() * 34, tilt = (r() - 0.5) * 18;
-            g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${0.05 + r() * 0.12})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw + tilt, y + bh); g.lineTo(x + tilt, y + bh); g.fill();
-            if (r() < 0.7) { g.strokeStyle = 'rgba(18,16,14,0.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + bw, y); let jx = x + bw; for (let q = 1; q <= 4; q++) { jx += tilt / 4 + (r() - 0.5) * 4; g.lineTo(jx, y + (bh * q) / 4); } g.stroke(); }
-            if (r() < 0.3) { g.strokeStyle = 'rgba(18,16,14,0.35)'; g.lineWidth = 1; g.beginPath(); const fx = x + r() * bw; g.moveTo(fx, y + r() * bh * 0.3); g.lineTo(fx + (r() - 0.5) * 40, y + bh * (0.5 + r() * 0.5)); g.stroke(); }
-            x += bw;
+        // (rock in a cut is not blocks: it is beds of uneven thickness whose planes wander and die out, its tone changing
+        // in broad patches, broken here and there by fractures that run through a bed or two at a slant — a wall is
+        // blocks in courses, and that is what this read as before)
+        for (let n = 0; n < (w * (y1 - y0)) / 2500; n++) {
+          const x = r() * w, y = y0 + r() * (y1 - y0), rx = 40 + r() * 160, ry = 12 + r() * 50, lt = r() < 0.5;
+          const gr = g.createRadialGradient(x, y, 0, x, y, rx); gr.addColorStop(0, lt ? 'rgba(235,228,214,0.16)' : 'rgba(10,9,8,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = gr; g.fillRect(x - rx, y - rx, rx * 2, rx * 2); g.restore();
+        }
+        const beds = []; for (let y = y0 + r() * 0.5 * ppm; y < y1; y += (0.5 + 1.6 * r() * r()) * ppm) beds.push(y);
+        beds.forEach((y, row) => {
+          const bx = r() < 0.5 ? 0 : r() * w * 0.4, bx1 = r() < 0.55 ? w : bx + w * (0.3 + r() * 0.6), amp = 2 + r() * 5, ph = r() * 9;
+          const yAt = (x2) => y + Math.sin(x2 * 0.021 + ph) * amp + Math.sin(x2 * 0.07 + ph * 2) * amp * 0.3;
+          g.strokeStyle = 'rgba(16,14,12,0.55)'; g.lineWidth = 1.2 + r() * 1.4; g.beginPath(); g.moveTo(bx, yAt(bx)); for (let x2 = bx; x2 <= bx1; x2 += 8) g.lineTo(x2, yAt(x2) + (r() - 0.5) * 1.2); g.stroke();
+          g.strokeStyle = 'rgba(210,204,194,0.16)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, yAt(bx) + 2.5); for (let x2 = bx; x2 <= bx1; x2 += 8) g.lineTo(x2, yAt(x2) + 2.5); g.stroke();
+          // a few fractures through this bed (and sometimes the next), slanting, ragged, not lined up with the bed above's
+          const nf = Math.round(w / 140 * (0.4 + r())), yb = beds[row + (r() < 0.3 ? 2 : 1)] ?? y1;
+          for (let q = 0; q < nf; q++) {
+            const fx = r() * w, sl = (r() - 0.5) * 0.7; let jx = fx; g.strokeStyle = 'rgba(14,12,10,0.5)'; g.lineWidth = 1 + r(); g.beginPath(); g.moveTo(fx, y);
+            const steps = 5; for (let k2 = 1; k2 <= steps; k2++) { jx += sl * ((yb - y) / steps) + (r() - 0.5) * 3; g.lineTo(jx, y + ((yb - y) * k2) / steps); } g.stroke();
           }
-          // (the bedding planes: not every one runs right across, and each wanders)
-          let bx = r() * w * 0.3; const bx1 = r() < 0.6 ? w : bx + w * (0.4 + r() * 0.5);
-          g.strokeStyle = 'rgba(18,16,14,0.55)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(r() < 0.6 ? 0 : bx, y); for (let x2 = bx; x2 <= bx1; x2 += 10) g.lineTo(x2, y + Math.sin(x2 * 0.03 + row) * 3 + (r() - 0.5) * 1.5); g.stroke();
-          g.strokeStyle = 'rgba(200,196,188,0.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, y + 2.5); for (let x2 = bx; x2 <= bx1; x2 += 10) g.lineTo(x2, y + 2.5 + Math.sin(x2 * 0.03 + row) * 3); g.stroke();
+        });
+        // what water does to a rock face: rust-brown iron stains spreading from the joints, dark wet patches, and streaks
+        // running down it — so it is a face of rock in the ground and not a wall built of grey blocks
+        for (let n = 0; n < (w * (y1 - y0)) / 9000; n++) {
+          const x = r() * w, y = y0 + r() * (y1 - y0), rad = 25 + r() * 70, iron = r() < 0.55;
+          const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, iron ? 'rgba(150,92,40,0.32)' : 'rgba(20,18,16,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+        }
+        for (let n = 0; n < w / 9; n++) {
+          const x = r() * w, ya = y0 + r() * (y1 - y0) * 0.8, L = (0.5 + r() * 3) * ppm, iron = r() < 0.4;
+          g.strokeStyle = iron ? 'rgba(140,85,38,0.25)' : 'rgba(15,14,12,0.22)'; g.lineWidth = 2 + r() * 5; g.beginPath(); g.moveTo(x, ya);
+          for (let q = 1; q <= 6; q++) g.lineTo(x + (r() - 0.5) * 5, ya + (L * q) / 6); g.stroke();
         }
       }
     }
@@ -732,8 +747,7 @@ export function buildCourse(c, plan) {
       mown(3.3, 5.0); mown(-5.6, -3.3); wireFence(-5.7);
       // (no telegraph poles: from the side their wires read as an overhead line over a diesel, and cut through the trees)
       hedge(-9.5, xa, xb); bare.farm = -10.5;
-      // a grey lineside cabinet and a mile post
-      c.add(at(rbox(0.9, 1.1, 0.5, 0.03, matt(0x8d9296)), plan.box.xLo + 6, 0.55, -3.9));
+
     }
     return bare;
   }
@@ -952,7 +966,15 @@ export function buildCourse(c, plan) {
     const mat = plan.snow ? std({ color: 0xf6f8fb, roughness: 0.8, map: texOf('sand', 1.5, 1.5), emissive: 0x7f8fa8, emissiveIntensity: 0.22 }) : ramp ? planks(depth / 1.1, len / 1.4, 0xe6d2b8) : null;
     if (plan.indoor) { trestleRamp(s, len + extra, block); return; }
     if (!ramp && !plan.snow) { embankment(s, len + extra, depth); return; }
-    const w = P.wedge(len + extra, deg, depth, rise ? 1 : -1, mat); w.position.set(foot[0], foot[1], 0); c.add(w);
+    if (ramp && plan.snow) {
+      // a kicker of packed snow: its take-off face the engine's straight line from foot to lip, its back falling away
+      // at the angle snow stands at, every edge rounded off by the bevel (pulled in, so the face stays on the line)
+      const a = (deg * Math.PI) / 180, run = (len + extra) * Math.cos(a), top = (len + extra) * Math.sin(a), back = top / Math.tan((38 * Math.PI) / 180), dir = rise ? 1 : -1;
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(run * dir, top); sh.lineTo((run + 0.35) * dir, top - 0.05); sh.lineTo((run + 0.35 + back) * dir, 0); sh.closePath();
+      const bv = Math.min(0.45, top * 0.3), gk = new THREE.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: true, bevelThickness: bv * 1.6, bevelSize: bv, bevelOffset: -bv, bevelSegments: 5, curveSegments: 4 });
+      gk.translate(0, 0, -depth / 2); gk.computeVertexNormals();
+      const k = mesh(gk, mat); k.position.set(foot[0], foot[1] - 0.02, 0); c.add(k);
+    } else { const w = P.wedge(len + extra, deg, depth, rise ? 1 : -1, mat); w.position.set(foot[0], foot[1], 0); c.add(w); }
     if (ramp && plan.snow) {
       // the kicker's lip: blue dye lines across it, as a jump is marked, the last one at the edge
       const a = (deg * Math.PI) / 180, dir = rise ? 1 : -1, run = len * Math.cos(a);
@@ -1972,6 +1994,7 @@ export function buildCourse(c, plan) {
   }
 
   /** A skier: the stage's own person, on skis, leaning into the air; the skis come round to the slope she lands on. */
+  const SKI_AIR = { lean: -0.42, chest: 0.05, head: 0.35, hN: 0.95, hF: 0.95, kN: 1.15, kF: 1.15, fN: -0.25, fF: -0.25, sN: 0.55, sF: 0.55, aN: 0.18, aF: 0.18, eN: 0.55, eF: 0.55 };
   function skier(b) {
     const g = group(), fig = c.person(); fig.scale.setScalar(1.72); g.add(fig);
     const skis = group(), skiM = paint(0xd6342c, { roughness: 0.35 });
@@ -1994,7 +2017,10 @@ export function buildCourse(c, plan) {
       g.position.set(p.x, p.y, p.z); g.rotation.y = dir < 0 ? Math.PI : 0; if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t));
       skis.rotation.z = lerp(aOff, aLand, smooth(0.15, 0.95, u));
       fig.rotation.z = -0.3 + skis.rotation.z * 0.35;
-      fig.userData.animate?.({ act: 'jump', u: t - f0, vy: v.y, land: t >= f1 - 1e-6 ? t - f1 : undefined, now });
+      // (in the air a skier holds a jumper's crouch — knees and hips bent, body forward over the skis, legs together,
+      // hands low in front — not a long-jumper's arms-up stretch; the knees take the landing as the jump's own)
+      const inAir = t > f0 + 0.08 && t < f1 - 0.12;
+      fig.userData.animate?.({ act: 'jump', u: t - f0, vy: v.y, land: t >= f1 - 1e-6 ? t - f1 : undefined, now, pose: inAir ? SKI_AIR : undefined });
     });
   }
 
