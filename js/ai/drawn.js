@@ -12,6 +12,7 @@ import { read } from '../scene/reader.js';
 import { M, num, mathHTML } from '../notation.js';
 import { valueSrc, symbolSrc } from '../render/sketch2d.js';
 import { flightsOf, readingOf } from '../scene/flight2d.js';
+import { defaultSet } from '../scene/set.js';
 import { READER } from './capture.js';
 import { esc } from './readout.js';
 
@@ -45,6 +46,9 @@ const FOLLOW = /^\s*(and|also|now|then|what if|what about|how about|same|instead
 const LEANS = /\b(the same|same (but|again|thing|question)|again|instead|this time|that one|as before)\b/i;
 const GREETING = /^(\s*(hi+|hey+|hello+|hiya|yo+|sup|wsp|wassup|what'?s up|wh?at'?s good|how are (you|u)|how r u|good (morning|afternoon|evening)|thanks?( you)?|thx|ty|ok(ay)?|cool|nice|lol|bye|bro|mate|man|suvat)\b[\s,!.?]*)+$/i;
 export const isGreeting = (w) => GREETING.test(String(w || ''));
+// a change to the scene drawn now: "make the road 3 m wide", "at night", "two lanes", "faster", "on a runway instead"
+const EDIT = /\b(make|change|set|put|turn|swap|replace|remove|add|take (away|out)|wider|narrower|longer|shorter|taller|higher|lower|bigger|smaller|faster|slower|heavier|lighter|instead|rather|at night|in the (rain|snow|fog|dark)|lanes?|\d+(\.\d+)?\s*(m|metres?|meters?|km|cm)\s*(wide|long|high|tall|deep|across))\b/i;
+export const looksLikeEdit = (w) => !isGreeting(w) && (FOLLOW.test(String(w || '')) || LEANS.test(String(w || '')) || EDIT.test(String(w || '')));
 /** the words to read as the question: the last message, and what came before it only when it leans on it */
 export function questionFrom(said) {
   const list = (Array.isArray(said) ? said : [said]).map((t) => String(t || '').trim()).filter(Boolean);
@@ -86,9 +90,9 @@ const askWords = (a) => {
  * Read a question into a scene and run it.
  * @returns {Promise<{ ok: true, title, html, scene } | { ok: false, reason }>}
  */
-export async function readScene(words, { signal } = {}) {
+export async function readScene(words, { signal, base } = {}) {
   let r;
-  try { r = await read(words, (p, ctx) => viaWorker(p, ctx, signal), { repairs: 2 }); }
+  try { r = await read(words, (p, ctx) => viaWorker(p, ctx, signal), { repairs: 2, base: base?.scene ? base : undefined }); }
   catch (e) { return { ok: false, reason: String(e?.message || e) }; }
   if (r?.chat) return { ok: false, chat: r.chat };
   if (!r?.ok || !r.result || !(r.reply?.scene || r.reply?.sketch)) return { ok: false, reason: (r?.errors || []).map((e) => e.hint).join(' ') || 'It could not be read.' };
@@ -102,7 +106,7 @@ export async function readScene(words, { signal } = {}) {
   const how = res.sketch && res.steps?.length ? `<p class="ro-note">Found with ${[...new Set(res.steps.flatMap((s) => String(s.says).split(';  ')))].map((src) => { try { return mathHTML(src); } catch { return esc(src); } }).join(', ')}.</p>` : '';
   const took = [...(res.assumed || []).map((a) => esc(a)),
     ...(r.invented || []).map((x) => esc(sayTaken(r.reply?.scene, x.path, x.value)))];
-  const html = `<p class="ro-eyebrow">Drawn for your question${res.sketch ? '' : ', in 3D'}</p><h3 class="ro-name">${esc(title)}</h3>`
+  const html = `<p class="ro-eyebrow">${r.reply.edited ? 'Changed, and drawn again' : `Drawn for your question${res.sketch ? '' : ', in 3D'}`}</p><h3 class="ro-name">${esc(title)}</h3>`
     + (found ? `<div class="ro-engine" data-ok="true"><ul class="dr-found">${found}</ul></div>` : '') + how
     + (took.length ? `<p class="ro-note">What I took, as the question does not say: ${took.join('; ')}.</p>` : '');
   // the projectile, for the app's own 2D flight: the one the question asks about, else the first that flies
@@ -111,7 +115,11 @@ export async function readScene(words, { signal } = {}) {
     const fl = flightsOf(res), asked = new Set((res.answers || []).map((a) => a.ask?.thing).filter(Boolean));
     flight = readingOf(fl.find((f) => asked.has(f.id)) || fl[0], { title: '' });
   }
-  return { ok: true, title, html, scene: r.reply.scene, sketch: res.sketch ? res : null, flight, result: res.sketch ? null : res };
+  // what the next follow-up changes: this scene, and the words it was drawn for (an edit keeps the first question's)
+  // (with its set written out — the place it was drawn in — so "make the road 3 m wide" has a road to change)
+  const text = r.reply.edited && base?.text ? `${base.text}\n${words}`.slice(-1800) : words;
+  const next = res.sketch ? null : { text, scene: { ...r.reply.scene, set: r.reply.scene.set?.length ? r.reply.scene.set : defaultSet(r.reply.scene, text) }, restate: title };
+  return { ok: true, title, html, scene: r.reply.scene, sketch: res.sketch ? res : null, flight, result: res.sketch ? null : res, base: next, edited: !!r.reply.edited };
 }
 
 /**

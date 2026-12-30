@@ -11,7 +11,7 @@
 // these three things ever reach the model, each with a size cap: the page cannot
 // make this into a general-purpose model.
 
-import { readerSystem, readerTurn, repairTurn } from '../../js/scene/reader.js';
+import { readerSystem, readerTurn, repairTurn, editTurn } from '../../js/scene/reader.js';
 import { readJson } from './guard.js';
 
 export const MAX_SCENE_BYTES = 24_000;
@@ -23,6 +23,13 @@ export function sceneTurn(body) {
   const text = typeof body?.text === 'string' ? body.text.trim() : '';
   if (!text) return { error: 'Send the question as text.' };
   if (text.length > MAX_TEXT) return { error: 'That is longer than a question. Keep it to the question itself.', status: 413 };
+  // a follow-up to the scene drawn now ("make the road 3 m wide"): shown that scene, the model may answer with an edit
+  if (body.base != null && body.reply == null) {
+    const b = body.base, scene = b && typeof b === 'object' && b.scene && typeof b.scene === 'object' && !Array.isArray(b.scene) ? b.scene : null;
+    const was = typeof b?.text === 'string' ? b.text.trim().slice(0, MAX_TEXT) : '';
+    if (!scene || !was || JSON.stringify(scene).length > MAX_REPLY) return { error: 'That scene is not one to change.' };
+    return { text, turn: editTurn(text, { text: was, scene }) };
+  }
   if (body.reply == null) return { text, turn: readerTurn(text) };
   const reply = body.reply && typeof body.reply === 'object' && !Array.isArray(body.reply) ? body.reply : null;
   const sent = reply ? JSON.stringify(reply) : '';

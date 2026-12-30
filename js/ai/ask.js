@@ -22,7 +22,7 @@ import { gAskHTML, parseG } from './gchoice.js';
 import { loadChats, getChat, saveChat, deleteChat, newChatRecord, titleOf, nameFrom, thumbOf, onChats } from './chats.js';
 import { plainOf } from '../notation.js';
 import { wantsOwn, saysNumber } from '../compose/sense.js';
-import { readScene, wantsScene, questionFrom, isGreeting } from './drawn.js';
+import { readScene, wantsScene, questionFrom, isGreeting, looksLikeEdit } from './drawn.js';
 
 const $ = (id) => document.getElementById(id);
 const PDF_MAX = 4_000_000;          // the Worker's own limit, checked here first
@@ -307,6 +307,14 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
       reply(`<p>${esc(back)}</p>`);
       return;
     }
+    // A CHANGE TO THE SCENE DRAWN NOW ("the road is 3 m wide", "make it night"): that scene, edited — not a new reading
+    if (!a && !modes.search && drawn && chat?.drawn?.scene && looksLikeEdit(words)) {
+      const my0 = gen;
+      if (await drawScene(words.slice(0, 900), chat.drawn, my0)) return;
+      if (gen !== my0) return;
+      reply('<p class="ro-bad">I could not make that change to the scene. Say it another way, or ask the whole question again.</p>');
+      return;
+    }
     busy = new AbortController(); sync();
     const my = gen, ctl = busy;
     const searching = modes.search, asked = Date.now();
@@ -377,22 +385,7 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     // (the question being asked NOW: the last message, unless it leans on the one before — never the whole chat)
     const asWords = a ? '' : questionFrom(said).slice(-2000);
     if (drawn && asWords && !r.chat && (!r.ok || !r.runnable || wantsScene(asWords))) {
-      busy = new AbortController(); sync();
-      const ctl2 = busy;
-      reply(thinkingHTML(false, '<p class="ask-wait">Drawing it…</p>'), { busy: true });
-      const d = await readScene(asWords, { signal: ctl2.signal });
-      if (gen !== my) return;
-      const stopped2 = ctl2.signal.aborted;
-      busy = null; sync();
-      if (stopped2) { reply('<p class="ro-sum">Stopped.</p>'); return; }
-      if (d.chat) { reply(`<p>${esc(d.chat)}</p>`); return; }
-      if (d.ok) {
-        if (chat) chat.last = null;
-        const acts = '<div class="ask-acts"><button type="button" class="fire sm ask-draw">Show me the scene</button></div>';
-        reply(d.html, { acts, before: (node) => node.querySelector('.ask-draw')?.addEventListener('click', () => drawn.open(d)) });
-        const mine2 = gen; setTimeout(() => { if (gen === mine2) drawn.open(d); }, 700);
-        return;
-      }
+      if (await drawScene(asWords, null, my)) return;
       // the scene engine could not either: what the app's own pieces made of it, below
     }
     if (!r.ok) { reply(`<p${r.chat ? '' : ' class="ro-bad"'}>${esc(r.error)}</p>`); return; }
@@ -403,6 +396,28 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     // opens on it straight away, behind its veil (js/compose/reveal.js), and
     // the reply stays in the chat to come back to.
     if (r.composed && r.runnable) runSoon();
+  }
+  /**
+   * Read the words as a scene, and draw it. With a base — the scene drawn last in this chat — a
+   * follow-up ("make the road 3 m wide", "at night") changes that scene rather than starting again.
+   * @returns true when it answered (drawn, a chat reply, or stopped)
+   */
+  async function drawScene(asWords, base, my) {
+    busy = new AbortController(); sync();
+    const ctl2 = busy;
+    reply(thinkingHTML(false, `<p class="ask-wait">${base ? 'Changing it…' : 'Drawing it…'}</p>`), { busy: true });
+    const d = await readScene(asWords, { signal: ctl2.signal, base });
+    if (gen !== my) return true;
+    const stopped2 = ctl2.signal.aborted;
+    busy = null; sync();
+    if (stopped2) { reply('<p class="ro-sum">Stopped.</p>'); return true; }
+    if (d.chat) { reply(`<p>${esc(d.chat)}</p>`); return true; }
+    if (!d.ok) return false;
+    if (chat) { chat.last = null; chat.drawn = d.base || null; keep(); }
+    const acts = '<div class="ask-acts"><button type="button" class="fire sm ask-draw">Show me the scene</button></div>';
+    reply(d.html, { acts, before: (node) => node.querySelector('.ask-draw')?.addEventListener('click', () => drawn.open(d)) });
+    const mine2 = gen; setTimeout(() => { if (gen === mine2) drawn.open(d); }, 700);
+    return true;
   }
   /** The stage, in a moment, if the student is still in this chat by then. */
   function runSoon() { const my = gen; setTimeout(() => { if (gen === my) run(); }, 700); }
