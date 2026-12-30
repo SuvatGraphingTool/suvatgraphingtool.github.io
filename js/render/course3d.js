@@ -833,7 +833,11 @@ export function buildCourse(c, plan) {
     // sea stacks: rock left standing as the cliff went back — eroded columns, ragged in plan and leaning, notched by the
     // sea at their foot, a cap of green; one flat-shaded mesh each, its rings jittered (as js/render/sets3d/coast.js)
     // (off to the side and well back, never behind the fall where they would stand in its way)
-    const stacks = [[78, -120, 5, H * 0.55], [104, -170, 6.5, H * 0.8], [130, -230, 7, H * 0.62]];
+    // (and beyond where anything off the cliff comes down: from the camera in front, a stack behind the fall but at its
+    // distance out stood straight under it in the picture — a car falling onto a column of rock that was 120 m behind it)
+    let out = 0; for (const b of things) { for (let i = 0; i <= 40; i++) { const q = b.pos((plan.tMax * i) / 40); if (q.x > xe) out = Math.max(out, q.x - xe); } }
+    const push = out > 0 ? out + 45 : 0;
+    const stacks = [[78 + push, -120, 5, H * 0.55], [104 + push, -170, 6.5, H * 0.8], [130 + push, -230, 7, H * 0.62]];
     const rr0 = P.rng(23), cA = new THREE.Color(0xa08a6e), cB = new THREE.Color(0x6e5c4a), cT = new THREE.Color(0x6f7a46), tc = new THREE.Color();
     stacks.forEach(([dx, z, r, hh], si) => {
       const x0 = xe + coast(z) + dx, ns = 11, nUp = Math.max(6, Math.round(hh / 2.2)), ys = [-1.5, 0.1, Math.min(2.2, hh * 0.15)];
@@ -1285,7 +1289,7 @@ export function buildCourse(c, plan) {
       // short cross-bar over the bench with a clamp at each pivot — nothing in the plane the bobs swing in but the strings
       // (the stand to one side of the swing and behind it, out of the plane the bobs swing in and clear of where B hangs;
       // from its boss an arm comes forward, and on the arm's end a short bar runs over the two pivots)
-      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(...px) + 0.3, zr = -0.42, yb = top + 0.045;   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
+      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(Math.max(...px) + 0.3, Math.max(...xs) + 0.22), zr = -0.42, yb = top + 0.045;   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
       const iron = paint(0x2c3a36, { roughness: 0.55, clearcoat: 0.2 }), knobM = matt(0x15161a), rodH = top + 0.2 - base;
       c.add(at(rbox(0.3, 0.035, 0.2, 0.012, iron), xr + 0.06, base + 0.018, zr));
       c.add(at(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, rodH, 14), steel), xr, base + rodH / 2 + 0.035, zr));
@@ -1994,7 +1998,12 @@ export function buildCourse(c, plan) {
       if (q.L >= 2.9 && q.W > 0.35) {
         for (const z of [-1, 1]) spin.add(at(rbox(q.L, q.T, q.T * 0.8, q.T * 0.12, P.M.oak), 0, 0, (z * q.W) / 2));
         for (let i = 0; i < 10; i++) { const r = mesh(new THREE.CylinderGeometry(0.016, 0.016, q.W, 8).rotateX(Math.PI / 2), P.M.oak); r.position.x = -q.L / 2 + 0.15 + (i * (q.L - 0.3)) / 9; spin.add(r); }
-      } else spin.add(rbox(q.L, q.T, q.W, Math.min(q.T, q.W) * 0.18, planks(0.5, q.L / 1.4, 0xfff0c8)));   // (pale sawn pine: it stands out from a painted deck)
+      } else {
+        spin.add(rbox(q.L, q.T, q.W, Math.min(q.T, q.W) * 0.18, planks(0.5, q.L / 1.4, 0xfff0c8)));   // (pale sawn pine: it stands out from a painted deck)
+        // (its edges drawn dark, so that a pale board on a dark deck or road is a board and not a smear)
+        const eg = new THREE.EdgesGeometry(new THREE.BoxGeometry(q.L, q.T, q.W)), el = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x4a3420 }));
+        el.raycast = () => {}; spin.add(el);
+      }
     }
     g.add(spin); c.add(g);
     const [f0, f1] = b.flight || [0, 0];
