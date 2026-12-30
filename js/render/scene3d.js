@@ -118,7 +118,13 @@ export async function openScene(input, container, opts = {}) {
   const M = r.like && r.solved ? await import('../scene/motion.js').catch(() => null) : null;
   let t = -HOLD, playing = opts.autoplay !== false, last = now(), doneAt = null, raf = 0, dead = false, grab = null, lastD = null;
 
+  // the box's size, read when it changes and not every frame: a read every frame laid the whole page out again after
+  // the panel beside it had just changed its text (clientWidth ignores a transform, as the observer does: the same size)
+  const box = { w: container.clientWidth, h: container.clientHeight };
+  const sizer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { box.w = container.clientWidth; box.h = container.clientHeight; }) : null;
+  sizer?.observe(container);
   function frame() {
+    if (!sizer) { box.w = container.clientWidth; box.h = container.clientHeight; }
     if (dead) return;
     const ms = now(), dt = Math.min(0.1, (ms - last) / 1000); last = ms;
     if (playing) {
@@ -126,20 +132,34 @@ export async function openScene(input, container, opts = {}) {
       else if (doneAt == null) doneAt = ms;
       else if (opts.loop !== false && ms - doneAt > REST * 1000) { t = -HOLD; doneAt = null; }
     }
+    // (a page that wants to know what a frame costs sets globalThis.__perf3d = [] and reads it back: each frame's parts in ms)
+    const pf = globalThis.__perf3d, p0 = pf ? now() : 0;
     opts.onTime?.(Math.max(t, 0));
     for (const fn of listeners) { try { fn(Math.max(t, 0)); } catch (e) { console.error('openScene onTime', e); } }
-    const dpr = Math.min(globalThis.devicePixelRatio || 1, 2), w = Math.max(40, container.clientWidth), h = Math.max(40, container.clientHeight);
+    const p1 = pf ? now() : 0;
+    const dpr = Math.min(globalThis.devicePixelRatio || 1, 2), w = Math.max(40, box.w), h = Math.max(40, box.h);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const tt = clamp(t, 0, like.tMax), done = tt >= like.tMax - 1e-9 && t >= like.tMax;
     try {
       const k = w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1);
       const D = world.draw({ f: like, t: tt, done, k, w: Math.round(w), h: Math.round(h), now: ms, cam, wide: null }); lastD = D;
-      g.drawImage(D.canvas, 0, 0, w, h);
+      const p2 = pf ? now() : 0;
+      // (the 3D picture is shown as it is drawn, in its own canvas behind this one: not copied into this one every
+      // frame — a whole screen's copy saved, the same picture; this canvas holds only what is drawn over it)
+      if (D.canvas.parentNode !== container) {
+        if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+        container.style.isolation = 'isolate';
+        D.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none;border-radius:inherit';
+        container.insertBefore(D.canvas, canvas);
+      }
+      g.clearRect(0, 0, w, h);
       const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.5, w / 2, h * 0.56, Math.max(w, h) * 0.82); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.28)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
       const P = palette(), L = labels();
+      const p3 = pf ? now() : 0;
       overlay3(g, like, tt, D, P, L, { flown: t > 0, done });
       L.draw(g, w, h);
+      if (pf && pf.length < 5000) pf.push({ t: tt, done, side: p1 - p0, world: p2 - p1, blit: p3 - p2, over: now() - p3 });
     } catch (e) { console.error('openScene', e); }
     raf = requestAnimationFrame(frame);
   }
@@ -211,7 +231,7 @@ export async function openScene(input, container, opts = {}) {
     /** Put the camera back where the film has it. */
     resetView() { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; },
     get t() { return Math.max(t, 0); },
-    destroy() { dead = true; listeners.clear(); cancelAnimationFrame(raf); if (!spare) spare = world; else world.dispose(); canvas.remove(); },
+    destroy() { dead = true; sizer?.disconnect(); listeners.clear(); cancelAnimationFrame(raf); lastD?.canvas?.remove(); if (!spare) spare = world; else world.dispose(); canvas.remove(); },
   };
   return api;
 }
