@@ -1,0 +1,349 @@
+[
+ {
+  "text": "A car starts from rest at A and accelerates uniformly at 2 m/s² for 8 s. It then travels at constant speed for 20 s before braking uniformly to rest at B in 5 s. Find the distance AB.",
+  "kind": "alevel",
+  "want": [
+   424.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A stone is thrown vertically upwards with speed 19.6 m/s from a point 24.5 m above the ground. Find the time until it hits the ground and its speed as it hits.",
+  "kind": "alevel",
+  "want": [
+   5.0,
+   29.4
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "Two particles A and B of masses 4 kg and 3 kg are connected by a light inextensible string over a smooth fixed pulley. They are released from rest with A 1.4 m above the ground. Find the speed with which A hits the ground, and how much further B rises after that.",
+  "kind": "alevel",
+  "want": [
+   1.9799,
+   0.2
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A particle is projected from the top of a cliff 40 m high at 25 m/s at 30° above the horizontal. It lands in the sea. Find its time of flight and horizontal distance travelled.",
+  "kind": "alevel",
+  "want": [
+   4.40444,
+   95.3589
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A block of mass 6 kg rests on a rough plane inclined at 25° to the horizontal. A force of 50 N acts up the plane along the line of greatest slope and the block accelerates up the plane. The coefficient of friction is 0.2. Find the acceleration.",
+  "kind": "alevel",
+  "want": [
+   2.41531
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A ball is kicked from level ground at 20 m/s at an angle of 40° towards a wall 25 m away. How high up the wall does it hit?",
+  "kind": "alevel",
+  "want": [
+   7.93057
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A particle P moves in a straight line so that its velocity at time t seconds is v = 3t² - 12t + 9 m/s. Find the two times when P is at rest, and its acceleration when t = 3.",
+  "kind": "alevel",
+  "want": [
+   1.0,
+   3.0,
+   6.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A particle moves along a straight line with acceleration a = 6t - 4 m/s². When t = 0 it is moving at 5 m/s. Find its velocity when t = 3.",
+  "kind": "alevel",
+  "want": [
+   20.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A lorry of mass 12 000 kg has an engine working at a constant 180 kW. It moves along a level road against a resistance of 6000 N. Find its acceleration when it is moving at 20 m/s, and its greatest speed.",
+  "kind": "alevel",
+  "want": [
+   0.25,
+   30.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A smooth sphere of mass 0.2 kg moving at 6 m/s hits a vertical wall at right angles and rebounds at 4 m/s. Find the impulse the wall gives it and the coefficient of restitution.",
+  "kind": "alevel",
+  "want": [
+   2.0,
+   0.666667
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A particle of mass 0.5 kg is attached to one end of a light elastic string of natural length 1 m and modulus 20 N. The other end is fixed to a ceiling. The particle is held at the ceiling and dropped. Find the greatest length of the string.",
+  "kind": "alevel",
+  "want": [
+   1.98664
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A particle moves with simple harmonic motion of amplitude 0.3 m and period 2 s. Find its greatest speed and its greatest acceleration.",
+  "kind": "alevel",
+  "want": [
+   0.942478,
+   2.96088
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A uniform rod AB of length 4 m and weight 60 N is hinged to a wall at A. It is held horizontal by a string from B at 30° to the rod. Find the tension in the string.",
+  "kind": "alevel",
+  "want": [
+   60.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A car of mass 1000 kg travels over a hump-back bridge that is an arc of a circle of radius 25 m. Find the greatest speed it can have at the top without leaving the road.",
+  "kind": "alevel",
+  "want": [
+   15.6525
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A particle of mass 3 kg is acted on by forces (4i + 7j) N and (2i - j) N. Find the magnitude of its acceleration.",
+  "kind": "alevel",
+  "want": [
+   2.82843
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A ship moves with constant velocity (3i + 4j) km/h. At noon it is at the point with position vector (2i - 5j) km. How far is it from the origin at 3 pm?",
+  "kind": "alevel",
+  "want": [
+   13.0384
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "Two cars are 600 m apart on a straight road and drive towards each other. One travels at a constant 20 m/s. The other starts from rest and accelerates at 1 m/s². How long is it before they meet?",
+  "kind": "alevel",
+  "want": [
+   20.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 2 kg particle slides from rest down a rough slope 5 m long at 40° to the horizontal and reaches the bottom at 6 m/s. Find the work done against friction and the coefficient of friction.",
+  "kind": "alevel",
+  "want": [
+   26.9932,
+   0.359562
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A lift of mass 500 kg carries a man of mass 80 kg. It accelerates downwards at 1.2 m/s². Find the tension in the cable and the force between the man and the floor.",
+  "kind": "alevel",
+  "want": [
+   4988.0,
+   688.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A train travels from rest at one station to rest at the next, 1.8 km away. It accelerates at 0.5 m/s² to its top speed of 20 m/s and later brakes at 1 m/s². Find the time for the whole journey.",
+  "kind": "alevel",
+  "want": [
+   120.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A skier of mass 70 kg drops 25 m down a slope from rest. Ignoring friction, how fast is she going at the bottom? Use g = 9.8 N/kg.",
+  "kind": "gcse",
+  "want": [
+   22.1359
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A cyclist travels 300 m in 40 s, rests for 20 s, then travels 500 m in 60 s. Work out the average speed for the whole journey.",
+  "kind": "gcse",
+  "want": [
+   6.66667
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A car travelling at 15 m/s has a thinking distance of 9 m. It then brakes at 6 m/s². Find the total stopping distance.",
+  "kind": "gcse",
+  "want": [
+   27.75
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 2 kg trolley moving at 3 m/s collides with a stationary 1 kg trolley. They join together. Find the kinetic energy lost.",
+  "kind": "gcse",
+  "want": [
+   3.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A motor lifts a 20 kg load 6 m in 8 s. It takes in 200 W of electrical power. Taking g = 10 N/kg, find its efficiency as a percentage.",
+  "kind": "gcse",
+  "want": [
+   75.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A diver is 12 m under the sea, where the density of the water is 1030 kg/m³. Find the pressure due to the water. Take g = 10 N/kg.",
+  "kind": "gcse",
+  "want": [
+   123600.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A boy weighing 450 N sits 1.2 m from the pivot of a seesaw and his sister weighing 300 N sits 1.5 m from it on the other side. What extra force pushed down at the sister's end would balance it?",
+  "kind": "gcse",
+  "want": [
+   60.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A man swims at 1.5 m/s in still water. He heads straight across a river 60 m wide that flows at 0.8 m/s. How long does he take, and how far downstream is he carried?",
+  "kind": "book",
+  "want": [
+   40.0,
+   32.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A helicopter is climbing at 6 m/s when a crate falls out of it 90 m above the ground. How long does the crate take to reach the ground?",
+  "kind": "book",
+  "want": [
+   4.94147
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A chain of three trucks, each of mass 2000 kg, is pulled along a smooth level track by a force of 9000 N. Find the tension in the coupling between the first truck and the second.",
+  "kind": "book",
+  "want": [
+   6000.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A satellite moves in a circular orbit of radius 7 x 10^6 m round the Earth, whose mass is 6 x 10^24 kg. Taking G = 6.67 x 10^-11, find its speed.",
+  "kind": "book",
+  "want": [
+   7561.18
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A flywheel turns at 1200 revolutions per minute. Find the speed of a point on its rim, 0.25 m from the axis.",
+  "kind": "book",
+  "want": [
+   31.4159
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A dragon flying level at 25 m/s, 60 m up, drops a knight. How far does the knight travel horizontally before he lands?",
+  "kind": "weird",
+  "want": [
+   87.4818
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A giant throws a cow straight up at 18 m/s from shoulder height, 6 m above the ground. How high above the ground does the cow get?",
+  "kind": "weird",
+  "want": [
+   22.5306
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A 90 kg astronaut floating at rest in space throws a 2 kg spanner away at 15 m/s. How fast does the astronaut drift back?",
+  "kind": "weird",
+  "want": [
+   0.333333
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A grand piano of mass 300 kg slides from rest down a removal ramp 4 m long at 20° to the ground. The coefficient of friction is 0.1. How fast is it going at the bottom?",
+  "kind": "weird",
+  "want": [
+   4.4099
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A flamingo and a penguin race over 50 m. The flamingo runs at 5 m/s and the penguin at 2 m/s, but the penguin has a 20 m start. By how many seconds does the winner win?",
+  "kind": "weird",
+  "want": [
+   5.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A supermarket trolley full of melons, 40 kg in all, rolls into a parked car at 3 m/s and stops in 0.1 s. What average force does it hit the car with?",
+  "kind": "weird",
+  "want": [
+   1200.0
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A bungee-jumping hippo of mass 1500 kg steps off a bridge and falls freely for the first 15 m before the rope goes tight. How fast is it falling then?",
+  "kind": "weird",
+  "want": [
+   17.1464
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A teapot is flung out of a treehouse 5 m up at 7 m/s, 20° below the horizontal. How far from the foot of the tree does it land?",
+  "kind": "weird",
+  "want": [
+   5.22922
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "A tortoise walks at 0.1 m/s. A hare gives it a 200 m start and then chases it at 12 m/s. How long does the hare take to catch it?",
+  "kind": "weird",
+  "want": [
+   16.8067
+  ],
+  "source": "written here, answers worked by hand"
+ },
+ {
+  "text": "Two ghosts of mass 1 kg and 3 kg fly at each other at 6 m/s and 4 m/s and stick together. What is their speed afterwards?",
+  "kind": "weird",
+  "want": [
+   1.5
+  ],
+  "source": "written here, answers worked by hand"
+ }
+]

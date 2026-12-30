@@ -12,12 +12,15 @@ import { makeObjects } from './objects3d.js';
 import { roomKind } from './homes3d.js';
 import { objectOf } from '../scene/objects.js';
 import { WHO as PERSON } from '../scene/sizes.js';
-import { sedan, motorbike, riverBoat, quadruped } from './models3d/roadsters.js';
-import { PETS, pet } from './models3d/pets.js';
+import { sedan, motorbike, riverBoat } from './models3d/roadsters.js';
+import { animal } from './models3d/animals.js';
 import { monkey } from './models3d/monkey.js';
-import { CREATURE } from './course3d.js';
+import { creatureOf } from './course3d.js';
 import { quantityText } from './sketch2d.js';
 import { T } from '../notation.js';
+import { hingedRod, elasticDrop, chain, underSea, onChart, toAndFro, alongLine, onAirTable, liftShaft, onRiver, turningWheel, leaningLadder, caught, courseOf } from './stages3d.js';
+import { solve } from '../scene/ir.js';
+import { sceneLike } from '../scene/like3d.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -30,7 +33,7 @@ const BOAT = /\b(boat|ferry|ship|barge|canoe|kayak|raft|dinghy|yacht|tug|ferrybo
 const WEIGHTY = /\b(particle|mass|load|weight|body|object|bob|block)\b/i;
 
 /* ── things the object library has no entry for, described in the same parts ── */
-const beastOf = (n) => { const w = String(n || '').toLowerCase().split(' ').at(-1), one = w.replace(/s$/, ''); return PETS[w] || PETS[one] || CREATURE[w] || CREATURE[one] || (/monkey/.test(w) ? { L: 0.6, H: 0.67 } : null); };
+const beastOf = (n) => creatureOf(n) || (/monkey/i.test(String(n || '')) ? { L: 0.6, H: 0.67, top: 0.9 } : null);
 const caravan = { size: [4.6, 2.5, 2.1], parts: [
   { s: 'box', d: [4.4, 1.85, 2.1], b: 0.28, at: [0, 1.5, 0], m: 'paint', c: '#f4f1e8' }, { s: 'box', d: [4.42, 0.34, 2.12], b: 0.06, at: [0, 0.98, 0], m: 'paint', c: '#3f7f8f' },
   { s: 'box', d: [0.9, 0.6, 2.13], b: 0.05, at: [-1.2, 1.72, 0], m: 'screen', c: '#26323d' }, { s: 'box', d: [0.9, 0.6, 2.13], b: 0.05, at: [1.25, 1.72, 0], m: 'screen', c: '#26323d' }, { s: 'box', d: [0.62, 1.5, 0.03], b: 0.02, at: [0.1, 1.45, 1.06], m: 'paint', c: '#e6e0d2' }, { s: 'box', d: [0.12, 0.03, 0.04], at: [0.32, 1.45, 1.09], m: 'steel' },
@@ -70,9 +73,11 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
   const PLAIN = /^(?:a |the )?(?:particle|object|body|mass|load|thing|item|block|person)s?$/i, NOT = /^(?:force|string|rope|cable|table|slope|plane|floor|ground|wall|surface|spring|field|circle|ring|road|river|line|point|ball bearing|time|speed|mass|weight|normal|light|horizontal|vertical|page|magnetic|electric|coefficient|end|bank|moment|resultant|tension|acceleration)$/i;
   const called = [...words.matchAll(/\b(?:a|an|the|her|his|one)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\b/g)].map((m) => m[1].split(/\s+/).at(-1)).filter((w) => !NOT.test(w) && (objectOf(w) || beastOf(w) || PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w)));
   if (things.length === 1 && PLAIN.test(String(things[0].is || 'particle')) && called.length && !/\bparticle\b/.test(words)) things[0] = { ...things[0], is: called[0] };
-  const X = { res, words, things, v, say, nounAt };
-  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl }[res.setup];
+  const X = { res, words, things, v, say, nounAt, unitFor: unitOf, like, mover, arrowAt, figureOf, makeObjects };
+  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl, sticks_energy: combine, seesaw_extra: seesaw, efficiency: climb, hinged_rod: hingedRod, elastic_drop: elasticDrop, chain, depth_pressure: underSea, vector_path: onChart, shm: toAndFro, varying: alongLine, vector_forces: onAirTable, lift: liftShaft, lift_man: liftShaft, river_across: onRiver, rim_speed: turningWheel, ladder: leaningLadder, average_force: caught }[res.setup];
   try {
+    // (a motion along a course after all: the course engine's own stage, run on the numbers found)
+    const course = courseOf(res, words); if (course) { const r = solve(course), out = r.ok && sceneLike(r, { title }); if (out) return out; }
     const out = make?.(X) || general(X);
     if (out) { out.title = title; out.moments = []; }
     return out;
@@ -102,10 +107,10 @@ function figureOf(c, O, noun, { kg = null, scale = 1, look = null, second = fals
   if (BOAT.test(n)) { const g = new THREE.Group(), b = riverBoat(THREE); g.add(b.o || b); return { o: g, h: 2.2, L: 8 }; }
   if (/\bmonkey|\bape\b|chimp/i.test(n)) { const m = monkey(THREE), g = new THREE.Group(); m.scale.setScalar(1.6); m.position.y = 0.9; g.add(m); return { o: g, h: 0.9, L: 0.6, live: ({ now }) => m.userData.animate?.({ t: 0, now, falling: false, caught: false }) }; }
   // a four-legged animal: the stage's own, trotting where it moves
-  const pack = n.toLowerCase().replace(/[^a-z ]/g, '').trim().split(' ').at(-1), one = pack.replace(/s$/, ''), P4 = PETS[pack] || PETS[one], C4 = P4 || CREATURE[pack] || CREATURE[one];
-  if (C4?.L) {
-    const q = P4 ? pet(THREE, C4) : quadruped(THREE, C4), g = new THREE.Group(); g.add(q.outer); g.scale.setScalar(scale);
-    return { o: g, h: C4.H * 1.35 * scale, L: C4.L * scale, step: (s) => { q.legs.forEach((l, i) => { const w = Math.sin((s / (C4.L * scale)) * 7 + (l.front ? 0 : Math.PI) + (i % 2 ? Math.PI : 0)); l.hip.rotation.z = 0.45 * w; l.knee.rotation.z = -0.3 * Math.max(0, w); }); } };
+  const C4 = creatureOf(n);
+  if (C4) {
+    const q = animal(THREE, C4.key), g = new THREE.Group(); g.add(q.outer); g.scale.setScalar(scale);
+    return { o: g, h: C4.top * scale, L: C4.long * scale, step: (s) => { q.legs.forEach((l, i) => { const w = Math.sin((s / (C4.L * scale)) * 7 + (l.front ? 0 : Math.PI) + (i % 2 ? Math.PI : 0)); l.hip.rotation.z = 0.4 * w; l.knee.rotation.z = -0.3 * Math.max(0, w); }); } };
   }
   const spec = objectOf(n, look);
   if (spec) { const o = O.build(spec, { scale }); return { o, h: spec.size[1] * scale, L: spec.size[0] * scale }; }
@@ -126,7 +131,7 @@ function seesaw({ words, things, v, nounAt, say }) {
   // it has just been balanced: a last small rock that dies away to level
   const tilt = (t) => (small ? 0.02 : 0.05) * Math.exp(-1.5 * t) * Math.cos(3.4 * t);
   const at = (x, t, up = 0) => { const a = tilt(t); return { x: x * Math.cos(a) - up * Math.sin(a), y: base + H + x * Math.sin(a) + up * Math.cos(a) }; };
-  const F = [F1, F2], X = [-d1, d2], big = Math.max(F1 || 1, F2 || 1), len = small ? 0.22 : 0.95, name = (i) => (kids ? who[i].charAt(0).toUpperCase() + who[i].slice(1) : `Load ${i + 1}`);
+  const extra = v('F'), side = 1, F = [F1, F2], X = [-d1, d2], big = Math.max(F1 || 1, F2 || 1), len = small ? 0.22 : 0.95, name = (i) => (kids ? who[i].charAt(0).toUpperCase() + who[i].slice(1) : `Load ${i + 1}`);
   const bodies = X.map((x, i) => mover(`p${i}`, '', tMax, (t) => at(x, t), () => ({ x: 0, y: 0 }), { second: i === 1, size: { lift: 0, r: 0.2, top: small ? 0.1 : 1 } }));
   return like('seesaw', tMax, bodies, {
     backdrop: small ? 'room' : 'field', mood: 'evening', ...(small ? { room: { x0: -2.5, x1: 2.5 } } : {}), ruler: false,
@@ -159,7 +164,7 @@ function seesaw({ words, things, v, nounAt, say }) {
       }
       c.live((t) => { beam.rotation.z = tilt(clamp(t, 0, tMax)); });
     },
-    forces: (t) => X.map((x, i) => { const p = at(x, t, small ? 0.02 : 0.1); return arrowAt(p.x, p.y - (small ? 0.03 : 0.16), 0, -1, len * (0.45 + 0.55 * F[i] / big), say(`F${i + 1}`, null, name(i)), { z: small ? 0.03 : 0.3 }); }),
+    forces: (t) => X.map((x, i) => { const p = at(x, t, small ? 0.02 : 0.1); return arrowAt(p.x, p.y - (small ? 0.03 : 0.16), 0, -1, len * (0.45 + 0.55 * F[i] / big), say(`F${i + 1}`, null, name(i)), { z: small ? 0.03 : 0.3 }); }).concat(extra > 0 ? (() => { const p = at(X[side], t, 0.75); return [arrowAt(p.x + (side ? 0.3 : -0.3), p.y + len * 0.6, 0, -1, len * 0.8, quantityText('F', extra, 'N'), { z: 0.3 })]; })() : []),
     marks: (t) => [{ ...at(0, t, 0), label: 'pivot', small: true }, ...X.map((x, i) => ({ ...at(x / 2, t, 0), z: small ? 0.03 : 0.12, label: T`${+Number(Math.abs(x)).toPrecision(3)} [m]`, small: false }))],
   });
 }
@@ -294,7 +299,7 @@ function turntable({ words, v }) {
 
 /** what each thing with a mass is called: the first word after its mass, or before it, that can be drawn */
 function byMass(words, n, dflt) {
-  const can = (w) => !/^(mass|body|object|speed|light|rest|track|table|ground|floor|road|line|string|rope|wood|plank|beam|support|moving|running|standing|sits?|end|point)$/.test(w) && (PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w) || objectOf(w) || beastOf(w) || PETS[w] || /^(trolley|truck|wagon|block|ballerina|wrestler|bullet)$/.test(w));
+  const can = (w) => !/^(mass|body|object|speed|light|rest|track|table|ground|floor|road|line|string|rope|wood|plank|beam|support|moving|running|standing|sits?|end|point)$/.test(w) && (PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w) || objectOf(w) || beastOf(w) || /^(trolley|truck|wagon|block|ballerina|wrestler|bullet)$/.test(w));
   const out = [...words.matchAll(/\d[\d.]*\s*(?:kg|g|tonnes?|n|newtons?)\b/g)].slice(0, n).map((m) => { const post = words.slice(m.index + m[0].length, m.index + m[0].length + 45).split(/[^a-z-]+/), pre = words.slice(Math.max(0, m.index - 45), m.index).split(/[^a-z-]+/).reverse(); const a = post.slice(0, 4).find(can) || pre.find(can) || post.find(can); return a || dflt; });
   while (out.length < n) out.push(dflt); return out;
 }
@@ -369,7 +374,7 @@ function combine({ words, v }) {
   const railed = !road && [a, b].every(wagon), lab = /trolley/.test(a) && railed, sz = (w) => (lab ? 0.34 : railed ? 5 : PERSON.test(w) ? 0.7 : LORRY.test(w) ? 7 : CAR.test(w) ? 4.4 : objectOf(w)?.size?.[0] || beastOf(w)?.L || 0.42), La = sz(a), Lb = sz(b), top = lab || (bullet && !PERSON.test(b)) ? 0.92 : 0;
   // it is told in the same time whatever the speeds: before, the meeting, after, each at its own share of the pace
   const fast = Math.max(Math.abs(u1), Math.abs(u2), Math.abs(V)), t1 = 1.8, tMax = 4.6, room = Math.max(1.1, (La + Lb) * (road ? 1.4 : 1.7)), k = room / (fast * t1), gap = (La + Lb) / 2 * (PERSON.test(a) ? 0.62 : bullet ? 0.35 : 1);
-  const xa = (t) => (t < t1 ? -gap + u1 * k * (t - t1) : V * k * (t - t1)) - (t < t1 ? 0 : gap), xb = (t) => (t < t1 ? u2 * k * (t - t1) : V * k * (t - t1)), hs = [a, b].map((w) => (lab ? 0.2 : railed ? 2 : PERSON.test(w) ? 1.76 : LORRY.test(w) ? 3.2 : CAR.test(w) ? 1.45 : bullet && w === a ? 0.05 : objectOf(w)?.size?.[1] || (beastOf(w)?.H || 0.3) * 1.35));
+  const xa = (t) => (t < t1 ? -gap + u1 * k * (t - t1) : V * k * (t - t1)) - (t < t1 ? 0 : gap), xb = (t) => (t < t1 ? u2 * k * (t - t1) : V * k * (t - t1)), hs = [a, b].map((w) => (lab ? 0.2 : railed ? 2 : PERSON.test(w) ? 1.76 : LORRY.test(w) ? 3.2 : CAR.test(w) ? 1.45 : bullet && w === a ? 0.05 : objectOf(w)?.size?.[1] || (beastOf(w)?.top || 0.405)));
   const tag = (w, m) => `${w.charAt(0).toUpperCase()}${w.slice(1)}${fin(m) ? ` · ${quantityText('', m, 'kg').replace(/^[^\d]*/, '')}` : ''}`, ends = [xa(0), xa(tMax), xb(0), xb(tMax)], pad = Math.max(La, Lb) * 0.7 + 0.3;
   return like('combine', tMax, [mover('A', a === b ? tag(a, m1) : tag(a, m1), tMax, (t) => ({ x: xa(t), y: top }), (t) => ({ x: (t < t1 ? u1 : V), y: 0 }), { size: { lift: hs[0] / 2, r: La / 2, top: hs[0] } }), mover('B', tag(b, m2), tMax, (t) => ({ x: xb(t), y: top }), (t) => ({ x: (t < t1 ? u2 : V), y: 0 }), { second: true, size: { lift: hs[1] / 2, r: Lb / 2, top: hs[1] } })], {
     backdrop: top || /court|gym|dance|ballerina|ballet/.test(words) ? 'room' : 'field', mood: 'evening', ruler: false, ...(top || /ballerina|dance/.test(words) ? { room: top ? { x0: Math.min(...ends) - 2, x1: Math.max(...ends) + 2 } : homeOf('gym hall', Math.min(...ends) - 1.5, Math.max(...ends) + 1.5, 3.4) } : {}),
@@ -424,7 +429,7 @@ function general(X) {
     if (plan) return { x: xs[i] + s * Math.cos(d), y: 0.02, z: 1 - s * Math.sin(d) };   // (a river is seen from its bank: what the sketch draws up the page goes across it)
     return { x: xs[i] + s * Math.cos(d), y: top + (aloft ? 34 : on(T1) === 'air' && !rope ? 1.1 : 0) + s * Math.sin(d) };
   };
-  const hs = stand.map((t) => (PERSON.test(t.is || '') ? (YOUNG.test(t.is) ? 1.3 : 1.76) : LORRY.test(t.is || '') ? 3.2 : TOWED.test(t.is || '') ? 2.3 : CAR.test(t.is || '') ? 1.45 : BOAT.test(t.is || '') ? 2.2 : objectOf(t.is, t.look)?.size?.[1] || (beastOf(t.is)?.H || 0.22) * 1.35));
+  const hs = stand.map((t) => (PERSON.test(t.is || '') ? (YOUNG.test(t.is) ? 1.3 : 1.76) : LORRY.test(t.is || '') ? 3.2 : TOWED.test(t.is || '') ? 2.3 : CAR.test(t.is || '') ? 1.45 : BOAT.test(t.is || '') ? 2.2 : objectOf(t.is, t.look)?.size?.[1] || (beastOf(t.is)?.top || 0.297)));
   const pts = stand.flatMap((_, i) => [0, 0.5, 1].flatMap((u) => { const p = place(i, u * tMax); return [p, { x: p.x, y: p.y + hs[i] }]; })), pad = Math.max(0.7, unit * 0.9);
   const box = { xLo: Math.min(...pts.map((p) => p.x)) - pad, xHi: Math.max(...pts.map((p) => p.x)) + pad, yLo: aloft ? Math.min(...pts.map((p) => p.y)) - 1.5 : 0, yHi: Math.max(...pts.map((p) => p.y), rope ? beam : 0) + Math.max(0.5, unit * 0.35) };
   const zAt = plan ? (i) => ({ zAt: (q) => place(i, q).z }) : () => ({});

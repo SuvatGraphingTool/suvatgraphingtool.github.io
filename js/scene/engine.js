@@ -145,7 +145,8 @@ function drive(st, step) {
   const a = v3(step.a), { p } = st;
   // a stage with its own heading turns the motion onto it, keeping the speed along it: a plane's
   // wheels touching the runway keep its speed along the ground and lose its sink
-  const v = step.along ? mul(v3(step.along), dot(st.v, v3(step.along))) : st.v;
+  // (a leg said to be at a speed of its own — 300 m in 40 s, a rest, then 500 m in 60 s — is at that speed)
+  const v = fin(step.speed) && step.dir ? mul(v3(step.dir), step.speed) : step.along ? mul(v3(step.along), dot(st.v, v3(step.along))) : st.v;
   const at = (t) => ({ p: add(add(p, mul(v, t)), mul(a, 0.5 * t * t)), v: add(v, mul(a, t)) });
   const u = step.until || {};
   let T = Infinity, ev = null;
@@ -169,8 +170,8 @@ function drive(st, step) {
   }
   const seg = { kind: 'drive', t0: st.t, t1: st.t + T, at: (t) => at(t - st.t) };
   // (a stage may name the moment it ends: a plane's run along the runway ends as it "lifts off")
-  const kind = typeof step.name === 'string' && ev ? step.name : ev;
-  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: kind && { kind } };
+  const kind = typeof step.name === 'string' && ev ? step.name : ev, was = kind === ev ? {} : { was: ev };
+  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: kind && { kind, ...was } };
 }
 
 /** carried by another body: the same offset from it all the way */
@@ -337,7 +338,8 @@ function fire(st, step, W, tl, B) {
 /** at rest (or hanging still) */
 function wait(st, step) {
   const u = step.until || {};
-  const T = fin(u.t) ? u.t : Infinity;
+  // ("until 20" on a rest that begins at 40 s is a rest of 20 s)
+  const T = fin(u.dt) ? st.t + u.dt : fin(u.t) ? (u.t <= st.t && st.t > 0 ? st.t + u.t : u.t) : Infinity;
   // waiting to be struck while it is moving (a truck going along at 1 m/s when the other runs into it): it goes on
   // at its own velocity until it is hit; any other wait is at rest
   const v0 = u.hitBy && len(st.v || [0, 0, 0]) > EPS ? st.v.slice() : null;
@@ -530,7 +532,9 @@ export function runWorld(world) {
   // of the world (the ground that has no length given goes on for 1000 km)
   for (const e of events) if (e.kind === 'end' && fin(e.t) && Math.abs(e.p?.[0]) > 9e5) {
     const sg = tl[e.body].segs[tl[e.body].segs.length - 1]; if (!sg || Math.abs((sg.t1 ?? NaN) - e.t) > 1e-6 * e.t) continue;
-    const went = sg.t0 > 1e-9 ? sg.t0 : 4, t = sg.t0 + Math.max(2, Math.min(went * 0.6, 6)); if (t >= e.t) continue;
+    // (no further than half as far again as it has come, so the picture is still of what the question is about)
+    const went = sg.t0 > 1e-9 ? sg.t0 : 4, p0 = sg.at(sg.t0), pA = tl[e.body].segs[0].at(tl[e.body].segs[0].t0).p, far = Math.hypot(p0.p[0] - pA[0], p0.p[1] - pA[1]), v0 = Math.hypot(...p0.v);
+    const t = sg.t0 + Math.min(Math.max(2, Math.min(went * 0.6, 6)), far > 0.05 && v0 > 1e-6 ? Math.max(0.3, (far * 0.5) / v0) : Infinity); if (t >= e.t) continue;
     const q = sg.at(t); Object.assign(e, { t, p: q.p, v: q.v }); sg.t1 = t;
   }
   const ends = events.map((e) => e.t).filter(fin);

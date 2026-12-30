@@ -6,6 +6,8 @@
 // are wrong. So every number in a scene must be traceable to the question: as written, in another
 // unit, as the sum or difference of two of its numbers, or as an angle from a ratio of two.
 
+import { numbersOf } from './setups.js';
+
 const KEYS = new Set(['speed', 'accel', 'height', 'length', 'depth', 'angle', 'mass', 'k', 'e', 'mu', 'air', 'compressed', 'along', 'value', 'time', 'distance', 'heard', 'when', 'above', 'clear', 'gap', 'g']);
 const UNITS = [1, 0.44704, 1 / 3.6, 0.3048, 0.0254, 0.01, 0.001, 1000, 1609.344, 0.9144, 60, 1 / 60, 3600, 0.45359237];
 // numbers a question may use without saying them — each only for its own quantity (10 is g, never a throw's speed)
@@ -92,5 +94,24 @@ export function inventedInSketch(text, sk) {
     if (!near(q.value, q.sym === 'g' ? 'g' : q.sym === 'theta' ? 'angle' : q.sym)) out.push({ path: `sketch.quantities[${i}]`, value: q.value });
   });
   if (typeof sk?.g === 'number' && !near(sk.g, 'g')) out.push({ path: 'sketch.g', value: sk.g });
+  return out;
+}
+
+/**
+ * The numbers the question gives that a reply has no place for: "brakes to rest in 5 s" drawn with no 5 in it is
+ * somebody else's motion. In any unit, and an angle from either axis. Masses are left out (they often do not matter), and so is g.
+ * @returns {{ value: number, kind: string, near: string }[]}
+ */
+export function forgotten(text, reply) {
+  // (what each number of the reply is of, by the letter or the word it is under, so that two of the same sort may add up to one of the question's)
+  const have = [], sort = (k) => (/speed|^[uvwUV]\d?$/.test(k) ? 'speed' : /accel|^a\d?$|^g$/.test(k) ? 'acc' : /time|until|when|^[tT]\d?$/.test(k) ? 'time' : /height|length|distance|along|air|depth|gap|width|^[sdhxlLr]\d?$/.test(k) ? 'length' : k);
+  const walk = (o, k = '') => { if (typeof o === 'number') have.push({ x: Math.abs(o), k: sort(k) }); else if (typeof o === 'string') { if (/^[^a-z]*\d/i.test(o) || /[+*/-]/.test(o)) for (const m of o.matchAll(/\d+(?:\.\d+)?/g)) have.push({ x: +m[0], k: sort(k) }); } else if (Array.isArray(o)) for (const v of o) walk(v, k); else if (o && typeof o === 'object') for (const [q, v] of Object.entries(o)) if (!['restate', 'say', 'id', 'name', 'set'].includes(q)) walk(v, q === 'value' ? String(o.sym || k) : q); };
+  walk(reply?.scene || reply?.sketch || {});
+  const close = (a, b) => Math.abs(a - b) <= 0.011 * Math.max(Math.abs(b), 1e-9), out = [];
+  for (const n of numbersOf(String(text))) {
+    if (!n.kind || n.kind === 'mass' || (n.kind === 'acc' && /\bg\s*(?:=|is|as|to be)\s*$/.test(n.pre)) || n.v === 0) continue;
+    const forms = [n.v, ...(n.kind === 'angle' ? [90 - n.v, 180 - n.v, 360 - n.v] : []), ...(n.raw != null ? [n.raw] : [])], sums = have.length < 24 ? have.flatMap((a, i) => have.flatMap((b, j) => (i !== j && a.k === b.k && a.k === n.kind ? [a.x + b.x, Math.abs(a.x - b.x)] : []))) : [];
+    if (![...have.map((q) => q.x), ...sums].some((h) => forms.some((f) => close(h, Math.abs(f)))) && !out.some((q) => q.value === n.v)) out.push({ value: n.raw ?? n.v, kind: n.kind, near: `${n.pre.split(/\s+/).slice(-5).join(' ')}${n.raw ?? n.v} ${n.post.split(/[\s.]+/)[0]}`.trim() });
+  }
   return out;
 }

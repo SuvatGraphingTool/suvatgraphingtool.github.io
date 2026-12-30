@@ -124,6 +124,8 @@ function ladder(res) {
   if (!fin(L) || !(fin(m) || fin(W))) return null;
   const boxes = { setup: /hinged/.test(t) ? 'hinge' : 'ladder', L, g: gOf(res) };
   if (fin(m)) boxes.m = m; else boxes.W = W;
+  // (a hinged rod's angle is its string's, turned up from the rod; the string at its far end)
+  if (boxes.setup === 'hinge') { const b = givenOf(res, 'theta', 'beta', 'alpha', 'angle'); if (!fin(b)) return null; return { library: 'ladder-against-a-wall', boxes: { ...boxes, beta: b, c: L } }; }
   // its angle: with the wall where the question says so, else with the ground
   const ang = givenOf(res, 'theta', 'alpha', 'angle');
   if (fin(ang)) { if (/(?:to|with) the (?:wall|vertical)/.test(t)) boxes.alpha = ang; else boxes.theta = ang; }

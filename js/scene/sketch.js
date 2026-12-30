@@ -23,6 +23,7 @@
 import { massOf } from './set.js';
 import { LAWS, solveLaws, keyOf } from './laws.js';
 import { SETUPS } from './setups.js';
+import { MORE } from './setups-more.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const DIRS = { right: 0, left: 180, up: 90, down: 270, forward: 0, back: 180, backward: 180 };
@@ -31,6 +32,7 @@ const KINDS = new Set(['force', 'velocity', 'acceleration', 'impulse', 'momentum
 /** units a symbol is usually in, when the sketch does not say */
 const UNIT_OF = { F: 'N', W: 'N', R: 'N', T: 'N', P: 'W', m: 'kg', a: 'm s^-2', g: 'm s^-2', v: 'm s^-1', u: 'm s^-1', s: 'm', h: 'm', x: 'm', d: 'm', r: 'm', l: 'm',
   t: 's', E: 'J', I: 'N s', p: 'kg m s^-1', k: 'N m^-1', mu: '', e: '', theta: '°', M: 'N m', q: 'C', B: 'T', omega: 'rad s^-1', rho: 'kg m^-3', V: 'm^3', A: 'm^2', lambda: 'N' };
+const defaultUnit = (sym) => unitOf(sym);
 export const unitOf = (sym, given) => (typeof given === 'string' ? given : UNIT_OF[String(sym).replace(/_?\d+$/, '').replace(/^([A-Za-z]+).*$/, '$1')] ?? UNIT_OF[String(sym)[0]] ?? '');
 
 /** where a direction points, in degrees anticlockwise from the right; into/out are across the page */
@@ -112,6 +114,8 @@ function solveFixed(sk) {
   const g = fin(sk.g) ? sk.g : 9.8;
   const qs = sk.quantities || [];
   const solved = solveLaws(qs, sk.laws || [], { g });
+  // (an arrangement's own letters keep its own units: the V of a journey is a speed, not a volume)
+  const own = MORE[(sk.laws || []).find((L) => MORE[L?.law])?.law]?.letters, unitOf = (sym, given) => (typeof given === 'string' ? given : own?.[sym] ? own[sym][0] : defaultUnit(sym));
   if (solved.errors.length) return { ok: false, errors: solved.errors };
   const V = solved.values, val = (sym, of) => V.get(keyOf(sym, of)) ?? V.get(keyOf(sym));
   const meta = new Map(qs.map((q) => [keyOf(q.sym, q.of), q]));

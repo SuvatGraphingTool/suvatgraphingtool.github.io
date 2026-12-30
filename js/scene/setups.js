@@ -10,6 +10,8 @@
 //
 // The equations are solved by js/scene/laws.js like any others. Nothing here is a worked answer.
 
+import { MORE_SETUPS, moreFrom } from './setups-more.js';
+
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD), tan = (d) => Math.tan(d * RAD);
 /** one equation: how it is written, its letters, f = 0, what it says; roots: a letter it is not a polynomial in */
@@ -89,6 +91,7 @@ export const SETUPS = {
     E('R sin(alpha) = F_2 sin(phi)', ['R', 'alpha', 'F2', 'phi'], (q) => q.R * sin(q.alpha) - q.F2 * sin(q.phi), 'its angle to the first', { alpha: (q) => { const x = (q.F2 * sin(q.phi)) / q.R; return Math.abs(x) <= 1 ? [Math.asin(x) / RAD] : []; } })] },
   combine: { what: 'm1 at u1 and m2 at u2 (right positive) meet and go on together at v', letters: ['m1', 'u1', 'm2', 'u2', 'v'], eqs: [
     E('m_1 u_1 + m_2 u_2 = (m_1 + m_2)v', ['m1', 'u1', 'm2', 'u2', 'v'], (q) => q.m1 * q.u1 + q.m2 * q.u2 - (q.m1 + q.m2) * q.v, 'momentum is conserved')] },
+  ...MORE_SETUPS,
 };
 
 /** a setup named as a law, as its equations; its own unbound letters stay its own */
@@ -101,7 +104,9 @@ export function expandSetup(L) {
 
 const UNITS = [
   [/^(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²))/, 'acc', 1], [/^(?:km\s*\/\s*h|kmh|kph)\b/, 'speed', 1 / 3.6], [/^mph\b/, 'speed', 0.44704], [/^(?:m\s*\/\s*s|m\s*s\s*(?:\^?[-−]1|⁻¹)|metres? per second|meters? per second)/, 'speed', 1],
+  [/^(?:rpm\b|rev(?:olution)?s?\s*(?:per|\/|a)\s*min)/, 'rpm', 1], [/^rev(?:olution)?s?\s*(?:per|\/|a)\s*s/, 'rpm', 60],
   [/^rad(?:ians?)?\s*(?:\/\s*s|s\s*⁻¹|per second)/, 'omega', 1], [/^(?:N\s*\/\s*m|N\s*m\s*(?:\^?[-−]1|⁻¹))/, 'stiff', 1], [/^N\s*\/\s*kg/, 'acc', 1],
+  [/^(?:kg|kilograms?)\s*(?:\/\s*m|m\s*(?:\^?[-−]|⁻)|per cubic)/, 'density', 1], [/^(?:Pa|pascals?)\b/, 'pressure', 1], [/^kPa\b/, 'pressure', 1000], [/^(?:m²|m\^2|square met)/, 'area', 1], [/^cm²|^cm\^2/, 'area', 1e-4], [/^(?:Hz|hertz)\b/, 'freq', 1], [/^kJ\b/, 'energy', 1000],
   [/^(?:kg|kilograms?)\b/, 'mass', 1], [/^(?:tonnes?|t)\b/, 'mass', 1000], [/^(?:grams?|g)\b/, 'mass', 0.001], [/^(?:kN)\b/, 'force', 1000], [/^(?:N|newtons?)\b/, 'force', 1],
   [/^(?:kW)\b/, 'power', 1000], [/^(?:W|watts?)\b/, 'power', 1], [/^(?:J|joules?)\b/, 'energy', 1], [/^(?:°|degrees?|deg)/, 'angle', 1],
   [/^(?:cm|centimetres?)\b/, 'length', 0.01], [/^(?:mm)\b/, 'length', 0.001], [/^(?:km)\b/, 'length', 1000], [/^(?:m|metres?|meters?)\b/, 'length', 1], [/^(?:s|secs?|seconds?)\b/, 'time', 1], [/^(?:min|minutes?)\b/, 'time', 60],
@@ -109,10 +114,10 @@ const UNITS = [
 /** every number in the words: { v in SI, kind, pre, post }, the words either side of it */
 export function numbersOf(text) {
   const out = [];
-  for (const m of text.matchAll(/(?<![\w.])(\d+(?:\.\d+)?|\.\d+)(?![\d.]*\d)/g)) {
+  for (const m of text.matchAll(/(?<![\w.])(\d{1,3}(?:[, \u00a0]\d{3})+(?!\d)|\d+(?:\.\d+)?|\.\d+)(?![\d.]*\d)/g)) {
     const i = m.index, j = i + m[0].length, rest = text.slice(j).replace(/^[\s ]+/, '');
     const u = UNITS.find(([re]) => re.test(rest));
-    out.push({ v: +m[1] * (u ? u[2] : 1), kind: u ? u[1] : null, pre: text.slice(Math.max(0, i - 60), i).toLowerCase(), post: rest.slice(0, 60).toLowerCase(), i });
+    out.push({ raw: +m[1].replace(/[, \u00a0]/g, ''), v: +m[1].replace(/[, \u00a0]/g, '') * (u ? u[2] : 1), kind: u ? u[1] : null, pre: text.slice(Math.max(0, i - 60), i).toLowerCase(), post: rest.slice(0, 60).toLowerCase(), i });
   }
   return out;
 }
@@ -258,5 +263,5 @@ export function setupFrom(words) {
     return { setup: name, sketch: { g, things: look.things.map(([id, is, on, a]) => ({ id, is, on, ...(fin(a) ? { angle: a } : {}) })), quantities, laws: [{ law: name, bind }],
       arrows, motion: look.circle ? [{ of: 'A', kind: 'circle', r: 'r', v: 'v' }] : [], asks: asks.map((sym) => ({ sym })) } };
   }
-  return null;
+  return moreFrom(rest, { g, taker, last: LAST });
 }

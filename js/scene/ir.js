@@ -303,7 +303,11 @@ export function compile(S0) {
       if (craft) { s.air = REAL_SIZE.altitude[craft]; say(assumed, `the ${t.is} flies ${s.air} m up (not given)`); }
       const hAbove = fin(s.air) ? s.air : fin(s.height) ? s.height : 0;
       if (fin(s.air)) p[1] += s.air; else if (fin(s.height)) p[1] += s.height;
-      if (fin(s.along)) p[0] += s.along;   // this far on along the course from the point (ahead of another, across a field)
+      // this far on along the course from the point (ahead of another, across a field): up or down a slope, along its face
+      if (fin(s.along)) {
+        const on = s.at && hAbove === 0 ? surfaces.find((q) => q.x2 > q.x1 && Math.abs(q.y2 - q.y1) > 1e-9 && ((Math.abs(q.x1 - p[0]) < 1e-6 && Math.abs(q.y1 - p[1]) < 1e-6) || (s.along < 0 && Math.abs(q.x2 - p[0]) < 1e-6 && Math.abs(q.y2 - p[1]) < 1e-6))) : null, L = on && Math.hypot(on.x2 - on.x1, on.y2 - on.y1);
+        if (on && Math.abs(s.along) <= L + 1e-6) { p[0] += (s.along * (on.x2 - on.x1)) / L; p[1] += (s.along * (on.y2 - on.y1)) / L; } else p[0] += s.along;
+      }
       if (hAbove === 0 && (t.launch?.by === 'person' || t.launch?.thrown)) { p[1] += REAL_SIZE.hand; say(assumed, `it leaves a hand ${REAL_SIZE.hand} m above the ground (not given)`); }
       pos[t.id] = [p[0], p[1], 0];
       vel[t.id] = [0, 0, 0];
@@ -371,6 +375,8 @@ export function compile(S0) {
       // (a piece of the course named by what it is — "the wall" — is the piece itself)
       const pieceOf = (w) => !w || byId[w] || shapes.some((q) => q.id === w) ? w : shapes.find((q) => q.is === w || q.piece === w)?.id ?? w;
       steps = t.story.map((st) => stageOf(['hit', 'collide', 'bounce'].includes(st?.do) ? { ...st, thing: pieceOf(st.thing), ...(st.on ? { on: pieceOf(st.on) } : {}) } : st, t, byId, links, host, vel));
+      // (sent through the air at a wall: it flies there first, then strikes it)
+      if (steps[0]?.kind === 'bounce' && steps[0].on && launch && fin(launch.speed) && !host && !t.start?.hangs && ((launch.angle ?? 0) !== 0 || launch.by === 'person' || launch.thrown || fin(t.start?.height) && t.start.height > 0)) steps.unshift({ kind: 'fly' });
       // set off with its launch, unless a vehicle carries it first (then the story's release throws it)
       if (launch && !host && !t.start?.hangs && fin(launch.speed)) vel[t.id] = throwVector(launch.speed, launch.angle, launch.dir || 'forward', 1);
     }
@@ -449,7 +455,8 @@ function stageOf(st, t, byId, links, host, vel) {
       // (its own heading where it says one — down the glide path, then level along the runway — else the vehicle's)
       const own = st.dir != null || st.angle != null;
       const d = heading(own ? st.dir || 'forward' : t.moves?.dir, own ? st.angle : t.moves?.angle), ac = fin(st.accel) ? st.accel : 0;
-      return { kind: 'drive', a: d.map((c) => c * ac), ...(own ? { along: d } : {}), until: until(st.until), ...(typeof st.name === 'string' ? { name: st.name } : {}) };
+      const leg = ac ? null : fin(st.speed) ? st.speed : fin(st.until?.distance) && st.until.time > 0 ? st.until.distance / st.until.time : null;
+      return { kind: 'drive', a: d.map((c) => c * ac), ...(leg != null ? { speed: leg, dir: d } : {}), ...(own ? { along: d } : {}), until: until(st.until), ...(typeof st.name === 'string' ? { name: st.name } : {}) };
     }
     case 'slide': return { kind: 'slide', on: st.on, mu: st.mu, until: until(st.until) };
     case 'swing': return { kind: 'swing', link: st.on, until: until(st.until) || { bottom: true } };
@@ -462,7 +469,7 @@ function stageOf(st, t, byId, links, host, vel) {
     case 'hit': case 'collide': case 'bounce':
       // a thing is struck; a wall, a floor, a trampoline is bounced off
       return byId[st.thing] ? { kind: 'collide', with: st.thing, e: st.e } : { kind: 'bounce', on: st.thing || st.on, e: st.e };
-    case 'wait': return { kind: 'wait', until: st.until === 'hit' || st.hitBy ? { hitBy: st.hitBy || st.by } : fin(st.until) ? { t: st.until } : undefined };
+    case 'wait': return { kind: 'wait', until: st.until === 'hit' || st.hitBy ? { hitBy: st.hitBy || st.by } : fin(st.until) ? { t: st.until } : fin(st.until?.time) || fin(st.time) ? { dt: st.until?.time ?? st.time } : undefined };
     default: return { kind: st.do };
   }
 }
@@ -472,9 +479,9 @@ function stageOf(st, t, byId, links, host, vel) {
 /** the event an ask means: the n-th of its kind (the first by default) */
 function eventFor(run, thing, at, n = 1) {
   const evs = run.events.filter((e) => e.body === thing);
-  const kinds = { lands: ['lands'], land: ['lands'], landing: ['lands'], hits: ['lands', 'collides'], top: ['top', 'turn', 'stops'], highest: ['top', 'turn', 'stops'], release: ['released'], bottom: ['bottom', 'end'], end: ['end'], compressed: ['compressed'], stops: ['stops'], collision: ['collides', 'bounces'], collides: ['collides', 'bounces'], hit: ['collides', 'bounces', 'lands'], impact: ['collides', 'bounces', 'lands'], turn: ['turn'], bounce: ['bounces'], bounces: ['bounces'], rebound: ['bounces', 'leaves'], leaves: ['leaves', 'released'], rest: ['stops'], 'comes to rest': ['stops'], stop: ['stops'], 'lifts off': ['lifts off'], 'lift off': ['lifts off'], liftoff: ['lifts off'], 'take off': ['lifts off'], takeoff: ['lifts off'], 'takes off': ['lifts off'], 'leaves the ground': ['lifts off'], touchdown: ['lands'], 'touches down': ['lands'] };
+  const kinds = { lands: ['lands'], land: ['lands'], landing: ['lands'], hits: ['lands', 'collides'], top: ['top', 'turn', 'stops'], highest: ['top', 'turn', 'stops'], release: ['released'], bottom: ['bottom', 'end'], end: ['end'], compressed: ['compressed'], stops: ['stops'], collision: ['collides', 'bounces', 'lands'], collides: ['collides', 'bounces'], hit: ['collides', 'bounces', 'lands'], impact: ['collides', 'bounces', 'lands'], turn: ['turn'], bounce: ['bounces'], bounces: ['bounces'], rebound: ['bounces', 'leaves'], leaves: ['leaves', 'released'], rest: ['stops'], 'comes to rest': ['stops'], stop: ['stops'], 'lifts off': ['lifts off'], 'lift off': ['lifts off'], liftoff: ['lifts off'], 'take off': ['lifts off'], takeoff: ['lifts off'], 'takes off': ['lifts off'], 'leaves the ground': ['lifts off'], touchdown: ['lands'], 'touches down': ['lands'] };
   const want = kinds[at] || [at];
-  return evs.filter((e) => want.includes(e.kind))[Math.max(0, (fin(n) ? n : 1) - 1)] || null;
+  return evs.filter((e) => want.includes(e.kind) || want.includes(e.was))[Math.max(0, (fin(n) ? n : 1) - 1)] || null;
 }
 
 /** a point of the course named as the moment ("at the ramp's lip", "ramp.top", "the cliff edge"): when it first passes over it */
@@ -599,7 +606,14 @@ export function answer(S, run, compiled) {
     }
     const start = run.events.find((e) => e.body === thing && e.kind === 'released') || { t: 0, ...b.at(0) };
     const DRIVING = ['driving force', 'tension', 'thrust', 'lift', 'engine force', 'braking force'];
-    const at = a.at || (['angle', 'acceleration', 'force', ...DRIVING].includes(a.q) ? 'start' : 'lands');   // ("at what angle must it be fired": the launch; "its acceleration": as it sets off)
+    const at = a.at || (['angle', 'acceleration', 'force', ...DRIVING].includes(a.q) ? 'start' : /^(?:average|mean) speed$/.test(a.q) ? 'end' : 'lands');   // ("at what angle must it be fired": the launch; "its acceleration": as it sets off)
+    // by how long one beats another over the same course: when each gets to the place, from the same start
+    if (a.q === 'lead') {
+      const o = run.bodies[a.with || a.other], d = at && typeof at === 'object' ? at.distance : null; if (!o || !fin(d)) { out.push({ ask: a, ok: false, why: 'say who against, and how long the race is' }); continue; }
+      const xa = b.at(0).p[0], xb = o.at(0).p[0], X = Math.min(xa, xb) + d, H = horizon(run), when = (q) => firstCross((t) => { const w = q.at(t); return w ? w.p[0] - X : null; }, 0, H), ta = when(b), tb = when(o);
+      if (ta == null || tb == null) { out.push({ ask: a, ok: false, why: `they do not both get to ${num3(d)} m` }); continue; }
+      run.end = Math.max(run.end || 0, ta, tb); out.push({ ask: a, ok: true, value: Math.abs(ta - tb), unit: 's', t: Math.max(ta, tb), first: ta <= tb ? thing : a.with || a.other }); continue;
+    }
     const E = at === 'start' || (at === 'release' && !run.events.some((e) => e.body === thing && e.kind === 'released')) ? { t: start.t, p: start.p, v: start.v }
       : at === 'meet' || at === 'meets' || at === 'catch' ? meeting(run, thing, a.with || a.other, start.t)
       : at && typeof at === 'object' && (at.meet || at.meets || at.with) ? meeting(run, thing, at.meet || at.meets || at.with, start.t)
@@ -620,6 +634,11 @@ export function answer(S, run, compiled) {
     let value = null, unit = '';
     switch (a.q) {
       case 'time': value = E.t - (a.from === 'start' ? 0 : start.t); unit = 's'; break;
+      // the whole way there over the whole time, its rests included
+      case 'average speed': case 'mean speed': {
+        const T = E.t - start.t, N = 2000; let L = 0, q0 = b.at(start.t)?.p; for (let i = 1; i <= N && q0; i++) { const q = b.at(start.t + (T * i) / N)?.p; if (!q) break; L += vec.len(vec.sub(q, q0)); q0 = q; }
+        value = T > 0 ? +(L / T).toPrecision(9) : null; unit = 'm s^-1'; break;
+      }
       case 'distance': case 'range': {
         // measured from: another thing (where it is then), a point of the course ("cliff.edge", "hill.bottom"), an earlier landing, or where it set off
         // ("how far up the hill" with no from: from where the hill begins)
@@ -695,6 +714,8 @@ export function answer(S, run, compiled) {
         const av = vec.sub(v1, v0).map((c) => c / (t1 - t0)), vv = vec.len(v1) > 1e-9 ? v1 : av;
         const L = vec.len(vv) || 1, u = vv.map((c) => c / L), m = massFor(thing);
         value = m * (av[0] * u[0] + av[1] * u[1] + av[2] * u[2]) + m * (compiled.world.g ?? 9.8) * u[1];
+        // (a cable only ever pulls up, whichever way the lift on it is going)
+        if (['tension', 'lift'].includes(a.q) && Math.abs(u[1]) > 0.999) value = Math.abs(value);
         if (a.q === 'braking force') value = -value;
         unit = 'N'; break;
       }
@@ -815,6 +836,14 @@ export function meant(S0) {
     const at = String(t?.start?.at || ''), [base, point] = at.split('.'), i = S.course.findIndex((p) => p && (p.id === base || (!p.id && p.piece === base)));
     if (i < 0) continue;
     const p = S.course[i], next = S.course[i + 1];
+    // the height it starts from said twice: at the edge of the 24.5 m cliff, and 24.5 m up
+    if (kindOf(p) === 'drop' && fin(p.height) && ['edge', 'top', 'start'].includes(point) && Math.abs((t.start.height ?? t.start.air ?? 0) - p.height) < 1e-9) { delete t.start.height; delete t.start.air; }
+    // sliding from rest from the bottom of a slope, with nothing to send it up: it is at the top, coming down
+    const pushed = [t.launch, t.moves, ...(t.story || [])].some((o) => o && (o.speed > 0 || (fin(o.accel) && o.accel) || o.force || o.thrust || o.speed === '?' || o.by));
+    if (['rise', 'fall'].includes(kindOf(p)) && fin(p.angle) && ['bottom', 'start'].includes(point) && !pushed && !t.start.in && !t.start.hangs && ((t.story || []).some((st) => /^(slide|roll|follow)$/.test(st?.do || '')) || t.moves || fin(p.length) && t.start.along === p.length) && !S.things.some((o) => o !== t && [o?.start?.at, o?.with].includes(t.id))) {
+      const from = `${base}.${point}`; S.course[i] = { ...p, id: base, piece: 'slope' }; t.start = { at: `${base}.top` }; delete t.moves; delete t.story;
+      for (const a of S.asks || []) if (a && (a.at === from || a.at === `${base}.top` || ['end', 'bottom', 'top', 'stops', undefined].includes(a.at)) && a.q !== 'time') a.at = 'bottom';
+    }
     // sliding down a sheer drop: a track down it, smooth unless it says so
     if (kindOf(p) === 'drop' && (t.story || []).some((st, j) => j === 0 && /^(slide|follow|roll)$/.test(st?.do || '') && (!st.on || st.on === base))) {
       S.course[i] = { ...p, id: base, piece: 'slope', angle: fin(p.angle) ? p.angle : 40, mu: fin(p.mu) ? p.mu : 0, is: p.is || 'track' };

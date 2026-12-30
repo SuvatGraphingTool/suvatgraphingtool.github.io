@@ -1,0 +1,319 @@
+[
+ {
+  "kind": "gcse",
+  "text": "A sprinter accelerates from rest to 9 m/s in 3 seconds. What is her acceleration, and how far does she go in that time?",
+  "want": [
+   3.0,
+   13.5
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A skateboarder of mass 50 kg rolls from rest down a smooth ramp 1.8 m high. Taking g as 10 N/kg, how fast is she moving at the bottom?",
+  "want": [
+   6.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A 1500 kg car brakes from 20 m/s to rest in 50 m. Work out the braking force.",
+  "want": [
+   6000.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A spring stretches by 4 cm when a 6 N weight is hung from it. What is its spring constant?",
+  "want": [
+   150.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A crane raises a 800 kg girder by 15 m in 20 s. Taking g = 10 N/kg, calculate the useful power of the crane.",
+  "want": [
+   6000.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A cricket ball of mass 0.16 kg moving at 25 m/s is caught and brought to rest in 0.08 s. What average force acts on the ball?",
+  "want": [
+   50.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A bus moves at 12 m/s for 30 s, then slows steadily to a stop in 8 s. How far does it travel altogether?",
+  "want": [
+   408.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A girl weighing 500 N sits 1.4 m from the middle of a seesaw. How far from the middle must a boy weighing 700 N sit for it to balance?",
+  "want": [
+   1.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A ball is projected from ground level at 28 m/s at an angle of 30° above the horizontal. Find the greatest height it reaches and its horizontal range.",
+  "want": [
+   10.0,
+   69.28203
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is thrown vertically upwards at 21 m/s. For how long is it more than 10 m above its starting point?",
+  "want": [
+   3.19438
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block A of mass 0.4 kg lies on a rough horizontal table and is attached by a light string over a smooth pulley at the edge to a ball B of mass 0.6 kg hanging freely. The coefficient of friction between A and the table is 0.3. Find the acceleration of the system and the tension in the string.",
+  "want": [
+   4.704,
+   3.0576
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is thrown horizontally at 14 m/s from the top of a cliff and hits the sea 3 s later. Find the height of the cliff and the speed of the stone as it hits the sea.",
+  "want": [
+   44.1,
+   32.56317
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle P of mass 2 kg moving at 5 m/s collides directly with a particle Q of mass 3 kg moving at 1 m/s in the same direction. After the collision Q moves at 3 m/s. Find the speed of P after the collision and the coefficient of restitution.",
+  "want": [
+   2.0,
+   0.25
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car travels along a straight road. It passes A at 10 m/s and B at 24 m/s, accelerating uniformly. The distance AB is 340 m. Find the time taken to travel from A to B.",
+  "want": [
+   20.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A box of mass 12 kg is held at rest on a rough plane inclined at 35° to the horizontal by a force up the plane of 40 N. The box is about to slide down. Find the coefficient of friction.",
+  "want": [
+   0.28498
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two cars start from the same point at the same time. One travels due north at 16 m/s and the other due east at 12 m/s. How far apart are they after 30 s?",
+  "want": [
+   600.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle moves in a straight line so that its velocity is v = 6t - t² m/s. Find the distance it travels between t = 0 and t = 6.",
+  "want": [
+   36.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A golf ball is struck from a tee 5 m above a level fairway at 35 m/s at 40° above the horizontal. How far from the foot of the tee does it land?",
+  "want": [
+   128.79624
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A van of mass 1600 kg tows a trailer of mass 400 kg along a level road. The driving force is 3000 N and the resistances on the van and trailer are 500 N and 300 N. Find the acceleration and the tension in the tow bar.",
+  "want": [
+   1.1,
+   740.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform ladder of mass 20 kg rests against a smooth vertical wall with its foot on rough ground, at 65° to the ground. Find the friction force at the ground.",
+  "want": [
+   45.69815
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone tied to a string 0.6 m long moves in a horizontal circle on a smooth table at 3 m/s. The stone has mass 0.25 kg. Find the tension in the string.",
+  "want": [
+   3.75
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A ball falls from rest from a height of 2.5 m on to a horizontal floor. The coefficient of restitution between the ball and the floor is 0.7. How high does it rise after the bounce?",
+  "want": [
+   1.225
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A balloon is rising at 4 m/s when a sandbag is dropped from it. The sandbag reaches the ground 5 s later. How high was the balloon when the sandbag was released?",
+  "want": [
+   102.5
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A train 120 m long travelling at 15 m/s passes completely through a tunnel 480 m long. How long does it take?",
+  "want": [
+   40.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A body of mass 5 kg is acted on by a horizontal force of 20 N to the right and a force of 15 N vertically upwards on a smooth table. Find the magnitude of the resultant of these two forces.",
+  "want": [
+   25.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A lead shot is dropped down a mine shaft and is heard to hit the bottom 4 s later. Ignoring the time for the sound to travel, how deep is the shaft and how fast does the shot hit the bottom?",
+  "want": [
+   78.4,
+   39.2
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A motorcyclist rides round a circular track of radius 50 m at 20 m/s. Find his acceleration.",
+  "want": [
+   8.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "Two trains approach each other on parallel tracks, one at 25 m/s and the other at 35 m/s. They are 3 km apart. How long is it before they meet?",
+  "want": [
+   50.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A hammer of mass 2 kg moving at 6 m/s drives a nail 1.5 cm into a block of wood. Find the average resisting force of the wood.",
+  "want": [
+   2400.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A satellite moves round the Earth in a circle of radius 8000 km at 7 km/s. How long does it take to go once round?",
+  "want": [
+   7180.78321
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A wizard drops a cauldron from a broomstick flying level at 9 m/s, 30 m above a village. How far ahead of the point below where he let go does it land?",
+  "want": [
+   22.26922
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A dragon of mass 900 kg takes off vertically with an acceleration of 2 m/s². What upward force do its wings provide?",
+  "want": [
+   10620.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A penguin slides on its belly across level ice at 5 m/s and comes to rest after 12.5 m. What is the coefficient of friction?",
+  "want": [
+   0.10204
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A pirate fires a cannonball at 60 m/s at 20° above the horizontal from a deck 8 m above the sea. How long is it in the air?",
+  "want": [
+   4.54706
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A hippo of mass 1800 kg jumps off a bridge 6 m high into a lake. How fast does it hit the water?",
+  "want": [
+   10.84435
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A robot vacuum cleaner moves at 0.3 m/s for 10 s, turns round and comes back at 0.5 m/s. How long does the return take?",
+  "want": [
+   6.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A snowball rolls from rest down a 25 m slope at 2 m/s². What is its speed at the bottom and how long does it take?",
+  "want": [
+   10.0,
+   5.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A teapot slides off a table 0.8 m high at 1.5 m/s. How far from the foot of the table does it hit the floor?",
+  "want": [
+   0.60609
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A banana is thrown straight up at 7 m/s by a monkey sitting in a tree 6 m above the ground. How long is it before the banana lands on the ground?",
+  "want": [
+   2.03136
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An astronaut on the Moon, where g = 1.6 m/s², throws a hammer upwards at 8 m/s. How high does it go and how long is it before it comes back to his hand?",
+  "want": [
+   20.0,
+   10.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A sofa of mass 60 kg is dragged across a carpet by a horizontal force of 250 N. The coefficient of friction is 0.4. Find its acceleration.",
+  "want": [
+   0.24667
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A squirrel on a branch 9 m up drops a nut at the same moment as another squirrel on the ground throws a nut straight up at 12 m/s. When do the nuts meet?",
+  "want": [
+   0.75
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A fire engine squirts water at 25 m/s at 60° to the horizontal at a building 20 m away. How high up the building does the water hit?",
+  "want": [
+   22.09702
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A piano of mass 250 kg hangs at rest from two ropes, each at 30° to the vertical. Find the tension in each rope.",
+  "want": [
+   1414.50816
+  ]
+ }
+]
