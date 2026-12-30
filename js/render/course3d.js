@@ -1163,17 +1163,25 @@ export function buildCourse(c, plan) {
     for (let x = -L / 2 + 0.6; x < -L / 2 + boxL - 0.3; x += 1.2) g.add(at(mesh(new THREE.BoxGeometry(0.05, H - floor - 0.1, W + 0.02), matt(0xd8d6ce), false), x, floor + (H - floor) / 2, 0));
     }
     const ch = Math.min(H - 0.45, 2.8);
-    g.add(at(rbox(cab, ch - 0.5, W, 0.16, cabM), L / 2 - cab / 2, 0.5 + (ch - 0.5) / 2, 0));
-    if (H - ch > 0.05) g.add(at(rbox(cab * 0.86, H - ch + 0.04, W - 0.2, 0.1, cabM), L / 2 - cab / 2 - cab * 0.07, ch + (H - ch) / 2 - 0.02, 0));
-    g.add(at(mesh(new THREE.BoxGeometry(0.03, ch * 0.32, W - 0.3), glass, false), L / 2 + 0.005, ch * 0.75, 0));
-    for (const sz of [-1, 1]) g.add(at(mesh(new THREE.BoxGeometry(cab * 0.5, ch * 0.28, 0.02), glass, false), L / 2 - cab * 0.38, ch * 0.74, sz * (W / 2 + 0.005)));
+    // the cab: one shell from a side profile — the face upright to the dash, the windscreen raked back from it, the roof
+    // rounded over into it, a high sleeper roof — not a box with a box on top
+    { const top = flat ? 3.15 : H, cb = 0.5, yW = cb + (top - cb) * 0.45, xf0 = cab / 2, rk = 0.24;
+      const prof = new THREE.Shape(); prof.moveTo(-cab / 2, cb); prof.lineTo(xf0, cb); prof.lineTo(xf0, yW); prof.lineTo(xf0 - rk, top - 0.32);
+      prof.quadraticCurveTo(xf0 - rk - 0.06, top, xf0 - rk - 0.38, top); prof.lineTo(-cab / 2 + 0.14, top); prof.quadraticCurveTo(-cab / 2, top, -cab / 2, top - 0.14); prof.closePath();
+      const cw = W - 0.1, cg = new THREE.ExtrudeGeometry(prof, { depth: cw, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 8 }); cg.translate(0, 0, -cw / 2);
+      g.add(at(mesh(cg, cabM), L / 2 - cab / 2, 0, 0));
+      const xF = L / 2, wsH = Math.hypot(rk, top - 0.32 - yW), ws = mesh(new THREE.BoxGeometry(0.03, wsH * 0.84, W - 0.42), glass, false);
+      ws.position.set(xF - rk / 2 + 0.05, (yW + top - 0.32) / 2 + 0.02, 0); ws.rotation.z = Math.atan2(rk, top - 0.32 - yW); g.add(ws);
+      for (const sz of [-1, 1]) g.add(at(mesh(new THREE.BoxGeometry(cab * 0.46, (top - 0.45 - yW) * 0.78, 0.02), glass, false), xF - rk - cab * 0.26, (yW + top - 0.4) / 2 + 0.04, sz * (W / 2 + 0.006)));
+      g.add(at(rbox(0.28, 0.06, W - 0.3, 0.02, cabM), xF - rk + 0.04, top - 0.3, 0));   // the sun visor, over the screen
+    }
     // the cab's face and fittings: a grille, a bumper, a sun visor, the door's shut line, its steps, mirrors on arms,
     // a fuel tank and side guards between the wheels — so it reads as a lorry and not a painted box
     const xf = L / 2, grilleM = matt(0x1c1f23, { roughness: 0.6 });
     g.add(at(rbox(0.05, ch * 0.3, W - 0.5, 0.02, grilleM), xf + 0.01, 0.5 + ch * 0.2, 0));
     for (let i = 1; i < 6; i++) g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.025, W - 0.56), chrome, false), xf + 0.02, 0.5 + ch * 0.05 + (i * ch * 0.3) / 6, 0));
     g.add(at(rbox(0.22, 0.32, W + 0.04, 0.05, matt(0x26292d)), xf + 0.04, 0.5, 0));                                // the bumper
-    g.add(at(rbox(0.3, 0.06, W - 0.2, 0.02, cabM), xf + 0.12, ch * 0.92, 0));                                   // the sun visor
+
     for (const sz of [-1, 1]) {
       const z = sz * (W / 2 + 0.006);
       g.add(at(mesh(new THREE.BoxGeometry(0.02, ch * 0.62, 0.012), grilleM, false), xf - cab * 0.82, 0.5 + ch * 0.36, z));   // the door's back edge
