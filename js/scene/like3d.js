@@ -560,7 +560,7 @@ export function sceneLike(result, { title = '' } = {}) {
       const v = grounded.vel(tl), landing = v.y < -0.05 && !grounded.light, w = landing ? clamp((u - 0.04) / 0.4, 0, 1) : 0;
       if (w > 0) {
         // (blended about the plane, not across the airfield: the offsets from it are eased, so it stays in the picture throughout)
-        const Q = [q.x, q.y, q.z], pos = [-75, 16, 30], look = [240, Math.max(0, q.y - 40) - q.y, -4], k = w * w * (3 - 2 * w);
+        const Q = [q.x, q.y, q.z], pos = [-75, 18, 13], look = [240, Math.max(0, q.y - 40) - q.y, 0], k = w * w * (3 - 2 * w);
         const P2 = side.pos.map((a, i) => Q[i] + (a - Q[i]) + (pos[i] - (a - Q[i])) * k), L2 = side.look.map((a, i) => Q[i] + (a - Q[i]) + (look[i] - (a - Q[i])) * k);
         // (and never looking so far ahead that the plane leaves the picture: the look is drawn towards it until it is
         // within 16° of the middle)
