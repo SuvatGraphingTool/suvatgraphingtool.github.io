@@ -28,7 +28,7 @@ import { buildCourse, creatureOf } from '../render/course3d.js';
 import { T, num } from '../notation.js';
 import { normaliseSet } from './set.js';
 import { holdArrows } from '../render/util.js';
-import { objectOf } from './objects.js';
+import { objectOf, phraseOf } from './objects.js';
 import { heightOf, lengthOf, INDOORS, OUTDOORS, WHO } from './sizes.js';
 import { isPerson, dressOf } from './people.js';
 import { cleanSpec } from '../render/objects3d.js';
@@ -82,7 +82,7 @@ const STREAM = /\b(?:water|foam|oil|steam|hose|squirt|spray)[ -]?(?:jet|stream|s
 const MADE = /^(?:lead|iron|steel|metal|brass|heavy|small|smooth|solid|wooden|glass|copper|large|tiny|light)\s+/;
 /** aircraft that are not aeroplanes, each with a model of its own (js/scene/objects-third.js) */
 export const OTHER_CRAFT = /helicopter|chopper|biplane|triplane|spitfire|microlight|paraglider|hang[- ]?glider|concorde|airship|zeppelin|blimp/;
-const OWN = /\b(apple|banana|egg|coconut|orange|lemon|coin|brick|hammer|barrel|tyre|bowling ball|rugby ball|melon|watermelon|pumpkin|balloon|rocket|missile|firework|bucket|ladder|ice cream van|ice-cream van|jet[- ]?ski|cable[- ]car|ambulance|(?<!toy )tractor|fire (?:engine|truck)|roller[- ]?coaster(?: car| carriage)?|coaster car|jelly bab(?:y|ie)|record player|roast(?:ed)? chicken|gravy boat|bus stop|aircraft carrier|(?:cruise|container|battle|war|pirate|viking|sailing|cargo) ?ship|galleon|ghost train|train set|monster truck|formula (?:one|1) car|f1 car|racing car|limousine|limo|hearse|camper ?van|disco ball|steel ball[- ]bearing|ball[- ]bearing|milk float|vacuum cleaner|garden gnome|trainer|(?:bar of )?soap|chocolate bar|gold bar|bar of chocolate|bar of gold|pencil|branch|twig|roof tile|chess piece|hovercraft|air ?ship|zeppelin|space ?ship|unicorn|gorilla|bat|walking stick|skateboard)s?$/;
+const OWN = /\b(apple|banana|egg|coconut|orange|lemon|coin|brick|hammer|barrel|tyre|bowling ball|rugby ball|melon|watermelon|pumpkin|balloon|rocket|missile|firework|bucket|ladder|ice cream van|ice-cream van|jet[- ]?ski|cable[- ]car|ambulance|(?<!toy )tractor|fire (?:engine|truck)|roller[- ]?coaster(?: car| carriage)?|coaster car|jelly bab(?:y|ie)|van de graaff(?: generator)?|(?:plane|concave|convex) mirror|(?:electric|ceiling|desk) fan|record player|roast(?:ed)? chicken|gravy boat|bus stop|aircraft carrier|(?:cruise|container|battle|war|pirate|viking|sailing|cargo) ?ship|galleon|ghost train|train set|monster truck|formula (?:one|1) car|f1 car|racing car|limousine|limo|hearse|camper ?van|disco ball|steel ball[- ]bearing|ball[- ]bearing|milk float|vacuum cleaner|garden gnome|trainer|(?:bar of )?soap|chocolate bar|gold bar|bar of chocolate|bar of gold|pencil|branch|twig|roof tile|chess piece|hovercraft|air ?ship|zeppelin|space ?ship|unicorn|gorilla|bat|walking stick|skateboard)s?$/;
 /** What a body is drawn as: { family, sprite } (sprite: the 3D stage's own mover, or 'none' when the course builds it). */
 export function familyOf(noun, { swings = false, look = null } = {}) {
   const n = String(noun || '').trim(), lo = n.toLowerCase();
@@ -95,6 +95,7 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
   { const own = OWN.test(lo) || /\b(toy|model|paper|remote[- ]control\w*|rc)\b/.test(lo) ? cleanSpec(objectOf(lo, look) || objectOf(lo.replace(/\b(toy|model)\b/g, '').trim(), look)) : null; if (own) return { family: 'object', sprite: 'none', obj: own }; }
   // (before the cars: a police motorcycle is a motorcycle; whoever rides one is on it)
   if (/\b(motorbike|motorcycle|motor bike|scooter|moped|dirt bike|stunt bike|quad bike)s?$/.test(lo) || /^(?:\w+ )?(?:motor-?cyclist|motorbiker|biker|stunt rider|motorcycle (?:rider|racer))s?$/.test(lo)) return { family: 'motorbike', sprite: 'none' };
+  if (/\b(?:police|traffic|security|prison) (?:officer|constable|guard|warden)s?$|\b(?:bus|lorry|taxi|train|van|racing|car) driver$|\bjack (?:and|&) jill$/.test(lo)) return { family: 'person', sprite: 'jumper' };
   if (/\bshot ?putt?$|^shot$/.test(lo)) return { family: 'ball', sprite: 'shot' };
   if (VEHICLE[n] || VEHICLE[lo]) return { family: VEHICLE[n] || VEHICLE[lo], sprite: 'none' };
   // (a vehicle named in more words — a propeller plane, a light aircraft, a red sports car, a fire engine: by its last
@@ -113,13 +114,15 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
   if (creatureOf(lo)) return { family: 'creature', sprite: 'none' };
   if (/^(skier|snowboarder|ski[ -]?jumper|downhill skier|slalom skier)s?$/.test(lo)) return { family: 'skier', sprite: 'none' };
   if (PEOPLE.test(lo) || new RegExp(`${WHO.source.slice(0, -2)}$`, 'i').test(lo)) return { family: 'person', sprite: 'jumper' };
-  if (/^(block|crate|box|brick|sledge|sled|trolley|load|package)$/.test(lo)) return { family: 'block', sprite: 'none' };
+  if (/^(block|crate|box|brick|trolley|load|package)$/.test(lo)) return { family: 'block', sprite: 'none' };
   if (lo === 'parcel' || lo === 'package' || lo === 'supplies' || lo === 'aid') return { family: 'parcel', sprite: 'none' };
   // what has a shape of its own but no model: a board or a plank is a thin board, a rod or a javelin a pole, a rock a stone,
   // any ball a ball (a cricket ball as one), and a thing the question does not describe ('a projectile') a ball
   const one = lo.replace(/^(a|an|the)\s+/, '').replace(/\s+of\s+\w+$/, '');
   if (MADE.test(one) && (PLAIN.test(one.replace(MADE, '')) || /^balls?$/.test(one.replace(MADE, '')))) return { family: 'ball', sprite: 'shot' };
-  if (LONG[one]) return { family: 'plank', sprite: 'none', long: LONG[one] };
+  // (a phrase: a shape in a material, a vessel with something in it, a heap of things — but a ball, whatever its colour, is a ball)
+  if (/\s/.test(lo) && (/ of /.test(lo) || !/\b(balls?|spheres?|beads?|marbles?)$/.test(lo))) { const q = cleanSpec(phraseOf(lo)); if (q) return { family: 'object', sprite: 'none', obj: q }; }
+  { const long = LONG[one] || (/^\S+ \S+$/.test(one) && !objectOf(n, look) ? LONG[one.split(' ')[1]] : null); if (long) return { family: 'plank', sprite: 'none', long }; }   // (a wooden door, a long board)
   if (STONE.test(one)) return { family: 'ball', sprite: 'stone' };
   const camel = one.replace(/\s+(\w)/g, (_, c) => c.toUpperCase());
   const s0 = figureOf3(camel);
@@ -128,7 +131,7 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
   const s = figureOf3(n);
   if (s === 'parcel') {
     // an ordinary thing: built from its parts (js/scene/objects.js), or as the reader described it
-    const obj = cleanSpec(objectOf(n, look));
+    const obj = cleanSpec(objectOf(n, look) || phraseOf(n));
     return obj ? { family: 'object', sprite: 'none', obj } : { family: 'parcel', sprite: 'none' };   // (a noun with no model and no description: a parcel of its own size)
   }
   if (s === 'car' || s === 'truck') return { family: s === 'car' ? 'car' : 'lorry', sprite: 'none' };
@@ -768,12 +771,14 @@ export function sceneLike(result, { title = '' } = {}) {
 
   // the subject never smaller than about 4% of the picture's height: a ball, a stone, a parcel drawn larger than
   // life up to a point, and a ring round it beyond that (scene.over)
+  // (what goes down a made slope is what the question is about: drawn about a tenth of the picture high, as a plain block or not)
+  const onSlope = (b) => shapes.some((s) => (s.piece === 'ramp' || s.piece === 'slope') && s.to && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT && [0, 0.15, 0.4, 0.7].some((u) => { const p = b.pos(b.t0 + (tMax - b.t0) * u), w = (p.x - s.from[0]) / ((s.to[0] - s.from[0]) || 1); return w >= -0.02 && w <= 1.02 && Math.abs(p.y - (s.from[1] + w * (s.to[1] - s.from[1]))) < 0.05; }));
   const wellW = shapes.find((s) => s.piece === 'well')?.width;
   for (const b of bodies) if (b.ballR) {
-    const want = frameH * (wellW ? 0.03 : 0.02);   // (a stone down a well a little larger: it is seen against the shaft)
+    const want = frameH * (wellW ? 0.03 : onSlope(b) ? 0.036 : 0.02);   // (a stone down a well a little larger: it is seen against the shaft)
     let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
     if (wellW) r = Math.min(r, wellW * 0.3, 0.09);   // (a stone in the hand is fist-sized: no bigger than his head)
-    if (kind === 'track') r = Math.min(r, 0.16);
+    if (kind === 'track' && !onSlope(b)) r = Math.min(r, 0.16);
     if (cliffCar) r = Math.min(r, b.ballR * 1.25);   // (the frame opens close on the car: a ball by it its own size, near enough — not a football as big as the driver)
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
@@ -787,9 +792,9 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   // (an ordinary thing out in the open, seen from far off, is drawn larger than life as far as it must be to be seen; in a room it is its own size, near enough)
-  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? 0.075 : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? 0.14 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : big < 0.12 ? 3.2 : big < 0.22 ? 2.4 : 1.7) : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
+  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? 0.075 : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? 0.14 : onSlope(b) ? 0.13 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : big < 0.12 ? 3.2 : big < 0.22 ? 2.4 : 1.7) : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
   // (a block on its own: never under a sixteenth of the picture's height)
-  if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * 0.062) / sub.side, 1, 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
+  if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * (onSlope(sub) ? 0.11 : 0.062)) / sub.side, 1, onSlope(sub) ? 5 : 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
   for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : b.by ? 3.6 : b.flight ? 2.2 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
   // (and somebody flung a long way: seen from far off, to twice their size)
@@ -1024,7 +1029,7 @@ function overScene(g, t, o, plan, bodies) {
 
   // the sizes the question gives, each on its thing: a short slope's length along it, the floor to a spring, a bus's
   // height and the gap to it, the height of what something leaps from (each a line with its ends ticked, and the size)
-  const dim = (A, B, label, { side = 1, z = 1.2 } = {}) => {
+  const dim = (A, B, label, { side = 1, z = 1.2, along = 0.5 } = {}) => {
     const a = at(A[0], A[1], z), b = at(B[0], B[1], z); if (!a.seen || !b.seen) return;
     const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy); if (ul < 34) return;   // (too short to read with its label beside it: left out)
     const nx = (-uy / ul) * side, ny = (ux / ul) * side;
@@ -1032,14 +1037,14 @@ function overScene(g, t, o, plan, bodies) {
       line([a, b], { width: 1.6, alpha: 0.9 });
       for (const q of [a, b]) line([{ x: q.x - nx * 6, y: q.y - ny * 6, seen: true }, { x: q.x + nx * 6, y: q.y + ny * 6, seen: true }], { width: 1.6 });
     });
-    L.add(label, (a.x + b.x) / 2 + nx * 16, (a.y + b.y) / 2 + ny * 16 + 5, { color: ink, size: 13, weight: 800, align: 'center', pri: 6, maxPush: 18 });
+    L.add(label, a.x + (b.x - a.x) * along + nx * 16, a.y + (b.y - a.y) * along + ny * 16 + 5, { color: ink, size: 13, weight: 800, align: 'center', pri: 6, maxPush: 18 });
   };
   const metres = (v) => T`${num(v, 2, { trim: true })} [m]`;
   plan.shapes.forEach((s, i) => {
     const prev = plan.shapes[i - 1];
     if ((s.piece === 'slope' || s.piece === 'hill' || s.piece === 'ramp') && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT) {
-      const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]), d = 0.32, ux = (s.to[0] - s.from[0]) / len, uy = (s.to[1] - s.from[1]) / len;
-      dim([s.from[0] - uy * d, s.from[1] + ux * d], [s.to[0] - uy * d, s.to[1] + ux * d], metres(len), { side: -Math.sign(ux) || 1, z: 0.62 });
+      const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]), d = Math.min(len * 0.3, Math.max(0.32, 0.22 + Math.max(0, ...plan.things.filter((b) => ['block', 'object', 'parcel', 'ball'].includes(b.family)).map((b) => (b.size?.top || 0))))), ux = (s.to[0] - s.from[0]) / len, uy = (s.to[1] - s.from[1]) / len;
+      dim([s.from[0] - uy * d, s.from[1] + ux * d], [s.to[0] - uy * d, s.to[1] + ux * d], metres(len), { side: -Math.sign(ux) || 1, z: 0.62, along: 0.76 });   // (its size towards the foot, clear of the arrows on what slides)
       // rough or smooth, said on the slope itself, below it (the length is above): what the question says of its surface
       if (fin(s.mu)) { const m = at((s.from[0] + s.to[0]) / 2 + uy * 0.5, (s.from[1] + s.to[1]) / 2 - ux * 0.5, 0.62); if (m.seen) L.add(s.mu > 0 ? `rough, ${T`mu = ${num(s.mu, 2, { trim: true })}`}` : 'smooth', m.x, m.y + 14, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 18 }); }
     }
