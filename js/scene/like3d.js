@@ -467,7 +467,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const inclines = shapes.filter((s) => s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill');
   const kind = hasWell ? 'well' : air ? 'air' : grounded ? 'runway' : indoor ? 'lab' : cranes.length || (cliffCar && cliffCar.vPeak < 1e-3) ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
   const sideways = carrier && across > 1;   // (thrown out of a side window: seen from a little ahead and above)
-  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [14, 9, 40, 0.8, 0.8], runway: [24, 5, 40, 0.86, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [30, 17, 38, 0.8, 0.8] : carrier?.family === 'lorry' ? [30, 7, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
+  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [14, 9, 40, 0.8, 0.8], runway: [24, 5, 40, 0.86, 0.8], lab: [14, 6, 35, 0.84, 0.84], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [24, 34, 38, 0.8, 0.8] : carrier?.family === 'lorry' ? [30, 7, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 20, 40, 0.75, 0.78], field: [12, 7, 40, 0.75, 0.8] }[kind];
   // (a workshop slope is looked down on, so the floor it stands on fills the picture and the bare wall above goes out of it)
   // (a leap onto a thing — a goat onto a bus — is seen from behind the one who leaps, three-quarter on: it is near and
   // large, and the thing it lands on runs away from it, whole, in perspective)
@@ -477,7 +477,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // stands on near the lower one, the camera a little above it (on a bank) — the trees fill the band between the two,
   // the undergrowth the strip in front (js/render/course3d.js dress), so no part of it is empty lawn or empty sky
   // (a throw out sideways is looked down on more: it lands on the road or its verge, and a crash barrier would hide it from low)
-  const thirds = { field: [0.34, 0.7], track: sideways ? [0.2, 0.72] : [0.34, 0.68], 'three-quarter': [0.33, 0.72] }[kind];
+  const thirds = { field: [0.34, 0.7], track: sideways ? [0.1, 0.74] : [0.34, 0.68], 'three-quarter': [0.33, 0.72] }[kind];
   if (kind === 'lab') { F.z0 = Math.max(F.z0, -0.3); F.z1 = Math.min(F.z1, 0.3); }   // (a rig on a bench is thin: framed by its own depth)
   const floor = (x) => (indoor ? 0.3 : raised && !hasWell && !(cranes.length && waterLow) ? groundY(x) + Math.min(14, span * 0.05) * 0.5 + 1.6 : hasWell ? -Infinity : (waterLow ? 3 : 1.2));
   const zMid = (F.z0 + F.z1) / 2;

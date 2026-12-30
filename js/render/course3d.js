@@ -747,6 +747,7 @@ export function buildCourse(c, plan) {
       if (kb) kerb(n0 + 0.08);
       if (R.pavement !== false) { footway(ne, ne + 1.74); ne += 1.74; if (kb) { kerb(ne + 0.05); ne += 0.1; } }
       verge(ne, ne + 1.9);
+      bare.push([f0 - 0.3, ne + 1.9]);   // (nothing wild grows on the carriageway, the footway or the mown verge)
       if (kb) kerb(f0 - 0.08); verge(f0 - 3.2, f0 - (kb ? 0.16 : 0));
       hedge(f0 - 4.2, xa, xb, [plan.box.xHi + 14, plan.box.xHi + 18]); bare.farm = f0 - 5.2;
       // on the far verge, clear of the lamps: a pillar box and a fingerpost
@@ -762,7 +763,7 @@ export function buildCourse(c, plan) {
        square white sign on a post — and a fingerpost at the junction of a farm track */
     function lane(R, n0, f0) {
       const verge = (z0, z1) => mown(z0, z1);
-      verge(n0, n0 + 2.2); wireFence(n0 + 2.3);
+      verge(n0, n0 + 2.2); wireFence(n0 + 2.3); bare.push([f0 - 0.9, n0 + 2.2]);
       verge(f0 - 0.8, f0);
       const F = plan.frame || { x0: plan.box.xLo, x1: plan.box.xHi }, pp0 = F.x0 + (F.x1 - F.x0) * 0.55, pp1 = pp0 + 18;   // (in the picture, ahead of the car)
       hedge(f0 - 1.2, xa, pp0 - 3); hedge(f0 - 1.2, pp1 + 3, xb);   // (no hedge where the passing place is let into the verge)

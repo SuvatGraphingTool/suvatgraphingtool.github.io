@@ -260,7 +260,7 @@ function framing(key, like, b0) {
   const share = (like) => { const { cam, H } = cameraAt(like, like.tMax * 0.5), f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize(); const q = cam.position.clone().addScaledVector(f, 1e5); q.y = 0; q.project(cam); return 1 - (1 - q.y) / 2; };
   for (const k of ['goat-bus', 'train']) { const g = share(likes[k].like); ok(g >= 0.6 && g <= 0.72, `${k}: the horizon on the upper third (the land ${Math.round(g * 100)}% of the picture)`); }
   // (a throw out sideways is looked down on more, so where it lands on the road or the verge is in sight: the horizon higher)
-  { const g = share(likes['car-window'].like); ok(g >= 0.74 && g <= 0.84, `car-window: looked down on, the horizon high (the land ${Math.round(g * 100)}% of the picture)`); }
+  { const g = share(likes['car-window'].like); ok(g >= 0.84 && g <= 0.94, `car-window: looked down on, the horizon high (the land ${Math.round(g * 100)}% of the picture)`); }
   const sp = likes.spring.like;
   ok(sp.scene.backdrop === 'room' && sp.scene.plan.indoor && !sp.scene.plan.land && sp.scene.room?.h > 3, 'spring: the block’s slope is a ramp on trestles in a workshop, its walls up past the picture');
   const gb = likes['goat-bus'].like, F = gb.scene.plan.frame;
