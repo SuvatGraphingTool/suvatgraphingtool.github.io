@@ -30,6 +30,8 @@ globalThis.cancelAnimationFrame = () => {};
 const THREE = await import(`${ROOT}/vendor/three/three.module.min.js`);
 const { make } = await import(`${ROOT}/js/render/world3d.js`);
 const { DEMOS } = await import(`${ROOT}/js/scene/demos.js`);
+// (--file scenes.json: { name: { title, scene } } looked at in place of the demos)
+if (arg('file')) { for (const k of Object.keys(DEMOS)) delete DEMOS[k]; Object.assign(DEMOS, JSON.parse(fs.readFileSync(arg('file'), 'utf8'))); }
 const { solve } = await import(`${ROOT}/js/scene/ir.js`);
 const { sceneLike } = await import(`${ROOT}/js/scene/like3d.js`);
 const A3 = await import(`${ROOT}/js/render/assets3d.js`);
@@ -251,11 +253,14 @@ export async function peek(key, at = '0', o = {}) {
   const like = sceneLike(res, { title: d.title });
   if (like.scene.assets && !o.bare) like.scene.plan.got = await loadAssets(like.scene.assets);
   like.film = filmOf({ tMax: like.tMax, moments: like.moments || [], still: like.still });
+  // ('end+0.8': that long after it is over, for what still moves then: a cup's pieces)
+  const after = /^end\+/.test(at) ? +at.slice(4) : 0; if (after) at = 'end';
   const t = at === 'end' ? like.tMax : String(at).endsWith('%') ? (like.tMax * parseFloat(at)) / 100 : Math.min(like.tMax, +at);
   const w = o.w || W0, h = o.h || H0, done = t >= like.tMax - 1e-9;
   seen.length = 0;
   const cam = { yaw: o.yaw || 0, pitch: o.pitch || 0, zoom: o.zoom || 1 };
-  const D = world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + t * 1000, cam, wide: o.wide ? true : null });
+if (after) { world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + t * 1000, cam, wide: null }); seen.length = 0; }
+    const D = world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + (t + after) * 1000, cam, wide: o.wide ? true : null });
   const shot = seen[seen.length - 1];
   shot.cam.updateMatrixWorld(true); shot.scene.updateMatrixWorld(true);
   const col = raster(shot.scene, shot.cam, w * SS, h * SS);
@@ -265,7 +270,7 @@ export async function peek(key, at = '0', o = {}) {
   const P = palette(), L = labels();
   try { overlay3(g, like, t, D, P, L, { flown: t > 0, done }); L.draw(g, w, h); } catch (e) { console.error('overlay', e); }
   const svg = cv.svg().replace('</defs>', `</defs><image href="data:image/png;base64,${bg.toString('base64')}" x="0" y="0" width="${w}" height="${h}"/>`);
-  const name = `${key}-${String(at).replace('%', 'pc')}`;
+  const name = `${key}-${String(at).replace('%', 'pc')}${after ? '-after' : ''}`;
   const sp = path.join(OUT, `${name}.svg`), pp = path.join(OUT, `${name}.png`);
   fs.writeFileSync(sp, svg);
   execFileSync('python3', [path.join(ROOT, 'tools/stageshot/svg2png.py'), sp, pp]);

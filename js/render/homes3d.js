@@ -1,0 +1,194 @@
+// homes3d.js — the inside of ordinary places: a kitchen, a living room, a bedroom, a classroom, a sports hall, a
+// warehouse. A question about a cup on a kitchen shelf happens in a kitchen, not on a hillside.
+//
+// The motion runs across the picture at z = 0; the back wall stands behind it, the furniture against that wall and
+// out of the motion's way, and what the thing leaves (the shelf, the table, the worktop) stands with its edge exactly
+// where the engine has it. Everything here is set dressing: nothing moves, and nothing is measured from it.
+
+import { makeObjects } from './objects3d.js';
+import { OBJECTS, objectOf } from '../scene/objects.js';
+import { lengthOf } from '../scene/sizes.js';
+
+/** which room a question's words put it in */
+export function roomKind(words) {
+  const w = String(words || '').toLowerCase();
+  if (/kitchen|worktop|countertop|counter\b|cooker|oven|fridge|freezer|sink|saucepan|frying|kettle|toaster|microwave|chef|cook/.test(w)) return 'kitchen';
+  if (/classroom|school|teacher|student|pupil|desk|library|office|lecture|exam|whiteboard|\blab\b|laborator/.test(w)) return 'classroom';
+  if (/bedroom|\bbed\b|bunk|wardrobe|pillow|mattress|duvet|\bcot\b/.test(w)) return 'bedroom';
+  if (/gym|sports hall|trampoline|basketball|badminton|volleyball|vault|beam\b|dodgeball|climbing wall|ice rink|bowling/.test(w)) return 'hall';
+  if (/warehouse|factory|conveyor|forklift|crate|garage|workshop|workbench|depot|shed|pallet|store ?room/.test(w)) return 'warehouse';
+  if (/cup|mug|plate|bowl|\bglass\b|bottle|jug|teapot|spoon|fork|knife|\bpan\b|\begg\b|cake|jelly|bread|toast|sandwich|tin\b|\bjar\b/.test(w)) return 'kitchen';
+  return 'living';
+}
+
+export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
+  const O = makeObjects(THREE, TEX);
+  const matt = (color, o = {}) => std({ color, roughness: 0.85, ...o });
+  const box = (L, H, W, x, y, z, m, cast = true) => at(mesh(new THREE.BoxGeometry(L, H, W), m, cast), x, y, z);
+  const soft = (L, H, W, x, y, z, mName, colour, b = 0.012) => at(O.build({ parts: [{ s: 'box', d: [L, H, W], at: [0, 0, 0], m: mName, c: colour, b }] }), x, y, z);
+  const thing = (name, x, y, z, turn = 0, scale = 1) => { const g = O.build(OBJECTS[name] || objectOf(name), { scale }); g.position.set(x, y, z); g.rotation.y = turn; return g; };
+  const paper = (name, w, h, paint) => (tex ? tex(name, w, h, paint) : null);
+
+  /** tiles: a square of colour with a lighter line of grout, laid to size */
+  const tiles = (key, a, b, grout, sx, sy, o = {}) => {
+    const t = paper(`home-${key}`, 256, 256, (g, w, h) => { g.fillStyle = grout; g.fillRect(0, 0, w, h); for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * w / 2 + 3, y * h / 2 + 3, w / 2 - 6, h / 2 - 6); } });
+    return std({ ...(t ? { map: tiled(t, sx, sy), color: 0xffffff } : { color: new THREE.Color(b) }), roughness: 0.35, ...o });
+  };
+  const bricks = (key, a, sx, sy) => {
+    const t = paper(`home-${key}`, 256, 128, (g, w, h) => { g.fillStyle = '#f7f5f0'; g.fillRect(0, 0, w, h); for (let r = 0; r < 2; r++) for (let x = -1; x < 3; x++) { g.fillStyle = a; g.fillRect(x * w / 2 + (r % 2 ? w / 4 : 0) + 2, r * h / 2 + 2, w / 2 - 4, h / 2 - 4); } });
+    return std({ ...(t ? { map: tiled(t, sx, sy), color: 0xffffff } : { color: new THREE.Color(a) }), roughness: 0.22 });
+  };
+  const boards = (sx, sy, tint) => std({ ...(TEX?.wood ? { map: tiled(TEX.wood(), sx, sy) } : {}), color: tint, roughness: 0.5 });
+
+  const STYLE = {
+    kitchen: { wall: 0xdfe6dc, floor: (w, d) => tiles('kitchen-floor', '#d9d3c7', '#cbc3b4', '#b6ae9f', w / 0.8, d / 0.8) },
+    living: { wall: 0xe9e0cf, floor: (w, d) => boards(w / 1.6, d / 1.6, 0xd8ab7c) },
+    bedroom: { wall: 0xcfdbe6, floor: (w, d) => matt(0xb9ad9c, { roughness: 1 }) },
+    classroom: { wall: 0xf0ece0, floor: (w, d) => tiles('class-floor', '#b9bfc0', '#aeb5b7', '#a4abad', w, d) },
+    hall: { wall: 0xe6e1d4, floor: (w, d) => boards(w / 2, d / 1.2, 0xe6b87c) },
+    warehouse: { wall: 0xb9bfc4, floor: () => matt(0x9a9c9b, { roughness: 0.7 }) },
+  };
+
+  /** a window in the back wall: the day outside, a frame, a sill */
+  function window_(g, x, y, w, h, back, curtain) {
+    const sky = paper('home-sky', 64, 128, (c, W, H) => { const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#a9d0f2'); q.addColorStop(0.62, '#e4f1fa'); q.addColorStop(0.64, '#9dbb84'); q.addColorStop(1, '#7fa263'); c.fillStyle = q; c.fillRect(0, 0, W, H); });
+    g.add(at(mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial(sky ? { map: sky } : { color: 0xdcecf8 }), false), x, y, back + 0.012));
+    const f = matt(0xf8f7f3, { roughness: 0.45 });
+    for (const [L, H, dx, dy] of [[w + 0.12, 0.07, 0, h / 2], [w + 0.12, 0.07, 0, -h / 2], [0.07, h, -w / 2, 0], [0.07, h, w / 2, 0], [0.04, h, 0, 0]]) g.add(box(L, H, 0.07, x + dx, y + dy, back + 0.03, f));
+    g.add(box(w + 0.26, 0.04, 0.2, x, y - h / 2 - 0.05, back + 0.1, f));
+    if (curtain) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.add(at(mesh(new THREE.CylinderGeometry(0.055, 0.065, h + 0.5, 12), matt(curtain, { roughness: 1 })), x + s * (w / 2 + 0.06 + i * 0.085), y - 0.08, back + 0.1));
+  }
+  function picture(g, x, y, w, h, back, colours) {
+    g.add(box(w + 0.08, h + 0.08, 0.03, x, y, back + 0.02, matt(0x3a2d24)));
+    const t = paper(`home-pic-${colours.join('')}`, 128, 96, (c, W, H) => { const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, colours[0]); q.addColorStop(1, colours[1]); c.fillStyle = q; c.fillRect(0, 0, W, H); c.fillStyle = colours[2]; c.beginPath(); c.moveTo(0, H); c.lineTo(0, H * 0.7); c.lineTo(W * 0.3, H * 0.42); c.lineTo(W * 0.52, H * 0.68); c.lineTo(W * 0.74, H * 0.36); c.lineTo(W, H * 0.66); c.lineTo(W, H); c.fill(); c.fillStyle = '#fff4d6'; c.beginPath(); c.arc(W * 0.78, H * 0.22, 8, 0, 7); c.fill(); });
+    g.add(at(mesh(new THREE.PlaneGeometry(w, h), std(t ? { map: t, roughness: 0.7 } : { color: 0x7aa0b8 }), false), x, y, back + 0.037));
+  }
+
+  /** a run of kitchen units along the back wall, from x0 to x1, its worktop at 0.9 m */
+  function units(g, x0, x1, back) {
+    const w = x1 - x0, cx = (x0 + x1) / 2, D = 0.6, z = back + D / 2;
+    g.add(soft(w, 0.04, D + 0.03, cx, 0.9 - 0.02, z, 'marble', '#efece6', 0.01), box(w, 0.1, D - 0.1, cx, 0.05, z - 0.04, matt(0x2c2f33)));
+    const n = Math.max(2, Math.round(w / 0.6)), fw = w / n, oven = Math.floor(n * 0.7);
+    g.add(box(w - 0.01, 0.76, D - 0.04, cx, 0.48, z - 0.02, matt(0x476257, { roughness: 0.6 })));
+    for (let i = 0; i < n; i++) {
+      const x = x0 + fw * (i + 0.5);
+      if (i === oven) { g.add(soft(fw - 0.02, 0.74, 0.03, x, 0.48, back + D, 'metal', '#c3c7cb'), soft(fw - 0.1, 0.4, 0.02, x, 0.42, back + D + 0.012, 'screen', '#17191d'), box(fw - 0.12, 0.02, 0.03, x, 0.68, back + D + 0.035, std({ color: 0xc8ccd0, metalness: 0.9, roughness: 0.3 })));
+        for (const [dx, dz] of [[-0.13, -0.11], [0.13, -0.11], [-0.13, 0.13], [0.13, 0.13]]) g.add(at(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 24), matt(0x1a1b1e, { roughness: 0.4 })), x + dx, 0.908, z + dz));
+        for (let k = 0; k < 4; k++) g.add(at(mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 12).rotateX(Math.PI / 2), matt(0x26282c)), x - 0.15 + k * 0.1, 0.79, back + D + 0.025)); continue; }
+      g.add(soft(fw - 0.018, 0.16, 0.022, x, 0.775, back + D + 0.002, 'paint', '#577668', 0.005), soft(fw - 0.018, 0.56, 0.022, x, 0.4, back + D + 0.002, 'paint', '#577668', 0.005));
+      for (const y of [0.8, 0.62]) g.add(box(0.12, 0.012, 0.022, x, y, back + D + 0.024, std({ color: 0xcaa25a, metalness: 0.9, roughness: 0.3 })));
+    }
+    return x0 + fw * (oven + 0.5);
+  }
+
+  /** the room itself, as deep and wide as what happens in it */
+  function shell(g, S, x0, x1, back, front, h, leftWall) {
+    const L = leftWall ?? x0 - 1.6, R = x1 + 1.8, w = R - L, cx = (L + R) / 2, d = front - back + 2;
+    const wall = matt(S.wall, { roughness: 0.94 });
+    g.add(at(mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), S.floor(w, d), false), cx, 0, (front + back) / 2 + 1));
+    g.add(box(w + 0.3, h, 0.2, cx, h / 2, back - 0.1, wall, false), box(0.2, h, d, L - 0.1, h / 2, (front + back) / 2 + 1, wall, false), box(0.2, h, d, R + 0.1, h / 2, (front + back) / 2 + 1, wall, false));
+    const sk = matt(0xf6f4ee, { roughness: 0.5 });
+    g.add(box(w, 0.11, 0.025, cx, 0.055, back + 0.012, sk), box(0.025, 0.11, d, L + 0.012, 0.055, (front + back) / 2 + 1, sk), box(w, 0.08, 0.06, cx, h - 0.04, back + 0.03, sk));
+    return { L, R, w, cx };
+  }
+
+  /**
+   * A whole room. room: { home: kind, x0, x1, back, front, h, stand: { what, x, h, L } | null, clear: [a, b] }
+   * — clear: the stretch the motion crosses, kept free of anything in front of the back wall's furniture.
+   */
+  function home({ home: kind = 'living', x0, x1, back = -2.2, front = 4, h = 2.7, stand = null }) {
+    const g = new THREE.Group(), S = STYLE[kind] || STYLE.living;
+    const wallShelf = stand && /shelf|shelves|ledge|mantel|sill|cupboard/.test(stand.what);
+    const has = (re) => !!stand && re.test(stand.what);
+    const { L, R, w } = shell(g, S, x0, x1, back, front, h, wallShelf ? stand.x - stand.L : undefined);
+    const mid = (L + R) / 2;
+    if (kind === 'kitchen') {
+      const a = L + 0.02, b = R - 0.72, hob = units(g, a, b, back);
+      g.add(at(mesh(new THREE.PlaneGeometry(b - a + 0.7, 0.55), bricks('splash', '#eef1ee', (b - a) / 0.3, 0.55 / 0.15), false), (a + b + 0.7) / 2, 1.18, back + 0.006));
+      g.add(thing('fridge', R - 0.36, 0, back + 0.36));
+      const sinkX = a + (b - a) * 0.36;
+      window_(g, sinkX, 1.72, 1.15, 0.95, back);
+      g.add(soft(0.5, 0.02, 0.38, sinkX, 0.9, back + 0.32, 'steel', '#c9ced3'), box(0.42, 0.012, 0.3, sinkX, 0.906, back + 0.32, std({ color: 0x7e858c, metalness: 0.8, roughness: 0.4 })));
+      g.add(O.build({ parts: [{ s: 'tube', p: [[0, 0.9, 0], [0, 1.12, 0], [0, 1.18, 0.05], [0, 1.16, 0.12], [0, 1.1, 0.13]], r: 0.012, m: 'steel' }] }).translateX(sinkX).translateZ(back + 0.12));
+      // wall cupboards either side of the window, and what stands on the worktop
+      const cup = (p, q) => { const n = Math.max(1, Math.round((q - p) / 0.5)), fw = (q - p) / n; if (q - p < 0.35) return; g.add(box(q - p, 0.66, 0.32, (p + q) / 2, 1.86, back + 0.16, matt(0x476257))); for (let i = 0; i < n; i++) g.add(soft(fw - 0.014, 0.64, 0.02, p + fw * (i + 0.5), 1.86, back + 0.33, 'paint', '#577668', 0.005), box(0.012, 0.1, 0.02, p + fw * (i + 0.5) + (i % 2 ? -1 : 1) * (fw / 2 - 0.05), 1.62, back + 0.35, std({ color: 0xcaa25a, metalness: 0.9, roughness: 0.3 }))); };
+      cup(wallShelf ? a + 0.4 : a, sinkX - 0.72); cup(sinkX + 0.72, b);
+      g.add(thing('saucepan', hob - 0.13, 0.915, back + 0.2, 2.4), thing('kettle', hob + 0.13, 0.915, back + 0.42, 0.5, 0.85));
+      g.add(thing('toaster', a + 0.5, 0.9, back + 0.26, 0.15), thing('jar', sinkX + 0.5, 0.9, back + 0.14), thing('jar', sinkX + 0.61, 0.9, back + 0.15, 1), thing('plant pot', sinkX - 0.36, 1.2, back + 0.12, 0, 0.42), thing('bowl', b - 0.35, 0.9, back + 0.3, 0, 1.5));
+      for (let i = 0; i < 4; i++) g.add(thing(i % 2 ? 'orange' : 'apple', b - 0.39 + (i % 2) * 0.075, 0.97, back + 0.27 + (i >> 1) * 0.07));
+    } else if (kind === 'living') {
+      window_(g, mid + w * 0.16, 1.5, 1.4, 1.25, back, 0x7d5a4a);
+      g.add(...(has(/bookcase|bookshelf/) ? [] : [thing('bookcase', L + 0.75, 0, back + 0.17)]), thing(has(/sofa|couch/) ? 'armchair' : 'sofa', mid + w * 0.12, 0, back + 0.55), thing('plant pot', R - 0.4, 0, back + 0.42, 0, 2.1));
+      picture(g, mid - w * 0.17, 1.65, 0.75, 0.55, back, ['#f0c9a0', '#dd9f7a', '#4f6a78']);
+      const rug = at(mesh(new THREE.CircleGeometry(1.25, 48).rotateX(-Math.PI / 2), matt(0x9d4a3a, { roughness: 1 }), false), mid, 0.006, 0.1); rug.scale.x = 1.35; g.add(rug); const rug2 = at(mesh(new THREE.RingGeometry(0.92, 1.02, 48).rotateX(-Math.PI / 2), matt(0xe8d9bd, { roughness: 1 }), false), mid, 0.009, 0.1); rug2.scale.x = 1.35; g.add(rug2);
+    } else if (kind === 'bedroom') {
+      window_(g, mid - w * 0.05, 1.55, 1.2, 1.1, back, 0x5f7fa5);
+      g.add(thing('bed', R - 1.25, 0, back + 0.6, Math.PI)); if (!has(/wardrobe/)) g.add(thing('wardrobe', L + 0.75, 0, back + 0.32));
+      g.add(thing('stool', R - 0.0 - 2.55, 0, back + 0.3, 0, 0.85), thing('lamp', R - 2.55, 0.51, back + 0.3, 0, 0.8), thing('teddy', R - 0.75, 0.52, back + 0.5, -0.3, 0.9));
+      picture(g, R - 1.2, 1.7, 0.6, 0.45, back, ['#bcd6ea', '#8fb0c9', '#4a6a55']);
+    } else if (kind === 'classroom') {
+      g.add(box(Math.min(3, w * 0.5), 1.15, 0.03, mid, 1.65, back + 0.03, std({ color: 0xfbfbf8, roughness: 0.2 })), box(Math.min(3, w * 0.5) + 0.08, 0.05, 0.08, mid, 1.05, back + 0.05, std({ color: 0xb4b9be, metalness: 0.8, roughness: 0.4 })));
+      const nW = w > 7 ? 2 : 1; for (let i = 0; i < nW; i++) window_(g, i ? L + 0.95 : R - 1, 1.65, 1.1, 1.25, back);
+      g.add(thing('clock', mid + Math.min(3, w * 0.5) / 2 + 0.3, 2.25, back + 0.03), thing('bookcase', L + (nW > 1 ? 2.05 : 0.6), 0, back + 0.17));
+      const dx = mid + 0.2; g.add(thing('desk', dx, 0, back + 0.62), thing('laptop', dx - 0.2, 0.75, back + 0.6, 0.2), thing('book', dx + 0.3, 0.75, back + 0.62, 0.4), thing('book', dx + 0.31, 0.785, back + 0.62, 0.15), thing('chair', dx - 0.1, 0, back + 1.15, -Math.PI / 2));
+    } else if (kind === 'hall') {
+      // wall bars, a line of high windows, the court's lines
+      const bar = boards(1, 1, 0xd8a468); for (let x = L + 0.8; x < R - 0.8; x += 1.05) { for (const s of [-0.46, 0.46]) g.add(box(0.05, 2.4, 0.12, x + s, 1.2, back + 0.1, bar)); for (let y = 0.2; y < 2.4; y += 0.2) g.add(at(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8).rotateZ(Math.PI / 2), bar), x, y, back + 0.13)); }
+      for (let x = L + 1.4; x < R - 0.8; x += 2.4) if (h > 3.6) window_(g, x, h - 0.75, 1.7, 0.75, back);
+      const line = matt(0xf4f4f0); g.add(box(w, 0.004, 0.05, mid, 0.004, 1.1, line, false), box(w, 0.004, 0.05, mid, 0.004, -1.3, matt(0x2f6fb0), false), at(mesh(new THREE.RingGeometry(1.75, 1.8, 64).rotateX(-Math.PI / 2), matt(0xc8302c), false), mid, 0.005, 1.1));
+      g.add(soft(1.9, 0.12, 0.9, R - 1.3, 0.06, back + 0.85, 'cloth', '#2a5f9e', 0.04), soft(1.9, 0.12, 0.9, R - 1.3, 0.18, back + 0.85, 'cloth', '#2a5f9e', 0.04));
+    } else {
+      // racking with crates and barrels, a strip of hazard paint
+      const up = std({ color: 0x2f5fa8, roughness: 0.5, metalness: 0.4 }), bm = std({ color: 0xe07a24, roughness: 0.5, metalness: 0.4 }), z = back + 0.5;
+      for (let x = L + 0.4; x < R - 1.2; x += 2.2) { const r = Math.min(x + 2.2, R - 0.3);
+        for (const X of [x, r]) for (const dz of [-0.4, 0.4]) g.add(box(0.07, Math.min(h, 3), 0.07, X, Math.min(h, 3) / 2, z + dz, up));
+        for (const y of [0.95, 1.95]) { for (const dz of [-0.4, 0.4]) g.add(box(r - x, 0.09, 0.05, (x + r) / 2, y, z + dz, bm)); g.add(box(r - x, 0.02, 0.8, (x + r) / 2, y + 0.05, z, boards(2, 1, 0xc9a070))); }
+        for (const [y, k] of [[0, 0], [1.01, 1], [2.01, 2]]) for (let i = 0; i < 3; i++) { const s = 0.42 + ((i * 7 + k * 5) % 4) * 0.06; if ((i + k * 2) % 4 === 3) { if (y === 0) g.add(thing('barrel', x + 0.45 + i * 0.66, 0, z, 0, 0.85)); continue; } g.add(soft(s * 1.15, s, s, x + 0.45 + i * 0.66, y + s / 2, z, (i + k) % 2 ? 'card' : 'wood', (i + k) % 2 ? '#c49a66' : '#b98552', 0.012)); } }
+      g.add(box(w, 0.004, 0.09, mid, 0.004, back + 1.25, matt(0xe8b820), false));
+    }
+    if (stand) g.add(support(stand, { indoors: true }));
+    return g;
+  }
+
+  /** what a thing leaves: a shelf on its brackets, a table, a wall, a tree — its top at stand.h, its edge at stand.x */
+  function support(stand) {
+    const { what, x, h, L } = stand, g = new THREE.Group();
+    if (/shelf|shelves|ledge|mantel|sill/.test(what)) {
+      const W = 1.7; g.add(soft(L, 0.028, W, x - L / 2, h - 0.014, -0.1, 'oak', '#d2a36c', 0.006));
+      for (const z of [-0.75, 0.55]) g.add(at(O.build({ parts: [{ s: 'box', d: [0.02, 0.2, 0.03], at: [0.01, 0.1, 0], m: 'iron' }, { s: 'box', d: [L * 0.85, 0.02, 0.03], at: [L * 0.42, 0.19, 0], m: 'iron' }, { s: 'tube', p: [[0.02, 0.02, 0], [L * 0.3, 0.07, 0], [L * 0.75, 0.18, 0]], r: 0.007, m: 'iron' }] }), x - L, h - 0.228, z));
+      for (const [n, dz, sc] of [['mug', -0.34, 1], ['jar', -0.56, 1.1], ['plate', -0.8, 0], ['teapot', 0.42, 0.95], ['cup', 0.62, 1]]) if (sc) g.add(thing(n, x - L * 0.52, h, dz, dz * 2, sc));
+      for (let i = 0; i < 4; i++) { const p = thing('plate', x - L + 0.04 + i * 0.018, h + 0.125, -0.8); p.rotation.set(0, 0, -Math.PI / 2 + 0.14); g.add(p); }
+      return g;
+    }
+    if (/counter|worktop|worksurface|work surface|sink|cooker|sideboard/.test(what)) {
+      const W = 1.8; g.add(soft(L, 0.04, W, x - L / 2, h - 0.02, -0.25, 'marble', '#efece6', 0.01), box(L - 0.06, h - 0.14, W - 0.06, x - L / 2 - 0.02, (h - 0.04) / 2 + 0.05, -0.25, matt(0x476257)), box(L - 0.14, 0.1, W - 0.14, x - L / 2 - 0.02, 0.05, -0.25, matt(0x2c2f33)));
+      const n = Math.max(1, Math.round(L / 0.55)), fw = (L - 0.06) / n; for (let i = 0; i < n; i++) g.add(soft(fw - 0.02, h - 0.2, 0.02, x - L + 0.01 + fw * (i + 0.5), h / 2 + 0.03, -0.25 + W / 2 - 0.022, 'paint', '#577668', 0.005), box(0.012, 0.12, 0.02, x - L + 0.01 + fw * (i + 0.5) + fw * 0.36, h * 0.68, -0.25 + W / 2, std({ color: 0xcaa25a, metalness: 0.9, roughness: 0.3 })));
+      return g;
+    }
+    if (/conveyor|belt/.test(what)) {
+      const W = 0.8, fr = std({ color: 0x3b6ea5, roughness: 0.45, metalness: 0.5 }), rl = std({ color: 0xb9bfc5, roughness: 0.3, metalness: 0.8 }), bl = matt(0x24262a, { roughness: 0.7 }), r = 0.07;
+      g.add(box(L - r, 0.012, W, x - L / 2 - r / 2, h - 0.006, 0, bl), box(L - r, 0.012, W, x - L / 2 - r / 2, h - 2 * r + 0.006, 0, bl)); for (const s of [-1, 1]) g.add(box(L - 0.04, 0.12, 0.04, x - L / 2 - 0.04, h - r, s * (W / 2 + 0.03), fr));
+      for (let q = x - r; q > x - L; q -= 0.19) { const c = at(mesh(new THREE.CylinderGeometry(r - 0.012, r - 0.012, W, 18), q === x - r ? bl : rl), q, h - r, 0); c.rotation.x = Math.PI / 2; g.add(c); }
+      for (const q of [x - 0.3, x - L + 0.25]) for (const s of [-1, 1]) g.add(box(0.06, h - 0.14, 0.06, q, (h - 0.14) / 2, s * (W / 2 + 0.03), fr), box(0.16, 0.02, 0.16, q, 0.01, s * (W / 2 + 0.03), fr));
+      return g;
+    }
+    if (/stair|step|landing|bannister|banister/.test(what)) {
+      // the head of the stairs: a landing with its rail, the flight going down behind it
+      const D = 1.1; g.add(box(D, h, 1.5, x - D / 2, h / 2, -0.3, matt(0xf3efe6)), box(D + 0.02, 0.03, 1.52, x - D / 2, h - 0.015, -0.3, boards(1, 1, 0xc99a68)));
+      for (let i = 0; i < 7; i++) g.add(box(0.03, 0.85, 0.03, x - 0.08 - i * 0.15, h + 0.42, -1, matt(0xf6f4ee))); g.add(box(D, 0.05, 0.07, x - D / 2, h + 0.87, -1, boards(1, 0.2, 0x8a5c38)));
+      return g;
+    }
+    if (/wall|fence|hedge|gate|rampart|battlement/.test(what)) {
+      const T = Math.max(0.25, Math.min(L, h * 0.35)), W = Math.max(5, h * 5), hedge = /hedge/.test(what), fence = /fence|gate/.test(what);
+      const m = hedge ? matt(0x3f6a30, { roughness: 1 }) : fence ? boards(W / 1.2, 1, 0xb88a5a) : std({ ...(TEX?.stone ? { map: tiled(TEX.stone(), W / 1.2, h / 1.2) } : {}), color: /castle|city|rampart|battlement/.test(what) ? 0xb5aa98 : 0xb87a5e, roughness: 0.94 });
+      const wz = 0.45 - W / 2; g.add(box(T, h - 0.06, W, x - T / 2, (h - 0.06) / 2, wz, m), box(T + 0.08, 0.06, W + 0.06, x - T / 2, h - 0.03, wz, matt(hedge ? 0x4a7a38 : 0xd8d2c4)));
+      return g;
+    }
+    // anything the library has, at the height it is given: a fridge, a piano, a wardrobe, a chair
+    const spec = objectOf(what) || OBJECTS.table, k = h / (/chair|stool/.test(what) ? (/chair/.test(what) ? 0.468 : 0.6) : /^bed|sofa|couch/.test(what) ? 0.52 : spec.size[1]);
+    const o = O.build(spec, { scale: Math.max(0.5, Math.min(2.2, k)) }), long = spec.size[0] * Math.max(0.5, Math.min(2.2, k));
+    if (Math.abs(k - Math.max(0.5, Math.min(2.2, k))) > 1e-6) o.scale.y *= k / Math.max(0.5, Math.min(2.2, k));
+    o.position.set(x - long / 2, 0, -0.05); g.add(o); return g;
+  }
+  return { home, support, objects: O, lengthOf };
+}

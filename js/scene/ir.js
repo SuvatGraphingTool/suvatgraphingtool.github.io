@@ -412,7 +412,7 @@ export function compile(S0) {
     // (a car parked on a cliff top, a crane, a person standing there — given no motion — stays where it is: steps none, at rest)
     // bounces: off whatever it lands on, e from the thing or the course, as many times as asked (3 if only e is given)
     const eB = fin(t.e) ? t.e : S.course.map((p) => p.e).find(fin);
-    const nB = fin(t.bounces) ? t.bounces : fin(eB) && steps.at(-1)?.kind === 'fly' ? 3 : 0;
+    const nB = eB === 0 ? 0 : fin(t.bounces) ? t.bounces : fin(eB) && steps.at(-1)?.kind === 'fly' ? 3 : 0;   // (e = 0: it lands, and that is that)
     if (nB > 0 && steps.at(-1)?.kind === 'fly') {
       if (!fin(eB)) say(assumed, 'the bounces are perfectly elastic, e = 1 (not given)');
       for (let k = 0; k < nB; k++) steps.push({ kind: 'bounce', e: fin(eB) ? eB : 1 }, { kind: 'fly' });
@@ -910,7 +910,7 @@ export function normalise(S0) {
       }
       return { ...rest, until: rest.until || 'leaves' };
     });
-    if (hit(story.at(-1)) && (story.length === 1 || story.at(-2)?.do === 'fly')) story.push({ do: 'fly' });   // (a ball off the floor goes up again; a block off a wall at the foot of its slope stays where it is told)
+    if (hit(story.at(-1)) && story.at(-1).e !== 0 && (story.length === 1 || story.at(-2)?.do === 'fly')) story.push({ do: 'fly' });   // (a ball off the floor goes up again; a block off a wall at the foot of its slope stays where it is told)
     return { ...t, story };
   });
   return S;

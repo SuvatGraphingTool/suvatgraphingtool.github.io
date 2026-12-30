@@ -29,6 +29,9 @@ import { sedan, coach, quadruped, locomotive, riverBoat, motorbike } from './mod
 import { airliner, lightPlane } from './models3d/airliner.js';
 import { chunkFields, lumpFar, stillOf, mergeStill } from './chunk3d.js';
 import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
+import { makeHomes } from './homes3d.js';
+import { makeBuildings } from './buildings3d.js';
+import { PETS, pet } from './models3d/pets.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -189,6 +192,7 @@ export function buildCourse(c, plan) {
   const ground = (repeat) => (c.grass ? c.grass(repeat, repeat) : matt(0x6f9a55));
   const things = plan.things || [];
   const byKey = Object.fromEntries(things.map((b) => [b.key, b]));
+  let homes = null;   // (the makers of ordinary rooms and things: js/render/homes3d.js, made when first wanted)
   const groundAt = (x) => (plan.land ? Math.max(0, along(plan.land.pts, x)) : 0);
   // a motorway's cross-section (z, m), as the set has it (js/scene/set.js highway: its lanes, their width, the hard
   // shoulder, the central barrier). Britain: traffic keeps left, so going along +x lane one — the vehicle's, on z = 0 — is
@@ -201,7 +205,7 @@ export function buildCourse(c, plan) {
   const coastBend = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
   // (a cliff top's road, its verge and its barrier: nothing grows there — js/render/course3d.js cliffRoad)
   const onCliffRoad = (x, z) => !!plan.road?.cliff && x > plan.road.cliff.cx - (plan.road.W ?? 7.3) - 2 + coastBend(z);
-  const cliff0 = plan.standsUp && plan.shapes[0]?.piece === 'cliff' && (plan.shapes[0].is || 'cliff') === 'cliff' ? plan.shapes[0] : null;
+  const cliff0 = plan.standsUp && plan.shapes[0]?.edge && (plan.edgeKind ? plan.edgeKind === 'cliff' : (plan.shapes[0].is || 'cliff') === 'cliff') ? plan.shapes[0] : null;
 
   /* ── the land: the course's line, run across ─────────────────────────────── */
   // rolling ground away from the motion (nothing within 5 m of it moves: there it is the engine's line exactly); in
@@ -322,7 +326,10 @@ export function buildCourse(c, plan) {
   if (plan.rails) c.add(railway(Math.max(plan.rails.x0, plan.box.xLo - 400), Math.min(plan.rails.x1, plan.box.xHi + 400)));
 
   /* ── indoors: the sun through the room's windows, lying on the floor in their shapes ── */
-  if (plan.indoor && plan.room) windowSun(plan.room);
+  if (plan.indoor && plan.room && !plan.room.home) windowSun(plan.room);
+  if (plan.room?.home) homeLight(plan.room);
+  if (plan.building) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build(plan.building); if (q) c.add(q); }
+  if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
 
   /* ── the pieces of the course ──────────────────────────────────────────────── */
   for (const s of plan.shapes || []) {
@@ -355,6 +362,7 @@ export function buildCourse(c, plan) {
     else if (f === 'lift') liftMover(b);
     else if (f === 'block') blockMover(b);
     else if (f === 'parcel') parcelMover(b);
+    else if (f === 'object') objectMover(b);
     else if (f === 'plank') plankMover(b);
     else if (f === 'bob') bobMover(b);
   }
@@ -424,7 +432,8 @@ export function buildCourse(c, plan) {
   /** A landing: a splash on water, a puff of dust on the ground, for a second after (decoration; it moves nothing). */
   function burst(e) {
     const wet = /water|sea|river|pond|lake|well/.test(String(e.on || '')), n = wet ? 26 : 16, b = byKey[e.body];
-    const big = clamp((b?.size?.r || 0.3) * (b?.family === 'car' ? 1.4 : 2.5), 0.25, 3), rr = P.rng(5);
+    if (!wet && plan.room?.home) return;   // (a swept floor: no dust to fly)
+    const big = clamp((b?.size?.r || 0.3) * (b?.family === 'car' ? 1.4 : 2.5), plan.stand ? 0.06 : 0.25, 3), rr = P.rng(5);
     const geo = new THREE.SphereGeometry(1, 8, 6), mat = std({ color: wet ? 0xf2f7fa : 0xb59d7c, roughness: 1, transparent: true, opacity: 0.8, depthWrite: false });
     const parts = new THREE.InstancedMesh(geo, mat, n); parts.castShadow = false; c.add(parts);
     const dirs = Array.from({ length: n }, () => { const a = rr() * TAU, up = wet ? 2.5 + rr() * 4 : 0.4 + rr() * 1.2, out = wet ? 0.8 + rr() * 1.6 : 0.8 + rr() * 1.4; return [Math.cos(a) * out, up, Math.sin(a) * out, 0.5 + rr() * 0.7]; });
@@ -450,7 +459,7 @@ export function buildCourse(c, plan) {
     const F = plan.frame || { x0: plan.box.xLo, x1: plan.box.xHi, y0: 0, y1: plan.box.yHi, z0: -1, z1: 1 }, fw = Math.max(F.x1 - F.x0, 4), cx = (F.x0 + F.x1) / 2, r = plan.cam?.r || fw;
     const k = plan.kind, R = SC.R;
     const hillC = new THREE.Color(0x5d7186);   // far hills: blue-grey, and then into the haze
-    if (k === 'lab') { if (plan.indoor) room(); return; }
+    if (k === 'lab') { if (plan.indoor && !plan.room?.home) room(); return; }
     if (k === 'air') {
       // (the river, the lanes and the village where the parcel comes down, so they are in the picture with it)
       const land = (plan.landings || [])[0], lx = land ? land.p[0] : cx;
@@ -1070,6 +1079,13 @@ export function buildCourse(c, plan) {
       const a = (deg * Math.PI) / 180, run = len * Math.cos(a), top = len * Math.sin(a);
       for (const z of [-depth / 2 - 0.04, depth / 2 + 0.04]) { const rl = rbox(len, 0.08, 0.08, 0.02, P.M.darkWood); rl.rotation.z = a; rl.position.set(foot[0] + run / 2, foot[1] + top / 2 + 0.06, z); c.add(rl); }
     }
+  }
+
+  /** An ordinary room (js/render/homes3d.js, built with the stage): the day coming in over the shoulder, on what moves. */
+  function homeLight(R) {
+    const x = (R.x0 + R.x1) / 2, w = R.x1 - R.x0, l = new THREE.SpotLight(0xffe2b8, 34 * Math.max(1, w / 4), 0, 0.85, 0.8, 1.4);
+    l.position.set(x - w * 0.35 - 0.8, R.h - 0.15, 3.2); l.target.position.set(x, 0.6, -0.4); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.015; l.shadow.camera.near = 0.4; l.shadow.camera.far = 14;
+    c.add(l, l.target);
   }
 
   /** The windows of the room (js/render/parts3d.js room: the same places) cast onto the floor along the sun's way in:
@@ -2089,7 +2105,7 @@ export function buildCourse(c, plan) {
 
   /** A four-legged creature: a body, a neck and head, four jointed legs; it gathers and stretches in a leap. */
   function creature(b) {
-    const C = CREATURE[b.noun] || CREATURE.goat, { outer, pivot, head, tail, legs } = quadruped(THREE, C);
+    const C = PETS[b.noun] || CREATURE[b.noun] || CREATURE.goat, { outer, pivot, head, tail, legs } = PETS[b.noun] ? pet(THREE, C) : quadruped(THREE, C);
     c.add(outer);
     const [f0, f1] = b.flight || [Infinity, Infinity];
     c.live((t, done, now) => {
@@ -2240,6 +2256,33 @@ export function buildCourse(c, plan) {
       g.position.set(p.x, p.y, p.z);
       if (b.vscale) g.scale.setScalar(1 + (b.vscale - 1) * smooth(f0 + 0.15, f0 + 1.2, t));   // (drawn larger than life once clear of the plane, to be seen from far off)
       spin.rotation.z = 0.35 * Math.sin((t - f0) * 1.7) * (1 - u * u) * (u > 0 ? 1 : 0); spin.rotation.x = 0.2 * Math.sin((t - f0) * 1.1) * (1 - u * u) * (u > 0 ? 1 : 0);
+    });
+  }
+
+  /** An ordinary thing, built from its parts (js/render/objects3d.js), its bottom at the point. In the air it tumbles
+      about its own middle, slowly, and comes down upright; a rocket points the way it goes. China and glass break
+      where they land, fruit bursts, a balloon pops: the thing is gone and its pieces fly out and settle. */
+  function objectMover(b) {
+    const O = (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects;
+    const H = b.obj.size[1], g = group(), spin = group(), body = O.build(b.obj);
+    body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
+    const k = b.vscale || 1; g.scale.setScalar(k);
+    const [f0, f1] = b.flight || [0, 0], v0 = b.flight ? b.vel(f0 + 1e-3) : { x: 0 }, way = v0.x < 0 ? -1 : 1, fast = Math.min(1, Math.hypot(v0.x, v0.y || 0) / 3 + 0.25), T = f1 - f0;
+    const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
+    if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }
+    const nose = /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    let t0 = null;   // (when, by the clock on the wall, it struck at the very end of the run)
+    c.live((t, done, now) => {
+      const p = b.pos(t), u = T > 0 ? clamp((t - f0) / T, 0, 1) : 0;
+      if (broken) {
+        const over = t >= hit.t - 1e-6 && (t > hit.t + 1e-6 || done); if (!over) t0 = null; else if (t0 == null) t0 = (now ?? 0) - Math.max(0, t - hit.t) * 1000;
+        g.visible = !over; broken.o.visible = over; if (over) { broken.at(clamp(Math.max(t - hit.t, ((now ?? 0) - t0) / 1000) / 0.9, 0, 1)); return; }
+      }
+      g.position.set(p.x, p.y, p.z);
+      if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = Math.atan2(v.y, v.x) - Math.PI / 2; return; }
+      // (breaking, it is still turning as it strikes; otherwise it is upright again by the time it is down)
+      const a = u > 0 && u < 1 ? (broken ? -way * (0.5 + turns * TAU * 0.45) * u * u * fast * 1.4 : -way * turns * TAU * smooth(0, 1, u)) : 0;
+      spin.rotation.z = a; spin.rotation.x = u > 0 && u < 1 ? 0.18 * Math.sin(u * Math.PI) : 0;
     });
   }
 
