@@ -463,7 +463,7 @@ function overlay3(g, f, t, D, P, L, o) {
         g.save(); g.strokeStyle = b.second ? P.second : ink; g.globalAlpha = 0.85; g.lineWidth = 1.4; g.shadowColor = 'rgba(255,251,244,0.9)'; g.shadowBlur = 3;
         g.beginPath(); g.moveTo(c.x + sx * (rpx * 0.75 + 3), c.y - rpx * 0.75 - 3); g.lineTo(lx - sx * 3, ly + 5); g.stroke(); g.restore();
         L.add(words.join(' · '), lx, ly, { color: b.second ? P.second : ink, size: 13, weight: 800, align: sx > 0 ? 'left' : 'right', pri: 8, maxPush: 10 });
-      } else if (words.length) L.add(words.join(' · '), top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 26 });
+      } else if (words.length) L.add(words.join(' · '), top.x, top.y - 14, { color: b.second && !b.carrier ? P.second : ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 26 });
     } else {
       if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
       if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
