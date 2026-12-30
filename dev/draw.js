@@ -54,6 +54,8 @@ async function draw(text) {
       li($('answers'), `${esc(q)}: ${value(a.value, a.unit)}${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}`);
     }
     for (const a of res.assumed || []) li($('assumed'), esc(a));
+    // (numbers the model put in that the question never gave: still in the scene, so said plainly)
+    for (const x of r.invented || []) li($('assumed'), `${esc(x.path)} = ${esc(String(x.value))}: the reader put this in, the question does not give it`);
     if (!$('answers').children.length) li($('answers'), 'Nothing asked.');
     if (!$('assumed').children.length) li($('assumed'), 'Nothing: every number was given.');
     const s = await openScene({ scene: last.scene, title: last.restate || text }, $('stage'));
