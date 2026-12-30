@@ -126,17 +126,21 @@ function framing(key, like, b0) {
     const miss = pts.filter(([, x, y, z]) => { const q = project(x, y, z); return !q.seen || q.x < 0 || q.x > W || q.y < 0 || q.y > H; }).map(([n]) => n);
     ok(!miss.length, `${key}: what sets it going is in the picture from the start${miss.length ? ` (out: ${miss.join(', ')})` : ''}`);
   }
-  // the subject: 4% of the height at least, or a ring drawn round it that is
-  let small = [];
+  // the subject: seen itself — at least 7 px across its radius in a 600 px picture — with nothing drawn over it (its
+  // name stands off to one side, js/render/lab.js; no ring round it)
+  let small = [], ringed = [];
   for (const t of ts) {
     const { project } = cameraAt(like, t, W, H), sb = like.bodies[0], p = sb.pos(t), sz = sb.size || { r: 0.3, lift: 0 }, c = project(p.x, p.y + (sz.lift || 0), p.z);
-    const thin = ['skier', 'person', 'creature'].includes(sb.family) ? 0.5 : 1, px = 2 * (sz.r || 0.3) * thin * c.s;
-    if (px >= 0.04 * H) continue;
+    const thin = ['skier', 'person', 'creature'].includes(sb.family) ? 0.5 : 1, px = (sz.r || 0.3) * thin * c.s;
     const arcs = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'arc' ? (x, y, r) => arcs.push({ x, y, r }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
     like.scene.over(g, t, { at: project, D: { w: W, h: H }, P: {}, L: { add() {} }, flown: true, done: false, T, num, ink: '#1f1a14' });
-    if (!arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && 2 * a.r >= 0.04 * H)) small.push(t.toFixed(2));
+    // (where it is smaller than that, it is drawn at 7 px over itself, solid: a stand-in arc of that size at its middle)
+    const stand = arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r >= 6.5 && a.r <= 8);
+    if (px * (sb.vscale || 1) < 6.5 && !stand && !(sb.rides && t < sb.t0)) small.push(`${t.toFixed(2)}: ${px.toFixed(1)} px`);
+    if (arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && a.r > 9 && a.r < 0.05 * H)) ringed.push(t.toFixed(2));
   }
-  ok(!small.length, `${key}: the subject is never under 4% of the picture's height without its ring${small.length ? ` (at ${small.join(', ')})` : ''}`);
+  ok(!small.length, `${key}: the subject is never under 7 px in radius${small.length ? ` (at ${small.join(', ')})` : ''}`);
+  ok(!ringed.length, `${key}: no ring is drawn over the subject${ringed.length ? ` (at ${ringed.join(', ')})` : ''}`);
   // the velocity's arrows: held to 16% of the height and kept inside the picture, however fast
   let bad = 0;
   for (const t of ts) {
@@ -190,7 +194,7 @@ function framing(key, like, b0) {
 {
   const { like } = likes['car-window'], b = built(like), car = like.bodies.find((q) => q.family === 'car');
   b.at(0.5);
-  const tyres = []; moverAt(b.scene, car.pos(0.5)).traverse((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && Math.abs(o.geometry.parameters.radiusTop - 0.33) < 1e-9) tyres.push(boxOf(o).min.y); });
+  const tyres = []; moverAt(b.scene, car.pos(0.5)).traverse((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && Math.abs(o.geometry.parameters.radiusTop - 0.335) < 1e-9) tyres.push(boxOf(o).min.y); });
   ok(tyres.length === 4 && tyres.every((y) => Math.abs(y) < 0.005), `car: its four tyres are on the road (${tyres.map((y) => y.toFixed(3))})`);
   ok(like.scene.plan.road && like.scene.ruler === 0, 'car: on a road, with the scale along it');
   const ball = like.bodies[0], e = likes['car-window'].res.run.events.find((x) => x.body === 'ball' && x.kind === 'lands');
@@ -208,7 +212,8 @@ function framing(key, like, b0) {
   ok(like.scene.backdrop === 'hill' && like.scene.plan.hasWell && !like.scene.plan.land, 'well: a well cut through, on level ground');
   ok(likes.well.res.solved && Object.values(likes.well.res.solved).some((v) => Math.abs(v - 40.69) < 0.01), 'well: its depth found from the sound (40.69 m)');
   const w0 = cameraAt(like, 0), w1 = cameraAt(like, like.tMax);
-  ok(w1.c.r > w0.c.r * 3, `well: the camera starts on the well's head and draws back as the stone falls (${w0.c.r.toFixed(1)} m to ${w1.c.r.toFixed(1)} m)`);
+  ok(w1.c.r > w0.c.r * 1.6, `well: the camera starts on the well's head and half its shaft, and draws back as the stone falls (${w0.c.r.toFixed(1)} m to ${w1.c.r.toFixed(1)} m)`);
+  { const { project } = cameraAt(like, 0), s = like.scene.plan.shapes.find((q) => q.piece === 'well'), q = project(s.from[0] + s.width / 2, s.from[1] - 10, 0); ok(q.seen && q.y < 600, 'well: from the start, ten metres of its shaft and the soil it goes through are in the picture'); }
   ok((like.scene.plan.bars || []).some((q) => /40.7/.test(q.label)), 'well: its depth set beside it as a bar');
 }
 {
@@ -235,15 +240,16 @@ function framing(key, like, b0) {
   ok(like.moments.length >= 1, 'crane: the film slows where it lets go');
 }
 
-// the light, the land and the shot: daylight unless the place is the coast, never the pink of a sunset on everything;
-// a level-ground shot with the horizon low (the land at most 40% of the picture); the block's ramp in a workshop
+// the light, the land and the shot: one clear day everywhere, never the pink of a sunset; a level-ground shot composed
+// in thirds (the horizon on the upper third line); the block's ramp in a workshop
 {
   const moods = Object.fromEntries(Object.entries(likes).map(([k, { like }]) => [k, like.scene.mood]));
-  ok(Object.values(moods).every((m) => m === 'day' || m === 'evening') && moods.crane === 'evening' && moods.skier === 'day' && moods['goat-bus'] === 'day', `light: daylight, an evening on the coast, no sunset (${JSON.stringify(moods)})`);
+  ok(Object.values(moods).every((m) => m === 'day'), `light: one sky, a clear day, for every scene — the coast's as well (${JSON.stringify(moods)})`);
+  ok(likes.spring.like.scene.light?.amb < 0.8 && likes.skier.like.scene.light?.power > 3, 'light: a stronger key and darker shadows indoors and on the snow');
   ok(Object.values(likes).every(({ like }) => like.scene.meadow && like.scene.direction?.mood === like.scene.mood), 'light: the mood is the scene’s direction’s, and the grass a meadow’s, not a pitch’s');
   ok(Object.values(likes).every(({ like }) => !(like.scene.assets || []).some((n) => /^(oak|tree|pine|grass|rock|stone|bush|cliff)/.test(n))), 'trees: grown and painted (js/render/scenery3d.js), not the kit’s lollipops');
   const share = (like) => { const { cam, H } = cameraAt(like, like.tMax * 0.5), f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize(); const q = cam.position.clone().addScaledVector(f, 1e5); q.y = 0; q.project(cam); return 1 - (1 - q.y) / 2; };
-  for (const k of ['goat-bus', 'train']) { const g = share(likes[k].like); ok(g <= 0.47, `${k}: the land under the horizon is ${Math.round(g * 100)}% of the picture (at most 47%)`); }
+  for (const k of ['goat-bus', 'train', 'car-window']) { const g = share(likes[k].like); ok(g >= 0.6 && g <= 0.72, `${k}: the horizon on the upper third (the land ${Math.round(g * 100)}% of the picture)`); }
   const sp = likes.spring.like;
   ok(sp.scene.backdrop === 'room' && sp.scene.plan.indoor && !sp.scene.plan.land && sp.scene.room?.h > 3, 'spring: the block’s slope is a ramp on trestles in a workshop, its walls up past the picture');
   const gb = likes['goat-bus'].like, F = gb.scene.plan.frame;
@@ -281,7 +287,7 @@ function framing(key, like, b0) {
     const { like } = likes['car-window']; like.scene.plan.got = got;
     const b = built(like), car = like.bodies.find((q) => q.family === 'car'); b.at(0.5);
     const box = boxOf(moverAt(b.scene, car.pos(0.5)));
-    ok(Math.abs(box.min.y) < 0.02, `car: the kit's saloon stands on the road (${box.min.y.toFixed(3)})`);
+    ok(Math.abs(box.min.y) < 0.02, `car: the saloon stands on the road (${box.min.y.toFixed(3)})`);
     delete like.scene.plan.got;
   }
 }

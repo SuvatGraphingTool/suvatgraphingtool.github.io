@@ -89,23 +89,31 @@ function paintFlowers(g, w, h) {
     g.fillStyle = daisy ? '#f0b81e' : '#c48a12'; g.beginPath(); g.arc(x, top, s * 0.32, 0, TAU); g.fill();
   }
 }
-/** The far edge of the land: crowns and the odd poplar, three rows deep, each row a shade nearer the sky. */
+/** The far edge of the land: broadleaf crowns, round and billowing, three rows deep, each row a shade nearer the sky;
+    each crown lit from above and shaded under. (No poplars: a row of spires reads as a town.) */
 function paintTreeline(g, w, h) {
   const r = lcg(151); g.clearRect(0, 0, w, h);
-  const rows = [['#d0d0d0', 0.6, 0.4], ['#a4a4a4', 0.72, 0.34], ['#7c7c7c', 0.84, 0.26]];
-  for (const [col, base, tall] of rows) {
-    g.fillStyle = col; g.fillRect(0, h * base, w, h * (1 - base));
+  const rows = [[208, 0.62, 0.3], [168, 0.74, 0.26], [126, 0.86, 0.2]];
+  for (const [v, base, tall] of rows) {
+    g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, h * base, w, h * (1 - base));
     let x = 0;
     while (x < w) {
-      const poplar = r() < 0.1, rad = h * (poplar ? 0.05 : 0.05 + r() * 0.09), y = h * base - r() * h * tall * 0.7 - (poplar ? h * tall * 0.35 : 0);
+      const rad = h * (0.045 + r() * 0.06), top = h * base - h * tall * (0.35 + r() * 0.65);
       for (const dx of [-w, 0, w]) {
-        if (poplar) { g.beginPath(); g.ellipse(x + dx, y + rad, rad * 0.8, h * tall * 0.55, 0, 0, TAU); g.fill(); }
-        else { g.beginPath(); g.arc(x + dx, y, rad, 0, TAU); g.fill(); g.beginPath(); g.arc(x + dx + rad * 0.6, y + rad * 0.5, rad * 0.75, 0, TAU); g.fill(); }
-        g.fillRect(x + dx - rad * 0.9, y, rad * 1.8, h * base - y + 2);
+        const cx = x + dx;
+        // a crown: a few rounded lobes over a body, a trunk of shadow under it
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.beginPath(); g.ellipse(cx, top + rad * 0.9, rad * 1.05, rad * 0.95, 0, 0, TAU); g.fill();
+        for (let k = 0; k < 4; k++) { const a = Math.PI * (1.1 + k * 0.27), q = rad * (0.5 + r() * 0.25); g.beginPath(); g.arc(cx + Math.cos(a) * rad * 0.75, top + rad * 0.9 + Math.sin(a) * rad * 0.6, q, 0, TAU); g.fill(); }
+        g.fillRect(cx - rad * 1.02, top + rad * 0.9, rad * 2.04, h * base - top - rad * 0.9 + 2);
+        const sh = g.createLinearGradient(0, top, 0, h * base);
+        sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.55, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.12)');
+        g.fillStyle = sh; g.beginPath(); g.ellipse(cx, top + rad * 0.9, rad * 1.0, rad * 0.9, 0, 0, TAU); g.fill();
       }
-      x += rad * (0.9 + r() * 0.7);
+      x += rad * (1.1 + r() * 0.8);
     }
   }
+  g.clearRect(0, 0, w, 3);
 }
 /** The worn ground under the action: grass in patches, earth showing through, clover, a few fallen leaves and flowers;
     it fades to nothing at its rim, so it lies on the field without an edge. */
@@ -399,7 +407,9 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     const ring = (rr, hh, col, off, rep) => {
       const geo = new THREE.CylinderGeometry(rr, rr, hh, 96, 1, true, Math.PI * 0.55, Math.PI * 0.9); geo.translate(0, hh / 2 - 1.2, 0);
       const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * rep + off);
-      const t = lineT ? lineT.clone() : null; if (t) { t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; }
+      // (clamped top and bottom: a repeat there drags a sliver of the solid foot over the crowns' tops, which shows as
+      // dashes floating in the sky)
+      const t = lineT ? lineT.clone() : null; if (t) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; }
       const m = new THREE.Mesh(geo, peek(new THREE.MeshBasicMaterial({ map: t, color: col, alphaTest: 0.5, side: THREE.DoubleSide, fog: true }), 'treeline', null));
       m.position.set(cx, 0, cz); g.add(m);
     };
@@ -415,35 +425,40 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     for (let i = 0; i <= n; i++) {
       const u = i / n, x = x0 + (x1 - x0) * u;
       const y = y0 + h * (0.4 + 0.45 * noise2(u * peaks + seedR * 3.1, seedR) + jag * 0.3 * (noise2(u * peaks * 4 + seedR, 7) - 0.5) + jag * 0.12 * (noise2(u * peaks * 13, 3) - 0.5));
-      pos.push(x, y0 - 2, z, x, y, z);
-      const top = snowline != null && y > snowline ? white : base;
-      col.push(foot.r, foot.g, foot.b, top.r, top.g, top.b);
-      if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      // (three to a column: the foot, the snowline and the crest, so the snow is a cap above a level, not a column of
+      // white that starts and stops with the peaks — which showed as a seam where a crest dropped below the line)
+      const sl = snowline != null ? Math.min(y, snowline) : (y0 + y) / 2, snowy = snowline != null && y > snowline;
+      const mid = foot.clone().lerp(base, snowline != null ? 1 : 0.5), top = snowy ? white : base;
+      pos.push(x, y0 - 2, z, x, sl, z, x, y, z);
+      col.push(foot.r, foot.g, foot.b, mid.r, mid.g, mid.b, top.r, top.g, top.b);
+      if (i < n) { const a = i * 3; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5); }
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
     return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));   // (its haze is in its colour: the scene's fog would wash it out at that distance)
   }
   /** Fields seen from the air: a patchwork of crops and pasture with hedges between, over x0..x1 and z0..z1, on y = 0. */
   function farmland({ x0, x1, z0, z1, cell = 90, river = null, road = null }) {
-    const g = new THREE.Group(), pos = [], col = [], idx = [], crops = [0x6f9a4a, 0x86a94e, 0xc4b46a, 0x8c9a42, 0x5f8a44, 0xa7b46a, 0xd2bc78, 0x7a8f48, 0x9a7a4a, 0x6a8a3c];
+    const C2 = new THREE.Color(), g = new THREE.Group(), pos = [], col = [], idx = [], crops = [0x6f9a4a, 0x86a94e, 0xc4b46a, 0x8c9a42, 0x5f8a44, 0xa7b46a, 0xd2bc78, 0x7a8f48, 0x9a7a4a, 0x6a8a3c];
     const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell);
     const jit = (i, j) => [x0 + i * cell + (i > 0 && i < nx ? (noise2(i * 3.1, j * 1.7) - 0.5) * cell * 0.5 : 0), z0 + j * cell + (j > 0 && j < nz ? (noise2(i * 1.3, j * 2.9) - 0.5) * cell * 0.5 : 0)];
     const hedges = [];
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const a = jit(i, j), b = jit(i + 1, j), cc = jit(i + 1, j + 1), d = jit(i, j + 1), k = pos.length / 3;
       for (const q of [a, b, cc, d]) pos.push(q[0], 0.02, q[1]);
-      C.setHex(crops[Math.floor(noise2(i * 7.7, j * 5.3) * crops.length * 0.999)]);
-      for (let v = 0; v < 4; v++) { const s = 0.92 + 0.12 * noise2(i + v, j); col.push(C.r * s, C.g * s, C.b * s); }
+      // (each corner leans a little towards the fields round it, so the patchwork is soft-edged, as from height)
+      const crop = (p, q) => C2.setHex(crops[Math.floor(noise2(p * 7.7, q * 5.3) * crops.length * 0.999)]);
+      crop(i, j); C.copy(C2);
+      [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([di, dj], v) => { const s = 0.92 + 0.12 * noise2(i + v, j); const n = C.clone().lerp(crop(i + (di ? 1 : -1), j + (dj ? 1 : -1)), 0.22); col.push(n.r * s, n.g * s, n.b * s); });
       idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
-      if (rnd() < 0.8) hedges.push([a, b]); if (rnd() < 0.8) hedges.push([a, d]);
+      if (rnd() < 0.5) hedges.push([a, b]); if (rnd() < 0.5) hedges.push([a, d]);
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const fm = new THREE.Mesh(geo, std({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); fm.receiveShadow = true; g.add(fm);
     // the hedges, and trees standing in them
-    const hm = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: 0x34502a, roughness: 1 }), hedges.length), trees = [];
+    const hm = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), std({ color: 0x4c6a3c, roughness: 1 }), hedges.length), trees = [];
     hedges.forEach(([a, b], i) => {
       const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
-      hm.setMatrixAt(i, M4.compose(V.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2), Q.setFromEuler(E.set(0, -Math.atan2(dz, dx), 0)), SC.set(L, 2.4, 3)));
+      hm.setMatrixAt(i, M4.compose(V.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2), Q.setFromEuler(E.set(0, -Math.atan2(dz, dx), 0)), SC.set(L, 1.6, 2.2)));
       const nT = Math.floor(L / 40 * rnd()); for (let q = 0; q < nT; q++) { const u = rnd(); trees.push({ x: a[0] + dx * u, y: 0, z: a[1] + dz * u, h: R(9, 15) }); }
     });
     done(hm); g.add(hm, broadleaf(trees, { far: true }));
