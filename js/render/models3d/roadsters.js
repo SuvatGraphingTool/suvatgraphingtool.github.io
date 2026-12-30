@@ -161,12 +161,31 @@ export function coach(THREE, { L = 12, H = 3, color = 0xc8302c, pod = true, door
   s.lineTo(L / 2 - 0.08, clr); s.quadraticCurveTo(L / 2, clr, L / 2, clr + 0.12);
   s.lineTo(L / 2, 1.05); s.lineTo(L / 2 - rake, H - rf); s.quadraticCurveTo(L / 2 - rake, H, L / 2 - rake - rf, H);
   s.lineTo(-L / 2 + rr, H); s.quadraticCurveTo(-L / 2, H, -L / 2, H - rr); s.lineTo(-L / 2, clr + 0.1);
+  // (the saloon's windows are open through the body, side to side: through the tinted glass its seats and its
+  // passengers show, and the far side's windows beyond them — a bus, not a painted box)
+  const lo = 1.28, hi = H - 0.3, n = Math.max(4, Math.round((L - 3.2) / 1.6)), wx0 = -L / 2 + 0.45, wx1 = L / 2 - 2.0;
+  { const hole = new THREE.Path(); hole.moveTo(wx0, lo + 0.02); hole.lineTo(wx0, hi - 0.02); hole.lineTo(wx1, hi - 0.02); hole.lineTo(wx1, lo + 0.02); hole.lineTo(wx0, lo + 0.02); s.holes.push(hole); }
   g.add(slab(s, W, 0.12, paint, 4));
-  // the glazed band, framed: dark glass just proud of each side, pillars in the body's colour over it
-  const lo = 1.28, hi = H - 0.3, n = Math.max(4, Math.round((L - 3.2) / 1.6));
+  { const trim = std({ color: 0xd9d6cf, roughness: 0.8 }), moq = std({ color: 0x23407a, roughness: 0.95 }), cx = (wx0 + wx1) / 2, wl = wx1 - wx0;
+    g.add(at(mesh(new THREE.BoxGeometry(wl, 0.03, W - 0.3), trim, false), cx, hi - 0.04, 0));             // (the ceiling, its lights along it)
+    for (let x = wx0 + 0.4; x < wx1 - 0.2; x += 1.6) g.add(at(mesh(new THREE.BoxGeometry(0.5, 0.02, 0.16), std({ color: 0xfafaf2, emissive: 0xfff8e8, emissiveIntensity: 0.4 }), false), x, hi - 0.06, 0));
+    g.add(at(mesh(new THREE.BoxGeometry(wl, 0.03, W - 0.3), trim, false), cx, lo + 0.04, 0));             // (the sill inside)
+    const hairs = [0x2b1d14, 0x6b4a2b, 0xb7a58a, 0x1a1a1a, 0x8c4a2a], skin = [0xe7c3a0, 0xc69472, 0x8d5a3b, 0xf0d2b8];
+    let k = 0;
+    for (let x = wx0 + 0.5; x < wx1 - 0.3; x += 0.82) for (const sz of [-1, 1]) {
+      g.add(at(mesh(new THREE.BoxGeometry(0.1, 0.5, 0.9), moq, false), x, lo + 0.08, sz * 0.62));         // (a seat back, its top over the sill)
+      if ((k++ * 7) % 5 < 2) {   // (now and then someone in it)
+        g.add(at(mesh(new THREE.SphereGeometry(0.115, 12, 10), std({ color: skin[k % skin.length], roughness: 0.7 }), false), x + 0.28, lo + 0.48, sz * (0.62 + (k % 2 ? 0.2 : -0.2))));
+        g.add(at(mesh(new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), std({ color: hairs[k % hairs.length], roughness: 0.9 }), false), x + 0.25, lo + 0.5, sz * (0.62 + (k % 2 ? 0.2 : -0.2))));
+        g.add(at(mesh(new THREE.BoxGeometry(0.22, 0.3, 0.38), std({ color: [0x3a5a8c, 0x7a2f2f, 0x3c6b45, 0x555555][k % 4], roughness: 0.9 }), false), x + 0.3, lo + 0.22, sz * (0.62 + (k % 2 ? 0.2 : -0.2))));
+      }
+    }
+  }
+  const sideGlass = phys({ color: 0x24343e, roughness: 0.05, metalness: 0.1, clearcoat: 1, envMapIntensity: 1.2, transparent: true, opacity: 0.42, depthWrite: false });
+  // the glazed band, framed: tinted glass just proud of each side, pillars in the body's colour over it
   for (const sz of [-1, 1]) {
     const z = sz * (W / 2 + 0.006);
-    g.add(at(mesh(new THREE.BoxGeometry(L - 1.0, hi - lo, 0.02), glass, false), -0.35, (lo + hi) / 2, z));
+    g.add(at(mesh(new THREE.BoxGeometry(L - 1.0, hi - lo, 0.02), sideGlass, false), -0.35, (lo + hi) / 2, z));
     for (let i = 0; i <= n; i++) { const x = -L / 2 + 0.35 + ((L - 1.6) * i) / n; g.add(at(mesh(new THREE.BoxGeometry(0.12, hi - lo + 0.04, 0.03), paint, false), x, (lo + hi) / 2, z * 1.002)); }
     g.add(at(mesh(new THREE.BoxGeometry(L - 0.9, 0.05, 0.03), steel, false), -0.35, lo + 0.2, z * 1.004));   // (the rail where the sliding panes meet)
     g.add(at(mesh(new THREE.BoxGeometry(L - 0.1, 0.13, 0.03), cream, false), 0, lo - 0.16, z * 1.002));
