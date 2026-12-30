@@ -447,6 +447,22 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(examplesFor('a spring gun fires a ball off a table').some((e) => /spring gun/.test(e.text)) && readerPrompt('a spring gun').length < readerPrompt('x', { examples: [...EXAMPLES, ...BANK] }).length, 'reader: a spring gun is shown the spring gun, in a prompt shorter than the whole bank');
 }
 
+// slips readers make, taken the way they mean them (normalise)
+{
+  // a rocket with a motor and a story: the motor first (15 m/s² for 3 s, then free)
+  const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'r', is: 'rocket', start: { at: 'ground.start' }, moves: { speed: 0, accel: 15, dir: 'up', until: 3 }, story: [{ do: 'fly', until: { height: 'max', dir: 'up' } }] }], asks: [{ q: 'max height', thing: 'r' }] });
+  ok(r.ok && near(r.answers[0].value, 67.5 + 45 * 45 / (2 * g), 1e-6), `normalise: a rocket's motor runs before its story (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+  // e written as "?" on the floor and on the bounce, one fact: one unknown, 1/√2; and the story falls before it bounces
+  const e = solve({ course: [{ piece: 'ground', e: '?' }], things: [{ id: 'b', is: 'ball', start: { at: 'ground.start', height: 20 }, story: [{ do: 'hit', thing: 'ground', e: '?' }] }], given: [{ thing: 'b', afterBounce: 1, 'max height': 10 }], asks: [{ q: 'time', thing: 'b', at: 'lands' }] });
+  ok(e.ok && near(e.answers.find((a) => a.ask.q === 'found').value, Math.SQRT1_2, 1e-6), `normalise: one e in two places is one unknown (${JSON.stringify(e.errors || e.solved)})`);
+  // a rope "3 m above" the mat, 5 m long: the lowest point is 3 m up, not the pivot
+  const p = solve({ course: [{ piece: 'ground', length: 30 }], things: [{ id: 'p', is: 'stunt performer', start: { hangs: 'rope' }, story: [{ do: 'swing', on: 'rope', until: 'bottom' }, { do: 'release' }, { do: 'fly', until: 'lands' }] }], links: [{ id: 'rope', is: 'string', length: 5, angle: 90, holds: 'p', above: 3 }], asks: [{ q: 'distance', thing: 'p', at: 'lands', along: 'ground', from: 'ground.start' }] });
+  ok(p.ok && near(p.answers[0].value, Math.sqrt(2 * g * 5) * Math.sqrt(6 / g), 1e-6), `normalise: a short "above" is the clearance under the swing (${JSON.stringify(p.errors || p.answers?.[0]?.value)})`);
+  // a ramp "0 m long" is one whose length was not given
+  const z = solve({ course: [{ piece: 'ramp', angle: 30, length: 0, height: 0 }, { piece: 'ground' }], things: [{ id: 'j', is: 'jet ski', start: { at: 'ramp.lip' }, launch: { speed: 20, angle: 30 } }], asks: [{ q: 'time', thing: 'j' }] });
+  ok(z.ok, `normalise: a ramp 0 m long takes the usual length (${JSON.stringify(z.errors)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');
