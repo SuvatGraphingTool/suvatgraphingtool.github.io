@@ -609,6 +609,18 @@ export function normalise(S0) {
     const hit = (st) => st && ['hit', 'bounce', 'collide'].includes(st.do) && !(S.things || []).some((o) => o?.id === st.thing);
     const aloft = fin(t.start?.height) && t.start.height > 0 || fin(t.start?.air);
     if (hit(story[0]) && aloft) story.unshift({ do: 'fly', until: 'lands' });
+    // a spring met after the thing has been moving: "it compresses the spring 1 m" is a fact about the motion, not
+    // where it starts (a spring gun is held compressed from the outset). The stiffness is then what that fact fixes.
+    story = story.map((st, i) => {
+      if (st?.do !== 'spring' || i === 0 || !fin(st.compressed)) return st;
+      const { compressed, ...rest } = st;
+      const pi = (S.course || []).findIndex((p) => p?.piece === 'spring' && (!st.on || p.id === st.on || st.on === 'spring'));
+      if (pi >= 0 && !isQ(S.course[pi].k)) {
+        S.course = S.course.map((p, j) => (j === pi ? { ...p, k: '?' } : p));
+        S.given = [...(S.given || []), { thing: t.id, at: 'compressed', compression: compressed }];
+      }
+      return { ...rest, until: rest.until || 'leaves' };
+    });
     if (hit(story.at(-1)) && (story.length === 1 || story.at(-2)?.do === 'fly')) story.push({ do: 'fly' });   // (a ball off the floor goes up again; a block off a wall at the foot of its slope stays where it is told)
     return { ...t, story };
   });

@@ -513,6 +513,13 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(examplesFor('A jet ski jumps a 15 m gorge and lands 5 m lower. Will it clear it?').some((e) => /far bank is 3 m lower/.test(e.text)), 'the picker hands a jump to a lower bank its worked example');
 }
 
+// a spring met after the motion: its compression is a fact, not a spring gun
+{
+  const r = solve({ course: [{ piece: 'slope', angle: 20, length: 10 }, { piece: 'spring', k: 500, gap: 0 }], things: [{ id: 'b', is: 'block', mass: 5, start: { at: 'slope.top' }, story: [{ do: 'slide', on: 'slope', until: { distance: 10 } }, { do: 'spring', on: 'spring', compressed: 1, until: 'leaves' }] }], asks: [{ q: 'speed', thing: 'b', at: 'end' }] });
+  const v = Math.sqrt(2 * g * 10 * Math.sin(20 * rad)), k = 2 * 5 * g * 11 * Math.sin(20 * rad);
+  ok(r.ok && near(r.answers[0].value, v, 1e-6) && near(r.answers[1]?.value, k, 1e-3), `spring after a slide, compressed 1 m: leaves at ${v.toFixed(3)} m/s, k = ${k.toFixed(1)} N/m (${JSON.stringify(r.errors || r.answers?.map((a) => a.value))})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');
