@@ -192,7 +192,7 @@ export function buildCourse(c, plan) {
   const lamp = (color, power = 0.8) => std({ color, emissive: color, emissiveIntensity: power, roughness: 0.3 });
   const water = () => std({ color: 0x2c5f70, roughness: 0.12, metalness: 0.05, envMapIntensity: 1.1, bumpMap: texOf('waves', 0.6, 0.6), bumpScale: 0.25 });
   const rockMat = (snow) => std({ map: texOf('rock', 1, 1), color: snow ? 0x8d8a84 : 0x9b8f80, roughness: 0.95 });
-  const ground = (repeat) => (c.grass ? c.grass(repeat, repeat) : matt(0x6f9a55));
+  const ground = (repeat) => { const m = c.grass ? c.grass(repeat, repeat) : matt(0x6f9a55); if (c.grass) m.userData.peekTint ??= [0.3, 0.42, 0.18]; return m; };   // (peekTint: tools/peek3d.mjs has no painted grass)
   const things = plan.things || [];
   const byKey = Object.fromEntries(things.map((b) => [b.key, b]));
   let homes = null;   // (the makers of ordinary rooms and things: js/render/homes3d.js, made when first wanted)
@@ -523,7 +523,7 @@ export function buildCourse(c, plan) {
         sh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hit.n); sh.material.opacity = 0.75; sh.material.color.set(0x34508a); c.add(sh);
       }
       // ski tracks across the foreground: pairs of grooves in the snow, wandering, each a ribbon laid on the made snow
-      { const tm = new THREE.MeshBasicMaterial({ color: 0x8ea6d0, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }), rT = P.rng(31);
+      if (plan.snow) { const tm = new THREE.MeshBasicMaterial({ color: 0x8ea6d0, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }), rT = P.rng(31);
         for (let k = 0; k < 4; k++) {
           const z0 = 5.5 + k * 3.6 + rT() * 2, A = 1 + rT() * 2.5, ph = rT() * TAU, wl = 14 + rT() * 16, xa = F.x0 - 25, xb = F.x1 + 25;
           for (const off of [-0.11, 0.11]) {
@@ -541,6 +541,7 @@ export function buildCourse(c, plan) {
       // (no young spruce on the near side: on a groomed piste they read as trees in the middle of the run)
       if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
         if (yt.length) c.add(SC.conifers(yt)); }
+      if (!plan.snow && plan.hillRoad) hillRoad();
       const ref = along(plan.land.pts, cx);
       // (the ridges stand from well below the lowest of the land, so the sky never shows under them where it falls away)
       const yLow = Math.min(0, ...plan.land.pts.map((q) => q[1])) - 400;
@@ -1512,6 +1513,19 @@ export function buildCourse(c, plan) {
     if (!who) return;
     if (/monkey|chimp/.test(who)) { import('./models3d/monkey.js').then((m) => { const f = m.monkey(THREE); f.scale.setScalar(clamp(h * 0.24, 1.2, 2)); f.position.set(x - clamp(h * 0.09, 0.45, 0.9), h - tip * 1.4, 0.1); f.traverse?.((o) => { if (o.isMesh) o.castShadow = true; }); c.add(f); c.live((t, done, now) => f.userData.animate?.({ t: 0, now, falling: false, caught: false })); }).catch(() => {}); return; }
     const A = creatureOf(who) || creatureOf('cat'), a = animal(THREE, A.key), k = clamp((h * 0.075) / A.top, 1, 3.4); a.outer.scale.setScalar(k); a.outer.position.set(x - A.long * k * 0.5 - 0.15, h - tip - 0.03, -0.1); c.add(a.outer);
+  }
+
+  /** A lane over the hills, laid on the land's own line: tarmac, its edges worn, a dash down its middle. */
+  function hillRoad() {
+    const pts = plan.land.pts, xa = plan.frame.x0 - 260, xb = plan.frame.x1 + 260, X = [xa, ...pts.map((q) => q[0]).filter((x) => x > xa && x < xb), xb], fine = [];
+    for (let i = 0; i + 1 < X.length; i++) { const n = Math.max(1, Math.ceil((X[i + 1] - X[i]) / 4)); for (let j = 0; j < n; j++) fine.push(X[i] + ((X[i + 1] - X[i]) * j) / n); } fine.push(xb);
+    const strip = (z0, z1, up, mat, keep = () => true) => { const pos = [], idx = [], uv = []; fine.forEach((x, i) => { const y = Math.max(0, along(pts, x)) + up; pos.push(x, y, z0, x, y, z1); uv.push(x / 8, 0, x / 8, 1); if (i && keep(x)) { const a = i * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const q = mesh(g, mat, false); q.receiveShadow = true; c.add(q); };
+    const lay = (o, k) => std({ roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k, ...o });
+    strip(-3.4, 3.2, 0.015, lay({ color: 0x8f8a78 }, 1)); strip(-3.05, 2.85, 0.03, lay({ color: 0x53565a }, 2));
+    const posts = []; for (let x = Math.ceil(xa / 12) * 12; x < xb; x += 12) posts.push(x);
+    const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.07, 1.15, 10).translate(0, 0.5, 0), matt(0x7a6248), posts.length), M4 = new THREE.Matrix4(); posts.forEach((x, i) => post.setMatrixAt(i, M4.makeTranslation(x, Math.max(0, along(pts, x)), -4.6))); post.castShadow = true; c.add(post);
+    for (const h of [0.45, 0.95]) { const w = new THREE.CatmullRomCurve3(posts.map((x) => new THREE.Vector3(x, Math.max(0, along(pts, x)) + h, -4.6)), false, 'catmullrom', 0); c.add(mesh(new THREE.TubeGeometry(w, posts.length * 2, 0.012, 5), matt(0x9aa0a4), false)); }
+    const dash = lay({ color: 0xf0eee4 }, 3); for (let x = Math.ceil(xa / 9) * 9; x < xb - 4; x += 9) { const g = new THREE.PlaneGeometry(3, 0.12).rotateX(-Math.PI / 2), y0 = Math.max(0, along(pts, x)), y1 = Math.max(0, along(pts, x + 3)), q = mesh(g, dash, false); q.position.set(x + 1.5, (y0 + y1) / 2 + 0.045, -0.1); q.rotation.z = Math.atan2(y1 - y0, 3); c.add(q); }
   }
 
   /** A flying saucer holding station at y over what it lifts, its beam down to it and on to the ground. */

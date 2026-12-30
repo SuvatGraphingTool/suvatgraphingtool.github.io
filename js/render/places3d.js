@@ -9,7 +9,7 @@ import { makeObjects } from './objects3d.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /** the ground each place stands on (js/render/world3d.js paints it), and its light */
 export const PLACE = {
-  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
+  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, pool: {}, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
 };
 
 /** which place the words name, or null; g: the question's own gravity */
@@ -135,6 +135,23 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     const u = O.build({ parts: [...[-1, 1].flatMap((s) => [{ s: 'tube', p: [[-0.5, 0, s * 0.45], [-0.12, 1.75, s * 0.26]], r: 0.03, m: 'china' }, { s: 'tube', p: [[0.6, 0, s * 0.45], [0.15, 1.75, s * 0.26]], r: 0.03, m: 'china' }, { s: 'tube', p: [[-0.14, 1.75, s * 0.28], [-0.14, 2.4, s * 0.28]], r: 0.022, m: 'china' }]), ...[0.35, 0.7, 1.05, 1.4].map((y) => ({ s: 'box', d: [0.12, 0.03, 0.8 - y * 0.2], b: 0.01, at: [0.6 - y * 0.26, y, 0], m: 'oak' })), { s: 'box', d: [0.5, 0.05, 0.56], b: 0.02, at: [0.03, 1.77, 0], m: 'oak' }, { s: 'box', d: [0.04, 0.5, 0.56], b: 0.015, at: [-0.14, 2.15, 0], m: 'oak' }] }); u.position.set(xm, 0, -7.6); u.rotation.y = -Math.PI / 2; c.add(u);
     const zf = -W / 2 - 4.2, fm = std({ color: 0x2f5a45, roughness: 0.8 }), pts = []; for (let x = xm - 19; x <= xm + 19; x += 2.4) pts.push(x); many(new THREE.CylinderGeometry(0.035, 0.035, 3, 12).translate(0, 1.5, 0), fm, pts, (q, x, i) => set(q, i, x, 0, zf, 1, 1, 1)); const screen = lie(38, 2, std({ color: 0x24503c, roughness: 0.95, side: THREE.DoubleSide }), xm, 1.05, zf + 0.03); screen.rotation.x = 0; box(38.4, 0.05, 0.05, fm, xm, 3, zf); box(38.4, 0.05, 0.05, fm, xm, 2.07, zf);
     trees(-zf + 9, 26); return;
+  }
+  if (name === 'pool') {
+    // a racing pool: eight lanes of clear blue, the ropes between them, the lines on the bottom, blocks at both ends, flags over
+    const w0 = plan.shapes.find((s) => s.piece === 'water'), x0 = w0 ? w0.from[0] : 0, given = w0 ? w0.to[0] - x0 : 0, rch = Math.max(...plan.things.map((b) => Math.max(...[0, 0.25, 0.5, 0.75, 1].map((u) => b.pos(b.t0 + (b.tEnd - b.t0) * u).x)))) - x0, L = given > 0 && given <= 60 ? given : rch <= 25.5 ? 25 : 50, x1 = x0 + L, mid = x0 + L / 2, lane = 2.5, zF = 2.5 * lane, zB = -5.5 * lane, W = zF - zB, zm = (zF + zB) / 2;
+    const tile = std({ color: 0xe9e4d8, roughness: 0.55 }), rim = std({ color: 0xf7f7f4, roughness: 0.4 }), deck = (w, d, x, z) => lie(w, d, tile, x, 0.16, z);
+    lie(L, W, std({ color: 0x46b4d8, roughness: 0.08, metalness: 0.02, envMapIntensity: 1.1 }), mid, 0.006, zm);
+    const dark = std({ color: 0x1f6f9c, roughness: 0.4, transparent: true, opacity: 0.55, depthWrite: false }); for (let i = 0; i < 8; i++) { const z = zB + (i + 0.5) * lane; lie(L - 4, 0.25, dark, mid, 0.012, z); for (const s of [-1, 1]) lie(0.25, 1, dark, mid + s * (L / 2 - 2), 0.012, z); }
+    deck(L + 16, 7, mid, zB - 3.5 - 0.3); for (const s of [-1, 1]) deck(7.7, W + 0.6, mid + s * (L / 2 + 0.3 + 3.85), zm);
+    for (const [w, d, x, z] of [[L + 0.6, 0.3, mid, zB - 0.15], [0.3, W, x0 - 0.15, zm], [0.3, W, x1 + 0.15, zm]]) box(w, 0.2, d, rim, x, 0.08, z, 0.03);
+    // (the ropes: floats threaded close together, red at the ends, white and blue between)
+    const fl = []; for (let i = 1; i < 8; i++) { const z = zB + i * lane; if (z > zF - 0.1) continue; for (let x = x0 + 0.2; x < x1 - 0.1; x += 0.24) fl.push([x, z]); }
+    many(new THREE.CylinderGeometry(0.065, 0.065, 0.2, 12).rotateZ(Math.PI / 2), std({ color: 0xffffff, roughness: 0.5 }), fl, (q, [x, z], i) => { set(q, i, x, 0.035, z, 1, 1, 1); q.setColorAt(i, col.set(Math.min(x - x0, x1 - x) < 5 ? 0xd8392f : Math.floor((x - x0) / 1.2) % 2 ? 0xf6f6f2 : 0x2b62b0)); });
+    for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const z = zB + (i + 0.5) * lane, X = mid + s * (L / 2 + 0.55); if (z > zF - lane * 0.4) continue; const b = O.build({ parts: [{ s: 'box', d: [0.34, 0.5, 0.36], b: 0.03, at: [0, 0.25, 0], m: 'china' }, { s: 'box', d: [0.72, 0.07, 0.56], b: 0.02, at: [0, 0.55, 0], rot: [0, 0, 6], m: 'gloss', c: '#2b62b0' }] }); b.position.set(X, 0.16, z); b.rotation.y = s > 0 ? 0 : Math.PI; c.add(b); }
+    // flags on a line five metres from each wall, posts either side
+    const pole = P.paint(0xe7e9ea), cols = [0xd8392f, 0xf0c33a, 0x2b62b0, 0xffffff], fg = []; for (const X of L >= 20 ? [x0 + 5, x1 - 5] : []) { for (const z of [zB - 0.6]) box(0.06, 2.0, 0.06, pole, X, 1.1, z); box(0.012, 0.012, W, pole, X, 1.95, zm, 0.002); for (let z = zB; z < zF; z += 0.42) fg.push([X, z]); }
+    many(new THREE.ConeGeometry(0.13, 0.3, 3).rotateX(Math.PI), std({ color: 0xffffff, roughness: 0.9 }), fg, (q, [x, z], i) => { set(q, i, x, 1.79, z, 0.12, 1, 1); q.setColorAt(i, col.set(cols[i % 4])); });
+    stand(x0 - 2, x1 + 2, zB - 6.6, 5); trees(-zB + 22, 26); return;
   }
   if (name === 'carpark') {
     // a supermarket's car park: tarmac, bays marked out, cars in most of them, the shop's front beyond

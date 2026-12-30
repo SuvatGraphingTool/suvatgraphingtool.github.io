@@ -369,7 +369,8 @@ export function sceneLike(result, { title = '' } = {}) {
   const land = landOf(shapes, { fromFoot: standsUp ? first.edge[0] : null });
   const raised = land.some((p) => p[1] > 1e-6);
   const hasWell = shapes.some((s) => s.piece === 'well');
-  const waterLow = shapes.some((s) => s.piece === 'water' && Math.abs(s.from[1]) < 1e-6) && !shapes.some((s) => s.piece === 'ground' && Math.abs(s.from[1]) < 1e-6 && s.to[0] - s.from[0] > 0.5);
+  const pool = /\b(?:swimming )?pool\b/i.test(`${title} ${shapes.map((s) => s.is || '').join(' ')}`) && !/pool (?:ball|table|cue)/i.test(title) && bodies.every((b) => b.swims) && shapes.every((s) => s.piece === 'water' || s.piece === 'ground');   // (a swimming pool is not the open sea)
+  const waterLow = !pool && shapes.some((s) => s.piece === 'water' && Math.abs(s.from[1]) < 1e-6) && !shapes.some((s) => s.piece === 'ground' && Math.abs(s.from[1]) < 1e-6 && s.to[0] - s.from[0] > 0.5);
   const snow = nouns.some((n) => /^(skier|snowboarder|ski[ -]?jumper|sledge|sled|toboggan|bobsleigh)$/.test(n)) || shapes.some((s) => /snow|ice|\bski\b|piste/.test(String(s.is || ''))) || (/\b(snowball|snowman|avalanche|snowy|ski slope|in the snow)\b/i.test(title) && !/\b(summer|grass|roof|window|wall|playground)\b/i.test(title));
   // what kind of road, where the question says: a motorway (a highway, a dual carriageway) is a carriageway of lanes with
   // a central barrier, a hard shoulder and crash barriers; a street is a town's; a road with nothing said, a country road
@@ -445,7 +446,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const ledge = STAND === 'ledge' || STAND === 'bank' || net;   // (a shelf of rock on the Moon, on Mars)
   const flatGround = (pads || !raised || machine || ledge) && !hasWell && (!standsUp || machine || ledge) && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', ...(net ? [] : ['box']), ...(machine || ledge ? [] : ['drop', 'cliff'])].includes(q.piece) || (q.piece === 'gap' && !pads));
   const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
-  const spot = flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? placeOf(words, { g, small: tiny }) : null;
+  const spot = flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? (pool ? 'pool' : placeOf(words, { g, small: tiny })) : null;
   const indoor = !spot && (bench || workshop || homely);
   let backdrop = 'field', ground = null;
   if (indoor) backdrop = 'room';
@@ -533,6 +534,8 @@ export function sceneLike(result, { title = '' } = {}) {
   }
   // (and the top of a flight: what goes up is in the picture all the way up)
   for (const b of bodies) if (b.family !== 'plane') { let hi = null; for (let j = 0; j <= 80; j++) { const q = b.pos(b.t0 + ((b.tEnd - b.t0) * j) / 80); if (!hi || q.y > hi.y) hi = q; } const r = b.size?.r || 0.2; part(hi.x - r, hi.x + r, hi.y, hi.y + Math.max(b.size?.top || 0.4, PEOPLE.test(b.noun) || b.family === 'person' ? 1.95 : 0), hi.z - r, hi.z + r); }
+  // (and how far along it ever gets: there and back again ends where it began)
+  for (const b of bodies) if (b.drives || b.swims) { let lo = null, hi = null; for (let j = 0; j <= 80; j++) { const q = b.pos(b.t0 + ((b.tEnd - b.t0) * j) / 80); if (!lo || q.x < lo.x) lo = q; if (!hi || q.x > hi.x) hi = q; } const r = b.size?.r || 0.3; for (const q of [lo, hi]) part(q.x - r, q.x + r, q.y, q.y + (b.size?.top || 0.4)); }
   const landing = run.events.filter((e) => e.kind === 'lands' && fin(e.t));
   // (what is landed on is framed where the motion meets it, not all of it: the end of a bus the goat lands on, not its whole length)
   let px0 = Infinity, px1 = -Infinity;
@@ -610,7 +613,10 @@ export function sceneLike(result, { title = '' } = {}) {
   })();
   const lead = 0.35;
   const least = Math.max(...bodies.map((b) => clamp((b.size?.r || 0.6) * 5, 7, 26)));   // (the least of the ground that is ever in the picture: m)
-  const running = kind === 'field' && !tiny && !saucer && !spot && bodies.every((b) => b.drives || Math.abs(b.pos(b.t0).x - b.pos(b.tEnd).x) < 1e-6) && fw > least * 1.7 ? least : 0;
+  const running = kind === 'field' && !tiny && !saucer && (!spot || pool) && bodies.every((b) => b.drives || Math.abs(b.pos(b.t0).x - b.pos(b.tEnd).x) < 1e-6) && fw > least * 1.7 ? least : 0;
+  // (a long way down a hill, or up one, on wheels or on foot: the camera goes along with whoever it is)
+  const wheeled = (b) => ['car', 'bus', 'lorry', 'motorbike'].includes(b.family) || /\b(van|car|lorry|truck|bus|taxi|tractor|cart|trolley|bicycle|cyclist|scooter|skateboard)\b/i.test(b.noun || '');
+  const downhill = kind === 'side' && !skiing && !snow && !standsUp && !links.length && bodies.length === 1 && fw > 32 && inclines.length && inclines.every((s) => s.piece !== 'ramp') && bodies[0].segs.every((q) => q.kind !== 'fly' || q.t1 - q.t0 < 1) && /^(ground|slope|hill)$/.test([...new Set(shapes.map((q) => q.piece))].find((q) => !/^(ground|slope|hill)$/.test(q)) || 'ground') ? clamp(bodies[0].size.r * 6.5, 11, 34) : 0;
   const frameAt = (t) => {
     if (!grow) return F;
     const q = [...startBox];
@@ -698,6 +704,7 @@ export function sceneLike(result, { title = '' } = {}) {
         w = Math.max((hi - lo) * 1.12, running), m = (lo + hi) / 2 + w * 0.06, h = Math.max(...bodies.map((b) => b.size?.top || 1.8));
       B = { ...B, x0: m - w / 2, x1: m + w / 2, y0: F.y0, y1: F.y0 + h * 1.15 };
     }
+    if (downhill) { const q = bodies[0].pos(clamp(t, 0, tMax)), q2 = bodies[0].pos(clamp(t + 0.4, 0, tMax)), m = (q.x + q2.x) / 2 + downhill * 0.08, a = m - downhill / 2, z = m + downhill / 2, gs = [a, m, z].map((x) => groundY(x)); B = { ...B, x0: a, x1: z, y0: Math.min(...gs), y1: Math.max(q.y + (bodies[0].size.top || 1.8) * 1.3, ...gs) }; }
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
       const q = skiing.pos(Math.min(t, run.end)), q2 = skiing.pos(Math.min(t + 0.4, run.end)), cx = (q.x + q2.x) / 2, cy = (q.y + q2.y) / 2;
@@ -740,7 +747,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a block on its own: never under a sixteenth of the picture's height)
   if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * 0.062) / sub.side, 1, 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
-  for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt && !b.flight) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
+  for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : b.flight ? 2.2 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
   // (someone under a parachute, seen from far enough off to take in the whole way down: larger than life, the canopy with them)
   for (const b of bodies) if (b.family === 'skydiver') { const k = clamp((frameH * 0.2) / 8.2, 1, 9); b.vscale = k; b.vscaleAt = () => k; b.size = { lift: k, r: 0.6 * k, top: (b.segs.some((q) => q.kind === 'drive') ? 8.6 : 2) * k }; }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
@@ -834,7 +841,7 @@ export function sceneLike(result, { title = '' } = {}) {
   if (plan.tree) plan.tree.who = (/\b(monkey|chimp\w*|squirrel|cat|kitten|tomcat)\b/i.exec(title) || [])[1]?.toLowerCase() || null;
   plan.edgeKind = STAND; if (buildingAt) plan.building = buildingAt; if (ledgeAt) plan.ledge = ledgeAt; if (net) plan.net = shapes.find((q) => q.piece === 'box').from[0];
   // (a grassy bank: its face as sloping as what comes off it leaves room for)
-  if (bankAt) { let run = bankAt.h * 0.7; for (const b of bodies) for (let j = 0; j <= 120; j++) { const q = b.pos(b.t0 + ((b.tEnd - b.t0) * j) / 120), d = 1 - q.y / bankAt.h; if (d > 0.03 && q.x > bankAt.x - 0.01) run = Math.min(run, (q.x - bankAt.x - 0.25) / d); } plan.bank = { ...bankAt, run: Math.max(run, 0.04 * bankAt.h) }; } if (saucer) plan.saucer = saucer;
+  if (bankAt) { let run = bankAt.h * 0.7; for (const b of bodies) for (let j = 0; j <= 120; j++) { const q = b.pos(b.t0 + ((b.tEnd - b.t0) * j) / 120), d = 1 - q.y / bankAt.h; if (d > 0.03 && q.x > bankAt.x - 0.01) run = Math.min(run, (q.x - bankAt.x - 0.25) / d); } plan.bank = { ...bankAt, run: Math.max(run, 0.04 * bankAt.h) }; } if (saucer) plan.saucer = saucer; if (raised && !snow && bodies.some(wheeled) && inclines.some((s) => s.piece !== 'ramp')) plan.hillRoad = true;
   // (where a small animal is running to: its hole, the distance the question gives from where it sets off)
   if (/\b(mouse ?hole|hole|burrow|warren|den)\b/.test(words.toLowerCase())) { const a = (S.asks || []).find((q) => fin(q?.at?.distance) && byKey[q.thing]?.family === 'creature'); if (a) { const b = byKey[a.thing], p = b.pos(b.t0), way = Math.sign(b.pos(b.tEnd).x - p.x) || 1; plan.hole = { x: p.x + way * a.at.distance, y: p.y, way, r: Math.max(0.12, b.size.top * 1.1, frameH * 0.035) }; } }
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;

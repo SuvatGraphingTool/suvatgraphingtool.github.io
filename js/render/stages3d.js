@@ -356,3 +356,38 @@ export function caught({ words, things, v, like, mover, arrowAt, figureOf, makeO
     marks: (t) => (t >= t1 ? [{ x: X1 - 0.9, y: yh - 0.34, label: T`${n3(tt)} [s] ${'to stop'}`, small: true }] : []),
   });
 }
+
+/* ── an arrow into a target, a bullet into wood: seen from the side, slowed right down, what it goes into cut open along its path ── */
+export function goesInto({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [u, w, d, R, m] = ['u', 'v', 'd', 'R', 'm'].map((q) => v(q)); if (![u, w, d].every(fin) || !(u > 0) || !(d > 0) || w < 0 || w >= u) return null;
+  const is = String(things[0]?.is || 'bullet'), long = /arrow|dart|javelin|spear|bolt/.test(is), out = w > 1e-9, butt = /\b(target|butt|dartboard|straw|hay)\b/.test(words) && !/\b(wood|tree|plank|wall)\b/.test(words), wallM = /\b(wall|brick|concrete)\b/.test(words), soft = /\b(sand|clay|earth|mud|soil|ground|snow|gel|gelatine?|jelly)\b/.exec(words)?.[1];
+  // (drawn: the depth always 0.34 m long, what goes in to the same scale as far as it can be)
+  const D = 0.34, k = D / d, Lo = long ? clamp((/dart/.test(is) ? 0.17 : 0.74) * k, 0.5, 1.15) : clamp((/bullet|pellet/.test(is) ? 0.03 : 0.12) * k, 0.12, 0.3), T = out ? D : D + 0.3, y = 1.15, t1 = 1.7, V = 1.05, rate = V / u;
+  const t2 = t1 + (2 * D) / (V * (1 + w / u)), tMax = Math.max(4, t2 + 1.3), dec = (V * V * (1 - (w / u) ** 2)) / (2 * D), x = (t) => (t < t1 ? -V * (t1 - t) : t < t2 ? V * (t - t1) - (dec * (t - t1) ** 2) / 2 : D + (out ? w * rate * (t - t2) : 0)), now = (t) => (t < t1 ? u : t < t2 ? u - (dec * (t - t1)) / rate : w);
+  return like('goes_into', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y }), (t) => ({ x: now(t), y: 0 }), { size: { lift: 0, r: 0.04, top: 0.05 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -1.15, xHi: T + (out ? 0.75 : 0.35), yLo: 0.62, yHi: 1.68 }, cam: { fit: true, frame: 1.06, yaw: 12, pitch: 7, fov: 34, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), g = new THREE.Group(), h = 0.74, z0 = -0.72, y0 = y - h / 2, put = (o, X, Y, Z) => { o.position.set(X, Y, Z); c.add(o); return o; };
+      // what goes in, its point at the group's own origin
+      if (long) { const r = 0.0065 * (Lo / 0.6), st = K.matt(/arrow/.test(is) ? 0x8a5a32 : 0x3a4047); g.add(stick(c, [-Lo, 0, 0], [-Lo * 0.09, 0, 0], r, st)); const tip = K.mesh(new THREE.ConeGeometry(r * 2, Lo * 0.1, 20).rotateZ(-Math.PI / 2), K.M.steel); tip.position.x = -Lo * 0.05; g.add(tip);
+        for (let i = 0; i < 3; i++) { const f = bar(c, [[-Lo * 0.99, r], [-Lo * 0.96, r * 5.5], [-Lo * 0.85, r * 5], [-Lo * 0.79, r]], 0.0025, K.matt(i ? 0xf2efe6 : 0xd2452f, { side: THREE.DoubleSide })); f.rotation.x = (i * TAU) / 3 + 0.5; g.add(f); } const nk = K.mesh(new THREE.SphereGeometry(r * 1.4, 14, 10), K.matt(0xd2452f)); nk.position.x = -Lo; g.add(nk); }
+      else { const f = figureOf(c, O, is), s = Lo / Math.max(f.L, f.h, 0.005), tall = f.h > 1.5 * f.L, q = new THREE.Group(); f.o.scale.multiplyScalar(s); f.o.position.y = -(f.h * s) / 2; q.add(f.o); if (tall) q.rotation.z = Math.PI / 2; q.position.x = -Lo / 2; g.add(q); }
+      c.add(g);
+      // what it goes into: a block of it, its near half cut away as far as the path, so the way in is seen
+      const body = butt ? K.matt(0xd8b46a, { roughness: 1 }) : wallM ? K.matt(0xa65a44, { roughness: 0.95 }) : soft ? K.matt(/snow/.test(soft) ? 0xf2f6fa : /jelly|gel/.test(soft) ? 0xc9566a : /sand/.test(soft) ? 0xdcbf86 : 0x8a6a48, { roughness: 1 }) : K.M.oak, cut = butt ? K.matt(0xe6c988, { roughness: 1 }) : wallM ? K.matt(0xb96d55, { roughness: 1 }) : soft ? body : K.matt(0xd9b27c, { roughness: 0.9 });
+      put(K.rounded(T, h, -z0, 0.012, body), T / 2, y, z0 / 2 - 0.002); const face = K.mesh(new THREE.PlaneGeometry(T - 0.012, h - 0.012), cut, false); put(face, T / 2, y, 0.0005);
+      const low = put(K.rounded(T, h * 0.32, 0.2, 0.01, body), T / 2, y0 + h * 0.16, 0.1); low.castShadow = true;   // (the step left below: it is cut open, not thin)
+      const line = K.matt(butt ? 0xb98f45 : 0xb48a55, { roughness: 1 }); if (!soft && !wallM) for (let i = 1; i < 9; i++) { const Y = y0 + h * (0.34 + (0.64 * i) / 9); if (Math.abs(Y - y) > 0.02) put(K.mesh(new THREE.BoxGeometry(T - 0.02, 0.0025, 0.001), line, false), T / 2, Y, 0.0012); }
+      if (wallM) for (let i = 0; i < 9; i++) put(K.mesh(new THREE.BoxGeometry(T + 0.002, 0.008, 0.002), K.matt(0xd9cbb8), false), T / 2, y0 + 0.04 + i * 0.085, 0.001);
+      if (butt) { const rings = [[0.36, 0xf4f2ea], [0.29, 0x23262b], [0.22, 0x3a7fc0], [0.15, 0xd2392f], [0.075, 0xf0c83a]]; rings.forEach(([r, q], i) => { const o = K.mesh(new THREE.CircleGeometry(r, 48, Math.PI / 2, Math.PI), K.matt(q, { side: THREE.DoubleSide }), false); o.rotation.y = -Math.PI / 2; o.rotation.z = 0; o.scale.x = 1; put(o, -0.004 - i * 0.003, y, -0.002); }); }
+      for (const X of [0.06, T - 0.06]) for (const Z of [z0 + 0.08, 0.12]) c.add(stick(c, [X, 0, Z], [X, y0 + 0.01, Z], 0.028, K.M.darkwood || K.M.oak));
+      // the way it has gone: opened behind it as it goes in
+      const hr = long ? 0.016 : Math.min(0.045, Lo * 0.2), hole = K.mesh(new THREE.PlaneGeometry(1, hr * 2), K.matt(0x4a3524, { roughness: 1 }), false); c.add(hole);
+      c.add(K.country(0, 26, { back: 13, trees: 30, seed: 23 }));
+      c.live((t) => { const q = x(t), e = clamp(q, 0, T); g.position.set(q, y, 0.004); hole.visible = e > 0.002; hole.scale.x = Math.max(e, 0.001); hole.position.set(e / 2, y, 0.0022); });
+    },
+    forces: (t) => { const s = now(t), o = []; if (s > 0.02 * u) o.push(arrowAt(Math.max(x(t), -1) + (t < t1 ? 0.03 : 0.05), y + (t < t1 ? 0 : 0.13), 1, 0, 0.1 + (0.22 * s) / u, quantityText('v', s, 'm s^-1'), { z: 0.1, hue: 'vel' })); if (t >= t1 && t <= t2 + (out ? 0 : 1e9) && fin(R) && (out ? true : t <= t2)) o.push(arrowAt(x(t) - 0.02, y - 0.1, -1, 0, 0.34, quantityText('R', R, 'N'), { z: 0.22 })); return o; },
+    marks: (t) => (t >= t1 ? [{ x: D / 2, y: y - 0.2, z: 0.21, label: T3(d), small: true }] : []),
+  });
+}
+const T3 = (d) => (d < 0.1 ? T`${n3(d * 100)} [cm]` : T`${n3(d)} [m]`);

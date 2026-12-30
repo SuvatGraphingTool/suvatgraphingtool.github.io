@@ -74,3 +74,18 @@ console.log(`faithful: ${n} of ${n}`);
   assert.ok(genie.plan.things.some((b) => b.noun === 'genie on a carpet' && b.obj), 'the genie is on his carpet');
   console.log('faithful: a saucer, a genie, 4 of 4');
 }
+// what goes into something and stops (or comes out), a length and back, a swing let go from a height, a net's own thickness
+{
+  const { setupFrom } = await import('../js/scene/setups.js'), { solveSketch } = await import('../js/scene/sketch.js'), { read } = await import('../js/scene/reader.js'), { sketchLike } = await import('../js/render/sketch3d.js');
+  const ask = (q) => { const k = setupFrom(q); return k && (k.sketch ? solveSketch(k.sketch) : solve(k.scene)); }, near = (a, b, m) => assert.ok(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), `${m}: ${a} not ${b}`);
+  const Q = 'An arrow of mass 0.05 kg hits a target at 60 m/s and goes 0.15 m into it. Find the average resistance of the target.', a = ask(Q);
+  near(a.answers[0].value, 600, 'the arrow'); assert.equal(sketchLike(a, { title: Q, text: Q })?.id, 'sketch:goes_into');
+  near(ask('A bullet of mass 0.01 kg passes through a plank 5 cm thick. It goes in at 400 m/s and emerges at 250 m/s. Find the average resistance of the wood.').answers[0].value, 9750, 'through a plank');
+  const swim = 'A swimmer swims one length of a 50 m pool in 40 s, turns, and swims back in 45 s. Find her average speed for the whole swim.', w = ask(swim); near(w.answers[0].value, 100 / 85, 'there and back');
+  assert.equal(sceneLike(w, { title: swim }).scene.plan.place, 'pool');
+  const say = async (q, scene) => (await read(q, async () => JSON.stringify({ restate: q, scene }))).result.answers[0].value;
+  near(await say('A girl on a swing is let go from rest 0.8 m above the lowest point. Using g = 10 N/kg, what is her greatest speed?', { g: 10, course: [{ piece: 'ground' }], things: [{ id: 'girl', is: 'girl', start: { hangs: 'swing' }, story: [{ do: 'swing', on: 'swing', until: 'bottom' }] }], links: [{ id: 'swing', is: 'string', holds: 'girl', angle: 42.9 }], asks: [{ q: 'speed', thing: 'girl', at: 'bottom' }] }), 4, 'the swing');
+  const net = await say('A tennis ball is hit horizontally at 45 m/s from a height of 2.5 m. The net is 12 m away and 0.9 m high. By how much does the ball clear the net?', { course: [{ piece: 'cliff', height: 2.5, is: 'table' }, { piece: 'box', is: 'net', gap: 12, length: 0.5, height: 0.9 }, { piece: 'ground' }], things: [{ id: 'ball', is: 'tennis ball', start: { at: 'cliff.edge' }, launch: { speed: 45, angle: 0 } }], asks: [{ q: 'clearance', thing: 'ball', over: 'net' }] });
+  assert.ok(Math.abs(net - 1.2516) < 0.005, `over the net by ${net}`);
+  console.log('faithful: arrows, lengths, swings and nets, 7 of 7');
+}

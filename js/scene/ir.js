@@ -649,7 +649,10 @@ export function answer(S, run, compiled) {
       case 'time': value = E.t - (a.from === 'start' ? 0 : start.t); unit = 's'; break;
       // the whole way there over the whole time, its rests included
       case 'average speed': case 'mean speed': {
-        const T = E.t - start.t, N = 2000; let L = 0, q0 = b.at(start.t)?.p; for (let i = 1; i <= N && q0; i++) { const q = b.at(start.t + (T * i) / N)?.p; if (!q) break; L += vec.len(vec.sub(q, q0)); q0 = q; }
+        const T = E.t - start.t, N = 2000; let L = 0, q0 = b.at(start.t)?.p;
+        // (each stage's own ends among the steps, so a turn between two of them is not cut across)
+        const ts = [...Array.from({ length: N }, (_, i) => start.t + (T * (i + 1)) / N), ...(run.bodies?.[a.thing]?.segs || b.segs || []).map((s) => s.t1).filter((x) => x > start.t && x < E.t)].sort((x, y) => x - y);
+        for (const x of q0 ? ts : []) { const q = b.at(x)?.p; if (!q) break; L += vec.len(vec.sub(q, q0)); q0 = q; }
         value = T > 0 ? +(L / T).toPrecision(9) : null; unit = 'm s^-1'; break;
       }
       case 'distance': case 'range': {

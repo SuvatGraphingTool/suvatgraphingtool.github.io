@@ -388,6 +388,16 @@ function said(text, reply) {
   const C = reply?.scene?.course; if (/\bcrane\b/i.test(text) && !/\b(cliff|roof|tower|building|bridge|ledge|platform|quay|edge)\b/i.test(text) && Array.isArray(C) && ['cliff', 'drop'].includes(C[0]?.piece) && fin(C[0].height) && C.length === 2 && !C[0].is) {
     const id = C[0].id || C[0].piece, on = (reply.scene.things || []).filter((t) => String(t?.start?.at || '').split('.')[0] === id); if (on.length && on.every((t) => !t.launch && !t.moves)) { for (const t of on) t.start = { air: C[0].height + (fin(t.start.height) ? t.start.height : 0) }; reply.scene.course = C.slice(1); }
   }
+  // (a net is a net: no thicker than one, whatever length the reading made up for it)
+  if (Array.isArray(C)) for (const p of C) if (p?.piece === 'box' && /\bnet\b/i.test(String(p.is || p.id || '')) && fin(p.length) && p.length > 0.1 && !new RegExp(`(?<![\\d.])${String(p.length).replace('.', '\\.')}(?![\\d.])`).test(text)) p.length = 0.02;
+  // (hit from a height on a court, read as off a table: whoever hits it stands on the court)
+  if (/\b(tennis|badminton|shuttlecock|volleyball|squash)\b/i.test(text) && !/\b(cliff|roof|tower|building|bridge|ledge|platform|table|wall|balcony|window)\b/i.test(text) && Array.isArray(C) && ['cliff', 'drop'].includes(C[0]?.piece) && fin(C[0].height)) {
+    const id = C[0].id || C[0].piece, h = C[0].height, on = (reply.scene.things || []).filter((t) => String(t?.start?.at || '').split('.')[0] === id), next = C[1]?.piece === 'box' && fin(C[1].gap) ? C[1] : null;
+    if (on.length && !asks.some((a) => String(a.from || a.at || '').startsWith(`${id}.`))) { const gid = C.some((p, i) => i && (p.id || p.piece) === 'ground') ? 'court' : 'ground'; reply.scene.course = [{ piece: 'ground', ...(gid === 'court' ? { id: gid } : {}), is: 'court', ...(next ? { length: next.gap } : {}) }, ...(next ? [{ ...next, gap: 0 }, ...C.slice(2)] : C.slice(2))]; for (const t of on) t.start = { at: `${gid}.start`, height: h }; }
+  }
+  // (let go from so high above its lowest point: the angle that is, on whatever length of string it hangs by)
+  const up = /(?:from rest|let go|released?|pulled (?:back|aside|to one side)|starts?)\b[^.?]{0,60}?(\d+\.?\d*)\s*(c?m)\s+(?:higher than|above)\s+(?:its|the|his|her|their)\s+(?:lowest|bottom)/i.exec(text);
+  if (up) for (const l of Array.isArray(reply?.scene?.links) ? reply.scene.links : []) if (l && l.is !== 'spring' && !(fin(l.angle) && new RegExp(`(?<![\\d.])${String(l.angle).replace('.', '\\.')}\\s*(?:°|deg)`).test(text))) { const h = +up[1] * (up[2] === 'cm' ? 0.01 : 1), L = fin(l.length) ? l.length : (l.length = Math.max(2.5, 1.5 * h)); if (h > 0 && h < 2 * L) l.angle = (Math.acos(1 - h / L) * 180) / Math.PI; }
   // (its kinetic energy, answered with a speed: the energy asked for)
   for (const [re, q] of [[/kinetic energy/i, 'kinetic energy'], [/momentum/i, 'momentum']]) if (re.test(question) && !/change in|lost|loss|gain|\bspeed\b|velocity|how fast/i.test(question)) for (const a of asks) if (a.q === 'speed') a.q = q;
   // ("how far along the ground does it go", down a slope first)
