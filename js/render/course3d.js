@@ -1431,15 +1431,21 @@ export function buildCourse(c, plan) {
       // short cross-bar over the bench with a clamp at each pivot — nothing in the plane the bobs swing in but the strings
       // (the stand to one side of the swing and behind it, out of the plane the bobs swing in and clear of where B hangs;
       // from its boss an arm comes forward, and on the arm's end a short bar runs over the two pivots)
-      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(Math.max(...px) + 0.3, Math.max(...xs) + 0.22), zr = -0.42, yb = top + 0.045;   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
+      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(Math.max(...px) + 0.3, Math.max(...xs) + 0.22), zr = -0.42, yb = top + 0.045, xl = Math.min(xa, Math.min(...xs) - 0.22);   /* (the second stand beyond the swing's other end, clear of it) */   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
       const iron = paint(0x2c3a36, { roughness: 0.55, clearcoat: 0.2 }), knobM = matt(0x15161a), rodH = top + 0.2 - base;
-      c.add(at(rbox(0.3, 0.035, 0.2, 0.012, iron), xr + 0.06, base + 0.018, zr));
-      c.add(at(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, rodH, 14), steel), xr, base + rodH / 2 + 0.035, zr));
+      // (a stand at each end of the bar, the pair of them behind the swing: the bar is held at both ends, as a real
+      // rig is, not cantilevered off one rod)
+      for (const [x, sx] of [[xr, 1], [xl, -1]]) {
+        c.add(at(rbox(0.3, 0.035, 0.2, 0.012, iron), x + sx * 0.06, base + 0.018, zr));
+        c.add(at(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, rodH, 14), steel), x, base + rodH / 2 + 0.035, zr));
+      }
       const boss = (x, y, z, ry = 0) => { const q = group(at(rbox(0.05, 0.06, 0.07, 0.008, iron), 0, 0, 0)); const sc = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.06, 8), steel); sc.rotation.z = Math.PI / 2; sc.position.x = 0.05; q.add(sc); const kn = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.018, 12), knobM); kn.rotation.z = Math.PI / 2; kn.position.x = 0.085; q.add(kn); q.position.set(x, y, z); q.rotation.y = ry; c.add(q); };
-      boss(xr, yb, zr);
-      c.add(at(mesh(new THREE.CylinderGeometry(0.009, 0.009, -zr + 0.04, 12).rotateX(Math.PI / 2), steel), xr, yb, zr / 2 + 0.02));
-      boss(xr, yb, 0, Math.PI / 2);
-      const cb = mesh(new THREE.CylinderGeometry(0.009, 0.009, xr - xa, 12), steel); cb.rotation.z = Math.PI / 2; cb.position.set((xa + xr) / 2, yb, 0); c.add(cb);
+      for (const x of [xr, xl]) {
+        boss(x, yb, zr);
+        c.add(at(mesh(new THREE.CylinderGeometry(0.009, 0.009, -zr + 0.04, 12).rotateX(Math.PI / 2), steel), x, yb, zr / 2 + 0.02));
+        boss(x, yb, 0, Math.PI / 2);
+      }
+      const cb = mesh(new THREE.CylinderGeometry(0.009, 0.009, xr - xl, 12), steel); cb.rotation.z = Math.PI / 2; cb.position.set((xl + xr) / 2, yb, 0); c.add(cb);
       for (const l of ls) {
         c.add(at(rbox(0.035, 0.035, 0.03, 0.006, black), l.pivot[0], yb, 0));
         const hook = mesh(new THREE.TorusGeometry(0.008, 0.0025, 6, 14), P.M.brass); hook.position.set(l.pivot[0], l.pivot[1] + 0.008, l.pivot[2] || 0); c.add(hook);
