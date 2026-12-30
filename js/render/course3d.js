@@ -352,6 +352,7 @@ export function buildCourse(c, plan) {
     else if (f === 'skier') skier(b);
     else if (f === 'boat') boatMover(b);
     else if (f === 'motorbike') bikeMover(b);
+    else if (f === 'lift') liftMover(b);
     else if (f === 'block') blockMover(b);
     else if (f === 'parcel') parcelMover(b);
     else if (f === 'plank') plankMover(b);
@@ -554,7 +555,7 @@ export function buildCourse(c, plan) {
         list.push({ x, y: top, z, s });
       }
       for (let i = 0; i < (fin(bare.farm) ? 0 : Math.round(n / 40)); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); if (onCliffRoad(x, z)) continue; st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
-      if (!plan.bridge) c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));   // (none on a river under a bridge)
+      if (!plan.bridge && !things.some((b) => b.family === 'lift')) c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));   // (none on a river under a bridge)
     }
     // behind: trees, close enough to read, back from the motion; bushes and undergrowth at their feet
     const trees = [], low = [], bush = [];
@@ -573,6 +574,7 @@ export function buildCourse(c, plan) {
     }
     const nLow = clamp(Math.round((fw + 24) * 2 * Math.min(back + 6, 36) * 0.22), 140, 900);
     for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (onCliffRoad(x, z)) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
+    if (things.some((b) => b.family === 'lift')) { low.length = 0; bush.length = 0; }   // (at the foot of an office block a paved forecourt, not a meadow)
     if (plan.bridge) { const dry = (q) => q.z < -34 || q.z > 36; trees.splice(0, trees.length, ...trees.filter(dry)); bush.splice(0, bush.length, ...bush.filter(dry)); low.length = 0; }   // (the river under a bridge is open water)
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
@@ -2108,6 +2110,43 @@ export function buildCourse(c, plan) {
 
   /** A skier: the stage's own person, on skis, leaning into the air; the skis come round to the slope she lands on. */
   const SKI_AIR = { lean: -0.42, chest: 0.05, head: 0.35, hN: 0.95, hF: 0.95, kN: 1.15, kF: 1.15, fN: -0.25, fF: -0.25, sN: 0.55, sF: 0.55, aN: 0.18, aF: 0.18, eN: 0.55, eF: 0.55 };
+  /** A lift: a glass-fronted car of brushed steel, a passenger in it, hung on its ropes from the machine room at the
+      top of a glazed steel shaft on the face of an office block, a landing with its doors at every floor. */
+  function liftMover(b) {
+    let top = 0; for (let i = 0; i <= 40; i++) top = Math.max(top, b.pos((plan.tMax * i) / 40).y);
+    const x = b.pos(0).x, z = b.pos(0).z || 0, fl = 3.5, nF = Math.max(4, Math.ceil((top + 2.4) / fl) + 2), Hs = nF * fl;
+    const steelM = std({ color: 0x9aa1a8, metalness: 0.85, roughness: 0.3 }), dark = std({ color: 0x2c3036, roughness: 0.5, metalness: 0.4 }), glassS = new THREE.MeshPhysicalMaterial({ color: 0xbfd6e2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+    const W = 2.4, Dp = 2.2;
+    // the office block behind: its face in bands of glass and spandrel, a floor slab at every level
+    const face = painted('scene3d-office', 256, 256, (q, w, h) => { q.fillStyle = '#5f7889'; q.fillRect(0, 0, w, h); const g2 = q.createLinearGradient(0, 0, w, h); g2.addColorStop(0, 'rgba(255,255,255,0.25)'); g2.addColorStop(1, 'rgba(0,0,0,0.15)'); q.fillStyle = g2; q.fillRect(0, 0, w, h);
+      q.fillStyle = '#d9d6cf'; q.fillRect(0, h * 0.78, w, h * 0.22); q.fillStyle = '#c9c5bd'; for (let i = 0; i < 4; i++) q.fillRect(i * w / 4, 0, 6, h * 0.78); });
+    c.add(at(mesh(new THREE.BoxGeometry(40, Hs, 14), std({ map: tiled(face, 10, nF), color: 0xffffff, roughness: 0.35, metalness: 0.2 })), x, Hs / 2, z - Dp / 2 - 7.2));
+    // the shaft: four steel columns at its corners, a beam round it at each floor, glass on its three open sides
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) c.add(at(mesh(new THREE.BoxGeometry(0.18, Hs + 1.5, 0.18), steelM), x + dx * W / 2, (Hs + 1.5) / 2, z + dz * Dp / 2));
+    for (let i = 0; i <= nF; i++) { const y = i * fl; for (const dz of [-1, 1]) c.add(at(mesh(new THREE.BoxGeometry(W, 0.14, 0.14), steelM, false), x, y + 0.02, z + dz * Dp / 2)); for (const dx of [-1, 1]) c.add(at(mesh(new THREE.BoxGeometry(0.14, 0.14, Dp), steelM, false), x + dx * W / 2, y + 0.02, z)); }
+    for (const [w, d, px, pz] of [[W, 0.02, 0, Dp / 2], [0.02, Dp, -W / 2, 0], [0.02, Dp, W / 2, 0]]) c.add(at(mesh(new THREE.BoxGeometry(w, Hs, d), glassS, false), x + px, Hs / 2, z + pz));
+    // the landings: a slab out from the building to the shaft at each floor, its doors in the back
+    for (let i = 1; i < nF; i++) { const y = i * fl; c.add(at(mesh(new THREE.BoxGeometry(W + 1.6, 0.25, 1.4), std({ color: 0xcfcac2, roughness: 0.8 }), false), x, y - 0.12, z - Dp / 2 - 0.7));
+      for (const s of [-1, 1]) c.add(at(mesh(new THREE.BoxGeometry(0.5, 2.1, 0.05), steelM, false), x + s * 0.27, y + 1.05, z - Dp / 2 - 0.02)); }
+    // the forecourt: stone flags from the building out past the camera, a kerb at its edge
+    c.add(at(mesh(new THREE.BoxGeometry(60, 0.08, 40), std({ map: texOf('stone', 20, 14), color: 0xd4cfc6, roughness: 0.85 }), false), x, 0.04, z - Dp / 2 - 0.2 + 20 - 7.2 + 7.2));
+    // the machine room on top, the pulley, the ropes and the counterweight's rails
+    c.add(at(mesh(new THREE.BoxGeometry(W + 0.6, 1.6, Dp + 0.6), dark), x, Hs + 0.8, z));
+    const pul = mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.18, 24).rotateX(Math.PI / 2), steelM); pul.position.set(x, Hs - 0.3, z); c.add(pul);
+    // the car: brushed steel, its front glazed, a handrail, a light in its ceiling, someone in it
+    const car = group(); c.add(car);
+    const cw = W - 0.3, cd = Dp - 0.3, ch = 2.4;
+    car.add(at(mesh(new THREE.BoxGeometry(cw, 0.12, cd), dark), 0, 0.06, 0), at(mesh(new THREE.BoxGeometry(cw, 0.1, cd), steelM), 0, ch, 0));
+    car.add(at(mesh(new THREE.BoxGeometry(cw, ch, 0.05), steelM), 0, ch / 2, -cd / 2));
+    for (const s of [-1, 1]) car.add(at(mesh(new THREE.BoxGeometry(0.05, ch, cd), glassS, false), s * cw / 2, ch / 2, 0));
+    car.add(at(mesh(new THREE.BoxGeometry(cw, ch, 0.03), glassS, false), 0, ch / 2, cd / 2));
+    for (const s of [-1, 1]) car.add(at(mesh(new THREE.BoxGeometry(0.07, ch, 0.07), steelM, false), s * cw / 2, ch / 2, cd / 2));
+    car.add(at(mesh(new THREE.BoxGeometry(cw - 0.2, 0.04, 0.04), steelM, false), 0, 0.95, -cd / 2 + 0.08));
+    car.add(at(mesh(new THREE.BoxGeometry(0.8, 0.03, 0.5), std({ color: 0xfff6e0, emissive: 0xfff1d0, emissiveIntensity: 0.8 }), false), 0, ch - 0.06, 0));
+    { const person = c.person ? c.person() : null; if (person) { const pg = group(person.o || person); pg.position.set(0.3, 0.12, -0.1); car.add(pg); } }
+    const ropes = []; for (const dx of [-0.12, 0, 0.12]) { const r = mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), dark, false); c.add(r); ropes.push([r, dx]); }
+    c.live((t) => { const p = b.pos(t); car.position.set(x, p.y, z); const y0 = p.y + ch + 0.05, y1 = Hs - 0.3; for (const [r, dx] of ropes) { r.position.set(x + dx, (y0 + y1) / 2, z); r.scale.y = Math.max(0.01, y1 - y0); } });
+  }
   /** A motorcycle and its rider: pitched along the way it is going, its wheels turning at its speed. */
   function bikeMover(b) {
     const M = motorbike(THREE, { color: 0xc8302c }), o = group(M.o), pitch = group(o); c.add(pitch);

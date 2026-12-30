@@ -23,6 +23,7 @@
 
 import { runWorld, vec } from './engine.js';
 import { checkSet, massOf } from './set.js';
+import { heightOf, lengthOf, FLIES, INDOORS } from './sizes.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const rad = Math.PI / 180;
@@ -58,6 +59,7 @@ export const REAL_SIZE = {
 const OPEN = /\b(drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
 const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !OPEN.test(is || '')) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
+const WATERS = /\b(river|stream|brook|canal|ditch|creek|lake|pond|harbour|sea)\b/i;   // (a gap with water in it)
 const CABLED = /\b(lift|elevator|cage|hoist|gondola|cable ?car)\b/i;   // (held by a cable: it never falls free of its own accord)
 
 // "it never …", in words
@@ -174,8 +176,10 @@ function layCourse(S, assumed) {
       x += L;
     } else if (P.kind === 'drop') {
       const what = p.is || (p.piece === 'cliff' ? 'cliff' : 'drop');
-      const h = num('height', REAL_SIZE[what] ?? REAL_SIZE.cliff, `${what === 'drop' ? 'the drop' : `the ${what}`} is ${REAL_SIZE[what] ?? REAL_SIZE.cliff} m high (not given)`);
-      const top = p.piece !== 'cliff' ? 0 : fin(p.length) ? p.length : i === 0 ? 30 : 0;   // (after a slope or a floor, its edge is where that ends)
+      const usual = heightOf(what) ?? REAL_SIZE[what] ?? REAL_SIZE.cliff;   // (by what it is: a shelf is a shelf's height, not a cliff's)
+      const h = num('height', usual, `${what === 'drop' ? 'the drop' : `the ${what}`} is ${usual} m high (not given)`);
+      if (!fin(p.height) && !isQ(p.height)) (S.fills ??= []).push({ path: `course[${i}].height`, value: usual, unit: 'm', word: `the ${what}’s height`, text: `the ${what} is ${usual} m high (not given)` });
+      const top = p.piece !== 'cliff' ? 0 : fin(p.length) ? p.length : i === 0 ? (INDOORS.test(what) || usual < 3 ? lengthOf(what) ?? 1.5 : 30) : 0;   // (after a slope or a floor, its edge is where that ends)
       if (top) { seg(`${id}.top`, x, y, x + top, y); anchors[`${id}.back`] = [x, y]; x += top; }
       seg(`${id}.face`, x, y, x, y - h);
       anchors[`${id}.edge`] = [x, y]; anchors[`${id}.foot`] = [x, y - h]; anchors[id] = [x, y];
@@ -195,8 +199,10 @@ function layCourse(S, assumed) {
       // a ramp's lip stands over the ground below it: drop straight back down to where it started
       if (p.piece === 'ramp' && !['slope', 'drop', 'gap', 'water'].includes(S.course[i + 1]?.piece)) { seg(`${id}.back`, x, y, x, start[1]); y = start[1]; }
     } else if (P.kind === 'block') {
-      const what = p.is || 'box', d = REAL_SIZE[what] && typeof REAL_SIZE[what] === 'object' ? REAL_SIZE[what] : REAL_SIZE.box;
-      const gap = num('gap', REAL_SIZE.box.gap, `the ${what} is ${REAL_SIZE.box.gap} m away (not given)`);
+      const what = p.is || 'box', d0 = REAL_SIZE[what] && typeof REAL_SIZE[what] === 'object' ? REAL_SIZE[what] : REAL_SIZE.box;
+      const d = p.is && REAL_SIZE[what] !== d0 ? { length: lengthOf(what) ?? d0.length, height: heightOf(what) ?? d0.height } : d0;   // (a table is a table's size, not a building's)
+      const away = p.is && INDOORS.test(what) ? 1 : REAL_SIZE.box.gap;
+      const gap = num('gap', away, `the ${what} is ${away} m away (not given)`);
       const L = num('length', d.length, `the ${what} is ${d.length} m long (not given)`), h = num('height', d.height, `the ${what} is ${d.height} m high (not given)`);
       seg(`${id}.lead`, x, y, x + gap, y);
       seg(`${id}.back`, x + gap, y, x + gap, y + h);
@@ -218,7 +224,12 @@ function layCourse(S, assumed) {
     } else if (P.kind === 'gap') {
       // (straight after a drop it is already at the bottom: "a shelf 1.6 m high, a table 1.2 m away" is floor between them)
       const afterDrop = i > 0 && ['cliff', 'drop', 'tower', 'table', 'roof', 'building', 'wall', 'bridge'].includes(S.course[i - 1]?.piece);
-      const L = num('length', REAL_SIZE.gap, `the gap is ${REAL_SIZE.gap} m wide (not given)`), d = fin(p.depth) ? p.depth : afterDrop ? 0 : 30;
+      const L = num('length', REAL_SIZE.gap, `the gap is ${REAL_SIZE.gap} m wide (not given)`); let d = fin(p.depth) ? p.depth : afterDrop ? 0 : WATERS.test(p.is || '') ? (/\b(river|canal|lake|harbour|sea)\b/i.test(p.is) ? 2.5 : 1) : 30;
+      // (a river's banks stand a few metres above its water, a stream's or a ditch's a metre: a gorge is only one when it says so)
+      // (and a far bank lower than the near one still stands a metre above the water, the near one that much higher again)
+      const nxt = S.course[i + 1], low = nxt?.piece === 'drop' && fin(nxt.height) ? nxt.height : 0;
+      if (!fin(p.depth) && !afterDrop && WATERS.test(p.is || '') && low > 0) d = Math.max(d, low + 1);
+      if (!fin(p.depth) && !afterDrop && WATERS.test(p.is || '')) say(assumed, low > 0 ? `the near bank is ${num3(d)} m above the ${p.is}, the far one ${num3(d - low)} m (not given)` : `the banks are ${num3(d)} m above the ${p.is} (not given)`);
       seg(`${id}.near`, x, y, x, y - d); seg(`${id}.floor`, x, y - d, x + L, y - d, { water: p.is === 'river' }); seg(`${id}.far`, x + L, y - d, x + L, y);
       anchors[`${id}.near`] = [x, y]; anchors[`${id}.far`] = [x + L, y]; anchors[id] = [x, y];
       shapes.push({ id, piece: 'gap', is: p.is, from: [x, y], length: L, depth: d });
@@ -390,6 +401,12 @@ export function compile(S0) {
       steps = [{ kind: 'follow', on: sf.id }];
     } else if (launch) {
       steps = [{ kind: 'fly' }];
+      // (thrown, with no speed given: an ordinary one, said and theirs to change — never a silent 0)
+      if (launch.speed == null) {
+        const up = pos[t.id]?.[1] ?? 0, v = launch.dir === 'up' || launch.angle > 0 ? 8 : up > 0 && up < 3 ? 2 : 8;
+        launch.speed = v; const text = `it is thrown at ${v} m/s (not given)`; say(assumed, text);
+        (S.fills ??= []).push({ path: `things[${S.things.indexOf(t)}].launch.speed`, value: v, unit: 'm/s', word: 'the speed of the throw', text });
+      }
       vel[t.id] = throwVector(launch.speed ?? 0, launch.angle, launch.dir || 'forward', 1);
     } else if ((pos[t.id]?.[1] ?? 0) > 1e-9 && !(STANDS.test(String(t.is || t.id)) && restsOn(pos[t.id]))) steps = [{ kind: 'fly' }];
     // (a car parked on a cliff top, a crane, a person standing there — given no motion — stays where it is: steps none, at rest)
@@ -690,11 +707,49 @@ function setPath(o, path, v) {
   return c;
 }
 
+/**
+ * NOTHING HANGS IN THE AIR. A stage that moves something along the level ("moves at 1 m/s", "drives at 20 m/s")
+ * holds only while there is something under it. Past the edge of the shelf, the table or the cliff, it falls — a
+ * cup cannot slide on through the air — unless it is a thing that holds itself up (js/scene/sizes.js FLIES). The
+ * run is looked over for the moment each body loses what it stood on, and run again with a fall from there.
+ */
+function supported(C, run0) {
+  let run = run0;
+  const W = C.world, flat = W.surfaces.filter((q) => Math.abs(q.x2 - q.x1) > 1e-9);
+  const under = (p) => flat.some((q) => { const u = (p[0] - q.x1) / (q.x2 - q.x1); return u >= -1e-9 && u <= 1 + 1e-9 && q.y1 + u * (q.y2 - q.y1) > p[1] - 0.02; });
+  for (let guard = 0; guard < 6 && run.ok; guard++) {
+    let mended = false;
+    for (const [id, B] of Object.entries(W.bodies)) {
+      if (FLIES.test(String(B.is || id)) || B.held) continue;
+      const segs = run.bodies[id]?.segs || [], steps = B.steps || [];
+      let nth = -1;
+      for (const s of segs) {
+        if (s.kind !== 'drive') continue;
+        nth++;
+        const v0 = s.at(s.t0).v, t1 = fin(s.t1) ? s.t1 : s.t0 + 600, v1 = s.at(Math.min(t1, s.t0 + 1)).v;
+        if (Math.abs(v0[1]) > 1e-9 || Math.abs(v1[1]) > 1e-9 || Math.abs(v0[0]) + Math.abs(v1[0]) < 1e-9) continue;   // (up, down, or at rest: a lift, a climb, something held)
+        // the first moment there is nothing under it: a coarse look, then halved
+        let lo = s.t0, off = under(s.at(s.t0).p) ? null : s.t0;
+        for (let i = 1; off == null && i <= 2400; i++) { const t = s.t0 + ((t1 - s.t0) * i) / 2400; if (!under(s.at(t).p)) { let a = lo, b = t; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (under(s.at(m).p)) a = m; else b = m; } off = b; } lo = t; }
+        if (off == null || off >= t1 - 1e-9) continue;
+        const i = steps.map((q, j) => (q.kind === 'drive' ? j : -1)).filter((j) => j >= 0)[nth];
+        if (i == null) continue;
+        const next = steps[i + 1]?.kind === 'fly' ? [] : [{ kind: 'fly' }], lead = off - s.t0 > 1e-6 ? [{ ...steps[i], until: { dt: off - s.t0 } }] : [];
+        B.steps = [...steps.slice(0, i), ...lead, ...next, ...steps.slice(i + 1)];
+        mended = true; break;
+      }
+    }
+    if (!mended) break;
+    run = runWorld(W);
+  }
+  return run.ok || !run0.ok ? run : run0;
+}
+
 /** run once, with no unknowns left */
 function runOnce(S) {
   let C;
   try { C = compile(S); } catch (e) { return { ok: false, errors: [{ code: e.code || 'cannot-lay-out', path: e.path || '', hint: e.hint || e.message }] }; }
-  const run = runWorld(C.world);
+  const run = supported(C, runWorld(C.world));
   if (!run.ok) return { ok: false, errors: [{ code: run.error.code, path: `things.${run.error.body}.stage ${run.error.step}`, hint: run.error.hint }], compiled: C };
   return { ok: true, run, compiled: C };
 }
@@ -833,11 +888,15 @@ export function normalise(S0) {
   if (Array.isArray(S.things)) S.things = S.things.map((t) => {
     if (!t || !Array.isArray(t.story) || !t.story.length) return t;
     let story = t.story.slice();
+    // a speed written on its first stage ("drives at 20 m/s") is the speed it has from the start
+    if (story[0]?.do === 'drive' && fin(story[0].speed) && !fin(t.moves?.speed) && !fin(t.launch?.speed) && !t.start?.in) t = { ...t, moves: { ...(t.moves || {}), speed: story[0].speed } };
     if (t.moves && !t.launch && !t.start?.in && story[0]?.do !== 'drive' && (fin(t.moves.until) || t.moves.until === 'stops')) {
       story.unshift({ do: 'drive', accel: t.moves.accel, dir: t.moves.dir, ...(fin(t.moves.angle) ? { angle: t.moves.angle } : {}), until: fin(t.moves.until) ? { time: t.moves.until } : 'stops' });
     }
     const hit = (st) => st && ['hit', 'bounce', 'collide'].includes(st.do) && !(S.things || []).some((o) => o?.id === st.thing);
-    const aloft = fin(t.start?.height) && t.start.height > 0 || fin(t.start?.air);
+    // (up in the air, or at the edge of something it can only come off: a shelf, a cliff, a roof)
+    const at0 = String(t.start?.at || '').split('.'), on0 = (S.course || []).find((p) => p && (p.id === at0[0] || (!p.id && p.piece === at0[0])));
+    const aloft = fin(t.start?.height) && t.start.height > 0 || fin(t.start?.air) || (PIECES[on0?.piece]?.kind === 'drop' && at0[1] !== 'foot' && at0[1] !== 'back');
     if (hit(story[0]) && aloft) story.unshift({ do: 'fly', until: 'lands' });
     // a spring met after the thing has been moving: "it compresses the spring 1 m" is a fact about the motion, not
     // where it starts (a spring gun is held compressed from the outset). The stiffness is then what that fact fixes.

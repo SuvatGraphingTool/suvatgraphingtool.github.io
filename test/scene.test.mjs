@@ -733,6 +733,33 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
 }
 
 
+// ── a river's banks stand a few metres above its water (no gorge unless the question says so); the landing is unchanged ──
+{
+  const ex = Object.values(await import('../js/scene/examples.js')).find(Array.isArray);
+  const e = ex.find((x) => /river 20 m wide/i.test(x.text)), r = solve(structuredClone(e.reply.scene));
+  const deep = structuredClone(e.reply.scene); deep.course.find((p) => p.piece === 'gap').depth = 30;
+  ok(r.ok && near(r.answers[0].value, solve(deep).answers[0].value), 'river: shallow banks, the same landing');
+  ok(r.assumed.some((a) => /near bank is 4 m above the river, the far one 1 m/.test(a)), 'river: the near bank 4 m above the water, the 3 m lower far bank 1 m ' + JSON.stringify(r.assumed));
+  const plain = solve({ course: [{ piece: 'ramp', angle: 20 }, { piece: 'gap', is: 'stream', length: 4 }, { piece: 'ground' }], things: [{ id: 'b', is: 'bike', start: { at: 'ramp.lip' }, launch: { speed: 12, angle: 20 } }] });
+  ok(plain.ok && plain.assumed.some((a) => /banks are 1 m above the stream/.test(a)), 'stream: banks 1 m above it ' + JSON.stringify(plain.assumed || plain.error));
+}
+
+// ── a cup off a kitchen shelf (30 Dec, a student's question): a shelf's height, not a cliff's; and however the reader
+// words it, it falls — nothing slides on through the air with nothing under it, unless it can fly ──
+{
+  const cup = (o, is = 'kitchen shelf') => solve({ course: [{ piece: 'cliff', is }, { piece: 'ground', is: 'floor', e: 0 }], things: [{ id: 'cup', is: 'cup', start: { at: 'cliff.edge' }, ...o }], asks: [{ q: 'time', thing: 'cup', at: 'lands' }] });
+  const T = Math.sqrt(2 * 1.5 / g);
+  for (const [what, o] of Object.entries({ 'falls, then hits': { story: [{ do: 'fly' }, { do: 'hit', thing: 'floor', e: 0 }] }, 'thrown, then hits': { launch: { speed: 1 }, story: [{ do: 'hit', thing: 'floor', e: 0 }] }, 'moves': { moves: { speed: 1 } }, 'drives': { story: [{ do: 'drive', speed: 1 }] }, 'nothing said': {} })) {
+    const r = cup(o); ok(r.ok && near(r.answers[0].value, T), `cup, ${what}: 1.5 m down in ${T.toFixed(3)} s (${r.answers?.[0]?.value ?? JSON.stringify(r.errors)})`);
+  }
+  ok(cup({ launch: { angle: 0 } }).assumed.some((a) => /thrown at 2 m\/s \(not given\)/.test(a)), 'cup: thrown with no speed given, one is taken and said');
+  for (const [is, h] of [['desk', 0.75], ['the garden wall', 1.5], ['cliff', 40], ['bedroom window', 4], ['castle walls', 10], ['bridge', 15]]) { const r = cup({}, is); ok(r.ok && near(r.answers[0].value, Math.sqrt(2 * h / g)), `heights: ${is} is ${h} m (${r.assumed})`); }
+  const car = solve({ course: [{ piece: 'cliff', height: 20, length: 30 }, { piece: 'ground' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.back' }, moves: { speed: 0, accel: 5 } }], asks: [{ q: 'speed', thing: 'car', at: 'lands' }] });
+  ok(car.ok && near(car.answers[0].value, Math.sqrt(2 * 5 * 30 + 2 * g * 20)), `car: speeds up over the cliff's edge, then falls (${car.answers?.[0]?.value})`);
+  const fly = solve({ course: [{ piece: 'cliff', height: 20, length: 30 }, { piece: 'ground' }], things: [{ id: 'd', is: 'drone', start: { at: 'cliff.edge' }, moves: { speed: 5 } }] });
+  ok(fly.ok && near(fly.run.bodies.d.at(3).p[1], 20), 'drone: flies on over the edge');
+}
+
 // ── a lift held by its cable: after its timed stage it is where that stage left it, never falling back to the floor ──
 {
   const { EXAMPLES: EX } = await import('../js/scene/reader.js');
