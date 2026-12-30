@@ -183,7 +183,9 @@ function stopping(k) {
   const slow = mover({ key: 'slow', name: 'Slower car', sprite: 'car', lane: 1, runIn: true, vx: v, ax: -a, tEnd: t1 });
   const fast = mover({ key: 'fast', name: 'Faster car', sprite: 'car', second: true, runIn: true, vx: 2 * v, ax: -a, tEnd: t2 });
   return lab({ id: 'stopping', g, tMax: t2, bodies: [fast, slow], v, a, d1, d2,
-    scene: { backdrop: 'road', road3d: true, box: { xLo: -8, xHi: d2 + 8, yLo: 0, yHi: 6 }, props: [{ kind: 'flag', x: 0 }] },
+    scene: { backdrop: 'road', road3d: true, box: { xLo: -8, xHi: d2 + 8, yLo: 0, yHi: 6 }, props: [{ kind: 'flag', x: 0 }],
+      // the equation the whole experiment is about, with both cars' numbers in it (js/render/lab.js squarePanel)
+      square: { v1: v, v2: 2 * v, a, d1, d2, t1, t2, ratio: d2 / d1 } },
     title: 'Four times as far.',
     cols: ['Time', 'Slower car: distance', 'Faster car: distance'], units: ['m', 'm'], dp: [1, 1], hot: [0, 1],
     vals: (t) => [slow.pos(t).x, fast.pos(t).x],
@@ -257,7 +259,9 @@ function odd(k) {
   const inSec = (t) => { const a = Math.floor(Math.min(t, T) - 1e-9), from = Math.max(a, 0); return stone.gone(Math.min(t, T)) - stone.gone(from); };
   const each = (i) => stone.gone(i) - stone.gone(i - 1), words = ['', '', 'three', 'five', 'seven'];
   return lab({ id: 'odd', g, tMax: T, bodies: [stone], h, T,
-    scene: { backdrop: 'field', box: { xLo: -h * 0.42, xHi: h * 0.42, yLo: 0, yHi: h + 6 }, props: [{ kind: 'tower', x: -1.2, h, w: h * 0.09 }, ...Array.from({ length: N }, (_, i) => ({ kind: 'level', y: h - stone.gone(i + 1), short: true }))] },
+    scene: { backdrop: 'field', box: { xLo: -h * 0.42, xHi: h * 0.42, yLo: 0, yHi: h + 6 }, props: [{ kind: 'tower', x: -1.2, h, w: h * 0.09 }, ...Array.from({ length: N }, (_, i) => ({ kind: 'level', y: h - stone.gone(i + 1), short: true }))],
+      // each whole second's fall, for the 3D stage to bracket beside the stone: from where it was to where it is, how far, and how many firsts
+      secs: Array.from({ length: N }, (_, i) => ({ t: i + 1, top: h - stone.gone(i), bot: h - stone.gone(i + 1), d: each(i + 1), k: 2 * i + 1 })) },
     title: 'Further every second: 1, 3, 5, 7.',
     cols: ['Time', 'Fallen so far', 'Fallen in that second'], units: ['m', 'm'], dp: [1, 1], hot: [1],
     vals: (t) => [stone.gone(t), t <= 0 ? 0 : inSec(t)],
@@ -302,7 +306,7 @@ function atwood(k) {
   const light = mover({ key: 'light', name: 'Light mass', sprite: 'mass', kg: m2, second: true, x: 0.45, y: 0, ay: a, tEnd: T });
   const free = mover({ key: 'free', name: 'Free ball', sprite: 'shot', x: 1.7, y: h, ay: -g, tEnd: TF });
   return lab({ id: 'atwood', g, tMax: T, bodies: [heavy, light, free], m1, m2, h, a, T, TF,
-    scene: { backdrop: 'lab', box: { xLo: -3.2, xHi: 3.6, yLo: 0, yHi: 2 * h + 1.2 }, props: [{ kind: 'pulley', x: 0, y: 2 * h + 0.55, a: 'heavy', b: 'light' }] },
+    scene: { backdrop: 'lab', box: { xLo: -3.2, xHi: 3.6, yLo: 0, yHi: 2 * h + 1.2 }, props: [{ kind: 'pulley', x: 0, y: 2 * h + 0.55, a: 'heavy', b: 'light' }, { kind: 'stand', x: 1.7, h }] },
     title: `${n(T / TF, 1)} times as long as a free fall.`,
     cols: ['Time', 'Heavy mass: fallen', 'Free ball: fallen'], units: ['m', 'm'], dp: [2, 2], hot: [0],
     vals: (t) => [heavy.gone(t), free.gone(t)],

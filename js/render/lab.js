@@ -400,6 +400,49 @@ function drawBody(g, b, F, t, P, n, f) {
 /* ── what is said about the motion, laid over the place. The same statements the flat stage makes (the scale along the
    ground, the paths, where each was at equal times, the velocity in its two parts: across dashed, up or down solid),
    each set where the camera sees that point of the motion's plane (D.project). Nothing is worked out here. */
+/* THE SQUARE LAW, set out on the stage. Twice the speed is about one equation, s = v²/2a: it is drawn large, and
+   each car's numbers go into it — the result appears as that car stops. At the end, the punchline: twice the speed,
+   four times the distance, because the speed is squared; and the same square elsewhere (P = I²R). Every number is the
+   engine's (f.scene.square); this only sets them out. Stacked fractions are drawn as fractions (CLAUDE.md rule 1). */
+function squarePanel(g, f, t, w, h, o) {
+  const S = f.scene.square, n0 = (x) => num(x, 2, { trim: true }), font = (wt, px, it) => `${it ? 'italic ' : ''}${wt} ${px}px Inter, system-ui, sans-serif`;
+  const W = o.phone ? Math.min(w - 20, 340) : 372, x0 = o.phone ? (w - W) / 2 : w - W - 18, y0 = o.phone ? h - 340 : o.flat ? 104 : 168;
+  const rows = [{ name: 'Slower car', v: S.v1, d: S.d1, at: S.t1, col: '#ffffff' }, { name: 'Faster car', v: S.v2, d: S.d2, at: S.t2, col: '#ffd666' }];
+  const end = o.done || t >= S.t2 - 1e-9, H = end ? 318 : 222;
+  g.save();
+  g.fillStyle = 'rgba(10,12,20,0.72)'; g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x0, y0, W, H, 14); g.fill(); g.stroke();
+  g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+  // s = v² over 2a, big
+  const frac = (x, y, top, bot, px, wt = 700) => {
+    g.font = font(wt, px); const tw = Math.max(g.measureText(top).width, g.measureText(bot).width) + 8;
+    g.textAlign = 'center'; g.fillText(top, x + tw / 2, y - px * 0.62); g.fillText(bot, x + tw / 2, y + px * 0.68);
+    g.fillRect(x, y - 1, tw, 2); g.textAlign = 'left'; return tw;
+  };
+  let cx = x0 + 22; const cy = y0 + 48;
+  g.font = font(700, 30, true); g.fillText('s', cx, cy); cx += g.measureText('s').width + 10;
+  g.font = font(500, 30); g.fillText('=', cx, cy); cx += g.measureText('=').width + 10;
+  frac(cx, cy, T`v^2`, T`2a`, 26);
+  g.font = font(600, 13); g.fillStyle = 'rgba(255,255,255,0.7)'; g.textAlign = 'right'; g.fillText('stopping distance', x0 + W - 18, cy); g.textAlign = 'left';
+  // each car, its numbers in it
+  rows.forEach((r, i) => {
+    const y = y0 + 112 + i * 56, shown = t >= r.at - 1e-9 && !o.waiting;
+    g.fillStyle = r.col; g.font = font(700, 14); g.fillText(r.name, x0 + 22, y);
+    let x = x0 + 118; g.fillStyle = '#ffffff'; g.font = font(600, 17, true); g.fillText('s', x, y); x += 14; g.font = font(500, 17); g.fillText('=', x, y); x += 18;
+    x += frac(x, y, T`${n0(r.v)}^2`, T`2 × ${n0(S.a)}`, 15, 600) + 8;
+    g.font = font(500, 17); g.fillText('=', x, y); x += 18;
+    g.fillStyle = shown ? r.col : 'rgba(255,255,255,0.35)'; g.font = font(800, 17); g.fillText(shown ? T`${num(r.d, 1)} [m]` : '…', x, y);
+  });
+  if (end) {
+    const y = y0 + 236;
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x0 + 18, y - 26, W - 36, 1);
+    g.font = font(800, 18); g.fillStyle = '#ffd666'; g.fillText(num(S.ratio, 0) === '4' ? 'Twice the speed, four times as far.' : `Twice the speed, ${num(S.ratio, 0)} times as far.`, x0 + 22, y);
+    g.font = font(600, 13); g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.fillText('The speed is squared. The same square is in a circuit:', x0 + 22, y + 30);
+    g.fillText(`twice the current, four times the heat, ${T`P = I^2 R`}.`, x0 + 22, y + 50);
+  }
+  g.restore();
+}
+
 /* The truck's red button, on the stage: a ring that breathes round it and FIRE beside it, and the two speeds said
    where they are — the truck's, forwards, over the truck, and the cannon's, backwards, at its mouth. */
 function fireButton(g, f, t, D, L) {
@@ -489,16 +532,44 @@ function overlay3(g, f, t, D, P, L, o) {
   }
   // the monkey's tree: every branch a place to put it; the aim, from the hand to the monkey; and, in flight, how far
   // each has fallen below where it would be with no gravity (the engine's positions, and the line it was aimed on)
+  // a fall, second by second: a bracket beside the stone for each whole second gone, how far, and how many firsts
+  if (f.scene.secs) {
+    const xs = (f.scene.box.xHi - f.scene.box.xLo) * 0.06, cols = ['#ffd666', '#7fd1ff', '#ff9f7a', '#b9f27c'];
+    for (const [i, S] of f.scene.secs.entries()) {
+      if (!(t >= S.t - 1e-9 || done)) continue;
+      const a = at(xs, S.top), b = at(xs, S.bot), c = at(0, S.bot);
+      if (!a.seen || !b.seen) continue;
+      const col = cols[i % cols.length];
+      g.save(); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x - 6, a.y); g.lineTo(a.x + 6, a.y); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.moveTo(b.x - 6, b.y); g.lineTo(b.x + 6, b.y); g.stroke();
+      if (c.seen) { g.setLineDash([4, 5]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(c.x, c.y, 6, 0, TAU); g.fill(); g.stroke(); }
+      g.restore();
+      const my = (a.y + b.y) / 2;
+      L.add(`${['1st', '2nd', '3rd', '4th'][i] || `${S.t}th`} second: ${T`${num(S.d, 1)} [m]`}`, a.x + 14, my - 9, { color: col, size: 14, weight: 800, align: 'left', pri: 9, maxPush: 30 });
+      L.add(S.k === 1 ? 'the first' : `${S.k} times the first`, a.x + 14, my + 10, { color: '#ffffff', size: 13, weight: 700, align: 'left', pri: 8, maxPush: 30 });
+    }
+  }
+  if (f.scene.join && f.bodies.length > 1) {
+    const zs = f.bodies.slice(0, 2).map((b) => { const p = b.pos(Math.max(t, 0)), z = D.sizeOf(b); return at(p.x, p.y + 0.03, zOf(b, t)); });
+    if (zs.every((q) => q.seen)) {
+      g.save(); g.setLineDash([7, 6]); g.lineWidth = 2; g.strokeStyle = 'rgba(255,214,102,0.9)'; g.beginPath(); g.moveTo(zs[0].x, zs[0].y); g.lineTo(zs[1].x, zs[1].y); g.stroke(); g.restore();
+      if (t > 0) L.add('level all the way down', (zs[0].x + zs[1].x) / 2, (zs[0].y + zs[1].y) / 2 - 12, { color: '#ffd666', size: 13, weight: 700, align: 'center', pri: 6, maxPush: 30 });
+    }
+  }
   if (f.scene.aim) {
     const A = f.scene.aim, a0 = at(A.x0, A.y0), a1 = at(A.x1, A.y1);
     if (a0.seen && a1.seen) {
       g.save(); g.setLineDash([9, 7]); g.lineWidth = 2; g.strokeStyle = flown ? 'rgba(255,214,102,0.45)' : 'rgba(255,214,102,0.95)';
       g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.stroke(); g.restore();
-      if (!flown) L.add('aimed straight at the monkey', (a0.x + a1.x) / 2, (a0.y + a1.y) / 2 - 14, { color: '#ffd666', size: 13, weight: 700, align: 'center', pri: 6, maxPush: 30 });
+      if (!flown) L.add(A.label || 'aimed straight at the monkey', (a0.x + a1.x) / 2, (a0.y + a1.y) / 2 - 14, { color: '#ffd666', size: 13, weight: 700, align: 'center', pri: 6, maxPush: 30 });
+      // the aim, taken hold of on the wall: a ring where it points, dragged up or down
+      if (A.drag && !(flown && t > 0)) {
+        g.lineWidth = 2.4; g.strokeStyle = '#ffd666'; g.fillStyle = 'rgba(255,214,102,0.22)'; g.beginPath(); g.arc(a1.x, a1.y, 13, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(a1.x - 6, a1.y); g.lineTo(a1.x + 6, a1.y); g.moveTo(a1.x, a1.y - 6); g.lineTo(a1.x, a1.y + 6); g.stroke();
+      }
     }
-    if (flown && t > 0 && f.bodies[1]) {
-      const tt = Math.min(t, f.tMax), b = f.bodies[0].pos(tt), m = f.bodies[1].pos(tt);
-      const pairs = [[{ x: A.x0 + A.ux * tt, y: A.y0 + A.uy * tt }, b], [{ x: m.x, y: A.y1 }, m]];
+    if (flown && t > 0 && (A.drag || f.bodies[1])) {
+      const tt = Math.min(t, f.tMax), b = f.bodies[0].pos(tt), m = A.drag ? null : f.bodies[1].pos(tt);
+      const pairs = [[{ x: A.x0 + A.ux * tt, y: A.y0 + A.uy * tt }, b], ...(m ? [[{ x: m.x, y: A.y1 }, m]] : [])];
       for (const [i, [gh, bd]] of pairs.entries()) {
         const s0 = at(gh.x, gh.y), s1 = at(bd.x, bd.y), fall = gh.y - bd.y;
         if (!s0.seen || !s1.seen || !(fall > 0.02)) continue;
@@ -517,7 +588,7 @@ function overlay3(g, f, t, D, P, L, o) {
       }
       const b0 = at(f.scene.aim?.x0 ?? 0, 0); L.add('tap a branch, or drag the monkey · Space throws', b0.x + 20, b0.y + 30, { color: '#ffffff', size: 14, weight: 700, align: 'left', pri: 5 });
     }
-  } else if (f.scene.handles && !(flown && !done)) {
+  } else if (f.scene.handles && f.scene.props.some((p) => p.kind === 'ring') && !(flown && !done)) {
     const wires = f.scene.props.filter((p) => p.kind === 'wire'), ring = f.scene.props.find((p) => p.kind === 'ring'), c0 = at(ring.cx, ring.cy);
     f.scene.handles.forEach((q, i) => {
       const a = at(q.x, q.y), on = rig.drag === q.key;
@@ -714,7 +785,7 @@ export function render(canvas, cam, o) {
     g.save(); g.setLineDash([7, 6]); g.strokeStyle = P.disp; g.lineWidth = 2.2; g.beginPath(); g.arc(X(c.cx), Y(c.cy), c.r * k, 0, TAU); g.stroke(); g.restore();
   }
   // ── the ends that can be taken round the rim, and what each wire is: its length, and what its bead gains a second
-  if (f.scene.handles && !f.scene.handles[0]?.pick && !(flown && !done)) {
+  if (f.scene.handles && !f.scene.handles[0]?.pick && f.scene.props.some((p) => p.kind === 'ring') && !(flown && !done)) {
     const wires = f.scene.props.filter((p) => p.kind === 'wire'), ring = f.scene.props.find((p) => p.kind === 'ring');
     f.scene.handles.forEach((q, i) => {
       const hx = X(q.x), hy = Y(q.y), on = rig.drag === q.key;
@@ -761,7 +832,8 @@ export function render(canvas, cam, o) {
       // a group that would run off the edge starts a row of its own
       const need = c.values.reduce((sum, v) => sum + g.measureText(chipText(v, c.unit)).width + 34, 0);
       if (x > x0 && x + need > w - 8) { x = x0; cy += 42; }
-      if (!phone) { g.save(); g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.fillStyle = dark ? '#d8d8dc' : P.muted; g.textBaseline = 'middle'; const tw = g.measureText(c.name).width; g.fillText(c.name, x, cy + 1); g.restore(); x += tw + 12; }
+      // (the group's name, on a dark pill of its own: over a bright sky or a white wall it was lost)
+      if (!phone) { g.save(); g.font = `600 13px ${cssVar('--font', 'system-ui, sans-serif')}`; g.textBaseline = 'middle'; const tw = g.measureText(c.name).width; if (deep) { g.fillStyle = 'rgba(12,14,20,0.62)'; g.beginPath(); g.roundRect(x - 9, cy - 12, tw + 18, 26, 13); g.fill(); } g.fillStyle = deep ? '#ffffff' : dark ? '#d8d8dc' : P.muted; g.fillText(c.name, x, cy + 1); g.restore(); x += tw + 12; }
       for (const v of c.values) {
         // and a chip that would run off it starts the next (the stage is narrow beside the going-over)
         if (x > x0 && x + g.measureText(chipText(v, c.unit)).width + 26 > w - 8) { x = x0; cy += 42; }
@@ -791,6 +863,7 @@ export function render(canvas, cam, o) {
     if (f.title) L.add(f.title, w / 2, Math.max(phone ? 190 : 150, low + 24), { color: P.mark, size: phone ? 16 : 19, weight: 800, align: 'center', pri: 10 });
   }
   // ── speeds that add: each as an arrow from one line, and under them what they come to
+  if (f.scene.square) squarePanel(g, f, t, w, h, { done, phone, waiting, flat: !shot && !deep });
   if (f.scene.sum) {
     // (over the place itself it stands to one side, under the clock, so that the truck is not behind it)
     const rows = f.scene.sum, W = Math.min(360, w - 24), left = deep && !phone ? w - W - 16 : (w - W) / 2, rh = 28,
@@ -811,6 +884,8 @@ export function render(canvas, cam, o) {
     g.restore();
   }
 
+  // a kit worked by its own hand (js/render/stage3.js over): what to do, until it is done
+  if (f.scene.hint && deep && !(t > 0)) L.add(phone ? f.scene.hint.replace('click', 'tap') : f.scene.hint, w / 2, h - 34, { color: '#ffffff', size: 15, weight: 700, align: 'center', pri: 10 });
   if (rig.phase === 'armed') {
     const yy = (phone ? 204 : 152) + (rig.hits.chips.length ? Math.max(...rig.hits.chips.map((c) => c.y)) - (phone ? 147 : 95) : 0);
     L.add(f.ui?.prompt || 'Start it', w / 2, yy, { color: deep || (dark && f.scene.backdrop === 'earthmoon') ? '#ffffff' : P.ink, size: phone ? 15 : 17, weight: 800, align: 'center', pri: 10 });

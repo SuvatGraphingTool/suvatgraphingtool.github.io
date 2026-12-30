@@ -182,7 +182,7 @@ const windowed = () => !!scenario?.descent;
 const kit = () => (scenario?.kit ? KITS[scenario.kit] : null);
 /** The part the student does (design/experiments.md): an experiment's kit has
     a `hand` — the rig on its stage that starts it — or null everywhere else. */
-const hand = () => kit()?.hand || (stage3.wanted(scenario, kit(), traj, second) ? stage3.hand : null);   // (any other scenario, as a place to stand in: js/render/stage3.js)
+const hand = () => (kit()?.hand ? (stage3.HANDS3.has(kit().id) ? stage3.over(kit().hand) : kit().hand) : stage3.wanted(scenario, kit(), traj, second) ? stage3.hand : null);   // (any other scenario, as a place to stand in: js/render/stage3.js)
 
 /* ── step 1 · scenario ──────────────────────────────────────────────── */
 function buildScenarioScreen() {
@@ -2329,9 +2329,10 @@ function runFlight() {
   cam.fit = true;
   setPlayIcon(true);
   hideDone();
+  const byHand = monkeyWait;            // (an experiment opened from its gate: the student starts it, not a timer)
   if (armRange()) { go('flight'); return; }
   if (armMonkey()) { go('flight'); return; }
-  if (armHand('launch')) { go('flight'); return; }
+  if (armHand(byHand ? 'card' : 'launch')) { go('flight'); return; }
   go('flight');
 }
 

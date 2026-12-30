@@ -11299,6 +11299,23 @@ export default {
   "aimed straight at the monkey": "مصوّبة نحو القرد مباشرة",
   "tap a branch, or drag the monkey · Space throws": "انقر غصنًا، أو اسحب القرد · المسافة ترمي",
   "Setting up…": "نجهّز…",
+  "click to let go · drag to look round": "انقر لتُفلتهما · اسحب لتنظر حولك",
+  "tap to let go · drag to look round": "المس لتُفلتهما · اسحب لتنظر حولك",
+  "drag the aim up the wall · click to shoot": "اسحب التصويب على الجدار · انقر لترمي",
+  "drag the aim up the wall · tap to shoot": "اسحب التصويب على الجدار · المس لترمي",
+  "level all the way down": "على مستوى واحد طوال السقوط",
+  "Hammer": "المطرقة",
+  "Feather": "الريشة",
+  "Apple": "التفاحة",
+  "{0} times the first": "{0} أضعاف الأولى",
+  "1st second: {0}": "الثانية الأولى: {0}",
+  "2nd second: {0}": "الثانية الثانية: {0}",
+  "3rd second: {0}": "الثانية الثالثة: {0}",
+  "4th second: {0}": "الثانية الرابعة: {0}",
+  "stopping distance": "مسافة التوقف",
+  "Twice the speed, four times as far.": "ضعف السرعة، أربعة أضعاف المسافة.",
+  "The speed is squared. The same square is in a circuit:": "السرعة مربّعة. والمربّع نفسه في الدائرة الكهربائية:",
+  "twice the current, four times the heat, {0}.": "ضعف التيار، أربعة أضعاف الحرارة، {0}.",
 };
 
 /**
