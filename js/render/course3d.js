@@ -2615,7 +2615,9 @@ export function buildCourse(c, plan) {
     const [f0, f1] = b.flight || [0, 0], v0 = b.flight ? b.vel(f0 + 1e-3) : { x: 0 }, way = v0.x < 0 ? -1 : 1, fast = Math.min(1, Math.hypot(v0.x, v0.y || 0) / 3 + 0.25), T = f1 - f0;
     const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
     if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }
-    const ahead = /paper|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    const driven = /\b(truck|lorry|car|van|campervan|limousine|limo|hearse|tractor|bus|ambulance|fire engine|tank|bulldozer|kart|buggy|dodgem|chariot|cart|sleigh|jet ?ski|snowplough|steamroller|tuk-tuk|milk float|hovercraft|caravan)$/.test(b.noun || '');
+    const ahead = driven || /paper|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    const thin = b.obj.size[1] < 0.22 * Math.max(b.obj.size[0], b.obj.size[2]) ? 0.65 : 0;   // (a flat thing banks as it flies: edge on, it is a line)
     let t0 = null;   // (when, by the clock on the wall, it struck at the very end of the run)
     c.live((t, done, now) => {
       const p = b.pos(t), u = T > 0 ? clamp((t - f0) / T, 0, 1) : 0;
@@ -2628,10 +2630,10 @@ export function buildCourse(c, plan) {
       if (!b.flight && b.face) turn(g, b.face(t));   // (on a slope it lies along it, and goes the way it faces)
       if (/helicopter|chopper/.test(b.noun || '')) { spin.rotation.z = -clamp(Math.abs(b.vel(t).x) * 0.004, 0, 0.12); return; }   // (level, its nose a little down as it goes)
       if (/paper/.test(b.noun || '')) spin.rotation.x = 0.7;   // (banked towards the camera: flat on, it is a line)
-      if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = ahead ? Math.atan2(v.y, v.x) : Math.atan2(v.y, v.x) - Math.PI / 2; return; }
+      if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = driven ? (b.flight ? Math.atan2(v.y, Math.abs(v.x) + 1) * 0.6 : 0) : ahead ? Math.atan2(v.y, v.x) : Math.atan2(v.y, v.x) - Math.PI / 2; return; }
       // (breaking, it is still turning as it strikes; otherwise it is upright again by the time it is down)
       const a = u > 0 && u < 1 ? (broken ? -way * (0.5 + turns * TAU * 0.45) * u * u * fast * 1.4 : -way * turns * TAU * smooth(0, 1, u)) : 0;
-      spin.rotation.z = a; spin.rotation.x = u > 0 && u < 1 ? 0.18 * Math.sin(u * Math.PI) : 0;
+      spin.rotation.z = a; spin.rotation.x = u > 0 && u < 1 ? (0.18 + thin) * Math.sin(u * Math.PI) : 0;
     });
   }
 

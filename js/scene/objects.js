@@ -7,6 +7,7 @@
 import { lookUp } from './sizes.js';
 import { MORE, MORE_ALIAS } from './objects-more.js';
 import { THIRD, THIRD_ALIAS } from './objects-third.js';
+import { FOURTH, FOURTH_ALIAS } from './objects-fourth.js';
 
 const box = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'box', d: [L, H, W], at: [x, y, z], m, c, ...o });
 const ball = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'ball', d: [L, H, W], at: [x, y, z], m, c, ...o });
@@ -174,10 +175,11 @@ const ALIAS = {
 };
 // (the second shelf: animals, instruments, tools, sports things, the house — js/scene/objects-more.js)
 // (and the third: aircraft, ships, clothes, sweets, shapes, small beasts — js/scene/objects-third.js)
-const TABLE = { ...THIRD, ...MORE, ...OBJECTS };
+const TABLE = { ...FOURTH, ...THIRD, ...MORE, ...OBJECTS };
 for (const [k, v] of Object.entries(MORE_ALIAS)) TABLE[k] ??= TABLE[v];
 for (const [k, v] of Object.entries(ALIAS)) TABLE[k] ??= OBJECTS[v];
 for (const [k, v] of Object.entries(THIRD_ALIAS)) if (TABLE[v]) TABLE[k] ??= TABLE[v];
+for (const [k, v] of Object.entries(FOURTH_ALIAS)) if (TABLE[v]) TABLE[k] ??= TABLE[v];
 
 /** what a thing is built of: the library's by its name, or the reader's own description of it, or null */
 export function objectOf(noun, look = null) {

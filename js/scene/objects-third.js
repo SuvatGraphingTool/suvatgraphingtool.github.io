@@ -5,26 +5,26 @@
 
 import { extent } from '../render/objects3d.js';
 
-const box = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'box', d: [L, H, W], at: [x, y, z], m, c, ...o });
-const ball = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'ball', d: [L, H, W], at: [x, y, z], m, c, ...o });
-const cyl = (r, h, x, y, z, m, c, o = {}) => ({ s: 'cyl', r, h, at: [x, y, z], m, c, ...o });
-const lathe = (p, m, c, o = {}) => ({ s: 'lathe', p, m, c, ...o });
-const tube = (p, r, m, c, o = {}) => ({ s: 'tube', p, r, m, c, ...o });
-const slab = (p, w, x, y, z, m, c, o = {}) => ({ s: 'slab', p, w, at: [x, y, z], m, c, ...o });
-const cone = (r, h, x, y, z, m, c, o = {}) => ({ s: 'cone', r, h, at: [x, y, z], m, c, ...o });
-const torus = (R, r, x, y, z, m, c, o = {}) => ({ s: 'torus', R, r, at: [x, y, z], m, c, ...o });
-const FACE = { rot: [90, 0, 0] }, ALONG = { rot: [0, 0, 90] }, NOSE = { rot: [0, 0, -90] }, FLAT = { rot: [90, 0, 0] }, Z = { mirror: 'z' };
-const all = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(), cos = (d) => Math.cos((d * Math.PI) / 180), sin = (d) => Math.sin((d * Math.PI) / 180);
-const wheel = (r, w, x, z, o = {}) => [cyl(r, w, x, r, z, 'rubber', undefined, { ...FACE, ...o }), cyl(r * 0.6, w * 1.06, x, r, z, 'steel', undefined, { ...FACE, ...o })];
+export const box = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'box', d: [L, H, W], at: [x, y, z], m, c, ...o });
+export const ball = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'ball', d: [L, H, W], at: [x, y, z], m, c, ...o });
+export const cyl = (r, h, x, y, z, m, c, o = {}) => ({ s: 'cyl', r, h, at: [x, y, z], m, c, ...o });
+export const lathe = (p, m, c, o = {}) => ({ s: 'lathe', p, m, c, ...o });
+export const tube = (p, r, m, c, o = {}) => ({ s: 'tube', p, r, m, c, ...o });
+export const slab = (p, w, x, y, z, m, c, o = {}) => ({ s: 'slab', p, w, at: [x, y, z], m, c, ...o });
+export const cone = (r, h, x, y, z, m, c, o = {}) => ({ s: 'cone', r, h, at: [x, y, z], m, c, ...o });
+export const torus = (R, r, x, y, z, m, c, o = {}) => ({ s: 'torus', R, r, at: [x, y, z], m, c, ...o });
+export const FACE = { rot: [90, 0, 0] }, ALONG = { rot: [0, 0, 90] }, NOSE = { rot: [0, 0, -90] }, FLAT = { rot: [90, 0, 0] }, Z = { mirror: 'z' };
+export const all = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(), cos = (d) => Math.cos((d * Math.PI) / 180), sin = (d) => Math.sin((d * Math.PI) / 180);
+export const wheel = (r, w, x, z, o = {}) => [cyl(r, w, x, r, z, 'rubber', undefined, { ...FACE, ...o }), cyl(r * 0.6, w * 1.06, x, r, z, 'steel', undefined, { ...FACE, ...o })];
 const eyes = (s, x, y, z) => [ball(s, s, s, x, y, z, 'white', undefined, Z), ball(s * 0.55, s * 0.6, s * 0.55, x + s * 0.27, y, z + s * 0.24, 'black', undefined, Z)];
-const beads = (s, x, y, z) => ball(s, s, s * 0.7, x, y, z, 'black', '#121212', Z);
+export const beads = (s, x, y, z) => ball(s, s, s * 0.7, x, y, z, 'black', '#121212', Z);
 /** stood on the ground about its own middle, and measured */
-const up = (parts, more = {}) => {
+export const up = (parts, more = {}) => {
   const E = extent(parts), dx = -(E.lo[0] + E.hi[0]) / 2, dy = -E.lo[1], far = Math.abs(dx) > 1e-9;
   const out = parts.flatMap((q) => { const [x, y, z] = q.at || [0, 0, 0], one = (u, m) => { const o = { ...q, at: [u + dx, y + dy, z] }; if (m) o.mirror = m; else delete o.mirror; return o; }; return far && /x/.test(q.mirror || '') ? [one(x, q.mirror === 'xz' && 'z'), one(-x, q.mirror === 'xz' && 'z')] : [one(x, q.mirror)]; });
   return { size: E.hi.map((v, i) => +(v - E.lo[i]).toPrecision(3)), ...more, parts: out };
 };
-const legs4 = (r, h, x0, x1, z, m, c) => [x0, x1].map((x) => ({ s: 'cyl', r: r * 0.8, r2: r, h, at: [x, h / 2, z], m, c, mirror: 'z' }));
+export const legs4 = (r, h, x0, x1, z, m, c) => [x0, x1].map((x) => ({ s: 'cyl', r: r * 0.8, r2: r, h, at: [x, h / 2, z], m, c, mirror: 'z' }));
 const rock = (n, r, m, c) => all(n, (i) => [ball(r * (0.9 + 0.35 * ((i * 7) % 3) / 2), r * (0.8 + 0.4 * ((i * 5) % 4) / 3), r, r * 0.45 * cos(i * 137), r * 0.4 * sin(i * 97), r * 0.45 * sin(i * 137), m, c)]);
 /* a small furry one on four short legs: body, head, ears; x forward */
 const furry = (L, H, W, coat, pale, more = [], leg = coat) => [ball(L, H, W, 0, H * 0.72, 0, 'fur', coat), ball(L * 0.86, H * 0.55, W * 0.86, 0, H * 0.5, 0, 'fur', pale), ...legs4(H * 0.13, H * 0.42, L * 0.28, -L * 0.28, W * 0.3, 'fur', leg), ball(L * 0.42, H * 0.62, W * 0.72, L * 0.5, H * 0.92, 0, 'fur', coat), ball(L * 0.22, H * 0.3, W * 0.4, L * 0.68, H * 0.82, 0, 'fur', pale), ball(L * 0.05, H * 0.1, W * 0.14, L * 0.79, H * 0.88, 0, 'black'), beads(H * 0.09, L * 0.62, H * 1.03, W * 0.2), ...more];
