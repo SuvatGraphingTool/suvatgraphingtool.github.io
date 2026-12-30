@@ -265,7 +265,7 @@ function framing(key, like, b0) {
   ok(sp.scene.backdrop === 'room' && sp.scene.plan.indoor && !sp.scene.plan.land && sp.scene.room?.h > 3, 'spring: the block’s slope is a ramp on trestles in a workshop, its walls up past the picture');
   const gb = likes['goat-bus'].like, F = gb.scene.plan.frame;
   ok(F.x0 <= 4 && F.x1 >= 8 && F.x1 < 16 && F.x1 - F.x0 < 14, `goat-bus: the bus's near end in the frame with the goat's leap, the rest of it running on out of the picture (${(F.x1 - F.x0).toFixed(1)} m across)`);
-  ok(likes.pendulum.like.bodies.every((b) => Math.abs(b.radius - 0.0245) < 1e-3), 'pendulum: the bobs drawn their real size, 0.5 kg of brass about 5 cm across (a stand-in when that is too small to see)');
+  ok(likes.pendulum.like.bodies.every((b) => Math.abs(b.radius - 0.0383) < 1e-3), 'pendulum: the bobs drawn their real size, 2 kg of brass about 7.7 cm across (a stand-in when that is too small to see)');
 }
 
 // the made models (assets/3d, assets/cars): every one there and readable, the lot lean, and every scene built with them

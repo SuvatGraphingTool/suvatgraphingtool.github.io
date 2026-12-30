@@ -1847,7 +1847,10 @@ export function buildCourse(c, plan) {
       posts.castShadow = true; g.add(posts);
     }
     // lamp columns in the central reservation, every 50 m, an arm over each carriageway
+    // (none where the camera looks across the reservation at what moves: a column there stands in front of it)
+    const busy = things.flatMap((b) => [0, 0.25, 0.5, 0.75, 1].map((k) => b.pos((plan.tMax ?? 10) * k).x)), bx0 = Math.min(...busy, 0) - 22, bx1 = Math.max(...busy, 0) + 22;
     if (HW.lighting) for (let x = Math.ceil((x0 + 10) / 50) * 50; x < x1 - 10; x += 50) {
+      if (x > bx0 && x < bx1) continue;
       const H = 12; g.add(at(mesh(new THREE.CylinderGeometry(0.09, 0.15, H, 12), galv), x, H / 2, MW.mid));
       for (const sz of [-1, 1]) {
         const arm = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), galv); arm.rotation.x = Math.PI / 2; arm.position.set(x, H - 0.1, MW.mid + sz * 1.1); g.add(arm);
