@@ -782,19 +782,25 @@ export function buildCourse(c, plan) {
     const H = s.edge[1], xe = s.edge[0], zB = -260, zF = 70, nz = 110, ny = Math.max(28, Math.round(H * 1.4));
     const bands = [0xb59a76, 0x9c7e5c, 0xc6ad86, 0x8a7258, 0xab8f6a, 0x7d6c5a, 0xc0a37a, 0x948068].map((h) => new THREE.Color(h));
     const wet = new THREE.Color(0x3b322b), moss = new THREE.Color(0x4c5a2a), soil = new THREE.Color(0x3e3022);
-    const bandOf = (y) => Math.floor((y / H) * 11 + noise2(y * 0.2, 3) * 0.7);
+    // (the strata dip gently along the coast, as real beds do — level bands all round a curve read as the layers of a cake)
+    const bandOf = (y, z = 0) => Math.floor(((y + z * 0.07 + 6 * noise2(z * 0.012, 13)) / H) * 11 + noise2(y * 0.2, 3) * 0.7);
     // the coast bends back towards the land on the near side, so the face is seen as a headland
     const coast = coastBend;
     const off = (y, z) => {
-      const band = bandOf(y), ledge = (noise2(band * 3.7, 1) - 0.5) * 1.8, rough = (noise2(y * 0.6, z * 0.25) - 0.5) * 1.1 + (noise2(y * 2.2, z * 0.9) - 0.5) * 0.35;
+      const band = bandOf(y, z), ledge = (noise2(band * 3.7, 1) - 0.5) * 1.8 * (0.35 + 0.9 * noise2(z * 0.07 + band, 4)), rough = (noise2(y * 0.6, z * 0.25) - 0.5) * 1.1 + (noise2(y * 2.2, z * 0.9) - 0.5) * 0.35;
+      // buttresses and the gullies between them, which run down the face (and, higher up, overhang a little where the
+      // soft beds under them have gone): what makes a cliff a cliff and not a turned drum — kept off the motion's line
+      const far = smooth(8, 26, Math.abs(z)), but = (noise2(z * 0.045, 7) - 0.5) * 9 + (noise2(z * 0.16, 17) - 0.5) * 2.6;
+      const gully = -3.2 * smooth(0.62, 0.8, noise2(z * 0.11, 19)), lip = smooth(H * 0.72, H * 0.95, y) * (noise2(z * 0.08, 23) - 0.45) * 2.4;
       const near = smooth(6, 2, Math.abs(z));   // (by the motion the face is never further out than the course's own)
-      return coast(z) + ledge + rough - near * Math.max(0, ledge + rough) - (y < 1.5 ? 1.2 * (1.5 - y) : 0);
+      const cut = far * (but * (0.55 + 0.45 * y / H) + gully + lip), top = smooth(H * 0.8, H * 0.97, y);   // (never in under the road along the top)
+      return coast(z) + cut * (1 - top) + Math.max(0, cut) * top + ledge + rough - near * Math.max(0, ledge + rough) - (y < 1.5 ? 1.2 * (1.5 - y) : 0);
     };
     const pos = [], col = [], idx = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nz; i++) {
       const y = (H * j) / ny, z = zB + ((zF - zB) * i) / nz, x = xe + off(y, z);
       pos.push(x, y, z);
-      const b = bands[((bandOf(y) % bands.length) + bands.length) % bands.length].clone().multiplyScalar(0.82 + 0.3 * noise2(y * 0.9, z * 0.11));
+      const b = bands[((bandOf(y, z) % bands.length) + bands.length) % bands.length].clone().multiplyScalar(0.82 + 0.3 * noise2(y * 0.9, z * 0.11));
       if (y < 2.6) b.lerp(wet, smooth(2.6, 0.4, y) * 0.8);                                   // (the sea's mark on it)
       // (the top of the face is not rock but the soil over it: a broken, darker band of earth two or three metres deep,
       // its foot ragged where it has slumped, then the turf's roots — no pale rim along the top)
@@ -837,10 +843,11 @@ export function buildCourse(c, plan) {
     // distance out stood straight under it in the picture — a car falling onto a column of rock that was 120 m behind it)
     let out = 0; for (const b of things) { for (let i = 0; i <= 40; i++) { const q = b.pos((plan.tMax * i) / 40); if (q.x > xe) out = Math.max(out, q.x - xe); } }
     const push = out > 0 ? out + 45 : 0;
-    const stacks = [[78 + push, -120, 5, H * 0.55], [104 + push, -170, 6.5, H * 0.8], [130 + push, -230, 7, H * 0.62]];
+    // (a stack is a lump of the headland the sea cut off: as broad as a third of its height or more, never a pole)
+    const stacks = [[78 + push, -120, 5, H * 0.4], [110 + push, -175, 6.5, H * 0.58], [140 + push, -235, 7, H * 0.46]].map(([a, b, r, hh]) => [a, b, Math.max(r, hh * 0.3), hh]);
     const rr0 = P.rng(23), cA = new THREE.Color(0xa08a6e), cB = new THREE.Color(0x6e5c4a), cT = new THREE.Color(0x6f7a46), tc = new THREE.Color();
     stacks.forEach(([dx, z, r, hh], si) => {
-      const x0 = xe + coast(z) + dx, ns = 11, nUp = Math.max(6, Math.round(hh / 2.2)), ys = [-1.5, 0.1, Math.min(2.2, hh * 0.15)];
+      const x0 = xe + coast(z) + dx, ns = 16, nUp = Math.max(6, Math.round(hh / 2.2)), ys = [-1.5, 0.1, Math.min(2.2, hh * 0.15)];
       for (let k = 1; k <= nUp; k++) ys.push(ys[2] + ((hh - ys[2]) * k) / nUp);
       const nr = ys.length, ex = 0.75 + rr0() * 0.4, ez = 0.8 + rr0() * 0.35, lx = (rr0() - 0.5) * 0.5 * r, lz = (rr0() - 0.5) * 0.3 * r, p1 = rr0() * TAU, tw = rr0() * TAU;
       const pos = [], col = [], idx = [];
@@ -850,7 +857,7 @@ export function buildCourse(c, plan) {
         if (j === 1) rad *= 0.82;                  // (the notch the sea cuts at the foot)
         if (j === nr - 1) rad *= 0.9;
         for (let i = 0; i < ns; i++) {
-          const ang = (i / ns) * TAU + tw + j * 0.17, q = rad * (1 + (rr0() - 0.5) * 0.3), y = ys[j] + (j > 2 && j < nr - 1 ? (rr0() - 0.5) * 0.35 * (hh / nUp) : 0);
+          const ang = (i / ns) * TAU + tw + j * 0.03, q = rad * (1 + (rr0() - 0.5) * 0.3), y = ys[j] + (j > 2 && j < nr - 1 ? (rr0() - 0.5) * 0.35 * (hh / nUp) : 0);
           pos.push(lx * t + Math.cos(ang) * q * ex, y, lz * t + Math.sin(ang) * q * ez);
           tc.copy(cA).lerp(cB, 0.5 + 0.5 * Math.sin(y * 1.3 + p1 + Math.cos(ang))).multiplyScalar(0.85 + rr0() * 0.3);
           if (j === nr - 1) tc.lerp(cT, 0.6); if (j < 2) tc.lerp(wet, 0.85); else if (j === 2) tc.lerp(wet, 0.4);
@@ -1524,7 +1531,7 @@ export function buildCourse(c, plan) {
     if (S.lights) {
       const edgeW = [], edgeA = [];
       for (let x = th; x <= x1 + 1e-6; x += 60) for (const sz of [-1, 1]) (x > x1 - 600 ? edgeA : edgeW).push([x, 0, z0 + sz * (W / 2 + 1.5)]);
-      glows(edgeW, 0xfff4dc, 4); glows(edgeA, 0xffb02a, 4);
+      glows(edgeW, 0xfff4dc, night ? 7 : 4); glows(edgeA, 0xffb02a, night ? 7 : 4);   // (at night the edges are the runway: seen from the approach as two lines of light)
       const across = (x) => { const q = []; for (let zz = -W / 2; zz <= W / 2 + 1e-6; zz += 3) q.push([x, 0, z0 + zz]); return q; };
       glows(across(th - 1), 0x3cff6a, 4.5); glows(across(x1 + 1), 0xff3a2a, 4.5);
       // the approach lights: a bar of five every 30 m out to 900 m before the threshold, on stands rising as the ground falls away, a crossbar at 300 m
@@ -1559,11 +1566,11 @@ export function buildCourse(c, plan) {
     // the terminal on its apron beyond the taxiway: a long glass hall, jet bridges, airliners at the gates, the control tower
     if (S.terminal) {
       const ax0 = th + Lr * 0.42, ax1 = ax0 + 420, za = tz - tw / 2 - 4, zb = za - 120;
-      flat(ax0 - 20, ax1 + 20, zb - 10, za, std({ map: texOf('sand', 60, 20), color: 0xd2d0ca, roughness: 0.92 }), 0.035);
+      flat(ax0 - 20, ax1 + 20, zb - 10, za, std({ map: texOf('sand', 60, 20), color: night ? 0x4a4a4c : 0xd2d0ca, roughness: 0.92 }), 0.035);   // (at night the concrete is dark but for its floodlights' pools)
       const ylist = []; for (let k = 0; k < 6; k++) { const x = ax0 + 40 + k * 64; ylist.push([x, za - 40, 0.15, 60]); ylist.push([x, za - 70, 22, 0.15]); } bars(ylist, yellow);
       const hallT = painted('scene3d-terminal', 512, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9fb7c8'); gr.addColorStop(1, '#5f7686'); q.fillStyle = gr; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(30,40,48,0.55)'; for (let x = 0; x < w; x += 16) q.fillRect(x, 0, 2, h); q.fillRect(0, h * 0.48, w, 3); if (night) { q.fillStyle = 'rgba(255,226,160,0.55)'; for (let x = 4; x < w; x += 16) for (const y of [8, 70]) if ((x * 7 + y) % 5) q.fillRect(x, y, 10, 40); } });
       const hd = 46, hh = 17, hz = zb - hd / 2 + 4;
-      const glassM = std({ color: 0xffffff, map: hallT ? tiled(hallT, 6, 1) : null, roughness: 0.15, metalness: 0.4, emissive: night ? 0x3a3020 : 0x000000, emissiveIntensity: 0.6 }), roofM = std({ color: 0xbfc3c7, metalness: 0.5, roughness: 0.45 });
+      const glassM = std({ color: 0xffffff, map: hallT ? tiled(hallT, 6, 1) : null, roughness: 0.15, metalness: 0.4, emissive: night ? 0xffcf8a : 0x000000, emissiveMap: night && hallT ? tiled(hallT, 6, 1) : null, emissiveIntensity: night ? 0.75 : 0.6 }), roofM = std({ color: 0xbfc3c7, metalness: 0.5, roughness: 0.45 });
       g.add(at(mesh(new THREE.BoxGeometry(ax1 - ax0, hh, hd), [roofM, roofM, roofM, roofM, glassM, glassM]), (ax0 + ax1) / 2, hh / 2, hz));
       { const roof = mesh(new THREE.CylinderGeometry(hd * 0.75, hd * 0.75, ax1 - ax0 + 6, 32, 1, false, -0.55, 1.1).rotateZ(Math.PI / 2), roofM); roof.position.set((ax0 + ax1) / 2, hh - hd * 0.75 * Math.cos(0.55) + 1.5, hz); g.add(roof); }
       const livs = [0xb8322c, 0x1d7a5a, 0x3a3a8a, 0x1d4f91];
@@ -1575,11 +1582,23 @@ export function buildCourse(c, plan) {
         const P2 = airliner(THREE, { paint: painted, livery: livs[k], night }), pg = group(P2.o); pg.rotation.y = Math.PI / 2; pg.position.set(x - 2.5, 0, bz + 31); g.add(pg);
         if (night) c.live((t, done, now) => P2.lights(now + k * 377, false));
       }
+      // at night the apron under its floodlights: tall masts, each head a glow, and under each a warm pool of sodium light
+      // on the concrete (a lit decal, not a light: the hall, the planes at the gates and the apron read as lit from them)
+      if (night) {
+        const poolT = painted('scene3d-pool', 128, 128, (q, w, h) => { const gr = q.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,196,120,0.95)'); gr.addColorStop(0.45, 'rgba(255,170,90,0.45)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
+        const masts = []; for (let k = 0; k < 6; k++) masts.push([ax0 + 20 + k * 76, za - 18]);
+        const mastM = std({ color: 0x6d7378, metalness: 0.5, roughness: 0.5 });
+        for (const [x, z] of masts) {
+          g.add(at(mesh(new THREE.CylinderGeometry(0.25, 0.4, 30, 8), mastM), x, 15, z));
+          if (poolT) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolT, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); pl.position.set(x, 0.08, z - 20); pl.raycast = () => {}; g.add(pl); }
+        }
+        glows(masts.map(([x, z]) => [x, 30.5, z]), 0xffc27a, 9);
+      }
       // the control tower: a tapering shaft, a glass cab, its roof and masts
       { const tx = ax1 + 70, tzz = zb + 20, Ht = 48, tw_ = std({ color: 0xe4e1da, roughness: 0.8 });
         g.add(at(mesh(new THREE.CylinderGeometry(3.2, 4.4, Ht, 20), tw_), tx, Ht / 2, tzz));
         g.add(at(mesh(new THREE.CylinderGeometry(7.5, 5.8, 2.2, 10), tw_), tx, Ht + 1.1, tzz));
-        g.add(at(mesh(new THREE.CylinderGeometry(7.2, 6.6, 4.4, 10, 1, true), std({ color: 0x5c7a90, roughness: 0.08, metalness: 0.6, emissive: night ? 0x34503a : 0x000000, emissiveIntensity: 0.8, side: THREE.DoubleSide })), tx, Ht + 4.4, tzz));
+        g.add(at(mesh(new THREE.CylinderGeometry(7.2, 6.6, 4.4, 10, 1, true), std({ color: 0x5c7a90, roughness: 0.08, metalness: 0.6, emissive: night ? 0xbfe8cf : 0x000000, emissiveIntensity: night ? 0.9 : 0.8, side: THREE.DoubleSide })), tx, Ht + 4.4, tzz));
         g.add(at(mesh(new THREE.CylinderGeometry(8.2, 7.4, 1, 10), roofM), tx, Ht + 7.1, tzz));
         g.add(at(mesh(new THREE.CylinderGeometry(0.12, 0.12, 9, 6), roofM), tx + 2, Ht + 11.5, tzz));
         glows([[tx + 2, Ht + 15.6, tzz]], 0xff2a1a, 6); }

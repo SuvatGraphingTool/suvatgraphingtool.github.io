@@ -154,6 +154,20 @@ export function airliner(THREE, { paint = () => null, livery = 0x1d4f91, accent 
   light(1.5, AX + R + 0.1, 0, 0xff2a1a, 2.4, 'beacon'); light(1.5, AX - R - 0.15, 0, 0xff2a1a, 2.4, 'beacon');
   for (const sz of [-1, 1]) light(3.4, WY + 0.1, sz * 2.6, 0xfff6e0, 9, 'landing');
   light(TAIL + 0.3, AX + 1.2, 0, 0xffffff, 1.6, 'nav');
+  // at night: lit by the moon, not the sun — its paint dim and blue-grey, no hard shadow under it — and its landing
+  // lights two real beams, forward and a little down, that light the runway ahead of it (and a faint shaft in the air)
+  const beams = [];
+  if (night) {
+    o.traverse((q) => { if (q.isMesh && q.material?.isMeshStandardMaterial && q.material.emissive?.getHex() === 0) { q.castShadow = false; const m = q.material; if (!m.userData.dimmed) { m.color?.multiplyScalar(0.5); m.userData.dimmed = true; } } });
+    const shaftT = paint('airliner-shaft', 32, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,246,224,1)'); gr.addColorStop(0.18, 'rgba(255,246,224,0.6)'); gr.addColorStop(1, 'rgba(255,246,224,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    for (const sz of [-1, 1]) {
+      const sp = new THREE.SpotLight(0xfff3dc, 9, 520, 0.2, 0.55, 0); sp.position.set(3.4, WY + 0.1, sz * 2.6); sp.castShadow = false;
+      const tg = new THREE.Object3D(); tg.position.set(80, WY - 9, sz * 6); o.add(sp, tg); sp.target = tg;
+      const L = 70, cone = new THREE.Mesh(new THREE.ConeGeometry(7, L, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3dc, map: shaftT, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const dl = Math.atan2(9, 80); cone.rotation.z = Math.PI / 2 - dl; cone.position.set(3.4 + (L / 2) * Math.cos(dl), WY + 0.1 - (L / 2) * Math.sin(dl), sz * 2.6); cone.raycast = () => {}; o.add(cone);
+      beams.push(sp, cone);
+    }
+  }
 
   return {
     o, half: SPAN,
@@ -166,6 +180,7 @@ export function airliner(THREE, { paint = () => null, livery = 0x1d4f91, accent 
         const on = l.kind === 'strobe' ? s < 0.06 || (s > 0.14 && s < 0.2) : l.kind === 'beacon' ? b < 0.12 : l.kind === 'landing' ? landing : true;
         l.glow.visible = on;
       }
+      for (const q of beams) q.visible = landing;
     },
   };
 }
