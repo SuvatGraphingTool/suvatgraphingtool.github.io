@@ -20,7 +20,20 @@ import { cssVar, withAlpha, clamp } from './util.js';
 import { keptPiece } from './still.js';
 
 /** The scenery colours for this frame, from the theme. */
+// DAYLIGHT, whatever the page's theme: a drawn scene's 2D is the same day as its 3D (js/render/scene2d.js)
+const DAY = {
+  night: false, skyTop: '#7fb0e6', skyMid: '#b4d2ef', skyBottom: '#e8f0f6', haze: '#dfe8f1',
+  sun: '#fff7e2', sunGlow: 'rgba(255,240,200,0.35)', shadow: 'rgba(0,0,0,0.22)',
+  earth: '#8b7a60', terrain: '#b8a687', grass: '#7ea35a', grassAlt: '#6e914e',
+  concrete: '#a19f9a', window: '#fff1d6', glass: 'rgba(200,220,240,0.45)', metal: '#8a9099',
+  structure: '#c4c2bd', structureDark: '#a7a5a0', interior: '#e8eaee', line: 'rgba(255,255,255,0.92)',
+};
+let daylight = null;
+/** paint in daylight: everything env() is asked while fn runs is the day's */
+export function inDaylight(fn) { const was = daylight; daylight = DAY; try { return fn(); } finally { daylight = was; } }
+
 export function env() {
+  if (daylight) return daylight;
   // outside a page (the tests run in node) the defaults stand
   const v = (name, fb) => { try { return cssVar(name, fb); } catch { return fb; } };
   const light = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'light';

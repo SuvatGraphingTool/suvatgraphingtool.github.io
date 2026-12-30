@@ -735,7 +735,8 @@ export function normalise(S0) {
       if (!m || t.launch || t.start?.in || t.start?.hangs || (Array.isArray(t.story) && t.story.length) || !fin(m.speed) || m.speed <= 0) return t;
       if (m.accel != null || m.force != null || m.thrust != null || m.resistance != null || /^(up|down)$/.test(m.dir || '') || m.until !== 'stops') return t;
       const { moves, ...rest } = t;
-      return { ...rest, launch: { speed: m.speed, ...(m.dir ? { dir: m.dir } : {}) } };
+      const first = S.course[0], at = t.start?.at || t.start?.on ? t.start : { ...(t.start || {}), at: `${first?.id || first?.piece}.start` };
+      return { ...rest, start: at, launch: { speed: m.speed, ...(m.dir ? { dir: m.dir } : {}) } };
     });
   // a force with "accel": 0 beside it is a force: the engine finds the acceleration from it
   for (const t of S.things || []) for (const o of [t?.moves, ...(Array.isArray(t?.story) ? t.story : [])])

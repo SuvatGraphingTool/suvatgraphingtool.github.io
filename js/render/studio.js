@@ -12,6 +12,7 @@ import { drawGraph } from './graphs.js';
 import { palette, fitCanvas } from './util.js';
 import { mathText } from '../notation.js';
 import { valueSrc } from './sketch2d.js';
+import { paintScene, kindOf } from './scene2d.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const say = (src) => { try { return mathText(src); } catch { return src; } };
@@ -47,11 +48,11 @@ export function graphList(m, P) {
  * @param o.seek   (t) => void: the studio asks the 3D to go to a time
  * @returns {{ setTime(t), destroy() }}
  */
-export function createStudio(root, m, { seek, name = '', others = [], surfaces = [] } = {}) {
+export function createStudio(root, m, { seek, name = '', others = [], surfaces = [], res = null } = {}) {
   root.replaceChildren();
   root.innerHTML = `
     <section class="st-card st-2d" aria-label="The flight in 2D, side on">
-      <header class="st-head"><h3>In 2D, side on</h3><span class="st-hint">click the path to resolve</span></header>
+      <header class="st-head"><h3>2D</h3><span class="st-hint">click the path to resolve</span></header>
       <div class="st-canvas"><canvas class="st-c2d" role="img" aria-label="The path of the ${name}, side on"></canvas></div>
       <dl class="st-read"></dl>
     </section>
@@ -92,16 +93,17 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
   function fit(w, h) {
     let x0 = Infinity, x1 = -Infinity, y0 = 0, y1 = -Infinity;
     for (const p of m.path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-    for (const o of others) for (const p of o.path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); }
-    const pad = 34, sx = (w - 2 * pad) / Math.max(1e-6, x1 - x0), sy = (h - 2 * pad - 20) / Math.max(1e-6, y1 - y0);
-    // one scale both ways, so a flight is never squashed — unless it is so long and low it would
-    // be a flat line: then the height is stretched, by a whole number, and the picture says so
-    const k = Math.min(sx, sy > 0 ? sy : sx);
-    const room = (h - 2 * pad - 20) / Math.max(1e-6, (y1 - y0) * k);
-    const stretch = room >= 3 ? Math.min(20, Math.floor(room / 1.2)) : 1;
-    const ky = k * stretch;
-    const ox = pad + ((w - 2 * pad) - k * (x1 - x0)) / 2, oy = h - pad - 8;
-    return { k, stretch, X: (x) => ox + (x - x0) * k, Y: (y) => oy - (y - y0) * ky, x0, x1, y0, y1 };
+    for (const o of others) for (const p of o.path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    // (room round it for the thing itself: a plane is not a point)
+    const big = Math.max(kindOf(name).size, ...(res?.scene?.things || []).map((x) => kindOf(x.is).size));
+    x0 -= big * 0.7; x1 += big * 0.7; y1 = Math.max(y1, y0 + big * 1.2);
+    // (room at each side for the thing drawn there, which is never smaller than can be seen)
+    const pad = res?.run ? 64 : 34;
+    // the picture at one scale both ways, the ground low in the panel and the sky above it — never squashed
+    const k = Math.min(60, (w - 2 * pad) / Math.max(1e-6, x1 - x0), (h * 0.62) / Math.max(1e-6, y1 - y0));
+    const ox = pad + ((w - 2 * pad) - k * (x1 - x0)) / 2, oy = h * 0.82;
+    const X = (x) => ox + (x - x0) * k; X.inv = (px) => x0 + (px - ox) / k;
+    return { k, stretch: 1, X, Y: (y) => oy - (y - y0) * k, x0, x1, y0, y1 };
   }
   function arrow(g, x0, y0, x1, y1, color, dash) {
     const a = Math.atan2(y1 - y0, x1 - x0), hd = 10;
@@ -127,19 +129,9 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     g.fillStyle = P.card; g.fillRect(0, 0, w, h);
     view = fit(w, h);
     const { X, Y } = view;
-    // what it stands on and lands on: the engine's own surfaces (a cliff, the sea, a slope), else a ground line
-    const land = surfaces.filter((u) => !u.behind && [u.x1, u.y1, u.x2, u.y2].every(fin));
-    if (land.length) {
-      for (const u of land) {
-        const xa = Math.max(u.x1, view.x0 - 1e3), xb = Math.min(u.x2, view.x1 + 1e3);
-        if (xb <= xa) continue;
-        const ya = u.y1 + ((u.y2 - u.y1) * (xa - u.x1)) / ((u.x2 - u.x1) || 1), yb = u.y1 + ((u.y2 - u.y1) * (xb - u.x1)) / ((u.x2 - u.x1) || 1);
-        const ax = Math.max(-10, X(xa)), bx = Math.min(w + 10, X(xb));
-        g.fillStyle = u.water ? 'rgba(56,140,200,0.28)' : 'rgba(150,130,100,0.22)';
-        g.beginPath(); g.moveTo(ax, Y(ya)); g.lineTo(bx, Y(yb)); g.lineTo(bx, h); g.lineTo(ax, h); g.closePath(); g.fill();
-        g.strokeStyle = u.water ? 'rgba(90,170,230,0.9)' : P.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, Y(ya)); g.lineTo(bx, Y(yb)); g.stroke();
-      }
-    } else { g.strokeStyle = P.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(16, Y(0)); g.lineTo(w - 16, Y(0)); g.stroke(); }
+    // the place and everything in it, as it is at this moment (js/render/scene2d.js); a ground line if there is no run
+    if (res?.run) paintScene(g, w, h, view, res, pinned ?? t, P, { tMax: m.tMax });
+    else { g.strokeStyle = P.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(16, Y(0)); g.lineTo(w - 16, Y(0)); g.stroke(); }
     // the others, faint (the truck, the train it was thrown from)
     for (const o of others) { g.strokeStyle = P.faint; g.lineWidth = 2; g.setLineDash([4, 5]); g.beginPath(); o.path.forEach((p, i) => (i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y)))); g.stroke(); g.setLineDash([]); }
     // the path, and the part already flown
@@ -155,11 +147,23 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     let L = Math.min(w, h) * 0.32 / vmax;
     const room = Math.min(vx >= 0 ? w - 70 - px : px - 70, vy >= 0 ? py - 30 : h - 30 - py);
     if (Math.hypot(vx, vy) * L > room && room > 30) L = room / Math.max(Math.abs(vx), Math.abs(vy), 1e-6);
-    if (view.stretch > 1) label(g, `height drawn ×${view.stretch}`, 14, 18, P.muted);
     arrow(g, px, py, px + vx * L, py, P.vel, [6, 4]);
     arrow(g, px, py, px, py - vy * L, P.vel, null);
     arrow(g, px, py, px + vx * L, py - vy * L, P.velVec || P.vel, null);
-    g.fillStyle = P.ball || '#eee'; g.strokeStyle = P.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (!res?.run) { g.fillStyle = P.ball || '#eee'; g.strokeStyle = P.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    else if (pinned != null) { g.strokeStyle = P.vel; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 9, 0, Math.PI * 2); g.stroke(); }
+    if (res?.run) {
+      // over a picture the parts are said in a key in the corner — a line of each, dashed or solid — never on the thing
+      const key = (s, y, dash) => {
+        g.save(); g.strokeStyle = P.vel; g.lineWidth = 2.6; if (dash) g.setLineDash(dash);
+        g.beginPath(); g.moveTo(14, y); g.lineTo(36, y); g.stroke(); g.restore();
+        label(g, s, 42, y, P.vel);
+      };
+      key(part('horizontal', vx, 'm s^-1'), 18, [6, 4]);
+      key(part('vertical', vy, 'm s^-1'), 40, null);
+      if (pinned != null) label(g, say(`t = ${valueSrc(+pinned.toFixed(3))} [s]`), w - 14, 18, P.muted, 'right');
+      return;
+    }
     const keep = (x0, lo, hi) => Math.max(lo, Math.min(hi, x0));
     // the horizontal part under its own arrow; the vertical beside its own, on whichever side has room, never on top
     const lx = keep(px + vx * L / 2, 70, w - 70), ly = keep(py + (vy > 0 ? 16 : -14), 14, h - 14);

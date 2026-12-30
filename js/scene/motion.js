@@ -38,6 +38,10 @@ export function motionOf(result, id) {
   const runEnd = fin(result.run.end) ? result.run.end : null;
   let tMax = Math.max(0, ...ends, 0);
   if (!(tMax > 0)) tMax = runEnd || 10;
+  // (rolling away for ever along endless level ground after the last thing that happens near the course — back
+  // down a hill with nothing to stop it: shown to a little after that, not for the hours it would roll)
+  const near = (result.run.events || []).filter((e) => e.body === id && fin(e.t) && e.t > 0 && e.p && Math.abs(e.p[0]) < 1e4 && Math.abs(e.p[1]) < 1e4).map((e) => e.t);
+  if (near.length && tMax > Math.max(...near) + 60) tMax = Math.max(...near) + 2;
   // (at the instant one stage gives way to the next — a release, a bounce — the one just begun:
   // a ball let go at t = 0 is flying at t = 0, at its own speed and the car's)
   const stageAt = (t) => { let k = -1; tl.segs.forEach((s, i) => { if (t >= s.t0 - 1e-12) k = i; }); return k; };

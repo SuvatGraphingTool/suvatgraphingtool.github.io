@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dev — the 2D beside a drawn scene</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/math.css">
+  <link rel="stylesheet" href="../css/ask.css">
+  <style>body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+  #grid { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 8px; padding: 8px; }
+  #grid .dr-side { display: flex; } #grid h2 { font-size: 14px; margin: 4px 0; }</style>
+</head>
+<body>
+  <div id="grid"></div>
+  <script type="module" src="./studio2d.js"></script>
+</body>
+</html>
