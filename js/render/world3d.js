@@ -22,6 +22,7 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { shotAt } from './shots.js';
 import { makeParts } from './parts3d.js';
+import { makeHomes } from './homes3d.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function rng(seed) { let s = seed >>> 0; return () => { s += 0x6d2b79f5; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -444,7 +445,7 @@ function build(o, envFor, sets) {
     // a school laboratory sized to what is on show (js/render/parts3d.js room)
     scene.background = new THREE.Color(0xe8e1d4);
     // (a rig on a bench has the bench top at the engine's level 0: the room's floor a bench's height below it)
-    const rm = parts().room(f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }); rm.position.y = f.scene.room?.y0 || 0; scene.add(rm);
+    const rm = f.scene.room?.home ? makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }).home(f.scene.room) : parts().room(f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }); rm.position.y = f.scene.room?.y0 || 0; scene.add(rm);
   } else if (kind === 'hill') {
     // the setting lays its own tilted ground (js/render/kits3d.js power): only the sky and the haze are the stage's
   } else if (kind === 'range') {

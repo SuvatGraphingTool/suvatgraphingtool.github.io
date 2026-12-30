@@ -200,7 +200,7 @@ muted = false;
 if (mine()) {
   ok(familyOf('goat').family === 'creature' && familyOf('bus').family === 'bus' && familyOf('aeroplane').family === 'plane', 'nouns: a goat, a bus, an aeroplane');
   ok(familyOf('skier').family === 'skier' && familyOf('bob', { swings: true }).family === 'bob' && familyOf('football').family === 'ball', 'nouns: a skier, a bob on a string, a football');
-  ok(familyOf('wardrobe').family === 'parcel', 'nouns: a thing with no model of its own is a parcel');
+  ok(familyOf('wardrobe').family === 'object', 'nouns: a thing with no model of its own is a parcel');
 }
 
 // the places, piece by piece
