@@ -222,5 +222,6 @@ export function tower(THREE, tex, ww, h) {
   corbels.instanceMatrix.needsUpdate = true;
   add(corbels);
 
+  group.userData.roof = roofY;   // (where someone up there stands)
   return group;
 }

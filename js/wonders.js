@@ -85,4 +85,16 @@ export const WONDERS = [
       ['The same thing, bigger', 'a roller coaster’s loop works like this. The riders are pressed into their seats at the top, so long as the train is fast enough.'],
     ],
     caveat: 'The engine turns the bucket at a steady speed between the start and the stop, and treats the water as one lump.' },
+  { id: 'little-ball-big-ball', wonder: 'stack', about: 'Collisions', name: 'A little ball on a big one', sub: 'both dropped from your chest', you: 'Drop them together',
+    claim: 'Dropped together, the little one nearly hits the roof.',
+    note: 'You hold a little rubber ball on top of a basketball and let them both go. The basketball bounces a little. The rubber ball shoots off it to five times the height it was dropped from. Lift them a hand higher and it hits the roof. Nothing was added: the big ball handed its bounce to the little one.',
+    place: 'A physics hall with a high roof, a basketball, and a rubber ball',
+    fields: [{ key: 'h', label: 'Height above the floor (m)' }, { key: 'both', label: 'Both balls (1) or the little one alone (0)' }], example: { h: 1.2, both: 1, g: 9.81 },
+    chips: [{ key: 'both', name: 'Drop', values: [1, 0], words: ['both together', 'the little one alone'] }],
+    why: [
+      ['Two knocks, not one', 'the engine has the big ball bounce first and meet the little one a moment after. In a real drop the two overlap a little.'],
+      ['How bouncy they are', 'the engine takes 0.85 for the basketball on the floor and 0.9 for the two balls. A flat basketball spoils it.'],
+      ['Straight up', 'only if the little ball sits exactly on top. A little to one side and it shoots off across the room, so mind your face.'],
+    ],
+    caveat: 'The engine keeps momentum in the knock, takes the coefficient of restitution as given, and leaves the air out.' },
 ];

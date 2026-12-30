@@ -29,7 +29,7 @@ const io = {
   bytes: async (p) => { const b = fs.readFileSync(path.join(ROOT, p)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); },
   async picture(p) {
     const src = path.join(ROOT, p), raw = path.join(HOME, 'raw', p.replace(/\//g, '_') + '.rgba'); fs.mkdirSync(path.dirname(raw), { recursive: true });
-    if (!fs.existsSync(raw) || fs.statSync(raw).mtimeMs < fs.statSync(src).mtimeMs) execFileSync(path.join(HOME, 'venv/bin/python'), ['-c', `import sys\nfrom PIL import Image\ni=Image.open(sys.argv[1]).convert('RGBA')\nw=2**round(__import__('math').log2(i.width));h=2**round(__import__('math').log2(i.height));i=i.resize((w,h)) if (w,h)!=i.size else i\nopen(sys.argv[2],'wb').write(w.to_bytes(4,'little')+h.to_bytes(4,'little')+i.tobytes())`, src, raw]);
+    if (!fs.existsSync(raw) || fs.statSync(raw).mtimeMs < fs.statSync(src).mtimeMs) execFileSync(path.join(HOME, 'venv/bin/python'), ['-c', `import sys, os\nfrom PIL import Image\ni=Image.open(sys.argv[1]).convert('RGBA')\nw=2**round(__import__('math').log2(i.width));h=2**round(__import__('math').log2(i.height));i=i.resize((w,h)) if (w,h)!=i.size else i\nt=sys.argv[2]+str(os.getpid())\nwith open(t,'wb') as o: o.write(w.to_bytes(4,'little')+h.to_bytes(4,'little')+i.tobytes())\nos.replace(t,sys.argv[2])`, src, raw]);
     const b = fs.readFileSync(raw), w = b.readUInt32LE(0), h = b.readUInt32LE(4), t = new THREE.DataTexture(new Uint8Array(b.subarray(8)), w, h, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
   },
 };

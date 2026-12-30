@@ -282,4 +282,45 @@ function pail(k) {
   return r;
 }
 
-export const WONDER_SOLVERS = { nose, spin, rope, egg, walk, drum, pail };
+/* ── a little ball on a big one: a collision ──────────────────────────────
+   Both are let go together. The big ball reaches the floor first and comes back up into the little one, which is still
+   coming down: two impacts, one after the other, each with its own coefficient of restitution. */
+const STACK = { M: 0.62, m: 0.045, R: 0.12, r: 0.034, e1: 0.85, e2: 0.9, start: 0.45, slowFall: 1.8, knock: 0.05, knockFilm: 2.2, hand: 1.35, roof: 7.15 };
+function stack(k) {
+  const g = have(k.g) ? k.g : 9.81, h = pick(k.h, 1.2), both = pick(k.both, 1) ? 1 : 0, { M: mb, m: ms_, R, r, e1, e2, start, slowFall, knock, knockFilm, roof } = STACK;
+  if (!(g > 0)) return fail('With no gravity nothing drops: give a value for g.');
+  if (!(h >= 0.4 && h <= 1.45)) return fail('Let them go from 0.4 to 1.45 metres up.');
+  const lift = both ? 2 * R : 0, fallH = both ? h : h + 2 * R, v = Math.sqrt(2 * g * fallH), Tf = v / g, u1 = e1 * v, u2 = -v, up = both ? (mb * u1 + ms_ * u2 + mb * e2 * (u1 - u2)) / (mb + ms_) : e2 * v, big = both ? (mb * u1 + ms_ * u2 - ms_ * e2 * (u1 - u2)) / (mb + ms_) : 0;
+  const top = lift + (up * up) / (2 * g), bangs = top + 2 * r > roof, reach = bangs ? roof - 2 * r : top, vTop = bangs ? Math.sqrt(up * up - 2 * g * (reach - lift)) : 0, tUp = (up - vTop) / g, alone = e2 * e2 * (h + 2 * R), times = (reach - lift) / fallH;
+  // it comes back down to the hand that let it go (off the roof, a little faster)
+  const down0 = bangs ? 0.5 * vTop : 0, hand = Math.min(STACK.hand, reach - 0.02), tDown = (-down0 + Math.sqrt(down0 * down0 + 2 * g * (reach - hand))) / g;
+  const t1 = start + Tf * slowFall, t2 = t1 + knockFilm, t3 = t2 + tUp, t4 = t3 + tDown, tMax = t4 + 1.1, clock = (t) => (t <= start ? 0 : t <= t1 ? (t - start) / slowFall : t <= t2 ? Tf + ((t - t1) / knockFilm) * knock : Tf + knock + (t - t2)), slow = (t) => (t <= start || t > t2 ? 1 : t <= t1 ? slowFall : knockFilm / knock), knockAt = (t) => clamp((t - t1) / knockFilm, 0, 1);
+  // how squashed each one is in the knock: the big ball on the floor first, then the little one on the big one
+  const squash = (t) => { const q = knockAt(t); return { big: both && q > 0 && q < 0.6 ? Math.sin((Math.PI * q) / 0.6) : 0, small: both ? (q > 0.5 && q < 1 ? Math.sin((Math.PI * (q - 0.5)) / 0.5) : 0) : q > 0 && q < 1 ? Math.sin(Math.PI * q) : 0 }; };
+  const y = (t) => { const c = clock(t); if (t <= t1) return h + 2 * R - 0.5 * g * c * c; if (t <= t2) return lift - 0.02 * squash(t).big; const q = t - t2; if (t <= t3) return lift + up * q - 0.5 * g * q * q; const d = Math.min(t, t4) - t3; return reach - down0 * d - 0.5 * g * d * d; };
+  const vel = (t) => { if (t <= start || t >= t4) return 0; if (t <= t1) return -g * clock(t); if (t <= t2) return knockAt(t) < (both ? 0.72 : 0.5) ? -v : up; return t <= t3 ? up - g * (t - t2) : -down0 - g * (t - t3); };
+  // the big ball afterwards: smaller and smaller bounces
+  const hops = []; { let u = big, at = 0; while (u > 0.35 && hops.length < 9) { hops.push([at, u]); at += (2 * u) / g; u *= e1; } }
+  const Y = (t) => { const c = clock(t); if (t <= t1) return Math.max(0, h - 0.5 * g * c * c); if (t <= t2) return 0; const q = t - t2, b = [...hops].reverse().find(([a]) => q >= a); return b ? Math.max(0, b[1] * (q - b[0]) - 0.5 * g * (q - b[0]) ** 2) : 0; };
+  const V = (t) => { if (t <= start) return 0; if (t <= t1) return -g * clock(t); if (t <= t2) return knockAt(t) < 0.3 ? -v : knockAt(t) < 0.72 ? u1 : big; const q = t - t2, b = [...hops].reverse().find(([a]) => q >= a); return b && Y(t) > 0 ? b[1] - g * (q - b[0]) : 0; };
+  const mk = (key, name, f, w, second) => ({ key, name, second, sprite: 'none', t0: start, tEnd: t4, pos: (t) => ({ x: 0, y: f(t) }), vel: (t) => ({ x: 0, y: w(t) }), speed: (t) => Math.abs(w(t)) }), p = (t) => ms_ * vel(t);
+  const res = lab({ id: 'stack', g, tMax, bodies: both ? [mk('small', 'Little ball', y, vel), mk('big', 'Big ball', Y, V, true)] : [mk('small', 'Little ball', y, vel)], h, both,
+    scene: { backdrop: 'lab', box: { xLo: -4, xHi: 4, yLo: 0, yHi: 7.4 }, props: [] },
+    title: !both ? 'On its own it never gets back up.' : bangs ? 'It hit the roof.' : `Up ${n(times, 1)} times as far as it fell.`,
+    cols: ['Time', 'Little ball: height', ...(both ? ['Big ball: height'] : [])], units: both ? ['m', 'm'] : ['m'], dp: both ? [2, 2] : [2], hot: [0],
+    vals: (t) => (both ? [Math.max(y(t), 0), Y(t)] : [Math.max(y(t), 0)]),
+    beats: [
+      { t: 0, h: 'Let go together', say: both ? `The little ball sits on the big one, ${m(h)} above the floor, and you let them both go. They fall together, side by side in speed.` : `This time the little ball is dropped alone, from the same place.` },
+      { t: t1, h: 'The floor', say: `${both ? 'They have' : 'It has'} fallen ${m(fallH)} and ${both ? 'are' : 'is'} going at ${ms(v)}.${both ? ` The big ball hits the floor first and bounces, at ${ms(u1)} upwards. The little one is right above it, and still coming down.` : ''}`, eq: M`v = sqrt(2gh) = ${num(v, 2)} [m s^-1]` },
+      ...(both ? [{ t: t2, h: 'The knock', say: `So they meet at ${ms(u1 - u2)}. The big ball has fourteen times the mass, so it hardly notices, and the little one is thrown off it at ${ms(up)}: more than twice as fast as it came down.`, eq: M`${n(mb)}v_1 + ${n(ms_, 3)}v_2 = ${n(mb)} × ${num(u1, 2)} - ${n(ms_, 3)} × ${num(v, 2)}` }] : []),
+      { t: t3, h: bangs ? 'The roof' : 'The top', say: both ? `Height goes with the square of the speed, so ${num(up / v, 1)} times the speed is about ${num((up / v) ** 2, 0)} times the height.${bangs ? ' There is a roof in the way.' : ` It gets ${m(reach - lift, 1)} up.`} None of that energy is new. The big ball gave it, and is left with a poor bounce.` : `Alone it gets ${m(reach)} up, less than it fell: every bounce costs it something.`, eq: M`h = v^2/(2g)` },
+      { t: tMax, h: 'Caught', say: both ? 'An exploding star does the same. The outside falls in, meets the core coming out, and is thrown off far faster than it fell.' : 'Now put the big ball under it.' },
+    ],
+    work: both ? [{ f: M`v_2 - v_1 = e(u_1 - u_2)`, s: M`${n(e2)}(${num(u1, 2)} + ${num(v, 2)})`, r: M`v_2 - v_1 = ${num(up - big, 2)} [m s^-1]` }, { f: M`m_1 v_1 + m_2 v_2 = m_1 u_1 + m_2 u_2`, s: M`${n(mb)}v_1 + ${n(ms_, 3)}v_2 = ${num(mb * u1 + ms_ * u2, 2)}`, r: M`v_2 = ${num(up, 2)} [m s^-1]` }] : [{ f: M`v = eu`, s: M`${n(e2)} × ${num(v, 2)}`, r: M`${num(up, 2)} [m s^-1]` }] });
+  Object.assign(res.f, { wonder: 'stack', R, r, y, Y, vy: vel, V, up, bigUp: big, v, u1, top, reach, bangs, times, alone, lift, fallH, start, t1, t2, t3, t4, hand, clock, slow, squash, knockAt,
+    graph: { s: [{ label: 'Little ball', fn: y }, ...(both ? [{ label: 'Big ball', fn: Y }] : [])], v: [{ label: 'Little ball', fn: vel }, ...(both ? [{ label: 'Big ball', fn: V }] : [])], a: [{ label: 'Momentum of the little ball', fn: p }] }, graphUnits: ['m', 'm s⁻¹', 'kg m s⁻¹'], graphNames: ['Height–film', 'Velocity–film', 'Momentum–film'],
+    control: { key: 'h', letGo: true, r: 0.13, hint: 'lift them higher or lower', at: () => ({ x: 0, y: h + (both ? R : 2 * R + r), z: 0 }), drag: (x, py) => clamp(Math.round((py - (both ? R : 2 * R + r)) * 20) / 20, 0.4, 1.45), say: (z) => `Held ${num(z.h, 2)} metres up` } });
+  return res;
+}
+
+export const WONDER_SOLVERS = { nose, spin, rope, egg, walk, drum, pail, stack };

@@ -238,6 +238,10 @@ console.log('\nBeyond SUVAT (js/core/wonders.js)');
   const r3 = W.rope({ g, turns: 3 }).f, r1 = W.rope({ g, turns: 1 }).f, r0 = W.rope({ g, turns: 0 }).f;
   ok(near(r3.left, 230 * g * Math.exp(-0.3 * 6.5 * Math.PI), 1e-9) && r3.holds && !r1.holds && !r0.holds, 'the rope: W e^(−μθ) is left for the hand; three turns hold, one does not');
   ok([r0, r1].every((f) => near(230 * g - f.vals(f.free + 0.1)[0], 230 * f.a, 1e-6) && near(f.y(f.land), 0, 1e-9)), 'slipping, the rope pulls less than the weight by ma, and the piano reaches the mat');
+  // the little ball on the big one: momentum through the knock, restitution, and higher than it fell; alone, lower
+  const st = W.stack({ g }).f, lone = W.stack({ g, both: 0 }).f, M_ = 0.62, m_ = 0.045;
+  ok(near(M_ * st.u1 - m_ * st.v, M_ * st.bigUp + m_ * st.up, 1e-9) && near(st.up - st.bigUp, 0.9 * (st.u1 + st.v), 1e-9), 'the two balls: momentum is kept in the knock, and they part at e times the speed they met');
+  ok(M_ * st.bigUp ** 2 + m_ * st.up ** 2 < M_ * st.u1 ** 2 + m_ * st.v ** 2 && st.times > 4 && lone.times < 1 && !st.bangs && W.stack({ g, h: 1.4 }).f.bangs, 'and no energy is made: five times as high with the big ball, lower without it, the roof from 1.4 m');
   ok(!W.rope({ g: 0 }).ok && !W.nose({ g: 0 }).ok && !W.rope({ turns: 2.5 }).ok && !W.spin({ kg: -1 }).ok, 'numbers that make no sense are refused');
 }
 

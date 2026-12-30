@@ -98,6 +98,16 @@ def bucket():
     for s in (-1, 1): o.append(box(-.018, .018, *sorted((s * .140, s * .156)), -.245, -.190, 'steel', .004)); o.append(lathe((0, s * .150 if s < 0 else .150, -.212), [(0, -.012), (.010, -.012), (.010, .012), (0, .012)], 'iron', 16, 'y'))
     return o
 
-for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket')]:
+def ball():
+    """A basketball, .24 m across, its middle at the origin, with its black seams."""
+    R = .12; o = [lathe((0, 0, 0), [(R * math.sin(a), -R * math.cos(a)) for a in np.linspace(0, math.pi, 33)], 'web', 64)]
+    ring = lambda f: tube([f(a) for a in np.linspace(0, 2 * math.pi, 97)[:-1]], .0022, 'rubber', 8, True); Q = R + .0003
+    o.append(ring(lambda a: (Q * math.cos(a), Q * math.sin(a), 0))); o.append(ring(lambda a: (Q * math.cos(a), 0, Q * math.sin(a))))
+    for s in (-1, 1):
+        def side(a, s=s): y = s * (.52 + .16 * math.cos(2 * a)); c = math.sqrt(1 - y * y); return (Q * c * math.cos(a), Q * y, Q * c * math.sin(a))
+        o.append(ring(side))
+    return o
+
+for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket', 'ball')]:
     bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); ob = finish(n, globals()[n]()); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{n}.glb', export_format='GLB', use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_animations=False, export_texcoords=False); print('PROP', n, len(ob.data.vertices), 'v')

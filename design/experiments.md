@@ -500,6 +500,7 @@ stage and the hand; the places are in `js/render/wonder3d/scenes/` and, flat, in
 | Walk to the bell | momentum | how far you walk | three metres of steps, one of progress |
 | The drum that won’t come | moments | the rope’s angle | pull it towards you and it rolls away |
 | A bucket over your head | circular motion | how fast it is swung | upside down, and the water stays in |
+| A little ball on a big one | collisions | how high they are dropped from; the big ball in or out | five times as high as it fell |
 
 The hall, the person and the props are modelled in Blender (`tools/blender/`), the hall’s light baked there in Cycles
 (`hall.py --bake`, then `light.py`), and packed for the page by `pack.mjs` into `assets/3d/wonders/`. The person is

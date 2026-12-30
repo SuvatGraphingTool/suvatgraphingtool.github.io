@@ -6,4 +6,5 @@ import * as egg from './egg.js';
 import * as walk from './walk.js';
 import * as drum from './drum.js';
 import * as pail from './pail.js';
-export const VIEW = { nose, spin, rope, egg, walk, drum, pail };
+import * as stack from './stack.js';
+export const VIEW = { nose, spin, rope, egg, walk, drum, pail, stack };

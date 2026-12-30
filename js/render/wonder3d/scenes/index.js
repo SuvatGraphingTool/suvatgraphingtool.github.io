@@ -6,6 +6,7 @@ import { egg } from './egg.js';
 import { walk } from './walk.js';
 import { drum } from './drum.js';
 import { pail } from './pail.js';
-export const SCENES = { nose, spin, rope, egg, walk, drum, pail };
+import { stack } from './stack.js';
+export const SCENES = { nose, spin, rope, egg, walk, drum, pail, stack };
 /** The modelled things each asks for (assets/3d/wonders/props), fetched when it is first opened. */
-export const PROPS = { rope: ['piano', 'post', 'lever', 'lever_arm'], walk: ['trolley', 'wheel', 'bell'], drum: ['drum'], pail: ['bucket'] };
+export const PROPS = { rope: ['piano', 'post', 'lever', 'lever_arm'], walk: ['trolley', 'wheel', 'bell'], drum: ['drum'], pail: ['bucket'], stack: ['ball'] };
