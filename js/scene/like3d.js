@@ -839,7 +839,11 @@ function overScene(g, t, o, plan, bodies) {
   const sb = bodies[0], sp = sb.pos(t), sz = sb.size || { lift: 0, r: 0.3 }, sc = at(sp.x, sp.y + (sz.lift || 0), sp.z || 0), MIN = 7 * (h / 600);
   if (sc.seen) {
     const rpx = (sz.r || 0.3) * (sb.vscale || 1) * sc.s, held = !!sb.rides && t < sb.t0;
-    const hidden = held || (o.visible ? !o.visible(sp.x, sp.y + (sz.lift || 0), sp.z || 0, (sz.r || 0.3) * (sb.vscale || 1)) : false);
+    // (whether it is hidden is a ray through the whole scene: asked again every 90 ms, not every frame — a marker that
+    // comes or goes a few frames late is not seen to, and the ray was a tenth of every frame)
+    const ms = globalThis.performance?.now?.() ?? Date.now(), seen = (plan._seen ||= { at: -1e9, v: true });
+    if (o.visible && (ms - seen.at > 90 || ms < seen.at)) { seen.v = o.visible(sp.x, sp.y + (sz.lift || 0), sp.z || 0, (sz.r || 0.3) * (sb.vscale || 1)); seen.at = ms; }
+    const hidden = held || (o.visible ? !seen.v : false);
     // (a stone falling down a well's shaft is grey on the shaft's dark stone: once it is below the lip, its marker goes with it)
     const wellP = (plan.shapes || []).find((q) => q.piece === 'well'), inShaft = !!wellP && sp.y < wellP.from[1] - 0.25;
     // (held at a car's window it is in the passenger's hand, seen there: no marker over the roof)

@@ -912,6 +912,12 @@ export async function make(opts = {}) {
       try { const cam = (W.each || W.views)[0].cam; cam.position.set(0, 2, 10); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true); if (renderer.compileAsync) await renderer.compileAsync(W.scene, cam); else renderer.compile(W.scene, cam); } catch (e) { console.error('world3d compile', e); }
       step(0.85); await yieldFrame();
       // two frames drawn and thrown away: the textures go up, the shadow map is made, the first real frame is an ordinary one
+      // (the first of them with nothing left out for being off the picture: every shape and texture goes up to the GPU
+      // now, under the veil, and not the first time the camera turns towards it — a terminal coming into view was a
+      // frame of a hundred uploads, a visible stall)
+      const culled = []; W.scene.traverse((q) => { if (q.frustumCulled) { culled.push(q); q.frustumCulled = false; } });
+      try { api.draw({ ...o, now: (globalThis.performance?.now?.() ?? 0) }); } finally { for (const q of culled) q.frustumCulled = true; }
+      slow.last = 0; await yieldFrame();
       for (let i = 0; i < 2; i++) { api.draw({ ...o, now: (globalThis.performance?.now?.() ?? 0) }); slow.last = 0; await yieldFrame(); }
       warm.add(key); step(1);
     },

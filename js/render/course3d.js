@@ -27,6 +27,8 @@ import { makeScenery, paintTarmac, paintDash, paintPlanks, paintStoneWall } from
 import { put, one } from './assets3d.js';
 import { sedan, coach, quadruped, locomotive } from './models3d/roadsters.js';
 import { airliner, lightPlane } from './models3d/airliner.js';
+import { chunkFields, lumpFar, stillOf, mergeStill } from './chunk3d.js';
+import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -132,6 +134,9 @@ function paintStrata(g, w, h, bands, H) {
 }
 
 export function buildCourse(c, plan) {
+  // (everything this course adds, kept, so its big fields can be cut into tiles once it is all laid: js/render/chunk3d.js)
+  const added = [], lives = [], add0 = c.add, live0 = c.live;
+  c = { ...c, add: (...m) => { added.push(...m); return add0(...m); }, live: (fn) => { lives.push(fn); return live0(fn); } };
   const { THREE, P } = c;
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const phys = (o) => new THREE.MeshPhysicalMaterial(o);
@@ -340,6 +345,17 @@ export function buildCourse(c, plan) {
     });
   }
   for (const e of plan.landings || []) burst(e);
+
+  // a field of many copies — hedge lumps, tufts, trees — drawn a tile at a time, so what is out of the picture (and out
+  // of the shadow's reach) costs nothing; every copy is still where it was (js/render/chunk3d.js)
+  // and what never moves, never changes and shares a material, joined into one shape for each patch of ground: the
+  // same triangles, one draw in place of dozens (the course's own animations are played first, to know what moves)
+  try {
+    for (const r of added) r.updateMatrixWorld?.(true);
+    const still = stillOf(added, lives, { tMax: plan.tMax ?? 10, times: (plan.events || []).map((e) => e.t) });
+    mergeStill(THREE, added, still, add0, mergeGeometries);
+  } catch (e) { console.error('course3d mergeStill', e); }
+  chunkFields(THREE, added);
 
   /** The way a small thing has just come: a fading wake of beads behind it while it flies, so its line reads at a glance
       (where it was, from the engine; decoration that claims nothing). */
@@ -570,7 +586,7 @@ export function buildCourse(c, plan) {
     const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: 0xffffff, roughness: 0.95, flatShading: true }), lumps.length);
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sx = new THREE.Vector3(), C = new THREE.Color();
     lumps.forEach(([x, z, r], i) => { E.set(rf() * 3, rf() * 3, rf() * 3); hm.setMatrixAt(i, M4.compose(V.set(x, y + r * 0.7, z), Q.setFromEuler(E), Sx.set(r * 1.2, r, r))); C.setHSL(0.27 + rf() * 0.05, 0.42 + rf() * 0.15, 0.2 + rf() * 0.08); hm.setColorAt(i, C); });
-    hm.receiveShadow = true; c.add(hm);
+    hm.receiveShadow = true; hm.userData.lod = { geo: lumpFar(THREE), at: 90 }; c.add(hm);
     if (oaks.length) c.add(SC.broadleaf(oaks.filter((o) => o.z < z0 - 20 || o.x < cx - 60 || o.x > cx + 60)));
   }
 
@@ -615,7 +631,7 @@ export function buildCourse(c, plan) {
       }
       const geo = new THREE.IcosahedronGeometry(1, 1), hm = new THREE.InstancedMesh(geo, std({ map: texOf('grass', 0.5, 0.5), color: 0xffffff, roughness: 0.95, flatShading: true }), bl.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sx = new THREE.Vector3(), C = new THREE.Color();
       bl.forEach(([x, y, zz, r, u], i) => { E.set(rh() * 3, rh() * 3, rh() * 3); hm.setMatrixAt(i, M4.compose(V.set(x, y, zz), Q.setFromEuler(E), Sx.set(r * 1.25, r, r))); C.setHSL(0.27 + rh() * 0.05, 0.45 + rh() * 0.15, 0.17 + 0.12 * u + rh() * 0.05); hm.setColorAt(i, C); });
-      hm.castShadow = true; hm.receiveShadow = true; c.add(hm);
+      hm.castShadow = true; hm.receiveShadow = true; hm.userData.lod = { geo: lumpFar(THREE), at: 90 }; c.add(hm);
       // hedgerow trees standing out of it, now and then — never in the picture's middle, where they would stand over the motion
       for (let x = x0 + SC.R(10, 30); x < x1; x += SC.R(30, 60)) if (x < F.x0 - 8 || x > F.x1 + 8) ts.push({ x, y: 0, z: z - 0.4, h: SC.R(9, 13) });
       if (ts.length) c.add(SC.broadleaf(ts));
