@@ -21,8 +21,8 @@ export function over(g, f, t, S) {
   if (go > f.start && go < Math.min(f.land, f.t3)) {
     S.noteMover(g, q.x, q.y, 0.12 * one, { strong: true });
     const v = f.vel(go), s = 0.085, e = at(p.x + v.x * s, p.y + v.y * s, z); if (Math.hypot(e.x - q.x, e.y - q.y) > 14) S.arrow(g, q.x, q.y, e.x, e.y, { color: P.vel, width: 4, head: 13 });
-    const F = 0.0062, W = at(p.x, p.y - 9.81 * f.vol * F, z); S.arrow(g, q.x - 4, q.y, W.x - 4, W.y, { color: '#ffffff', width: 4, head: 13 }); L.add('weight', W.x - 12, W.y + 4, { color: '#ffffff', size: 13, weight: 700, align: 'right', pri: 6, maxPush: 30 });
-    const N = f.push(go), a = f.th(go), M = at(p.x - Math.sin(a) * N * F, p.y + Math.cos(a) * N * F, z); if (N > 6) { S.arrow(g, q.x + 4, q.y, M.x + 4, M.y, { color: gold, width: 5, head: 15 }); L.add('the bucket’s push', M.x + 14, M.y, { color: gold, size: 13, weight: 700, align: 'left', pri: 7, maxPush: 34 }); }
+    const F = 0.0062, W = at(p.x, p.y - 9.81 * f.vol * F, z); S.arrow(g, q.x - 17, q.y, W.x - 17, W.y, { color: '#ffffff', width: 4, head: 13 }); L.add('weight', W.x - 28, W.y - 4, { color: '#ffffff', size: 13, weight: 700, align: 'right', pri: 6, maxPush: 30 });
+    const N = f.push(go), a = f.th(go), M = at(p.x - Math.sin(a) * N * F, p.y + Math.cos(a) * N * F, z); if (N > 6) { S.arrow(g, q.x + 17, q.y, M.x + 17, M.y, { color: gold, width: 5, head: 15 }); L.add('the bucket’s push', M.x + 30, M.y + (Math.abs(M.y - q.y) < 34 ? 58 : M.y < q.y ? -14 : 6), { color: gold, size: 13, weight: 700, align: 'left', pri: 7, maxPush: 34 }); }
   }
   const sl = f.slow(go); if (!armed && !S.done && sl > 1.1) L.add(`slowed ${num(sl, 0)} times`, w / 2, S.h - (phone ? 64 : 40), { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
   // what the circle takes, against what gravity has to give, at the top

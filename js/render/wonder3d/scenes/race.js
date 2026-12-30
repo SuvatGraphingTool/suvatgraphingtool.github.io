@@ -9,7 +9,7 @@ export function race(K) {
   // the gate: a red bar across the lanes on two arms, that swings up and over
   const gate = new THREE.Group(); { const bar = mesh(new THREE.BoxGeometry(0.03, 0.11, 1.18), M.red); bar.position.set(0, -0.20, 0); gate.add(bar); for (const z of [-0.60, 0.60]) { const a = mesh(new THREE.BoxGeometry(0.03, 0.30, 0.025), M.dark); a.position.set(0, -0.12, z); gate.add(a); } const h = mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.40, 18).rotateX(Math.PI / 2), M.steel); gate.add(h); } tilt.add(gate);
   // the four: how each is turned is seen by its own marks
-  const lane = { marble: 0.405, ball: 0.135, log: -0.135, hoop: -0.405 }, set = {}; const glass = new THREE.MeshPhysicalMaterial({ color: 0x2fc0a0, roughness: 0.06, clearcoat: 1, envMapIntensity: 1.6 });
+  const lane = { marble: 0.405, ball: 0.135, log: -0.135, hoop: -0.405 }, set = {}; const glass = new THREE.MeshPhysicalMaterial({ color: 0xff9a1f, emissive: 0x7a3000, roughness: 0.08, clearcoat: 1, envMapIntensity: 1.4 });
   { const g = new THREE.Group(); g.add(mesh(new THREE.SphereGeometry(1, 40, 30), glass)); const t = mesh(new THREE.TorusGeometry(0.985, 0.09, 12, 48), M.white); t.rotation.y = 0.5; g.add(t); set.marble = g; }
   { const g = new THREE.Group(); g.add(mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshPhysicalMaterial({ color: 0x1546b4, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.6 }))); for (const [a, b] of [[0.0, 0.62], [0.26, 0.62], [0.13, 0.30]]) { const h = mesh(new THREE.CircleGeometry(0.12, 24), M.rubber, false), d = new THREE.Vector3(Math.cos(a), b, Math.sin(a) + 0.5).normalize(); h.position.copy(d).multiplyScalar(1.005); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); g.add(h); } const t = mesh(new THREE.TorusGeometry(0.985, 0.035, 10, 72), M.white); g.add(t); set.ball = g; }
   { const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(1, 1, 2.2, 56).rotateX(Math.PI / 2), M.oak)); for (const s of [-1, 1]) { g.add(at(mesh(new THREE.CylinderGeometry(1.012, 1.012, 0.12, 56).rotateX(Math.PI / 2), M.brass), 0, 0, s * 0.95)); const b = mesh(new THREE.BoxGeometry(1.7, 0.20, 0.02), M.red); b.position.z = s * 1.105; g.add(b); } set.log = g; }
@@ -30,8 +30,8 @@ export function race(K) {
       hand: { L: { fist: away < 0.1, at: mix([hold[0] + 0.02, hold[1] + 0.03, -0.655], [px + 0.42, 1.05, -0.62], away), dir: away < 0.1 ? [-1, 0, 0.1] : [0.5, 0.2, 0.7], back: [0, 1, 0], pole: [0.8, -0.8, -0.4] }, R: { at: mix([hold[0] - 0.17, hold[1] + 0.05, -0.62], [px - 0.26, 0.92, -0.80], away), pole: [-0.8, -0.8, -0.4] } }, feet: { L: [0.13, 0, 0.05, 0.15], R: [-0.13, 0, -0.05, -0.2] } });
   }
   const camera = (f, t, o) => {
-    const a = { pos: [-0.45, 1.95, 4.95], at: [-1.72, 0.62, -0.15], fov: 37, reach: 3.4 }, b = { pos: [1.75, 1.25, 2.75], at: [-0.05, 0.42, -0.15], fov: 38, reach: 3.0 };
-    if (o.wide === true || o.armed) return a; const lead = f.lanes[1], u = smooth(t, f.wait + 0.35 * lead.T, f.wait + lead.T - 0.05); return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 37, reach: 3.2, focus: mix([-1.4, 0, 0], [-0.4, 0, 0], u) };
+    const a = { pos: [-0.75, 2.35, 4.75], at: [-1.74, 0.62, -0.15], fov: 37, reach: 3.4 }, lead = f.lanes[1], lx = o.armed ? 0 : Math.min(0, -(f.L - lead.s(t)) * Math.cos(f.th * Math.PI / 180)), ly = -lx * Math.tan(f.th * Math.PI / 180), b = { pos: [lx + 0.10, ly + 1.80, 3.15], at: [lx - 0.45, ly + 0.26, -0.12], fov: 38, reach: 3.0 };      // (square to the lanes, and along with the first two)
+    if (o.wide === true || o.armed) return a; const u = smooth(t, f.wait + 0.05 * lead.T, f.wait + 0.62 * lead.T); return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 37, reach: 3.2, focus: mix([-1.4, 0, 0], [lx - 0.3, 0, 0], u) };
   };
   return { group, update, camera, who, grip: () => top, plane: () => ({ p: [0, LIFT, 0.56], n: [0, 0, 1] }) };
 }

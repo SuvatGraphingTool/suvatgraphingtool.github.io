@@ -12,7 +12,7 @@ export function flat(g, f, t, S) {
 export function over(g, f, t, S) {
   const { at, P, L, armed, done, num, T } = S, nx = -f.L * Math.sin((f.th * Math.PI) / 180), ny = f.low + f.h0, fly = !armed && t > 0;
   // the height it was let go from, right across
-  { let u = -1; while (u < 0.9 && !(at(nx * u, ny, 0).s > 0 && Math.abs(at(nx * u, ny, 0).x) < 3 * S.w)) u += 0.05; dashed(g, S, [nx, ny, 0], [nx * u, ny, 0], '#ffe08a', 2.4); } { const u = done ? 0.62 : 0.42, m = at(nx * u, ny, 0); if (m.seen && !armed) L.add('the height it started at', m.x, m.y - 16, { color: '#ffe08a', size: 14, weight: 700, align: done ? 'left' : 'center', pri: 6, maxPush: 30 }); }
+  { let u = -1; while (u < 0.9 && !(at(nx * u, ny, 0).s > 0 && Math.abs(at(nx * u, ny, 0).x) < 3 * S.w)) u += 0.05; dashed(g, S, [nx, ny, 0], [nx * u, ny, 0], '#ffe08a', 2.4); } { const u = done ? 0.78 : 0.42, m = at(nx * u, ny, 0); if (m.seen && !armed) L.add('the height it started at', m.x, m.y - 16, { color: '#ffe08a', size: 14, weight: 700, align: done ? 'left' : 'center', pri: 6, maxPush: 30 }); }
   if (fly) {
     const pts = [], n = 90; for (let i = 0; i <= n; i++) { const q = f.pos((t * i) / n), a = at(q.x, q.y, 0); if (a.seen) pts.push(a); else if (pts.length > 1) { stroke(g, pts.splice(0), { color: P.disp, width: 2.4 }); } else pts.length = 0; } if (pts.length > 1) stroke(g, pts, { color: P.disp, width: 2.4 });
     for (let s = 0.2; s < t - 0.02; s += 0.2) { const q = f.pos(s), a = at(q.x, q.y, 0); if (a.seen) { g.fillStyle = P.disp; g.beginPath(); g.arc(a.x, a.y, 3, 0, TAU); g.fill(); } }

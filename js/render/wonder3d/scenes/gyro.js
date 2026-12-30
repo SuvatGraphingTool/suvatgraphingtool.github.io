@@ -15,19 +15,19 @@ export function gyro(K) {
 
   function update(f, t, o) {
     if (o.armed) { const dt = last == null ? 0 : clamp((o.now - last) / 1000, 0, 0.1); last = o.now; spun = (spun + f.w * dt) % (2 * Math.PI); from = spun; } else last = null;
-    const go = o.armed ? 0 : t, lean = f.lean(go), turn = f.turn(go), e = f.end(go); end = o.armed ? { x: f.free - 0.04, y: f.y, z: 0 } : e;
+    const go = o.armed ? 0 : t, lean = f.lean(go), turn = f.turn(go), e = f.end(go); end = o.armed ? { ...f.control.at(), y: f.y + f.R * (Math.min(f.rev, 8) / 4 - 1) } : e;
     put(rope, [0, f.y + 0.10, 0], [0, BEAM, 0]); hook.position.set(0, f.y, 0);
-    arm.position.set(0, f.y, 0); arm.rotation.set(0, -turn, Math.PI / 2 - lean); wheel.position.x = f.arm; wheel.rotation.x = -(o.armed ? spun : from + f.spin(go));
+    arm.position.set(0, f.y, 0); arm.rotation.set(0, turn, Math.PI / 2 - lean); wheel.position.x = f.arm; wheel.rotation.x = (o.armed ? spun : from + f.spin(go));
     // they hold the red grip, let go, and take a step back with their hands open
-    const off = smooth(go, 0.02, 0.45), back = smooth(go, 0.35, 1.5), x = 0.80 + 0.36 * back, pushing = o.held, G = [0.262, f.y + 0.028, 0.006];
+    const off = smooth(go, 0.02, 0.45), back = smooth(go, 0.35, 1.5), rest = smooth(go, 1.7, 2.7), x = 0.80 + 0.36 * back, pushing = o.held, G = [0.262, f.y + 0.028, 0.006];
     who.pose({ at: [x, -0.05 - 0.10 * back], yaw: -Math.PI / 2 + 0.30, now: o.now, lean: 0.10 * (1 - off) - 0.03 * back, look: o.armed ? [0.17, f.y, 0] : [e.x, e.y, e.z],
-      hand: { L: off < 0.35 ? { fist: true, at: G, dir: [-0.05, 0.05, -1], back: [0.15, 1, 0], pole: [0.8, -1, 0.5] } : { at: mix(G, [x - 0.42, 1.24, 0.30], off), dir: [-0.7, 0.35, 0.1], back: [0.3, 0.9, 0], pole: [0.5, -1, 0.4] },
-        R: { at: mix(pushing ? [0.20, f.y + 0.10, -0.29] : [0.36, 1.18, -0.26], [x - 0.40, 1.22, -0.36], off), dir: [-0.8, 0.30, 0], back: [0.3, 0.9, 0], pole: [0.5, -1, -0.5] } },
+      hand: { L: off < 0.35 ? { fist: true, at: G, dir: [-0.05, 0.05, -1], back: [0.15, 1, 0], pole: [0.8, -1, 0.5] } : { at: mix(G, mix([x - 0.42, 1.24, 0.30], [x - 0.10, 0.86, 0.30], rest), off), dir: mix([-0.7, 0.35, 0.1], [-0.1, -1, 0], rest), pole: [0.5, -1, 0.4] },
+        R: { at: mix(pushing ? [0.20, f.y + 0.10, -0.29] : [0.36, 1.18, -0.26], mix([x - 0.40, 1.22, -0.36], [x - 0.10, 0.86, -0.32], rest), off), dir: mix([-0.8, 0.30, 0], [-0.1, -1, 0], rest), pole: [0.5, -1, -0.5] } },
       feet: { L: [0.13, 0.05 * Math.sin(Math.PI * back), 0.10 * (1 - back), 0.15], R: [-0.13, 0, -0.10 * (1 - back), -0.15] } });
   }
   const camera = (f, t, o) => {
-    const a = { pos: [-0.55, 1.62, 3.70], at: [0.22, 1.16, 0], fov: 35, reach: 2.2 }, b = { pos: [-0.35, 1.70, 3.05], at: [0.22, 1.26, 0], fov: 35, reach: 2.2 };
+    const a = { pos: [-0.55, 1.62, 3.70], at: [0.22, 1.16, 0], fov: 35, reach: 2.2 }, b = { pos: [-0.30, 2.42, 2.95], at: [0.20, 1.22, 0], fov: 35, reach: 2.2 };
     if (o.wide === true) return { pos: [-1.6, 2.1, 5.6], at: [0.1, 1.5, 0], fov: 38, reach: 2.6 }; const u = o.armed ? 0 : smooth(t, 0.4, 2.0); return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 35, reach: 2.2 };
   };
-  return { group, update, camera, who, grip: () => end, plane: () => ({ p: [0, 0, 0], n: [0, 0, 1] }) };
+  return { group, update, camera, who, grip: () => end, plane: () => ({ p: [0, 0, end.z], n: [0, 0, 1] }) };
 }

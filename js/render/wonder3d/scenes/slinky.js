@@ -4,7 +4,7 @@ import { smooth, mix } from '../stage.js';
 export function slinky(K) {
   const { THREE, M, mesh, at } = K, group = new THREE.Group(), who = K.person({ look: 'a' }); group.add(who.group);
   // what they stand on: an oak box, so that the spring has room to hang
-  const HIGH = 0.44, P0 = [-0.36, -0.30], YAW = 0.92, box = new THREE.Group(); { const w = 0.62, b = (x, y, z, a, c, d, m = M.oak) => box.add(at(mesh(new THREE.BoxGeometry(a, c, d), m), x, y, z)); b(0, HIGH - 0.02, 0, w, 0.04, w); for (const s of [-1, 1]) { for (const y of [0.09, 0.24, 0.37]) { b(0, y, s * (w / 2 - 0.03), w - 0.05, 0.125, 0.022); b(s * (w / 2 - 0.03), y, 0, 0.022, 0.125, w - 0.05); } for (const z of [-1, 1]) b(s * (w / 2 - 0.018), HIGH / 2 - 0.02, z * (w / 2 - 0.018), 0.05, HIGH - 0.04, 0.05); } box.position.set(P0[0], 0, P0[1]); box.rotation.y = YAW - 0.35; group.add(box); }
+  const HIGH = 0.44, P0 = [-0.46, -0.36], YAW = 0.92, box = new THREE.Group(); { const w = 0.62, b = (x, y, z, a, c, d, m = M.oak) => box.add(at(mesh(new THREE.BoxGeometry(a, c, d), m), x, y, z)); b(0, HIGH - 0.02, 0, w, 0.04, w); for (const s of [-1, 1]) { for (const y of [0.09, 0.24, 0.37]) { b(0, y, s * (w / 2 - 0.03), w - 0.05, 0.125, 0.022); b(s * (w / 2 - 0.03), y, 0, 0.022, 0.125, w - 0.05); } for (const z of [-1, 1]) b(s * (w / 2 - 0.018), HIGH / 2 - 0.02, z * (w / 2 - 0.018), 0.05, HIGH - 0.04, 0.05); } box.position.set(P0[0], 0, P0[1]); box.rotation.y = YAW - 0.35; group.add(box); }
   // the spring: one wire wound 44 times, coloured from end to end so that each coil can be told from the next
   const N = 44, SEG = 22, SIDE = 6, R = 0.086, r = 0.0056, n = N * SEG + 1, g = new THREE.BufferGeometry(), pos = new Float32Array(n * SIDE * 3), nor = new Float32Array(n * SIDE * 3), col = new Float32Array(n * SIDE * 3), ix = [], c = new THREE.Color();
   for (let i = 0; i < n; i++) { c.setHSL((0.98 - 0.80 * (i / (n - 1)) + 1) % 1, 0.86, 0.52); for (let j = 0; j < SIDE; j++) { col.set([c.r, c.g, c.b], (i * SIDE + j) * 3); if (i < n - 1) { const a = i * SIDE + j, b = i * SIDE + ((j + 1) % SIDE); ix.push(a, a + SIDE, b, b, a + SIDE, b + SIDE); } } }
@@ -19,9 +19,9 @@ export function slinky(K) {
   function update(f, t, o) {
     const go = o.armed ? 0 : t; wind(f, go); grab = [0, f.h, 0]; ball.visible = f.tied; ball.position.set(0, f.base - S - 0.068, 0);
     // both hands pinch the top coil; let go, they spring apart and stay there, and the eyes go down with the spring
-    const open = smooth(go, f.wait - 0.14, f.wait + 0.12), low = smooth(go, f.wait + 0.6, f.tMax), Lp = [0.080, f.h + 0.004, -0.045], Rp = [-0.045, f.h + 0.004, 0.080], Lo = [0.20, f.h + 0.05, -0.20], Ro = [-0.20, f.h + 0.05, 0.20];
+    const open = smooth(go, f.wait - 0.14, f.wait + 0.12), low = smooth(go, f.wait + 0.6, f.tMax), Lp = [0.080, f.h + 0.004, -0.045], Rp = [-0.045, f.h + 0.004, 0.080], dn = smooth(go, f.wait + 0.5, f.wait + 1.3), Lo = mix([0.13, f.h + 0.01, -0.15], [-0.22, 1.32, -0.52], dn), Ro = mix([-0.15, f.h + 0.01, 0.13], [-0.55, 1.32, -0.08], dn);
     who.pose({ at: [P0[0], HIGH, P0[1]], yaw: YAW, now: o.now, lean: 0.06 + 0.06 * low, look: [0, go < f.wait ? f.h - 0.2 : mix(f.top(go), f.base, 0.4 * low), 0.02],
-      hand: { L: { at: mix(Lp, Lo, open), dir: mix([-0.55, 0.12, 0.42], [-0.1, 0.55, 0.45], open), pole: [0.9, -0.8, -0.2] }, R: { at: mix(Rp, Ro, open), dir: mix([0.42, 0.12, -0.55], [0.45, 0.55, -0.1], open), pole: [-0.9, -0.8, -0.2] } }, feet: { L: [0.11, 0, 0.03, 0.15], R: [-0.11, 0, -0.03, -0.15] } });
+      hand: { L: { at: mix(Lp, Lo, open), dir: mix(mix([-0.55, 0.12, 0.42], [-0.1, 0.55, 0.45], open), [0.1, -1, 0.05], dn), pole: [0.9, -0.8, -0.2] }, R: { at: mix(Rp, Ro, open), dir: mix(mix([0.42, 0.12, -0.55], [0.45, 0.55, -0.1], open), [0.1, -1, 0.05], dn), pole: [-0.9, -0.8, -0.2] } }, feet: { L: [0.11, 0, 0.03, 0.15], R: [-0.11, 0, -0.03, -0.15] } });
   }
   const camera = (f, t, o) => {
     const a = { pos: [1.35, 1.62, 4.10], at: [0.12, 1.66, -0.05], fov: 37, reach: 2.4 }, b = { pos: [1.05, f.base + 0.50, 3.05], at: [0.10, f.base + 0.66, -0.02], fov: 38, reach: 2.2 };

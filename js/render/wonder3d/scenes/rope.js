@@ -4,7 +4,7 @@ import { cord } from './cord.js';
 
 export function rope(K) {
   const { THREE, M, mesh, at, span } = K, group = new THREE.Group(), who = K.person({ look: 'a' }); 
-  const PX = -1.75, DX = 0.92, DY = 1.15, r = 0.019, RAD = 0.142 + r, UP = 4.55, BEAM = 6.33, MAT = 0.31, PITCH = 0.050, YAW = 0.86;
+  const PX = -1.75, DX = 0.92, DY = 1.15, r = 0.019, RAD = 0.142 + r, UP = 4.12, BEAM = 6.33, MAT = 0.31, PITCH = 0.050, YAW = 0.86;
   // the post, and whoever holds the rope that comes off it, are turned about the post: said below as if it faced us, and put so here
   const about = new THREE.Group(), rig = new THREE.Group(); about.position.x = DX; about.rotation.y = YAW; rig.position.x = -DX; about.add(rig); group.add(about); const cw = Math.cos(YAW), sw = Math.sin(YAW), out = ([x, y, z]) => [DX + (x - DX) * cw + z * sw, y, -(x - DX) * sw + z * cw], into = ([x, y, z]) => [DX + (x - DX) * cw - z * sw, y, (x - DX) * sw + z * cw];
   const piano = K.prop('piano'), post = K.prop('post'), stand = K.prop('lever'), arm = K.prop('lever_arm'); piano.position.x = PX; post.position.set(DX, DY, 0); group.add(piano); rig.add(who.group, post, stand, arm);
@@ -43,7 +43,7 @@ export function rope(K) {
     parts[0].material.map.offset.y = run; parts[1].material.map.offset.y = -run; parts[2].material.map.offset.y = run; parts[3].material.map.offset.y = -run; wound.material.map.offset.x = -run; pa.children[1].rotation.z = -slip / 0.117; pb.children[1].rotation.z = -slip / 0.117;
     const gone = smooth(go, 0.22, 0.75); hook.position.set(ring[0] + 0.10 * gone, 3.66 + MAT + 0.02 - 0.02 + gone * 3, 0.03); hook.position.y = MAT + f.drop + 2.075 + 0.10 + gone * 3; hook.rotation.z = -0.9 - gone * 1.4; span(stay, [hook.position.x, hook.position.y + 0.03, 0.03], [PX + 0.02, BEAM, 0.03]); stay.visible = hook.visible = gone < 0.98;
   }
-  const camera = (f, t, o) => { const wide = { pos: [0.95, 1.85, 8.1], at: [0.0, 2.20, 0], fov: 36, reach: 4.4 }, u = o.wide === true || o.armed ? 0 : smooth(t, 0.8, 2.8) * (f.holds ? 1 : 0.4); const near = { pos: [1.35, 1.75, 6.6], at: [0.10, 1.80, 0], fov: 36, reach: 4.4 }; return { ...wide, pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u) }; };
+  const camera = (f, t, o) => { const wide = { pos: [1.30, 1.85, 8.0], at: [0.02, 2.22, 0], fov: 41, reach: 4.4 }, u = o.wide === true || o.armed ? 0 : smooth(t, 0.8, 2.8) * (f.holds ? 1 : 0.4); const near = { pos: [1.40, 1.80, 7.8], at: [0.05, 2.24, 0], fov: 41, reach: 4.4 }; return { ...wide, pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u) }; };
   return { group, update, camera, who, grip: () => { const p = out(grab); return { x: p[0], y: p[1], z: p[2] }; }, hand: () => out([1.52, 1.02, 0]) };
 }
 /** A box with rounded edges (a crash mat). */

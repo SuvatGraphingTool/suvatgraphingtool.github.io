@@ -197,7 +197,7 @@ function walk(k) {
   const mk = (key, name, x, v, second) => ({ key, name, second, sprite: 'none', t0: start, tEnd: start + T, pos: (t) => ({ x: x(t), y: 0 }), vel: (t) => ({ x: v(t), y: 0 }), speed: (t) => Math.abs(v(t)) });
   const p = M0 * vy(start + T / 2), r = lab({ id: 'walk', g: 9.81, tMax, bodies: [mk('you', 'You', you, vy), mk('trolley', 'The trolley', car, vc, true)], M: M0, m: mt, d: D,
     scene: { backdrop: 'lab', box: { xLo: -4, xHi: 3, yLo: 0, yHi: 2.4 }, props: [] },
-    title: rings ? 'Heavy as ground: you reach the bell.' : `You walked ${n(D, 1)} m and got ${num(a * D, 1)}.`,
+    title: rings ? 'Heavy as ground: you reach the bell.' : `You walked ${n(D, 1)} m and got ${num(a * D, 1)} m.`,
     cols: ['Time', 'You moved', 'The trolley moved'], units: ['m', 'm'], dp: [2, 2], hot: [0, 1],
     vals: (t) => [you(t), car(t)],
     beats: [
@@ -209,7 +209,7 @@ function walk(k) {
     work: [{ f: M`m_1 d_1 = m_2 d_2`, s: M`${n(M0)}d_1 = ${n(mt, 1)}d_2`, r: M`d_1 + d_2 = ${n(D, 1)} [m]` }, { f: M`d_1 = (m_2 d)/(m_1 + m_2)`, s: M`(${n(mt, 1)} × ${n(D, 1)})/(${n(M0)} + ${n(mt, 1)})`, r: M`${num(a * D, 2)} [m]` }] });
   Object.assign(r.f, { wonder: 'walk', s, ds, you, car, vy, vc, rings, com, x0, xc0, bellAt: x0 + bell, start, walked: start + T, accel: (t) => ({ x: a * dds(t), y: 0 }),
     graph: { s: [{ label: 'You', fn: you }, { label: 'The trolley', fn: car }], v: [{ label: 'You', fn: vy }, { label: 'The trolley', fn: vc }], a: [{ label: 'You', fn: (t) => M0 * vy(t) }, { label: 'The trolley', fn: (t) => mt * vc(t) }] }, graphUnits: ['m', 'm s⁻¹', 'kg m s⁻¹'], graphNames: ['Displacement–time', 'Velocity–time', 'Momentum–time'],
-    control: { key: 'd', letGo: true, r: 0.16, hint: 'drag along to say how far to walk', at: () => ({ x: x0 + D, y: 0.30, z: 0.28 }), drag: (x) => clamp(Math.round((x - x0) * 10) / 10, 0.5, 3.2), say: (z) => `Walk ${num(z.d, 1)} metres along the trolley` } });
+    control: { key: 'd', letGo: true, r: 0.16, hint: 'move the flag to say how far to walk', at: () => ({ x: x0 + D, y: 0.68, z: 0.42 }), drag: (x) => clamp(Math.round((x - x0) * 10) / 10, 0.5, 3.2), say: (z) => `Walk ${num(z.d, 1)} metres along the trolley` } });
   return r;
 }
 
@@ -366,13 +366,13 @@ function slinky(k) {
    rope. Still, that moment turns it down. Spinning, it turns the spin's own axis, which goes round and not down. */
 const GYRO = { kg: 3.2, R: 0.30, arm: 0.17, free: 0.30, y: 1.42, T: 4.4, drag: 0.8 };
 function gyro(k) {
-  const g = have(k.g) ? k.g : 9.81, rev = pick(k.rev, 5), { kg, R, arm, free, y: py, T } = GYRO;
+  const g = have(k.g) ? k.g : 9.81, rev = pick(k.rev, 3), { kg, R, arm, free, y: py } = GYRO;
   if (!(g > 0)) return fail('With no gravity nothing pulls it down: give a value for g.');
   if (!(rev >= 0 && rev <= 10)) return fail('Give the spin from 0 to 10 turns a second.');
-  const I = 0.9 * kg * R * R, I1 = I / 2 + kg * arm * arm, w = rev * 2 * Math.PI, S = I * w, tau = kg * g * arm, om = S > 0 ? tau / S : 0;
+  const I = 0.9 * kg * R * R, I1 = I / 2 + kg * arm * arm, w = rev * 2 * Math.PI, S = I * w, tau = kg * g * arm, om = S > 0 ? tau / S : 0, T = om > 0 ? clamp((2 * Math.PI) / om + 0.1, GYRO.T, 7.5) : GYRO.T;      // (long enough to go once round)
   // the lean of the axle from straight up, how fast that changes, how far round it has gone (its up-and-down dies away in the rope)
   const round = (a) => (S > 0 ? (-S * Math.cos(a)) / (I1 * Math.max(Math.sin(a) ** 2, 0.02)) : 0), F = (t, [a, v]) => { const p = round(a); return [v, p * p * Math.sin(a) * Math.cos(a) - (S * p * Math.sin(a)) / I1 + (tau * Math.sin(a)) / I1 - GYRO.drag * v, p]; };
-  const at = step(F, [Math.PI / 2, 0, 0], { h: 0.002, T }).at, lean = (t) => at(t)[0], turn = (t) => at(t)[2], dip = (t) => free * Math.cos(lean(t)), end = (t) => { const a = lean(t), q = turn(t); return { x: free * Math.sin(a) * Math.cos(q), y: py + free * Math.cos(a), z: free * Math.sin(a) * Math.sin(q) }; };
+  const at = step(F, [Math.PI / 2, 0, 0], { h: 0.002, T }).at, lean = (t) => at(t)[0], turn = (t) => at(t)[2], dip = (t) => free * Math.cos(lean(t)), end = (t) => { const a = lean(t), q = turn(t); return { x: free * Math.sin(a) * Math.cos(q), y: py + free * Math.cos(a), z: -free * Math.sin(a) * Math.sin(q) }; };
   let worst = 0; for (let i = 0; i <= 400; i++) worst = Math.min(worst, dip((T * i) / 400)); const falls = worst < -0.6 * free, drop = -worst, once = om > 0 ? (2 * Math.PI) / om : 0;
   const vel = (t) => { const d = 1e-3, a = end(Math.max(0, t - d)), b = end(Math.min(T, t + d)), q = Math.min(T, t + d) - Math.max(0, t - d); return { x: (b.x - a.x) / q, y: (b.y - a.y) / q }; }, body = { key: 'end', name: 'Free end', sprite: 'none', t0: 0, tEnd: T, pos: (t) => { const p = end(t); return { x: p.x, y: p.y }; }, vel, speed: (t) => Math.hypot(vel(t).x, vel(t).y) };
   const res = lab({ id: 'gyro', g, tMax: T, bodies: [body], rev,
@@ -390,7 +390,7 @@ function gyro(k) {
     work: [{ f: M`tau = mgr`, s: M`${n(kg, 1)} × ${n(g)} × ${n(arm)}`, r: M`${num(tau, 1)} [N m]` }, ...(rev > 0 ? [{ f: M`L = I omega`, s: M`${num(I, 2)} × ${num(w, 1)}`, r: M`${num(S, 1)} [kg m^2 s^-1]` }, { f: M`Omega = tau/L`, s: M`${num(tau, 1)}/${num(S, 1)}`, r: M`${num(om, 2)} [rad s^-1]` }] : [])] });
   Object.assign(res.f, { wonder: 'gyro', R, arm, free, y: py, lean, turn, end, w, S, tau, om, once, falls, drop, spin: (t) => w * t,
     graph: { s: [{ label: 'Free end', fn: (t) => py + dip(t) }], v: [{ label: 'Gone round', fn: (t) => turn(t) / RAD }], a: [{ label: 'Moment of the weight', fn: (t) => tau * Math.sin(lean(t)) }] }, graphUnits: ['m', '°', 'N m'], graphNames: ['Height–time', 'Angle–time', 'Moment–time'],
-    control: { key: 'rev', letGo: true, r: 0.06, hint: 'push the rim round for more spin', at: () => ({ x: arm, y: py - R + (2 * R * Math.min(rev, 8)) / 8, z: 0.02 }), drag: (x, q) => clamp(Math.round(((q - py + R) / (2 * R)) * 16) / 2, 0, 8), say: (z) => (z.rev > 0 ? `${num(z.rev, 1)} turns a second` : 'Not spinning') } });
+    control: { key: 'rev', letGo: true, r: 0.06, hint: 'push the tyre round for more spin', at: () => ({ x: arm, y: py - R + (2 * R * Math.min(rev, 8)) / 8, z: R * Math.sqrt(Math.max(0, 1 - (Math.min(rev, 8) / 4 - 1) ** 2)) }), drag: (x, q) => clamp(Math.round(((q - py + R) / (2 * R)) * 16) / 2, 0, 8), say: (z) => (z.rev > 0 ? `${num(z.rev, 1)} turns a second` : 'Not spinning') } });
   return res;
 }
 
@@ -440,7 +440,7 @@ function race(k) {
   if (!(g > 0)) return fail('With no gravity nothing rolls: give a value for g.');
   if (!(th >= 2 && th <= 25)) return fail('Tilt the ramp by from 2° to 25°.');
   const pull = g * Math.sin(th * RAD), wait = 0.45, lanes = RACE.lanes.map((b) => { const a = pull / (1 + b.k), T = Math.sqrt((2 * L) / a), v = a * T; return { ...b, a, T, v, turning: b.k / (1 + b.k), s: (t) => { const c = Math.max(0, t - wait); if (c <= T) return (a * c * c) / 2; const stop = (2 * run) / v, q = Math.min(c - T, stop); return L + v * q - (v * q * q) / (2 * stop); }, u: (t) => { const c = t - wait; if (c <= 0) return 0; if (c <= T) return a * c; return Math.max(0, v * (1 - (c - T) / ((2 * run) / v))); } }; });
-  const [mar, ball, log, hoop] = lanes, tMax = wait + hoop.T + 0.5, clock = (t) => clamp(t - wait, 0, hoop.T), body = (b, i) => ({ key: b.key, name: b.name, second: i > 0, sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: b.s(t) * Math.cos(th * RAD), y: (L - Math.min(b.s(t), L)) * Math.sin(th * RAD) }), vel: (t) => ({ x: b.u(t) * Math.cos(th * RAD), y: -b.u(t) * Math.sin(th * RAD) }), speed: b.u });
+  const [mar, ball, , hoop] = lanes, tMax = wait + ball.T + 0.004, clock = (t) => clamp(t - wait, 0, hoop.T), body = (b, i) => ({ key: b.key, name: b.name, second: i > 0, sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: b.s(t) * Math.cos(th * RAD), y: (L - Math.min(b.s(t), L)) * Math.sin(th * RAD) }), vel: (t) => ({ x: b.u(t) * Math.cos(th * RAD), y: -b.u(t) * Math.sin(th * RAD) }), speed: b.u });
   const heavy = ball.kg / mar.kg, res = lab({ id: 'race', g, tMax, bodies: lanes.map(body), th,
     scene: { backdrop: 'lab', box: { xLo: -2, xHi: 3, yLo: 0, yHi: 2 }, props: [] },
     title: 'The marble and the bowling ball tie.',
@@ -448,9 +448,9 @@ function race(k) {
     vals: (t) => [mar, ball, hoop].map((b) => Math.min(b.s(t), L)),
     beats: [
       { t: 0, h: 'The gate lifts', say: `All four set off together, ${m(L, 1)} from the line. The bowling ball has ${n(heavy, 0)} times the mass of the marble.` },
-      { t: wait + ball.T, h: 'A dead heat', say: `The marble and the bowling ball cross the line together, after ${M`${num(ball.T, 2)} [s]`}. Twice the mass is pulled twice as hard and is twice as hard to move, and the size cancels in the same way.`, eq: M`a = (g sin theta)/(1 + 2/5) = ${num(ball.a, 2)} [m s^-2]` },
-      { t: wait + log.T, h: 'Then the roller', say: 'All of them get the same energy from the slope for their mass. The more of it goes into turning, the less is left for going along. A solid roller spends a third of its energy on turning, a ball only two sevenths.' },
-      { t: tMax, h: 'The hoop, last', say: `A hoop has all of its mass out at the rim, so half of its energy goes into turning. It comes in ${M`${num(hoop.T - ball.T, 2)} [s]`} behind. Any hoop would, whatever it weighed.`, eq: M`a = (g sin theta)/(1 + 1) = ${num(hoop.a, 2)} [m s^-2]` },
+      { t: wait + ball.T * 0.62, h: 'Where the energy goes', say: 'All of them get the same energy from the slope for their mass. The more of it goes into turning, the less is left for going along. A solid roller spends a third of its energy on turning, a ball only two sevenths.' },
+      { t: wait + ball.T * 0.85, h: 'The hoop drops back', say: `A hoop has all of its mass out at the rim, so half of its energy goes into turning. It will come in ${M`${num(hoop.T - ball.T, 2)} [s]`} behind. Any hoop would, whatever it weighed.`, eq: M`a = (g sin theta)/(1 + 1) = ${num(hoop.a, 2)} [m s^-2]` },
+      { t: tMax, h: 'A dead heat', say: `The marble and the bowling ball cross the line together, after ${M`${num(ball.T, 2)} [s]`}. Twice the mass is pulled twice as hard and is twice as hard to move, and the size cancels in the same way.`, eq: M`a = (g sin theta)/(1 + 2/5) = ${num(ball.a, 2)} [m s^-2]` },
     ],
     work: [{ f: M`mgh = 1/2 mv^2 + 1/2 I omega^2`, s: M`I = kmr^2, omega = v/r`, r: M`a = (g sin theta)/(1 + k)` }, { f: M`T = sqrt(2L/a)`, s: M`sqrt(2 × ${n(L, 1)}/${num(ball.a, 2)})`, r: M`${num(ball.T, 2)} [s]` }] });
   Object.assign(res.f, { wonder: 'race', L, run, lanes, wait, clock, gate: (t) => clamp((t - 0.12) / (wait - 0.12), 0, 1),

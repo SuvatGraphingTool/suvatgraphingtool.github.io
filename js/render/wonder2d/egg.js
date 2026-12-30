@@ -17,7 +17,7 @@ export function flat(g, f, t, S) {
 export function over(g, f, t, S) {
   const { at, w, phone, P, L, num, T, armed } = S, go = armed ? 0 : t;
   if (go > f.wind) {
-    const pts = []; const e = Math.min(go, f.sheet ? f.t2 : f.t1); for (let i = 0; i <= 40; i++) { const q = f.pos(f.wind + ((e - f.wind) * i) / 40), a = at(q.x, q.y, 0); if (a.seen) pts.push(a); } if (pts.length > 1) stroke(g, pts, { color: P.disp, width: 2.2 });
+    const pts = []; const e = Math.min(go, f.sheet && go < f.t2 + 0.3 ? f.t2 : f.t1); for (let i = 0; i <= 40; i++) { const q = f.pos(f.wind + ((e - f.wind) * i) / 40), a = at(q.x, q.y, 0); if (a.seen) pts.push(a); } if (pts.length > 1) stroke(g, pts, { color: P.disp, width: 2.2 });
     if (go < f.t2) { const p = f.pos(go), v = f.vel(go), a = at(p.x, p.y, 0), b = at(p.x + v.x * 0.035, p.y + v.y * 0.035, 0); if (a.seen && Math.hypot(b.x - a.x, b.y - a.y) > 12 && go < f.t1) { S.arrow(g, a.x + 10, a.y, b.x + 10, b.y, { color: P.vel, width: 3, head: 10 }); L.add(T`${num(Math.hypot(v.x, v.y), 0)} [m s^-1]`, b.x + 18, b.y - 16, { color: '#ffffff', size: 15, weight: 700, align: 'left', pri: 8, maxPush: 26 }); } if (a.seen) S.noteMover(g, a.x, a.y, 16, { strong: true }); }
   }
   if (f.sheet && go > f.t2 + 0.62) { const q = at(1.612, 0.862, 0); if (q.seen) { S.noteMover(g, q.x, q.y, Math.max(13, 0.07 * q.s), { strong: true }); L.add('still whole', q.x - Math.max(18, 0.09 * q.s), q.y + 2, { color: '#ffffff', size: phone ? 15 : 18, weight: 800, align: 'right', pri: 9, maxPush: 30 }); } }

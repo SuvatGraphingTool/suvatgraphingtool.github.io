@@ -17,7 +17,7 @@ export function nose(K) {
   // two brass stands, their pointers at the height it was let go from: here, and on the far side
   const stand = () => {
     const s = new THREE.Group(); s.add(at(mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.028, 40), M.dark), 0, 0.014, 0), at(mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 2.05, 16), M.brass), 0, 1.05, 0), at(mesh(new THREE.SphereGeometry(0.02, 20, 14), M.brass), 0, 2.08, 0));
-    const p = new THREE.Group(); p.add(mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.045, 20), M.dark)); const arm = mesh(new THREE.ConeGeometry(0.013, 0.24, 16), M.red); arm.rotation.x = Math.PI / 2; arm.position.z = 0.14; p.add(arm); s.add(p); s.userData.p = p; group.add(s); return s;
+    const p = new THREE.Group(); p.add(mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.045, 20), M.dark)); const arm = mesh(new THREE.ConeGeometry(0.013, 0.24, 16), M.brass); arm.rotation.x = Math.PI / 2; arm.position.z = 0.14; p.add(arm); s.add(p); s.userData.p = p; group.add(s); return s;
   };
   const near = stand(), farS = stand(); group.add(K.chalk('nose', 4.35, -3.2, -0.42));
 
@@ -35,11 +35,11 @@ export function nose(K) {
     const hand = {}; for (const s of ['L', 'R']) {
       const k = s === 'L' ? 1 : -1, G = grip(s), push = f.hit ? Math.sin(Math.PI * clamp(go / 0.42, 0, 1)) * 0.30 : 0; let a = mix(G.on, G.off, letgo); a = [a[0] + push, a[1] + push * 0.4, a[2]];
       // it is coming back: the hands go behind them, or up over the head
-      a = mix(a, [stand0 - 0.20, 0.92, -k * 0.24], brace * (1 - duck)); a = mix(a, [stand0 + 0.27, 1.245, -k * 0.125], duck);
-      hand[s] = letgo < 0.5 && !duck ? { at: a, dir: [0.86, 0.42, -k * 0.28], back: [0.36, -0.86, -k * 0.40], pole: [k * 0.30, -1, -0.05] } : { at: a, pole: mix([k * 0.7, -0.6, -0.5], [k * 0.9, -0.35, 0.55], duck) };
+      a = mix(a, [stand0 + 0.13, 1.30, -k * 0.30], brace * (1 - duck)); a = mix(a, [stand0 + 0.27, 1.245, -k * 0.125], duck);
+      hand[s] = letgo < 0.5 && !duck ? { at: a, dir: [0.86, 0.42, -k * 0.28], back: [0.36, -0.86, -k * 0.40], pole: [k * 0.30, -1, -0.05] } : { at: a, pole: mix([k * 0.7, -0.6, -0.5], [k * 0.9, -0.35, 0.55], duck), ...(brace > 0.5 && !duck ? { dir: [0.30, 0.95, -k * 0.1], back: [-0.9, 0.3, 0] } : {}) };
     }
     const seen = [p.x, p.y, 0];
-    who.pose({ at: [stand0 - 0.10 * duck, 0], yaw: Math.PI / 2, now: o.now, still: brace > 0.6, lean: -0.035 * brace + 0.62 * duck, hips: { y: -0.40 * duck - 0.004, z: -0.10 * duck }, nod: -0.05 * face * (1 - duck) + 0.35 * duck, look: seen, hand,
+    who.pose({ at: [stand0 - 0.10 * duck, 0], yaw: Math.PI / 2, now: o.now, still: brace > 0.6, lean: -0.06 * brace + 0.62 * duck, hips: { y: -0.40 * duck - 0.004, z: -0.10 * duck }, nod: (-0.05 * face - 0.10 * brace) * (1 - duck) + 0.35 * duck, look: seen, hand,
       feet: { L: [0.12, 0, 0.10 + 0.05 * duck, 0.14], R: [-0.12, 0, -0.09, -0.16] } });
     void T;
   }
