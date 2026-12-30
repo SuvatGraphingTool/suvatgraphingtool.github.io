@@ -520,6 +520,16 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(r.ok && near(r.answers[0].value, v, 1e-6) && near(r.answers[1]?.value, k, 1e-3), `spring after a slide, compressed 1 m: leaves at ${v.toFixed(3)} m/s, k = ${k.toFixed(1)} N/m (${JSON.stringify(r.errors || r.answers?.map((a) => a.value))})`);
 }
 
+// what the question leaves out, the engine takes and says
+{
+  const pl = solve({ course: [{ piece: 'ground' }], things: [{ id: 'plane', is: 'plane', moves: { speed: 200 } }, { id: 'pkg', is: 'package', start: { in: 'plane', spot: 'window' } }], asks: [{ q: 'distance', thing: 'pkg', at: 'lands', along: 'ground' }] });
+  ok(pl.ok && near(pl.answers[0].value, 200 * Math.sqrt(1000 / g), 1e-6) && pl.assumed.some((a) => /500 m up/.test(a)), `a plane with no height given flies 500 m up, said (${JSON.stringify(pl.errors || pl.answers?.[0]?.value)})`);
+  const sp = solve({ g: 3.71, course: [{ piece: 'slope', angle: 30, length: 10 }, { piece: 'spring', gap: 0 }], things: [{ id: 'p', is: 'piano', start: { at: 'slope.top' }, story: [{ do: 'slide', on: 'slope', until: { distance: 10 } }, { do: 'spring', on: 'spring' }] }], asks: [{ q: 'compression', thing: 'p', at: 'compressed' }] });
+  // ½kx² = mg(10 + x)sin30 with m = 1: 250x² − 1.855x − 18.55 = 0
+  const x = (1.855 + Math.sqrt(1.855 ** 2 + 4 * 250 * 18.55)) / 500;
+  ok(sp.ok && near(sp.answers[0].value, x, 1e-4) && sp.assumed.some((a) => /500 N\/m/.test(a)), `a spring with no k given is 500 N/m, said (${JSON.stringify(sp.errors || sp.answers?.[0]?.value)} vs ${x.toFixed(4)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

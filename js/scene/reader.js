@@ -103,7 +103,7 @@ GIVEN (when a number the engine needs is what the question asks for, write that 
 
 RULES
 - Never compute, never add or subtract speeds. Copy numbers from the question; convert units only (km/h ÷ 3.6, mph × 0.44704, cm → m, ft × 0.3048, g → kg) and say so in restate. Numbers in words become numbers.
-- Never invent a number the question does not give — not a mass, not a height, not a speed: leave it out and the engine uses a real size and says it assumed it. A "smooth" surface: no "mu".
+- Never invent a number the question does not give — not a mass, not a height, not a speed, not a spring's k, not how high a plane flies, not how fast something is thrown: leave it out and the engine uses a real size and says it assumed it. Never work a number out either (a braking time, a halfway height): give the moment ("until": "stops") and let the engine find it. A "smooth" surface: no "mu".
 - A spring in the course is all the spring needs: no link for it.
 - A cliff piece after a slope or a floor has no top of its own: its edge is where that piece ends ("slides down the roof and off the gutter 6 m up" = slope then cliff height 6).
 - Dropped or thrown FROM a plane, drone, helicopter, balloon or crane: spot "window" (it falls out). Inside a train, bus or lift: "hand" or "floor" (it lands back on the floor). On a bus's top deck or roof: spot "roof" with "height" = how high above the road.

@@ -49,6 +49,8 @@ export const REAL_SIZE = {
   bus: { length: 12, height: 3 }, lorry: { length: 10, height: 3.5 }, van: { length: 5, height: 2.2 }, car: { length: 4.5, height: 1.5 },
   window: { car: 1.2, van: 1.4, bus: 2.2, lorry: 2.2, train: 2.2, plane: 0, helicopter: 0, balloon: 0, boat: 1.5, default: 1.2 },
   hand: 1.6,   // a standing person's hand, above their feet
+  altitude: { plane: 500, aeroplane: 500, airplane: 500, jet: 500, helicopter: 100, drone: 50, balloon: 100, airship: 200, glider: 300 },
+  k: 500,      // a spring's stiffness, when no question gives it
   floor: { train: 1.2, tram: 0.4, bus: 0.4, coach: 1.0, lorry: 1.2, truck: 1.2, van: 0.6, lift: 0, elevator: 0, boat: 0.5, ship: 0, skateboard: 0.1, board: 0.1, trolley: 0.3, cart: 0.3, default: 0 },
 };
 // (vehicles a thing let go inside comes back down onto, rather than out onto the road)
@@ -201,6 +203,7 @@ function layCourse(S, assumed) {
       const gap = num('gap', REAL_SIZE.spring, `the spring is ${REAL_SIZE.spring} m on (not given)`);
       seg(`${id}.floor`, x, y, x + gap + 3, y, { mu: p.mu });
       anchors[`${id}.contact`] = [x + gap, y]; anchors[id] = [x + gap, y];
+      if (p.kAssumed) say(assumed, `the spring’s stiffness is ${p.k} N/m (not given)`);
       shapes.push({ id, piece: 'spring', from: [x + gap, y], k: p.k });
       x += gap + 3;
     }
@@ -256,6 +259,9 @@ export function compile(S0) {
       pos[t.id] = null;   // placed with its link below
     } else {
       const p = s.at ? anchor(s.at) : [0, surfaces[0] ? surfaces[0].y1 : 0];
+      // (an aircraft no height was given for is flying, not parked: at a usual height, said)
+      const craft = !s.at && !fin(s.air) && !fin(s.height) && t.moves && !/^(up|down)$/.test(t.moves.dir || '') ? Object.keys(REAL_SIZE.altitude).find((k) => new RegExp(`\\b${k}`, 'i').test(t.is || '')) : null;
+      if (craft) { s.air = REAL_SIZE.altitude[craft]; say(assumed, `the ${t.is} flies ${s.air} m up (not given)`); }
       const hAbove = fin(s.air) ? s.air : fin(s.height) ? s.height : 0;
       if (fin(s.air)) p[1] += s.air; else if (fin(s.height)) p[1] += s.height;
       if (fin(s.along)) p[0] += s.along;   // this far on along the course from the point (ahead of another, across a field)
@@ -332,6 +338,7 @@ export function compile(S0) {
     }
     else if (host) {
       const when = fin(t.start.when) ? t.start.when : 0;
+      if (launch && launch.speed == null) say(assumed, `no speed is given for the throw: it is let go moving with the ${host.is || 'vehicle'}`);
       const fwd = vel[host.id][0];
       steps = [{ kind: 'ride', on: host.id, until: { t: when } }, { kind: 'release', throw: launch ? throwVector(launch.speed ?? 0, launch.angle, launch.dir || (launch.angle == null && t.start.spot !== 'hand' ? 'sideways' : 'forward'), fwd) : [0, 0, 0] }, CLOSED(host.is, t.start.spot) ? { kind: 'fly', until: { meets: host.id, lift: REAL_SIZE.floor[host.is] ?? REAL_SIZE.floor.default } } : { kind: 'fly' }];
     } else if (t.start?.hangs) {
@@ -594,6 +601,9 @@ function residual(S, g0, r) {
 export function normalise(S0) {
   if (!S0 || typeof S0 !== 'object') return S0;
   const S = { ...S0, asks: S0.asks && !Array.isArray(S0.asks) ? [S0.asks] : S0.asks, given: S0.given && !Array.isArray(S0.given) ? [S0.given] : S0.given };
+  // a spring nobody gave the stiffness of: fixed by a compression the question gives, or else a usual one, said
+  const compressionGiven = (S.given || []).some((g) => fin(g?.compression)) || (S.things || []).some((t) => (t?.story || []).some((st, i) => i > 0 && st?.do === 'spring' && fin(st.compressed)));
+  if (Array.isArray(S.course)) S.course = S.course.map((p) => (p?.piece === 'spring' && p.k == null ? (compressionGiven ? { ...p, k: '?' } : { ...p, k: REAL_SIZE.k, kAssumed: true }) : p));
   if (Array.isArray(S.course)) S.course = S.course.map((p) => {
     if (!p || !['ramp', 'slope', 'hill'].includes(p.piece)) return p;
     const q = { ...p };

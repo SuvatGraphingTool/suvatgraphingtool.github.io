@@ -8,8 +8,9 @@
 
 const KEYS = new Set(['speed', 'accel', 'height', 'length', 'depth', 'angle', 'mass', 'k', 'e', 'mu', 'air', 'compressed', 'along', 'value', 'time', 'distance', 'heard', 'when', 'above', 'clear', 'gap', 'g']);
 const UNITS = [1, 0.44704, 1 / 3.6, 0.3048, 0.0254, 0.01, 0.001, 1000, 1609.344, 0.9144, 60, 1 / 60, 3600, 0.45359237];
-// numbers every question may use without saying them
-const FREE = [0, 1, 9.8, 9.81, 10, 340, 343, 330, 90, 180];
+// numbers a question may use without saying them — each only for its own quantity (10 is g, never a throw's speed)
+const FREE = [0, 1];
+const FREE_FOR = { g: [9.8, 9.81, 10, 1.6, 1.62, 3.71, 3.7, 24.8], angle: [90, 180, -90], e: [1], c: [340, 343, 330] };
 const words = { half: 0.5, quarter: 0.25, third: 1 / 3, once: 1, twice: 2, double: 2, triple: 3, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
 
 /** the numbers a question gives (with fractions like 3/4, and a few written as words) */
@@ -27,6 +28,7 @@ export function numbersIn(text) {
 /** every number the question allows, in any of its forms */
 function allowed(text) {
   const base = numbersIn(text), C = new Set(FREE);
+  if (/\bg\s*=\s*10\b|\bg = 10\b/i.test(text)) C.add(10);
   const add = (x) => { if (Number.isFinite(x)) { C.add(x); C.add(-x); } };
   for (const n of base) for (const u of UNITS) add(n * u);
   for (const a of base) for (const b of base) {
@@ -55,14 +57,15 @@ export const inventedErrors = (list) => list.map((x) => ({
  */
 export function invented(text, scene) {
   const C = allowed(text), out = [];
-  const near = (x) => C.some((c) => Math.abs(c - x) <= Math.max(0.006 * Math.abs(x), 0.006));
+  const close = (a, b) => Math.abs(a - b) <= Math.max(0.006 * Math.abs(b), 0.006);
+  const near = (x, k) => C.some((c) => close(c, x)) || (FREE_FOR[k] || []).some((c) => close(c, x));
   const walk = (o, path) => {
     if (Array.isArray(o)) { o.forEach((v, i) => walk(v, `${path}[${i}]`)); return; }
     if (!o || typeof o !== 'object') return;
     for (const [k, v] of Object.entries(o)) {
       const p = path ? `${path}.${k}` : k;
-      if (typeof v === 'number' && KEYS.has(k)) { if (!near(v) && !SCENERY(p, k, o)) out.push({ path: p, value: v }); }
-      else if (k === 'until' && typeof v === 'number') { if (!near(v)) out.push({ path: p, value: v }); }
+      if (typeof v === 'number' && KEYS.has(k)) { if (!near(v, k) && !SCENERY(p, k, o)) out.push({ path: p, value: v }); }
+      else if (k === 'until' && typeof v === 'number') { if (!near(v, k)) out.push({ path: p, value: v }); }
       else if (typeof v === 'object') walk(v, p);
     }
   };
