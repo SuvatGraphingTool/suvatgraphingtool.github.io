@@ -44,6 +44,8 @@ const speckle = (base, lo, hi, count, seed) => (g, w, h) => {
 const TEX = {
   // (light and dark flecks on white: the ground's own colour is the material's, so it meets the painted distance)
   grass: () => tex('grass', 512, 512, (g, w, h) => { speckle('#eeeeee', 120, 255, 30000, 3)(g, w, h); g.fillStyle = 'rgba(0,0,0,0.085)'; g.fillRect(0, 0, w / 2, h); const q = rng(8); for (let i = 0; i < 60; i++) { const x = q() * w, y = q() * h, r = 20 + q() * 60, v = q() < 0.5 ? 255 : 120; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${v},${v},${v},0.16)`); rg.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = rg; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }),
+  // a meadow, not a pitch: no mower's stripes, the grass mottled in patches a few metres across, clover and bare spots
+  meadow: () => tex('meadow', 512, 512, (g, w, h) => { speckle('#ececec', 110, 255, 34000, 33)(g, w, h); const q = rng(19); for (let i = 0; i < 140; i++) { const x = q() * w, y = q() * h, r = 14 + q() * 70, v = q() < 0.55 ? 255 : 105, a = 0.1 + q() * 0.14; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); rg.addColorStop(0, `rgba(${v},${v},${v},${a})`); rg.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = rg; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } } for (let i = 0; i < 900; i++) { const v = q() < 0.5 ? 70 : 235; g.fillStyle = `rgba(${v},${v},${v},${0.25 + q() * 0.3})`; g.beginPath(); g.ellipse(q() * w, q() * h, 1 + q() * 2.2, 0.8 + q() * 1.4, q() * 3, 0, 7); g.fill(); } }),
   sand: () => tex('sand', 512, 512, (g, w, h) => { speckle('#f1f1f1', 150, 255, 22000, 13)(g, w, h); const q = rng(15); for (let i = 0; i < 70; i++) { const y = q() * h, v = q() < 0.5 ? 255 : 110; g.strokeStyle = `rgba(${v},${v},${v},0.1)`; g.lineWidth = 3 + q() * 7; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (q() - 0.5) * 30, w * 0.7, y + (q() - 0.5) * 30, w, y); g.stroke(); } }),
   tarmac: () => tex('tarmac', 256, 256, speckle('#3a3d43', 30, 110, 7000, 5)),
   waves: () => tex('waves', 256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const q = rng(12); for (let i = 0; i < 260; i++) { const x = q() * w, y = q() * h, l = 24 + q() * 60, v = q() < 0.5 ? 70 : 190; g.strokeStyle = `rgba(${v},${v},${v},0.35)`; g.lineWidth = 2 + q() * 4; g.filter = 'blur(2px)'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 2 - q() * 3, x + l, y); g.stroke(); } }, false),
@@ -364,7 +366,7 @@ function build(o, envFor, sets) {
   const far = new THREE.Color(o.ground || f.scene.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
   const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range' && !indoor, split = kind === 'earthmoon';
   const airless = mood === 'moon';   // (no air: no haze, the black sky comes down to the ground)
-  const haze = airless ? new THREE.Color(K.low) : new THREE.Color(K.low).lerp(far, 0.35);
+  const haze = airless ? new THREE.Color(K.low) : new THREE.Color(K.low).lerp(far, f.scene.hazeMix ?? 0.35);   // (a scene may say how much of its ground is in its haze: little, and the far land melts into the sky)
   // the air between here and the horizon: the haze the sky meets the ground in, so the far things soften (aerial perspective)
   if (open && !airless) scene.fog = f.scene.fog ? new THREE.Fog(haze, f.scene.fog.near, f.scene.fog.far) : new THREE.Fog(haze, wide * 1.2 + 30, wide * 8 + 230);   // (a scene that frames itself says how far its haze begins)
   scene.add(new THREE.HemisphereLight(K.sky, K.floor, open || indoor ? K.amb : 0.6));
@@ -416,7 +418,7 @@ function build(o, envFor, sets) {
   } else {
     const dry = mood === 'desert';
     const bare = mood === 'moon' || mood === 'mars' || !!f.scene.ground;   // (the Moon, Mars, sand, snow: no grass, no trees)
-    lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz);
+    lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : f.scene.meadow ? tiled(TEX.meadow(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz);
     if (kind === 'road') {
       lie(new THREE.PlaneGeometry(GW, 7.4), std({ map: tiled(TEX.tarmac(), GW / 4, 2), roughness: 0.88 }), camX, 0.012, 0);
       const paint = std({ color: 0xf1efe4, roughness: 0.7 });
@@ -568,7 +570,7 @@ function build(o, envFor, sets) {
   // ── a setting built from the kit of parts (js/render/kits3d.js): it adds its things and says what moves
   if (f.scene.build) {
     const P = parts();
-    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
   }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.

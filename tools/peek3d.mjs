@@ -95,6 +95,8 @@ const MASKS = {
   leaf: (u, v) => { const du = u - 0.5, dv = v - 0.5, r = Math.hypot(du, dv), a = Math.atan2(dv, du); return r < 0.33 + 0.08 * Math.sin(a * 7 + 1) + 0.05 * nz(Math.floor(u * 9), Math.floor(v * 9)) ? 1 : 0; },
   tuft: (u, v) => (v < 0.85 * (1 - Math.abs(u - 0.5) * 1.7) * (0.55 + 0.45 * Math.abs(Math.sin(u * 40))) ? 1 : 0),
   treeline: (u, v) => (v < 0.35 + 0.35 * nz(Math.floor(u * 3), 1) * (0.6 + 0.4 * Math.abs(Math.sin(u * 30))) ? 1 : 0),
+  spray: (u, v) => (Math.abs(v - 0.5) < 0.46 * (1 - 0.6 * u) * (0.7 + 0.3 * Math.abs(Math.sin(u * 60))) ? 1 : 0),
+  floor: (u, v) => { const r = Math.hypot(u - 0.5, v - 0.5) * 2; return r < 1 ? Math.min(1, 1.8 * (1 - r)) : 0; },
   shadow: (u, v) => { const r = Math.hypot(u - 0.5, v - 0.5) * 2; return r < 1 ? 0.62 * (1 - r) ** 1.3 : 0; },
 };
 function raster(scene, cam, w, h) {
