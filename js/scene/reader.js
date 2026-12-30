@@ -89,6 +89,8 @@ ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|
  — "how far has the boat gone when the stone lands" = thing "boat", at "lands", "of": "stone".
  — "at the end" of a story (the angle a swing reaches, the distance a drive covers) = at "end": the last thing that happens to it.
  — "the second time it lands" = at "lands", n 2. "how high after the second bounce" = q "max height", afterBounce 2.
+ — "how high does it get", "its greatest height (above the ground)" = q "height" at "top" (above the ground). "How far above the point of projection / its start does it rise" = q "max height".
+ — "how far does it go" from a moving vehicle means over the ground, from where it left: along "ground", no "from". Only "compared to the bus / relative to the train / from the bus" is "from" that vehicle.
  — "how far from the car/the boat/the thrower" = distance with "from" that thing. "How far from the foot of the cliff / the ledge / the table" = "from": "cliff.edge" (or that piece's anchor), along "ground". "How far up the second slope" = "from": "hill.bottom". "Distance between the first and second bounce" = "fromLanding": 1, at "lands", n 2.
  — A "?" you were asked to find is reported by itself: you need no ask for it. Two angles (or two times) that both work are both reported.
  — "how far horizontally" = distance, along "ground".
@@ -111,6 +113,8 @@ RULES
 - Several things at once are fine: two balls, a car and a cyclist, a dropped stone and a boat. Give each its own start.
 - A pendulum, a swing, a bob on a string, a crane swinging a load: a scene (a string link; "angle" is from the vertical, 90 = released from horizontal). Only a full circle at steady speed is "outside".
 - Slopes and inclines may be given by "height" instead of "length".
+- A question about energy or work done is still a scene when something moves along a course: "a cart at 3 m/s climbs a 5 m high smooth incline, its speed at the top" = a ramp with height 5 and the cart launched along it; the engine finds the speed. Only send it outside when a force in newtons must be used.
+- A number the question does not give is left out (the engine takes a sensible one and says so). A question with no numbers at all is still a scene, never "outside".
 - If the situation is beyond this scene, reply with "outside", NOT a forced scene: pulleys and connected particles; motion in a circle (loops, bends, humpback bridges, conical pendulums); a force pulling or pushing (tension, thrust, a driving force, a resistance in newtons) that the question wants you to use; equilibrium and moments; v or a given as a function of t (calculus); vectors in i and j; rolling without slipping; air resistance; relative velocity of ships or rivers; impulse and momentum with no motion to draw.
 - Words, not physics, decide the pieces: "off a cliff into the sea" = cliff + water; "off a table" = cliff with is "table"; "lands on a slope" = slope after the edge; "down a well" = well.`;
 

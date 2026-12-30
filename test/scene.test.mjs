@@ -463,6 +463,17 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(z.ok, `normalise: a ramp 0 m long takes the usual length (${JSON.stringify(z.errors)})`);
 }
 
+// the second oracle pass
+{
+  // lands on a slope falling away below the lip: "how far down the slope" is along it
+  const r = solve({ course: [{ piece: 'ramp', angle: 20 }, { piece: 'slope', angle: 30 }], things: [{ id: 's', is: 'skier', start: { at: 'ramp.lip' }, launch: { speed: 15, angle: 20 } }], asks: [{ q: 'distance', thing: 's' }] });
+  const x = (Math.tan(20 * rad) + Math.tan(30 * rad)) * 2 * 225 * Math.cos(20 * rad) ** 2 / g;
+  ok(r.ok && near(r.answers[0].value, x / Math.cos(30 * rad), 1e-6), `oracle: down the slope, ${(x / Math.cos(30 * rad)).toFixed(2)} m along it (${JSON.stringify(r.errors || r.answers?.[0]?.value)})`);
+  // dropped from the roof of a lift 20 m high going up at 3 m/s: it falls inside, onto the lift's floor
+  const l = solve({ course: [{ piece: 'ground' }], things: [{ id: 'lift', is: 'lift', moves: { speed: 3, dir: 'up' } }, { id: 'b', is: 'ball', start: { in: 'lift', spot: 'roof', height: 20 } }], asks: [{ q: 'time', thing: 'b', at: 'lands' }] });
+  ok(l.ok && near(l.answers[0].value, Math.sqrt(40 / g), 1e-6), `oracle: nothing falls out of a lift, √(40/g) (${JSON.stringify(l.errors || l.answers?.[0]?.value)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

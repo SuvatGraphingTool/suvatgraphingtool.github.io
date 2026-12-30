@@ -1,0 +1,3060 @@
+[
+ {
+  "id": "p0001",
+  "source": "gemini-lite",
+  "text": "yo so my mate lobs a phone out the bus window lol how far does it go if the bus is doing 40 mph and he throws it at 5 m/s backwards?",
+  "ms": 4397,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The bus moves at 40 mph = 17.88 m/s (× 0.44704). The phone is thrown backwards out of the window at 5 m/s relative to the bus, horizontally. It falls to the road. Window height not given.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "road"
+    }
+   ],
+   "things": [
+    {
+     "id": "bus",
+     "is": "bus",
+     "moves": {
+      "speed": 17.8816
+     }
+    },
+    {
+     "id": "phone",
+     "is": "phone",
+     "start": {
+      "in": "bus",
+      "spot": "window"
+     },
+     "launch": {
+      "speed": 5,
+      "angle": 0,
+      "dir": "back"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "phone",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "phone",
+    "value": 8.631437093105927,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it starts 2.2 m above the road in the bus (not given)"
+  ]
+ },
+ {
+  "id": "c021",
+  "source": "claude",
+  "text": "A firefighter's hose at ground level sprays water at 18 m/s. At what angle must it point to hit a window 10 m up on a building 15 m away?",
+  "ms": 4343,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A hose on the ground sprays water at 18 m/s. The water hits a window 10 m high on a building 15 m away. The required angle of the spray is unknown and is what fixes the trajectory.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "length": 15
+    },
+    {
+     "piece": "box",
+     "is": "building",
+     "gap": 0,
+     "length": 1,
+     "height": 10
+    }
+   ],
+   "things": [
+    {
+     "id": "water",
+     "is": "water",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 18,
+      "angle": "?",
+      "by": "person"
+     }
+    }
+   ],
+   "given": [
+    {
+     "thing": "water",
+     "at": "lands",
+     "height": 10,
+     "distance": 15
+    }
+   ],
+   "asks": [
+    {
+     "q": "angle",
+     "thing": "water"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "angle",
+    "thing": "water",
+    "value": 18.056611844775492,
+    "unit": "°"
+   }
+  ],
+  "assumed": [
+   "it leaves a hand 1.6 m above the ground (not given)"
+  ]
+ },
+ {
+  "id": "p0018",
+  "source": "gemini-lite",
+  "text": "A block of mass 4 kg is pulled up a rough 30-degree incline by a parallel rope with tension 30 N. If mu = 0.25, what is its velocity after 2 seconds starting from rest?",
+  "ms": 1028,
+  "ok": true,
+  "outside": {
+   "kind": "forces",
+   "why": "a constant pulling force in newtons acting on the block via a rope"
+  },
+  "rounds": 0
+ },
+ {
+  "id": "c051",
+  "source": "claude",
+  "text": "A lift goes up at a steady 3 m/s. A coin is dropped in the lift from 1.5 m above the floor. How long does it take to hit the floor? Is it different if the lift were still?",
+  "ms": 2311,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The lift moves upwards at a steady 3 m/s. The coin starts 1.5 m above the lift floor, moving with the lift, then drops down onto the moving floor. Since the lift has constant velocity (accel 0), the time is the same as if the lift were still.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "lift",
+     "is": "lift",
+     "moves": {
+      "speed": 3,
+      "dir": "up"
+     }
+    },
+    {
+     "id": "coin",
+     "is": "coin",
+     "start": {
+      "in": "lift",
+      "spot": "floor",
+      "height": 1.5
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "coin",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "coin",
+    "value": 0.553283335172488,
+    "unit": "s"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0123",
+  "source": "gpt-oss-20b",
+  "text": "\"Take g = 9.8 m s⁻². A 500 g marble rolls up a 30° ramp 8 m long, rolls over a 2‑metre high obstacle, then falls to the ground. What is the total time of motion?\"",
+  "ms": 5576,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A 500 g marble (mass 0.5 kg) is projected up a 30° ramp 8 m long, rolls over a 2-metre high obstacle at the end of the ramp, and falls to the ground below. Take g = 9.8 m/s². The marble needs a launch speed to go up the ramp.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "ramp",
+     "angle": 30,
+     "length": 8
+    },
+    {
+     "piece": "box",
+     "height": 2,
+     "length": 1,
+     "is": "obstacle"
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "marble",
+     "is": "marble",
+     "mass": 0.5,
+     "start": {
+      "at": "ramp.bottom"
+     },
+     "launch": {
+      "speed": 10,
+      "dir": "forward"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "marble",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "marble",
+    "value": 2.0861385990919676,
+    "unit": "s"
+   }
+  ],
+  "assumed": [
+   "the obstacle is 4 m away (not given)"
+  ]
+ },
+ {
+  "id": "c020",
+  "source": "claude",
+  "text": "A boy throws a stone horizontally at 12 m/s from the edge of a pier 3 m above the sea. A boat moving at 4 m/s towards the pier is 10 m away when he throws. Does the stone hit the boat?",
+  "ms": 10138,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A boy throws a stone horizontally at 12 m/s from the edge of a pier 3 m above the sea. A boat moving at 4 m/s towards the pier is 10 m away when he throws. Find if the stone hits the boat, which requires checking their horizontal positions when the stone lands.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "is": "pier",
+     "height": 3
+    },
+    {
+     "piece": "water"
+    }
+   ],
+   "things": [
+    {
+     "id": "boat",
+     "is": "boat",
+     "start": {
+      "at": "water.end",
+      "along": 10
+     },
+     "moves": {
+      "speed": 4,
+      "dir": "back"
+     }
+    },
+    {
+     "id": "stone",
+     "is": "stone",
+     "start": {
+      "at": "cliff.edge"
+     },
+     "launch": {
+      "speed": 12,
+      "angle": 0
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "stone",
+     "at": "lands",
+     "from": "boat"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "at": "lands",
+    "thing": "stone",
+    "value": 999997.480627257,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0125",
+  "source": "gpt-oss",
+  "text": "yo so my friend flicks a tennis ball out the window of a train moving at 20 m/s, the window is 1.5 m above the rail. how far does it land from the train when it hits the ground?",
+  "ms": 1345,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A train moves along the rails at 20 m/s. A tennis ball is thrown out of the window 1.5 m above the ground with no launch speed given (let go), falling to the ground. Find how far it lands from the train.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "rails"
+    }
+   ],
+   "things": [
+    {
+     "id": "train",
+     "is": "train",
+     "moves": {
+      "speed": 20
+     }
+    },
+    {
+     "id": "ball",
+     "is": "tennis ball",
+     "start": {
+      "in": "train",
+      "spot": "window",
+      "height": 1.5
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "from": "train",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "ball",
+    "value": 0,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0083",
+  "source": "gemma",
+  "text": "A plane flies at 200m/s. A pilot drops a package. Where does it land relative to the plane?",
+  "ms": 5218,
+  "ok": true,
+  "outside": {
+   "kind": "other",
+   "why": "The height of the plane and ground level are not given, making a complete trajectory simulation impossible."
+  },
+  "rounds": 1,
+  "restate": "A plane flies horizontally at 200 m/s at an unspecified height. A pilot drops a package (which is released with the plane's speed). The ground is below. The question asks where it lands relative to the plane, but without a height, the engine cannot place the ground or calculate the landing time."
+ },
+ {
+  "id": "p0220",
+  "source": "llama4",
+  "text": "a pulley has two masses, one 5kg and one 10kg, what's the acceleration?",
+  "ms": 4342,
+  "ok": true,
+  "outside": {
+   "kind": "pulley",
+   "why": "connected particles over a pulley"
+  },
+  "rounds": 0,
+  "restate": "Two masses connected over a pulley: a connected-particles question about acceleration."
+ },
+ {
+  "id": "p0014",
+  "source": "gemini-lite",
+  "text": "A ball is thrown straight up inside an open-top sports car driving through a tunnel at a constant 60 km/h. Does the ball land back in the driver's hand? Prove it using relative motion equations.",
+  "ms": 1224,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The car moves at 60 km/h = 16.67 m/s (÷ 3.6). A ball is thrown straight up from the driver’s hand inside the car, travels in the air, and comes back down onto the car floor or hand.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "tunnel"
+    }
+   ],
+   "things": [
+    {
+     "id": "car",
+     "is": "sports car",
+     "moves": {
+      "speed": 16.6667
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "in": "car",
+      "spot": "hand"
+     },
+     "launch": {
+      "speed": 5,
+      "dir": "up"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "from": "car",
+     "along": "ground"
+    },
+    {
+     "q": "time",
+     "thing": "ball"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "ball",
+    "value": 0,
+    "unit": "m"
+   },
+   {
+    "q": "time",
+    "thing": "ball",
+    "value": 1.2762581379234064,
+    "unit": "s"
+   }
+  ],
+  "assumed": [
+   "it starts 1.6 m above the road in the sports car (not given)"
+  ]
+ },
+ {
+  "id": "p0108",
+  "source": "gpt-oss-20b",
+  "text": "Take g = 9.8 m s⁻². A 2‑kg stone is thrown from a boat moving at 15 m s⁻¹ north towards the shore. The stone is thrown straight up relative to the boat. How far from the shore will it land?",
+  "ms": 2671,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A boat moves towards the shore at 15 m/s. A stone is thrown straight up relative to the boat, so it keeps the boat's 15 m/s forward speed and falls back into the water. Take g = 9.8 m/s².",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "water",
+     "is": "sea"
+    }
+   ],
+   "things": [
+    {
+     "id": "boat",
+     "is": "boat",
+     "moves": {
+      "speed": 15
+     }
+    },
+    {
+     "id": "stone",
+     "is": "stone",
+     "mass": 2,
+     "start": {
+      "in": "boat",
+      "spot": "hand",
+      "height": 1
+     },
+     "launch": {
+      "speed": 0,
+      "dir": "up"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "stone",
+     "from": "boat",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "stone",
+    "value": 0,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0007",
+  "source": "gemini-lite",
+  "text": "A particle is projected up a line of greatest slope of a rough plane inclined at alpha to the horizontal, where tan(alpha) = 3/4. The coefficient of friction is 0.5. If it travels 2.5m up before stopping, find its initial speed. Take g = 9.8 m s^-2.",
+  "ms": 58095,
+  "ok": false,
+  "outside": null,
+  "errors": [
+   {
+    "code": "model-error",
+    "hint": "503 This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+   }
+  ]
+ },
+ {
+  "id": "p0034",
+  "source": "gemini35",
+  "text": "A lift is accelerating upwards at 1.2 m/s^2. Inside, a kid drops a fidget spinner from a height of 1.5 m above the lift floor. How long does it take to hit the floor?",
+  "ms": 58456,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The lift accelerates upwards at 1.2 m/s². The fidget spinner starts 1.5 m above the lift floor, moving with the lift, then falls freely onto the rising floor.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "lift",
+     "is": "lift",
+     "moves": {
+      "speed": 0,
+      "accel": 1.2,
+      "dir": "up"
+     }
+    },
+    {
+     "id": "spinner",
+     "is": "fidget spinner",
+     "start": {
+      "in": "lift",
+      "spot": "floor",
+      "height": 1.5
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "spinner",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "spinner",
+    "value": 0.5222329678670934,
+    "unit": "s"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0165",
+  "source": "llama",
+  "text": "a piano is pushed off a 30 degree slope on Mars, where g = 3.71 m/s^2, and slides 10 m before hitting a spring, find the maximum compression of the spring",
+  "ms": 64405,
+  "ok": true,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A piano slides from rest down a 30 degree slope of length 10 m on Mars (g = 3.71 m/s²), and hits a spring with stiffness k = 500 N/m, to find the maximum compression of the spring.",
+  "scene": {
+   "g": 3.71,
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 30,
+     "length": 10
+    },
+    {
+     "piece": "spring",
+     "k": 500,
+     "gap": 0
+    }
+   ],
+   "things": [
+    {
+     "id": "piano",
+     "is": "piano",
+     "start": {
+      "at": "slope.top"
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "slope"
+      },
+      {
+       "do": "spring",
+       "on": "spring"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "compression",
+     "thing": "piano",
+     "at": "compressed"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "compression",
+    "at": "compressed",
+    "thing": "piano",
+    "value": 0.2723967694375247,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0015",
+  "source": "gemini-lite",
+  "text": "Two trains are heading towards each other on the same track, currently 5 km apart. Train A is doing 72 km/h, Train B is doing 108 km/h. A hyperactive housefly starts on the front of Train A and flies back and forth between them at 150 km/h until they crash. Total distance the fly travels?",
+  "ms": 4310,
+  "ok": true,
+  "outside": {
+   "kind": "other",
+   "why": "The fly's infinite bouncing between moving targets creates an infinite sequence of events that this direct physics engine cannot simulate via simple course steps."
+  },
+  "rounds": 1
+ },
+ {
+  "id": "p0078",
+  "source": "gemma",
+  "text": "An astronaut on the Moon throws a rock. g=1.6. Rock goes 50m horizontally and 10m high. Find initial speed.",
+  "ms": 5607,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "An astronaut throws a rock on the Moon, where g = 1.6 m/s². The rock travels 50 m horizontally and reaches a height of 10 m. The initial speed is unknown and needs to be found.",
+  "scene": {
+   "g": 1.6,
+   "course": [
+    {
+     "piece": "ground",
+     "is": "surface"
+    }
+   ],
+   "things": [
+    {
+     "id": "rock",
+     "is": "rock",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": "?",
+      "angle": 45
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "rock",
+     "at": "release"
+    }
+   ],
+   "given": [
+    {
+     "thing": "rock",
+     "at": "lands",
+     "distance": 50
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "speed",
+    "at": "release",
+    "thing": "rock",
+    "value": 8.944271909999319,
+    "unit": "m s^-1"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0060",
+  "source": "gemini35",
+  "text": "A particle P moves in a straight line such that its displacement x metres from a fixed point O at time t seconds is given by x = t^3 - 6t^2 + 9t. Find the total distance travelled by P in the first 4 seconds.",
+  "ms": 4287,
+  "ok": true,
+  "outside": {
+   "kind": "calculus",
+   "why": "position is given as a function of time t requiring differentiation and integration"
+  },
+  "rounds": 0,
+  "restate": "Displacement is given as a function of time t: x = t^3 - 6t^2 + 9t. Find total distance travelled in the first 4 seconds using calculus."
+ },
+ {
+  "id": "p0224",
+  "source": "llama4",
+  "text": "yo so my mate is on a conveyor belt and throws a ball straight up, it lands 2m away, what's the belt's speed?",
+  "ms": 3108,
+  "ok": true,
+  "outside": {
+   "kind": "relative-velocity",
+   "why": "The question involves relative motion between a moving vehicle (conveyor belt) and a projectile where the launch speed or frame speed interactions cannot be resolved by a standard drop-and-fly scene without known launch speed."
+  },
+  "rounds": 1,
+  "restate": "A person on a conveyor belt of unknown speed throws a ball straight up relative to themselves at a given speed, and it lands 2 m away. Wait, the question asks for the belt's speed, making it a relative-velocity or single-unknown setup where either the throw speed is known or the question is incomplete; if the throw speed is known, we give it, and the belt speed is '?'. Let's assume the throwing speed is given as a standard value or the question lacks it. Actually, relative velocity of a moving frame where launch speed is unknown or belt speed is unknown. Let's send to outside."
+ },
+ {
+  "id": "p0020",
+  "source": "gemini-lite",
+  "text": "A jet ski makes a jump off a ramp built into a waterfall. It leaves the ramp at 20 m/s at 30 degrees above the horizontal, clearing a 15m wide gorge and landing 5m lower than launch height. Will it clear the gap?",
+  "ms": 3095,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A jet ski leaves the lip of a ramp at 20 m/s and 30° above the horizontal, crosses a 15 m gap, and lands on water 5 m below the launch height. The question asks if it clears the gap.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ramp",
+     "angle": 30
+    },
+    {
+     "piece": "gap",
+     "length": 15,
+     "depth": 5
+    },
+    {
+     "piece": "water"
+    }
+   ],
+   "things": [
+    {
+     "id": "jetski",
+     "is": "jet ski",
+     "start": {
+      "at": "ramp.lip"
+     },
+     "launch": {
+      "speed": 20,
+      "angle": 30
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "jetski",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "at": "lands",
+    "thing": "jetski",
+    "value": 35.34797566467096,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "the ramp is 5 m long (not given)"
+  ]
+ },
+ {
+  "id": "p0046",
+  "source": "gemini35",
+  "text": "A drone is ascending vertically at a constant speed of 6 m/s. When it is 25 m above the ground, a ball is dropped from it. At the exact same instant, a rock is thrown vertically upwards from the ground with a speed of 20 m/s. At what height do the ball and rock pass each other?",
+  "ms": 5184,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A drone rises at 6 m/s. When it is 25 m high, a ball is let go from it, inheriting its 6 m/s upward speed, and falls. At the same instant, a rock is thrown upwards from the ground at 20 m/s. Find the height where they meet in mid-air.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "drone",
+     "is": "drone",
+     "moves": {
+      "speed": 6,
+      "dir": "up"
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "air": 25
+     },
+     "launch": {
+      "speed": 6,
+      "dir": "up"
+     }
+    },
+    {
+     "id": "rock",
+     "is": "rock",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 20,
+      "dir": "up",
+      "by": "person"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "height",
+     "thing": "ball",
+     "at": "meet",
+     "with": "rock"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "height",
+    "at": "meet",
+    "thing": "ball",
+    "value": 21.339571428571432,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it leaves a hand 1.6 m above the ground (not given)"
+  ]
+ },
+ {
+  "id": "c038",
+  "source": "claude",
+  "text": "(a) A particle is projected at 20 m/s at 30 degrees from the top of a 15 m tower. Find (a) the greatest height above the ground, (b) the time of flight, (c) the speed on landing.",
+  "ms": 2570,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A particle is launched from the top of a 15 m tower at 20 m/s and 30° above the horizontal, flies through the air, and lands on the ground below. Three parts: (a) greatest height above the ground, (b) time of flight, (c) speed on landing.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 15,
+     "is": "tower"
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "particle",
+     "is": "particle",
+     "start": {
+      "at": "cliff.edge"
+     },
+     "launch": {
+      "speed": 20,
+      "angle": 30
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "max height",
+     "thing": "particle"
+    },
+    {
+     "q": "time",
+     "thing": "particle",
+     "at": "lands"
+    },
+    {
+     "q": "speed",
+     "thing": "particle",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "max height",
+    "thing": "particle",
+    "value": 5.102040806455076,
+    "unit": "m"
+   },
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "particle",
+    "value": 3.045860534824409,
+    "unit": "s"
+   },
+   {
+    "q": "speed",
+    "at": "lands",
+    "thing": "particle",
+    "value": 26.343879744638986,
+    "unit": "m s^-1"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "c033",
+  "source": "claude",
+  "text": "A person on a boat moving at 3 m/s throws a ball backwards at 3 m/s. Describe the ball's motion as seen from the shore.",
+  "ms": 22463,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A boat moves forward at 3 m/s. A ball is thrown backwards relative to the boat at 3 m/s, so relative to the shore its horizontal speed is zero. It falls straight down.",
+  "scene": {
+   "course": [
+    {
+     "piece": "water"
+    }
+   ],
+   "things": [
+    {
+     "id": "boat",
+     "is": "boat",
+     "moves": {
+      "speed": 3
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "in": "boat",
+      "spot": "hand"
+     },
+     "launch": {
+      "speed": 3,
+      "angle": 0,
+      "dir": "back"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "along": "ground"
+    },
+    {
+     "q": "time",
+     "thing": "ball"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "ball",
+    "value": 0,
+    "unit": "m"
+   },
+   {
+    "q": "time",
+    "thing": "ball",
+    "value": 0.5714285714285714,
+    "unit": "s"
+   }
+  ],
+  "assumed": [
+   "it starts 2.1 m above the road in the boat (not given)"
+  ]
+ },
+ {
+  "id": "p0068",
+  "source": "gemma",
+  "text": "A marble is whirled in a horizontal circle of radius 0.5m on a cone of 45 degrees. Find the speed needed to keep it from sliding down.",
+  "ms": 873,
+  "ok": true,
+  "outside": {
+   "kind": "circle",
+   "why": "circular motion on a cone with forces"
+  },
+  "rounds": 0,
+  "restate": "A marble moves in a circular path on a 45° conical surface of radius 0.5 m. This is circular motion involving forces and banking angles."
+ },
+ {
+  "id": "p0121",
+  "source": "gpt-oss-20b",
+  "text": "\"At a rapid speed of 50 km h⁻¹ a coast guard boat releases a 10‑kg foam buoy 1.5 m above sea level. If the buoy sinks in 8 s, where's it relative to the incoming boat?\"",
+  "ms": 6352,
+  "ok": true,
+  "outside": {
+   "kind": "other",
+   "why": "The question requires calculating motion underwater (sinking with resistance/drag) over a given time, which is not supported by the basic physics engine course pieces (water only handles surface contact and landing)."
+  },
+  "rounds": 2
+ },
+ {
+  "id": "p0027",
+  "source": "gemini-lite",
+  "text": "A ball is dropped onto a wedge inclined at 45 degrees. The ball hits the wedge normally with a speed of 10 m/s. If the coefficient of restitution between ball and wedge is 0.6, find the rebound velocity vector relative to the incline.",
+  "ms": 911,
+  "ok": true,
+  "outside": {
+   "kind": "collision-only",
+   "why": "oblique impact of a ball on a moving or stationary wedge requiring vector resolution of restitution, not a full motion scene"
+  },
+  "rounds": 0
+ },
+ {
+  "id": "p0173",
+  "source": "llama",
+  "text": "a person throws a ball at 20 m/s from the top of a 10 m high building, and at the same time, another person at the bottom throws a ball straight up at 15 m/s, which ball hits the ground first",
+  "ms": 2874,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "Ball 1 is thrown from the top of a 10 m building (assumed horizontal/dropped launch since angle not specified, or just let go/thrown). Wait, the question says 'throws a ball at 20 m/s' from the top and another 'straight up at 15 m/s' from the bottom. Let's assume ball 1 is thrown horizontally or not specified, but usually if angle is missing it's horizontal. Wait, it just says 'throws a ball at 20 m/s' - let's assume angle 0 or let engine default. Actually, let's treat it as a cliff and ground.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 10
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "ball1",
+     "is": "ball",
+     "start": {
+      "at": "cliff.edge"
+     },
+     "launch": {
+      "speed": 20,
+      "angle": 0
+     }
+    },
+    {
+     "id": "ball2",
+     "is": "ball",
+     "start": {
+      "at": "cliff.foot"
+     },
+     "launch": {
+      "speed": 15,
+      "angle": 90,
+      "by": "person"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "ball1",
+     "at": "lands"
+    },
+    {
+     "q": "time",
+     "thing": "ball2",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "ball1",
+    "value": 1.4285714285714286,
+    "unit": "s"
+   },
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "ball2",
+    "value": 0.7378398122630598,
+    "unit": "s"
+   }
+  ],
+  "assumed": [
+   "it leaves a hand 1.6 m above the ground (not given)"
+  ]
+ },
+ {
+  "id": "c032",
+  "source": "claude",
+  "text": "A skateboarder rolling at 5 m/s jumps straight up off her board at 3 m/s relative to the board. Does she land back on it? The board keeps rolling.",
+  "ms": 3336,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The skateboarder rolls at 5 m/s, jumps straight up at 3 m/s relative to the board while the board keeps rolling at a steady 5 m/s, then falls back onto it.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "ramp"
+    }
+   ],
+   "things": [
+    {
+     "id": "board",
+     "is": "skateboard",
+     "moves": {
+      "speed": 5
+     }
+    },
+    {
+     "id": "skateboarder",
+     "is": "skateboarder",
+     "start": {
+      "in": "board",
+      "spot": "floor"
+     },
+     "launch": {
+      "speed": 3,
+      "dir": "up"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "skateboarder",
+     "at": "lands"
+    },
+    {
+     "q": "distance",
+     "thing": "skateboarder",
+     "from": "board",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "skateboarder",
+    "value": 0.6122448979591837,
+    "unit": "s"
+   },
+   {
+    "q": "distance",
+    "thing": "skateboarder",
+    "value": 0,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it starts 0.1 m above the road in the skateboard (not given)"
+  ]
+ },
+ {
+  "id": "c065",
+  "source": "claude",
+  "text": "Draw me a ball that goes round a loop-the-loop of radius 2 m. What height does it need to start from?",
+  "ms": 1372,
+  "ok": true,
+  "outside": {
+   "kind": "circle",
+   "why": "motion in a vertical circle / loop-the-loop"
+  },
+  "rounds": 0,
+  "restate": "A ball moves around a vertical circular loop of radius 2 m. The question involves circular motion and constrained trajectories in a vertical plane, which is outside the scope of this linear physics engine."
+ },
+ {
+  "id": "p0209",
+  "source": "llama4",
+  "text": "two cars are driving 20m/s, one brakes and stops in 5s, what's the deceleration and how far behind is the other car when it stops?",
+  "ms": 3603,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "Car A brakes from 20 m/s and stops in 5 seconds with steady deceleration, while Car B continues at 20 m/s. Find Car A's deceleration and the distance between them when Car A stops.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "road"
+    }
+   ],
+   "things": [
+    {
+     "id": "carA",
+     "is": "car",
+     "moves": {
+      "speed": 20
+     },
+     "story": [
+      {
+       "do": "drive",
+       "accel": "?",
+       "until": {
+        "time": 5
+       }
+      }
+     ]
+    },
+    {
+     "id": "carB",
+     "is": "car",
+     "moves": {
+      "speed": 20
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "carA",
+     "at": "stops",
+     "with": "carB"
+    }
+   ],
+   "given": [
+    {
+     "thing": "carA",
+     "at": "stops",
+     "time": 5
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "no-solution",
+    "path": "things.0.story.0.accel",
+    "hint": "No value of it makes the given fact true: check the numbers."
+   }
+  ]
+ },
+ {
+  "id": "p0082",
+  "source": "gemma",
+  "text": "A box is pushed up a 20 deg slope with 50N. mu=0.4, mass=10kg. Does it reach the top (5m)?",
+  "ms": 2651,
+  "ok": true,
+  "outside": {
+   "kind": "forces",
+   "why": "explicit force in newtons given that the engine does not model as a direct launch or engine-driven vehicle acceleration"
+  },
+  "rounds": 0,
+  "restate": "A 10 kg box is given a push up a 20° slope of length 5 m with a 50 N force and mu = 0.4. Does it reach the top?"
+ },
+ {
+  "id": "p0153",
+  "source": "gpt-oss",
+  "text": "A 5 kg block slides down a 6 m long wedge (incline 20°) onto a horizontal frictionless surface and collides elastically with a 2 kg block at rest. After the collision, how far does the 2 kg block travel before coming to rest due to a rough patch (μ = 0.1) 3 m away?",
+  "ms": 1325,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A 5 kg block slides down a 6 m rough wedge at 20° (mu not given, assume smooth unless stated, wait - mu not given so smooth). It hits a 2 kg block elastically at rest on a horizontal surface, which then slides 3 m before hitting a rough patch with mu = 0.1 until it stops.",
+  "scene": {
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 20,
+     "length": 6
+    },
+    {
+     "piece": "ground"
+    },
+    {
+     "piece": "ground",
+     "mu": 0.1
+    }
+   ],
+   "things": [
+    {
+     "id": "block1",
+     "is": "block",
+     "mass": 5,
+     "start": {
+      "at": "slope.top"
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "slope"
+      },
+      {
+       "do": "hit",
+       "thing": "block2",
+       "e": 1
+      }
+     ]
+    },
+    {
+     "id": "block2",
+     "is": "block",
+     "mass": 2,
+     "start": {
+      "at": "slope.bottom"
+     },
+     "story": [
+      {
+       "do": "wait",
+       "until": "hit",
+       "by": "block1"
+      },
+      {
+       "do": "slide",
+       "on": "ground2",
+       "mu": 0.1,
+       "until": "stops"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "block2",
+     "at": "stops"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "at": "stops",
+    "thing": "block2",
+    "value": 36.9809861360237,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0157",
+  "source": "gpt-oss",
+  "text": "A 30 kg sled is pulled up a 12 m high hill by a rope that makes an angle of 30° with the hill surface. The rope tension is 400 N. Assuming no friction, what is the acceleration of the sled up the hill?",
+  "ms": 4194,
+  "ok": true,
+  "outside": {
+   "kind": "forces",
+   "why": "tension and forces given in newtons acting on the sled"
+  },
+  "rounds": 0,
+  "restate": "A 30 kg sled is pulled up a hill by a rope with a tension of 400 N at an angle to the hill surface. A force pulling with tension in newtons."
+ },
+ {
+  "id": "p0175",
+  "source": "llama",
+  "text": "a zip line is 50 m long and 10 m high, a person slides down the zip line, then lands on a trampoline, which launches them 5 m into the air, find the speed of the person when they land on the trampoline",
+  "ms": 59798,
+  "ok": false,
+  "outside": null,
+  "errors": [
+   {
+    "code": "model-error",
+    "hint": "429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usag"
+   }
+  ]
+ },
+ {
+  "id": "p0120",
+  "source": "gpt-oss-20b",
+  "text": "A 70‑kg tennis player on a 2‑m platform throws a 0.25‑kg ball upwards at 10 m s⁻¹. The platform starts accelerating downwards at 2 m s⁻² at the instant of release. Where will the ball land relative to the platform?",
+  "ms": 1053,
+  "ok": true,
+  "outside": {
+   "kind": "other",
+   "why": "acceleration of the platform/thrower interacting with the ball release makes it a non-inertial frame scenario beyond standard projectile/drop mechanics."
+  },
+  "rounds": 0
+ },
+ {
+  "id": "p0070",
+  "source": "gemma",
+  "text": "A person walks at 1.5m/s towards the front of a bus that is accelerating at 2m/s^2. How long until they reach the front if the bus is 10m long?",
+  "ms": 58452,
+  "ok": false,
+  "outside": null,
+  "errors": [
+   {
+    "code": "model-error",
+    "hint": "429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usag"
+   }
+  ]
+ },
+ {
+  "id": "p0002",
+  "source": "gemini-lite",
+  "text": "A small smooth sphere A of mass 2 kg is moving with speed 6 m s^-1 on a smooth horizontal table when it collides directly with another sphere B of mass 3 kg at rest. If the coefficient of restitution is 0.5, find the velocity of B after impact and the impulse exerted on A. Take g = 9.8 m s^-2.",
+  "ms": 58277,
+  "ok": true,
+  "outside": {
+   "kind": "collision-only",
+   "why": "collision between two spheres involving mass and coefficient of restitution without other motion stages to draw"
+  },
+  "rounds": 0,
+  "restate": "Two spheres on a smooth table colliding directly. Sphere A moving at 6 m/s hits stationary sphere B. Collision only."
+ },
+ {
+  "id": "c056",
+  "source": "claude",
+  "text": "يُقذف حجر أفقيًا بسرعة 15 m/s من قمة جرف ارتفاعه 40 m. أوجد زمن وصوله إلى البحر والمسافة الأفقية.",
+  "ms": 907,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A stone is thrown horizontally at 15 m/s from the top of a 40 m high cliff into the sea. Find the time it takes to reach the water and the horizontal distance it travels.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 40
+    },
+    {
+     "piece": "water"
+    }
+   ],
+   "things": [
+    {
+     "id": "stone",
+     "is": "stone",
+     "start": {
+      "at": "cliff.edge"
+     },
+     "launch": {
+      "speed": 15,
+      "angle": 0
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "stone",
+     "at": "lands"
+    },
+    {
+     "q": "distance",
+     "thing": "stone",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "stone",
+    "value": 2.857142857142857,
+    "unit": "s"
+   },
+   {
+    "q": "distance",
+    "thing": "stone",
+    "value": 42.85714285714286,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0171",
+  "source": "llama",
+  "text": "a crane lifts a 500 kg load 10 m into the air, then drops it, which falls and hits a conveyor belt moving at 2 m/s, find the speed of the load after hitting the conveyor belt",
+  "ms": 61442,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A crane lifts a 500 kg load 10 m into the air, then drops it. It falls and hits a conveyor belt moving at 2 m/s. We find the speed of the load after hitting the conveyor belt.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 10,
+     "is": "crane platform"
+    },
+    {
+     "piece": "ground",
+     "is": "conveyor belt"
+    }
+   ],
+   "things": [
+    {
+     "id": "load",
+     "is": "load",
+     "mass": 500,
+     "start": {
+      "at": "cliff.edge",
+      "height": 10
+     },
+     "story": [
+      {
+       "do": "fly",
+       "until": "lands"
+      },
+      {
+       "do": "hit",
+       "thing": "belt",
+       "e": 0
+      }
+     ]
+    },
+    {
+     "id": "belt",
+     "is": "conveyor belt",
+     "start": {
+      "at": "ground.start"
+     },
+     "moves": {
+      "speed": 2
+     },
+     "story": [
+      {
+       "do": "wait",
+       "until": "hit",
+       "by": "load"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "load",
+     "at": "collision"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "speed",
+    "at": "collision",
+    "thing": "load",
+    "value": 13.972055888223554,
+    "unit": "m s^-1"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0178",
+  "source": "llama",
+  "text": "a 10 kg block is placed on a frictionless surface and given an initial speed of 10 m/s, it then slides 20 m and hits a crane, which lifts it 5 m into the air, find the speed of the block when it is lifted",
+  "ms": 60931,
+  "ok": true,
+  "outside": {
+   "kind": "statics",
+   "why": "involves a crane lifting mechanism and forces outside standard projectile and sliding motion"
+  },
+  "rounds": 0,
+  "restate": "A 10 kg block slides from rest (or initial speed 10 m/s) along a frictionless surface for 20 m, then interacts with a crane that lifts it 5 m into the air. Forces, tensions, or complex crane mechanisms are involved."
+ },
+ {
+  "id": "p0147",
+  "source": "gpt-oss",
+  "text": "A 0.8 kg pendulum bob is pulled back so the string makes a 45° angle with the vertical and released. At the lowest point it strikes a 0.4 kg block placed on a frictionless surface and sticks. Find the speed of the combined masses after collision.",
+  "ms": 2047,
+  "ok": true,
+  "outside": {
+   "kind": "collision-only",
+   "why": "a collision between two objects where momentum is conserved, beyond basic trajectory and motion engines"
+  },
+  "rounds": 0
+ },
+ {
+  "id": "c003",
+  "source": "claude",
+  "text": "A man on a train moving at 15 m/s throws a ball straight up at 8 m/s. Where does it land?",
+  "ms": 4163,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The train moves at 15 m/s. The ball leaves the man’s hand straight up at 8 m/s relative to the train, so as seen from the ground it also moves forward at 15 m/s. It comes back down to the train floor.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "rails"
+    }
+   ],
+   "things": [
+    {
+     "id": "train",
+     "is": "train",
+     "moves": {
+      "speed": 15
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "in": "train",
+      "spot": "hand"
+     },
+     "launch": {
+      "speed": 8,
+      "dir": "up"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "from": "train",
+     "along": "ground"
+    },
+    {
+     "q": "time",
+     "thing": "ball"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "ball",
+    "value": 0,
+    "unit": "m"
+   },
+   {
+    "q": "time",
+    "thing": "ball",
+    "value": 1.8127800502639753,
+    "unit": "s"
+   }
+  ],
+  "assumed": [
+   "it starts 2.8 m above the road in the train (not given)"
+  ]
+ },
+ {
+  "id": "p0168",
+  "source": "llama",
+  "text": "a trebuchet launches a 10 kg projectile at 25 m/s, which then hits a zip line and slides 50 m before landing on a roof, find the speed of the projectile when it hits the roof",
+  "ms": 3872,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 10 kg projectile is launched at 25 m/s, travels through the air, slides 50 m on a slope, and lands on a box representing a roof.",
+  "scene": {
+   "course": [
+    {
+     "piece": "slope",
+     "id": "incline",
+     "length": 50
+    },
+    {
+     "piece": "box",
+     "id": "roof",
+     "is": "roof",
+     "gap": 0,
+     "length": 10,
+     "height": 5
+    }
+   ],
+   "things": [
+    {
+     "id": "projectile",
+     "is": "projectile",
+     "mass": 10,
+     "start": {
+      "at": "incline.bottom"
+     },
+     "launch": {
+      "speed": 25,
+      "angle": 45
+     },
+     "story": [
+      {
+       "do": "fly"
+      },
+      {
+       "do": "slide",
+       "on": "incline",
+       "until": {
+        "distance": 50
+       }
+      },
+      {
+       "do": "hit",
+       "thing": "roof"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "projectile",
+     "at": "collision"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unknown-body",
+    "path": "things.undefined.stage undefined",
+    "hint": "There is nothing called “roof” to hit."
+   }
+  ]
+ },
+ {
+  "id": "p0144",
+  "source": "gpt-oss",
+  "text": "A 12‑m long rope is used to pull a 50 kg sled up a 30° incline. The rope makes an angle of 20° above the incline. Find the tension needed to pull the sled up at constant speed.",
+  "ms": 3388,
+  "ok": true,
+  "outside": {
+   "kind": "forces",
+   "why": "statics or dynamics problem involving tension in a rope at an angle, friction, and forces along an incline"
+  },
+  "rounds": 0,
+  "restate": "A 50 kg sled is pulled up a 30° incline by a rope of length 12 m, with the rope making an angle of 20° above the incline. Constant speed implies equilibrium forces in a statics or force analysis context."
+ },
+ {
+  "id": "p0138",
+  "source": "gpt-oss",
+  "text": "A 60 kg skier starts from rest at the top of a 30 m high frictionless slope, then hits a spring‑loaded ramp that launches her at 10 m s⁻¹ at 30° above the horizontal. How far does she travel horizontally before landing on level ground?",
+  "ms": 4469,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A 60 kg skier slides from rest down a 30 m high smooth slope, hits a ramp that launches her at 10 m/s at 30° above the horizontal, and lands on level ground.",
+  "scene": {
+   "course": [
+    {
+     "piece": "slope",
+     "height": 30
+    },
+    {
+     "piece": "ramp",
+     "angle": 30
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "skier",
+     "is": "skier",
+     "mass": 60,
+     "start": {
+      "at": "slope.top"
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "slope"
+      },
+      {
+       "do": "slide",
+       "on": "ramp"
+      },
+      {
+       "do": "release",
+       "speed": 10,
+       "angle": 30
+      },
+      {
+       "do": "fly"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "skier",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "skier",
+    "value": 101.65419551766334,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "the angle is 20° (not given)",
+   "the ramp is 5 m long (not given)"
+  ]
+ },
+ {
+  "id": "p0133",
+  "source": "gpt-oss",
+  "text": "A 150 kg car travelling at 25 m s⁻¹ brakes to a stop over 60 m. At the same time a bicycle traveling at 8 m s⁻¹ from behind begins to accelerate uniformly and catches up exactly as the car stops. Find the bicycle's acceleration.",
+  "ms": 2667,
+  "ok": true,
+  "outside": {
+   "kind": "statics",
+   "why": "The problem asks for an unknown acceleration derived from the simultaneous motion of two vehicles where one's stopping distance implies forces or kinematic equations beyond pure geometric tracing, leading to inconsistent engine resolution when finding unknowns."
+  },
+  "rounds": 1
+ },
+ {
+  "id": "c017",
+  "source": "claude",
+  "text": "A ball is dropped from 20 m at the same moment another is thrown straight up from the ground at 20 m/s directly below it. When and where do they meet?",
+  "ms": 4813,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "Ball A is dropped from rest 20 m high. At the same time, Ball B is thrown straight up from the ground directly below it at 20 m/s. They meet in mid-air.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "A",
+     "is": "ball",
+     "start": {
+      "air": 20
+     }
+    },
+    {
+     "id": "B",
+     "is": "ball",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 20,
+      "dir": "up"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "A",
+     "at": "meet",
+     "with": "B"
+    },
+    {
+     "q": "height",
+     "thing": "A",
+     "at": "meet",
+     "with": "B"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "meet",
+    "thing": "A",
+    "value": 1,
+    "unit": "s"
+   },
+   {
+    "q": "height",
+    "at": "meet",
+    "thing": "A",
+    "value": 15.1,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "c061",
+  "source": "claude",
+  "text": "A ball is thrown horizontally from a window and hits the ground 2 s later 30 m away. Find the speed it was thrown at and the height of the window.",
+  "ms": 24050,
+  "ok": true,
+  "outside": null,
+  "rounds": 1,
+  "restate": "A ball is thrown horizontally from a window and hits the ground 2 s later 30 m away. The unknown launch speed and window height are fixed by the time and distance.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "at": "ground.start",
+      "height": "?"
+     },
+     "launch": {
+      "speed": "?",
+      "angle": 0
+     }
+    }
+   ],
+   "given": [
+    {
+     "thing": "ball",
+     "at": "lands",
+     "time": 2
+    },
+    {
+     "thing": "ball",
+     "at": "lands",
+     "distance": 30
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "ball",
+     "at": "release"
+    },
+    {
+     "q": "drop",
+     "thing": "ball"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "speed",
+    "at": "release",
+    "thing": "ball",
+    "value": 15,
+    "unit": "m s^-1"
+   },
+   {
+    "q": "drop",
+    "thing": "ball",
+    "value": 19.6,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0117",
+  "source": "gpt-oss-20b",
+  "text": "A 24‑year-old falls from a 4‑storey building into a 10‑m well with a 400‑kg boat inside moving 3 m s⁻¹ sideways. The person and boat have stabilised. How long before the falling person hits the boat?",
+  "ms": 21913,
+  "ok": true,
+  "outside": {
+   "kind": "other",
+   "why": "complex multi-domain biological and vehicle rescue scenario outside standard A-level mechanics curriculum"
+  },
+  "rounds": 0
+ },
+ {
+  "id": "p0105",
+  "source": "gpt-oss-20b",
+  "text": "A 5‑kg pendulum bob is tied to a 10‑m string. It is released from a horizontal position. What is its speed when halfway up the arc (5 m from bottom) in a world where g=9.8?",
+  "ms": 27692,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 5 kg pendulum bob on a 10 m string is released from the horizontal (angle 90 degrees). Find its speed when it reaches a height of 5 m from the bottom (angle 60 degrees, or angle 60 from vertical). g = 9.8.",
+  "scene": {
+   "g": 9.8,
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "bob",
+     "is": "bob",
+     "mass": 5,
+     "start": {
+      "hangs": "string"
+     },
+     "story": [
+      {
+       "do": "swing",
+       "on": "string",
+       "until": {
+        "angle": 60
+       }
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "id": "string",
+     "is": "string",
+     "length": 10,
+     "angle": 90,
+     "holds": "bob",
+     "pivot": "ground.start"
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "bob",
+     "at": "turn"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unanswered",
+    "path": "asks {\"q\":\"speed\",\"thing\":\"bob\",\"at\":\"turn\"}",
+    "hint": "it never turn"
+   }
+  ]
+ },
+ {
+  "id": "p0056",
+  "source": "gemini35",
+  "text": "A marble is dropped from rest from a height of 2 m onto a hard smooth plane inclined at 30 degrees to the horizontal. If the bounce is perfectly elastic (e = 1), what is the distance down the incline to the marble's second impact?",
+  "ms": 2873,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A marble drops from rest 2 m above the top of a 30° smooth slope. It hits the slope, bounces with e = 1, and lands on the slope again for the second impact.",
+  "scene": {
+   "course": [
+    {
+     "piece": "slope",
+     "angle": 30,
+     "e": 1
+    }
+   ],
+   "things": [
+    {
+     "id": "marble",
+     "is": "marble",
+     "start": {
+      "at": "slope.top",
+      "height": 2
+     },
+     "bounces": 2
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "marble",
+     "at": "lands",
+     "n": 2
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "at": "lands",
+    "thing": "marble",
+    "value": 6.928203230275507,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   null
+  ]
+ },
+ {
+  "id": "c059",
+  "source": "claude",
+  "text": "A ball is dropped from the leaning tower of Pisa (56 m) while a tourist 20 m from the base runs towards the tower at 5 m/s to catch it at head height (1.8 m). Does she make it?",
+  "ms": 1022,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A ball is dropped from rest from the top of a 56 m tower. A tourist starts 20 m away from the base and runs towards the tower at 5 m/s. Does the tourist catch the ball when it is 1.8 m above the ground?",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 56,
+     "is": "tower"
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "at": "cliff.edge"
+     }
+    },
+    {
+     "id": "tourist",
+     "is": "tourist",
+     "start": {
+      "at": "cliff.foot",
+      "along": 20
+     },
+     "moves": {
+      "speed": 5,
+      "dir": "back"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "ball",
+     "at": "meet",
+     "with": "tourist"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "meet",
+    "thing": "ball",
+    "value": 4,
+    "unit": "s"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0104",
+  "source": "gpt-oss-20b",
+  "text": "A balloon is tied to a 50‑kg crate on a 45° incline. When the incline is pulled up with a 200 N horizontal force, the crate starts moving upward. How fast is the crate moving after 5 seconds?",
+  "ms": 1023,
+  "ok": true,
+  "outside": {
+   "kind": "forces",
+   "why": "forces in newtons, strings, angles, and components pulling a crate on an incline"
+  },
+  "rounds": 0
+ },
+ {
+  "id": "p0174",
+  "source": "llama",
+  "text": "a 10 kg block is placed on a frictionless surface and given an initial speed of 5 m/s, it then slides 10 m and hits a spring, which compresses 2 m before the block bounces back, find the speed of the block after bouncing",
+  "ms": 5642,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A 10 kg block slides on a smooth surface at 5 m/s, travels 10 m, hits a spring, compresses it by 2 m before bouncing back. Find the speed of the block after bouncing.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "length": 10
+    },
+    {
+     "piece": "spring",
+     "gap": 0
+    }
+   ],
+   "things": [
+    {
+     "id": "block",
+     "is": "block",
+     "mass": 10,
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 5,
+      "angle": 0
+     },
+     "story": [
+      {
+       "do": "slide",
+       "on": "ground",
+       "until": {
+        "distance": 10
+       }
+      },
+      {
+       "do": "spring",
+       "on": "spring"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "block",
+     "at": "release"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "unknown-link",
+    "path": "things.block.stage 1",
+    "hint": "There is no spring called “spring” with a stiffness."
+   }
+  ]
+ },
+ {
+  "id": "p0129",
+  "source": "gpt-oss",
+  "text": "A drone hovers at 50 m above a moving conveyor belt that travels at 2 m s⁻¹. It drops a 0.5 kg ball straight down. Where does the ball land relative to the belt?",
+  "ms": 1226,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A drone is 50 m in the air. A conveyor belt moves horizontally at 2 m/s. The drone drops a ball straight down with no extra launch speed. The ball falls to the belt, which continues moving, so we measure its landing spot relative to the belt.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "belt"
+    }
+   ],
+   "things": [
+    {
+     "id": "belt",
+     "is": "conveyor belt",
+     "moves": {
+      "speed": 2
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "mass": 0.5,
+     "start": {
+      "air": 50
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "ball",
+     "from": "belt",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "ball",
+    "value": 6.388765649999399,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "c052",
+  "source": "claude",
+  "text": "Two snowballs are thrown from the same point at the same speed 15 m/s, one at 30 degrees and one at 60 degrees. Which lands first and where?",
+  "ms": 1346,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "Two snowballs are thrown from the same starting point on the ground at 15 m/s, one at 30° and one at 60° above the horizontal, and both land back on the ground.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "ball1",
+     "is": "snowball",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 15,
+      "angle": 30
+     }
+    },
+    {
+     "id": "ball2",
+     "is": "snowball",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 15,
+      "angle": 60
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "ball1"
+    },
+    {
+     "q": "time",
+     "thing": "ball2"
+    },
+    {
+     "q": "distance",
+     "thing": "ball1",
+     "along": "ground"
+    },
+    {
+     "q": "distance",
+     "thing": "ball2",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "thing": "ball1",
+    "value": 1.5306122448979589,
+    "unit": "s"
+   },
+   {
+    "q": "time",
+    "thing": "ball2",
+    "value": 2.6510981748503224,
+    "unit": "s"
+   },
+   {
+    "q": "distance",
+    "thing": "ball1",
+    "value": 19.883236311377413,
+    "unit": "m"
+   },
+   {
+    "q": "distance",
+    "thing": "ball2",
+    "value": 19.883236311377424,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0229",
+  "source": "llama4",
+  "text": "a ball is dropped from a height of 20m onto a trampoline, it bounces back up to 10m, what's the restitution coeff?",
+  "ms": 9139,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A ball is dropped from a height of 20 m onto a trampoline and bounces back up to a maximum height of 10 m. Find the coefficient of restitution e.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "trampoline",
+     "e": "?"
+    }
+   ],
+   "things": [
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "air": 20
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "speed",
+     "thing": "ball",
+     "at": "lands"
+    }
+   ],
+   "given": [
+    {
+     "thing": "ball",
+     "at": "lands",
+     "height": 10,
+     "n": 2
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "no-solution",
+    "path": "course.0.e",
+    "hint": "No value of it makes the given fact true: check the numbers."
+   }
+  ]
+ },
+ {
+  "id": "p0154",
+  "source": "gpt-oss",
+  "text": "A marble is dropped from a balcony 4 m high onto a trampoline with an effective spring constant of 200 N m⁻¹. How far does the trampoline depress?",
+  "ms": 60099,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A marble is dropped from rest from the edge of a 4 m balcony onto a spring representing a trampoline with stiffness 200 N/m. Find the greatest compression of the spring.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 4
+    },
+    {
+     "piece": "spring",
+     "k": 200,
+     "gap": 0
+    }
+   ],
+   "things": [
+    {
+     "id": "marble",
+     "is": "marble",
+     "start": {
+      "at": "cliff.edge"
+     },
+     "story": [
+      {
+       "do": "fly",
+       "until": "lands"
+      },
+      {
+       "do": "spring",
+       "on": "spring"
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "compression",
+     "thing": "marble",
+     "at": "compressed"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "compression",
+    "at": "compressed",
+    "thing": "marble",
+    "value": 0.6260990336999411,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "c028",
+  "source": "claude",
+  "text": "A bucket of mass 4 kg is whirled in a vertical circle of radius 0.9 m. What is the least speed at the top for the water to stay in?",
+  "ms": 2248,
+  "ok": true,
+  "outside": {
+   "kind": "circle",
+   "why": "motion in a vertical circle"
+  },
+  "rounds": 0,
+  "restate": "A bucket moves in a vertical circle of radius 0.9 m. The question asks for the minimum speed at the top of the circle to maintain tension or keep water in, which is circular motion."
+ },
+ {
+  "id": "c050",
+  "source": "claude",
+  "text": "A firework rocket accelerates straight up at 15 m/s^2 for 3 s, then its fuel runs out. How high does it get?",
+  "ms": 64615,
+  "ok": false,
+  "outside": null,
+  "rounds": 2,
+  "restate": "A rocket starts from the ground and accelerates straight up at 15 m/s^2 for 3 seconds, then its fuel runs out and it flies freely under gravity until it reaches its maximum height.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "length": 100
+    }
+   ],
+   "things": [
+    {
+     "id": "rocket",
+     "is": "rocket",
+     "start": {
+      "at": "ground.start"
+     },
+     "moves": {
+      "speed": 0,
+      "accel": 15,
+      "dir": "up",
+      "until": 3
+     },
+     "story": [
+      {
+       "do": "drive",
+       "accel": 15,
+       "until": {
+        "time": 3
+       }
+      },
+      {
+       "do": "fly",
+       "until": {
+        "height": "max",
+        "dir": "down"
+       }
+      }
+     ]
+    }
+   ],
+   "asks": [
+    {
+     "q": "max height",
+     "thing": "rocket"
+    }
+   ]
+  },
+  "errors": [
+   {
+    "code": "never-lands",
+    "path": "things.rocket.stage 1",
+    "hint": "Its path never meets a surface: give the ground, or what it lands on."
+   }
+  ]
+ },
+ {
+  "id": "p0118",
+  "source": "gpt-oss-20b",
+  "text": "\"Given a 5‑kg mass is thrown off a 3‑m high cliff at 12 m s⁻¹ forming a <30° angle with the horizontal line, calculate the horizontal distance travelled as soon as it first contacts the ground\"",
+  "ms": 2463,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A 5 kg mass is thrown from the edge of a 3 m cliff at 12 m/s, 30° above the horizontal, and lands on the ground below.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 3
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "mass",
+     "is": "mass",
+     "mass": 5,
+     "start": {
+      "at": "cliff.edge"
+     },
+     "launch": {
+      "speed": 12,
+      "angle": 30
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "mass",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "mass",
+    "value": 16.68763348927316,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0164",
+  "source": "llama",
+  "text": "a llama is walking on a treadmill which is on a cruise ship sailing north at 10 m/s, how far does the llama move relative to the sea in 5 seconds",
+  "ms": 58135,
+  "ok": true,
+  "outside": {
+   "kind": "relative-velocity",
+   "why": "relative velocity of multiple moving reference frames (llama on treadmill on a ship)"
+  },
+  "rounds": 0
+ },
+ {
+  "id": "c036",
+  "source": "claude",
+  "text": "Twelve metres per second, thirty degrees above the horizontal, from a cliff forty metres high. How long until it hits the sea?",
+  "ms": 928,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A projectile is launched from the edge of a 40 m high cliff at 12 m/s, 30° above the horizontal, and falls into the sea below.",
+  "scene": {
+   "course": [
+    {
+     "piece": "cliff",
+     "height": 40
+    },
+    {
+     "piece": "water"
+    }
+   ],
+   "things": [
+    {
+     "id": "projectile",
+     "is": "projectile",
+     "start": {
+      "at": "cliff.edge"
+     },
+     "launch": {
+      "speed": 12,
+      "angle": 30
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "projectile",
+     "at": "lands"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "lands",
+    "thing": "projectile",
+    "value": 3.53424919658701,
+    "unit": "s"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "c037",
+  "source": "claude",
+  "text": "A ball is kicked at 22 ft/s at 35° from the ground. Find its range in metres.",
+  "ms": 1325,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A ball is kicked from the ground at 22 ft/s = 6.7056 m/s (× 0.3048) at 35° above the horizontal, and lands on the ground. Find the horizontal range.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 6.7056,
+      "angle": 35,
+      "by": "person"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "range",
+     "thing": "ball",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "range",
+    "thing": "ball",
+    "value": 5.96360212405683,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it leaves a hand 1.6 m above the ground (not given)"
+  ]
+ },
+ {
+  "id": "c015",
+  "source": "claude",
+  "text": "Two trains start 2 km apart on the same track and head towards each other at 20 m/s and 30 m/s. When and where do they meet?",
+  "ms": 6559,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "Train A starts at the beginning of the track moving forwards at 20 m/s. Train B starts 2000 m along the track moving backwards at 30 m/s towards Train A. Find the time and distance from the start when they meet.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "rails"
+    }
+   ],
+   "things": [
+    {
+     "id": "A",
+     "is": "train",
+     "moves": {
+      "speed": 20
+     }
+    },
+    {
+     "id": "B",
+     "is": "train",
+     "start": {
+      "at": "ground.start",
+      "along": 2000
+     },
+     "moves": {
+      "speed": 30,
+      "dir": "back"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "A",
+     "at": "meet",
+     "with": "B"
+    },
+    {
+     "q": "distance",
+     "thing": "A",
+     "at": "meet",
+     "with": "B",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "at": "meet",
+    "thing": "A",
+    "value": 40,
+    "unit": "s"
+   },
+   {
+    "q": "distance",
+    "at": "meet",
+    "thing": "A",
+    "value": 800,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "p0186",
+  "source": "llama",
+  "text": "a crane lifts a 1000 kg load 20 m into the air, then drops it, which falls and hits a conveyor belt moving at 3 m/s, find the speed of the load after hitting the conveyor belt",
+  "ms": 2104,
+  "ok": true,
+  "outside": {
+   "kind": "collision-only",
+   "why": "a collision with a moving conveyor belt requiring impulse and momentum"
+  },
+  "rounds": 0
+ },
+ {
+  "id": "c006",
+  "source": "claude",
+  "text": "yo if i chuck my phone off the top deck of a bus doing 30mph how far does it go before it smashes",
+  "ms": 2040,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The bus moves at 30 mph = 13.4112 m/s (× 0.44704). The phone is let go from the top deck with no relative speed, so it carries the bus's speed and falls to the road. Height of top deck not given.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "road"
+    }
+   ],
+   "things": [
+    {
+     "id": "bus",
+     "is": "bus",
+     "moves": {
+      "speed": 13.4112
+     }
+    },
+    {
+     "id": "phone",
+     "is": "phone",
+     "start": {
+      "in": "bus",
+      "spot": "roof"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "phone",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "phone",
+    "value": 10.493738233161833,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it starts 3 m above the road in the bus (not given)"
+  ]
+ },
+ {
+  "id": "p0006",
+  "source": "gemini-lite",
+  "text": "A stunt cyclist rides off the edge of a ramp tilted up at 15 degrees at 12 m/s. The landing ramp is a slope at 45 degrees. Where does he touch down?",
+  "ms": 993,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "The cyclist leaves the lip of a 15° ramp at 12 m/s along the ramp, flies through the air, and lands on a 45° slope that starts below the lip.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ramp",
+     "angle": 15
+    },
+    {
+     "piece": "slope",
+     "angle": 45
+    }
+   ],
+   "things": [
+    {
+     "id": "cyclist",
+     "is": "cyclist",
+     "start": {
+      "at": "ramp.lip"
+     },
+     "launch": {
+      "speed": 12,
+      "angle": 15
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "distance",
+     "thing": "cyclist"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "distance",
+    "thing": "cyclist",
+    "value": 34.76608756581216,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "the ramp is 5 m long (not given)",
+   null
+  ]
+ },
+ {
+  "id": "c066",
+  "source": "claude",
+  "text": "The water from a fountain nozzle at ground level comes out at 9 m/s at 70 degrees. A pigeon sits on a lamp post 3.5 m tall 2 m away. Does the water hit it?",
+  "ms": 1890,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "Water is launched from a fountain nozzle on the ground at 9 m/s at 70° to the horizontal. A pigeon is on a lamp post (box) 3.5 m high, standing 2 m away. Does the water hit the pigeon?",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "plaza"
+    },
+    {
+     "piece": "box",
+     "is": "lamp post",
+     "gap": 2,
+     "length": 0.5,
+     "height": 3.5
+    },
+    {
+     "piece": "ground"
+    }
+   ],
+   "things": [
+    {
+     "id": "water",
+     "is": "water",
+     "start": {
+      "at": "ground.start"
+     },
+     "launch": {
+      "speed": 9,
+      "angle": 70
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "height",
+     "thing": "water",
+     "at": {
+      "distance": 2
+     }
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "height",
+    "at": {
+     "distance": 2
+    },
+    "thing": "water",
+    "value": 3.4263969310068307,
+    "unit": "m"
+   }
+  ],
+  "assumed": []
+ },
+ {
+  "id": "c064",
+  "source": "claude",
+  "text": "What happens if you throw a ball forwards at 10 m/s from a car going backwards at 10 m/s?",
+  "ms": 1435,
+  "ok": true,
+  "outside": null,
+  "rounds": 0,
+  "restate": "A car moves backwards at 10 m/s. A ball is thrown forwards at 10 m/s relative to the car, so its speed relative to the ground is zero. It falls to the road. Window height not given.",
+  "scene": {
+   "course": [
+    {
+     "piece": "ground",
+     "is": "road"
+    }
+   ],
+   "things": [
+    {
+     "id": "car",
+     "is": "car",
+     "moves": {
+      "speed": 10,
+      "dir": "back"
+     }
+    },
+    {
+     "id": "ball",
+     "is": "ball",
+     "start": {
+      "in": "car",
+      "spot": "window"
+     },
+     "launch": {
+      "speed": 10,
+      "angle": 0,
+      "dir": "forward"
+     }
+    }
+   ],
+   "asks": [
+    {
+     "q": "time",
+     "thing": "ball"
+    },
+    {
+     "q": "distance",
+     "thing": "ball",
+     "along": "ground"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "q": "time",
+    "thing": "ball",
+    "value": 0.4948716593053935,
+    "unit": "s"
+   },
+   {
+    "q": "distance",
+    "thing": "ball",
+    "value": 9.89743318610787,
+    "unit": "m"
+   }
+  ],
+  "assumed": [
+   "it starts 1.2 m above the road in the car (not given)"
+  ]
+ },
+ {
+  "id": "p0091",
+  "source": "gpt-oss-20b",
+  "text": "Yo so my mate lobs a phone out the bus window lol how far does it go",
+  "ms": 2308,
+  "ok": true,
+  "outside": {
+   "kind": "other",
+   "why": "Missing necessary numerical data such as bus speed and launch speed to form a complete scene."
+  },
+  "rounds": 0,
+  "restate": "A bus is moving. A phone is thrown out of its window and lands on the road. Bus speed and launch details are missing from the question."
+ }
+]

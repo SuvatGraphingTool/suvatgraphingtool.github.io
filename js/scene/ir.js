@@ -53,7 +53,7 @@ export const REAL_SIZE = {
 };
 // (vehicles a thing let go inside comes back down onto, rather than out onto the road)
 const OPEN = /\b(drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
-const CLOSED = (is, spot) => (spot === 'hand' || spot === 'floor') && !OPEN.test(is || '');
+const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !OPEN.test(is || '')) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
 const say = (assumed, what) => { if (!assumed.includes(what)) assumed.push(what); };
 
@@ -283,7 +283,7 @@ export function compile(S0) {
       // no point to stand over: "above" is the pivot's height over the ground, "clear" the lowest point's
       const x0 = 0, y0 = surfaces[0]?.y1 ?? 0;
       // ("above" no longer than the rope would swing it into the ground: it is how far the lowest point is above it)
-      P = [x0, y0 + (fin(l.above) && l.above > L ? l.above : L + (fin(l.clear) ? l.clear : l.above))];
+      P = [x0, y0 + (fin(l.above) && l.above >= L ? l.above : L + (fin(l.clear) ? l.clear : l.above))];
     } else {
       // a crane or a ceiling: the pivot over the start of the course, high enough to swing clear
       P = [anchors[l.over] ? anchors[l.over][0] : 0, (anchors[l.over] ? anchors[l.over][1] : 0) + L + (fin(l.clear) ? l.clear : 1)];
@@ -497,7 +497,10 @@ export function answer(S, run, compiled) {
         const evFrom = fin(a.fromLanding) ? eventFor(run, thing, 'lands', a.fromLanding) : null;
         const ref = a.from && run.bodies[a.from] ? run.bodies[a.from].at(E.t).p : anchorAt ? [anchorAt[0], anchorAt[1], 0] : evFrom ? evFrom.p : a.from === 'start' ? b.at(0).p : start.p;
         // along a slope (it stops, reaches the end, meets the spring): the distance along it; through the air: over the ground
-        const onSlope = (['stops', 'end', 'compressed', 'leaves'].includes(E.kind) || evFrom || alongPiece || a.along === 'slope' || a.along === 'surface') && a.along !== 'ground';
+        // (it lands on a slope: "how far down the slope" — measured along it)
+        const landSf = E.kind === 'lands' && compiled.world?.surfaces?.find((q) => q.id === E.on);
+        const ontoSlope = landSf && Math.abs(landSf.y2 - landSf.y1) > 1e-9 && Math.abs(landSf.x2 - landSf.x1) > 1e-9 && !a.along;
+        const onSlope = (['stops', 'end', 'compressed', 'leaves'].includes(E.kind) || evFrom || alongPiece || ontoSlope || a.along === 'slope' || a.along === 'surface') && a.along !== 'ground';
         value = a.along === 'ground' || a.q === 'range' ? Math.abs(E.p[0] - ref[0]) : onSlope ? vec.len(vec.sub(E.p, ref)) : Math.hypot(E.p[0] - ref[0], E.p[2] - ref[2]);
         if (a.signed) value = E.p[0] - ref[0];
         unit = 'm'; break;
