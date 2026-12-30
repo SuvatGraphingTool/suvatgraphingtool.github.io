@@ -24,7 +24,7 @@
 // how wide the bus is, where the crane's mast stands.
 
 import { figureOf3 } from '../render/recipe3d.js';
-import { buildCourse, CREATURE } from '../render/course3d.js';
+import { buildCourse, creatureOf } from '../render/course3d.js';
 import { T, num } from '../notation.js';
 import { normaliseSet } from './set.js';
 import { holdArrows } from '../render/util.js';
@@ -96,7 +96,7 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
   if (/^(lift|elevator|lift cage|cage|hoist|lift car)s?$/.test(lo)) return { family: 'lift', sprite: 'none' };
   if (/\b(motorbike|motorcycle|motor bike|scooter|moped|dirt bike|stunt bike)s?$/.test(lo)) return { family: 'motorbike', sprite: 'none' };
   if (/\b(boat|launch|ferry|yacht|barge|narrowboat|motorboat|speedboat|riverboat|steamer|tug|lifeboat|dinghy)s?$/.test(lo)) return { family: 'boat', sprite: 'none' };
-  if (CREATURE[lo]) return { family: 'creature', sprite: 'none' };
+  if (creatureOf(lo)) return { family: 'creature', sprite: 'none' };
   if (/^(skier|snowboarder|ski[ -]?jumper|downhill skier|slalom skier)s?$/.test(lo)) return { family: 'skier', sprite: 'none' };
   if (PEOPLE.test(lo) || new RegExp(`${WHO.source.slice(0, -2)}$`, 'i').test(lo)) return { family: 'person', sprite: 'jumper' };
   if (/^(block|crate|box|brick|sledge|sled|trolley|load|package)$/.test(lo)) return { family: 'block', sprite: 'none' };
@@ -140,7 +140,7 @@ function sizeFor(family, o) {
     case 'lorry': return { lift: 3.85, r: 5, top: 4.1 };
     case 'train': return { lift: 4.2, r: 7, top: 4.5, dx: 7 };   // (on the locomotive, clear of whoever rides the wagon)
     case 'plane': return { lift: 2, r: 9.5, top: 4.6 };
-    case 'creature': { const C = CREATURE[o.noun] || CREATURE.goat; return { lift: C.H * 0.75, r: C.L * 0.7, top: C.H * 1.3 }; }
+    case 'creature': { const C = creatureOf(o.noun) || creatureOf('goat'); return { lift: C.H * 0.75, r: C.long / 2, top: C.top }; }
     case 'skier': return { lift: 0.9, r: 1, top: 1.75 };
     case 'lift': return { lift: 2.75, r: 1.6, top: 2.9 };   // (a lift car 2.4 m tall: js/render/course3d.js liftMover)
     case 'motorbike': return { lift: 1.75, r: 1.3, top: 1.8 };
@@ -305,7 +305,7 @@ export function sceneLike(result, { title = '' } = {}) {
       pos, vel, zAt: (t) => pos(t).z, speed(t) { const v = vel(t); return Math.hypot(v.x, v.y, v.z); },
       face: facer(segs, fam.family),
       flight: fly ? [fly.t0, Math.min(fly.t1, tMax)] : null,
-      drives: segs.length > 0 && segs.every((s) => s.kind === 'drive'),
+      drives: segs[0]?.kind === 'drive' && segs.every((s) => s.kind === 'drive' || s.kind === 'wait'),
       segs,
     };
     const sz = sizeFor(fam.family, o); if (sz) b.size = sz;
@@ -414,7 +414,7 @@ export function sceneLike(result, { title = '' } = {}) {
     && sloped.length > 0 && sloped.every((s) => Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < 9);
   // inside a house, a school, a sports hall: said by the set, or by what it stands on, and small enough to be in a room
   const setIs = (Array.isArray(S.set) ? S.set : []).map((q) => q?.kind), words = [title, edgeIs, ...nouns, ...shapes.map((q) => q.is || ''), ...(Array.isArray(S.set) ? S.set.map((q) => q?.name || '') : [])].join(' ');
-  const inside = !setIs.includes('lab') && ((byHand && /\b(floor|tiles?|lino|carpet)\b/.test(words.toLowerCase()) && !OUTDOORS.test(title)) || setIs.includes('room') || setIs.includes('gym') || (STAND === 'stand' && INDOORS.test(edgeIs) && !OUTDOORS.test(words)) || (INDOORS.test(words) && !OUTDOORS.test(words) && !setIs.some((k) => k && k !== 'field')));
+  const inside = !setIs.includes('lab') && ((byHand && /\b(floor|tiles?|lino|carpet)\b/.test(words.toLowerCase()) && !OUTDOORS.test(title)) || setIs.includes('room') || setIs.includes('gym') || (STAND === 'stand' && INDOORS.test(edgeIs) && !OUTDOORS.test(words)) || (INDOORS.test(words) && !OUTDOORS.test(edgeIs === 'cliff' && !/cliff/i.test(title) ? words.replace(/\bcliff\b/, '') : words) && !setIs.some((k) => k && k !== 'field')));
   const homely = inside && !bench && !workshop && !hasWell && !waterLow && bw < 16 && box.yHi < 7 && !strings0 && !bodies.some((b) => ['car', 'bus', 'lorry', 'train', 'plane', 'boat', 'motorbike', 'lift', 'skier'].includes(b.family)) && (!standsUp || STAND === 'stand') && !shapes.some((q) => ['slope', 'hill', 'ramp', 'spring', 'gap', 'water'].includes(q.piece));
   // an open place that is not a field — the Moon, an ice rink, a pond, a garden path (js/render/places3d.js): on level ground
   // with nothing built on it; a small thing said to be there is there, and not on a lab bench
@@ -472,7 +472,7 @@ export function sceneLike(result, { title = '' } = {}) {
       else if (h > 2.2 && h <= 9) supports.push({ kind: 'mast', x: p0.x, y: under, top: p0.y, r: b.size?.r || 0.15 });   // (let go from a clamp on a tall stand)
       else if (h > 2.2) props.push({ kind: 'tower', x: p0.x + 0.15, h: p0.y, w: Math.max(2.4, Math.min(12, h * 0.2)) });
       else supports.push({ kind: 'wall', x: p0.x, y: under, top: p0.y });
-    } else supports.push({ kind: b.family === 'creature' ? 'rock' : 'wall', x: p0.x, y: under, top: p0.y, key: b.key, len: b.family === 'creature' ? (CREATURE[b.noun] || CREATURE.goat).L : 0.9 });
+    } else supports.push({ kind: b.family === 'creature' ? 'rock' : 'wall', x: p0.x, y: under, top: p0.y, key: b.key, len: b.family === 'creature' ? (creatureOf(b.noun) || creatureOf('goat')).L : 0.9 });
   }
   for (const s of supports) if (s.kind === 'thrower') props.push({ kind: 'person', x: s.x - 0.5, y: s.y });
 
@@ -708,6 +708,8 @@ export function sceneLike(result, { title = '' } = {}) {
   for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (homely ? 0.075 : 0.06)) / big, 1, homely ? 1.7 : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
   // (a block on its own: never under a sixteenth of the picture's height)
   if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * 0.062) / sub.side, 1, 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
+  // (an animal in a wide picture, bigger than life, as the small things are)
+  for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt && !b.flight) { const k = clamp((frameH * 0.075) / b.size.top, 1, 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
   if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
   if (sub.family === 'plank') sub.vscale = clamp((frameH * 0.12) / sub.long.L, 1.8, 6);   // (a board drawn half as big again at least: it is thin, and seen edge on)
 
@@ -791,7 +793,7 @@ export function sceneLike(result, { title = '' } = {}) {
   plan.hazeMix = 0.12;
   // (a room as high as the camera sees: its back wall up past the top of the picture)
   if (indoor) { const top = ref.pos[1] + Math.max(0, ref.pos[2] + 2.6) * Math.tan(((fov / 2 - pitch + 3) * Math.PI) / 180); plan.room = { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6, Math.min(top + 0.3, 7)), back: -2.6, front: Math.max(4, ref.pos[2] + 3), ...(bench ? { y0: -0.92 } : {}) }; }
-  if (homely) plan.room = { home: setIs.includes('gym') ? 'hall' : roomKind(words), x0: Math.min(F.x0, box.xLo), x1: Math.max(F.x1, box.xHi), back: -2.2, front: Math.max(4, ref.pos[2] + 1.5), h: Math.max(2.7, box.yHi + 0.9), stand: STAND === 'stand' ? { what: edgeIs, x: first.edge[0], h: first.edge[1], L: lengthOf(edgeIs) ?? 1 } : null };
+  if (homely) plan.room = { things: bodies, tMax, home: setIs.includes('gym') ? 'hall' : roomKind(words), x0: Math.min(F.x0, box.xLo), x1: Math.max(F.x1, box.xHi), back: -2.2, front: Math.max(4, ref.pos[2] + 1.5), h: Math.max(2.7, box.yHi + 0.9), stand: STAND === 'stand' ? { what: edgeIs, x: first.edge[0], h: first.edge[1], L: lengthOf(edgeIs) ?? 1 } : null };
   else if (STAND === 'stand') plan.stand = { what: edgeIs, x: first.edge[0], h: first.edge[1], L: lengthOf(edgeIs) ?? 1 };
   plan.edgeKind = STAND; if (buildingAt) plan.building = buildingAt;
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;

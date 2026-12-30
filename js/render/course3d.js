@@ -25,13 +25,13 @@
 
 import { makeScenery, paintTarmac, paintDash, paintPlanks, paintStoneWall, fracture } from './scenery3d.js';
 import { put, one } from './assets3d.js';
-import { sedan, coach, quadruped, locomotive, riverBoat, motorbike } from './models3d/roadsters.js';
+import { sedan, coach, locomotive, riverBoat, motorbike } from './models3d/roadsters.js';
 import { airliner, lightPlane } from './models3d/airliner.js';
 import { chunkFields, lumpFar, stillOf, mergeStill } from './chunk3d.js';
 import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
 import { makeHomes } from './homes3d.js';
 import { makeBuildings } from './buildings3d.js';
-import { PETS, pet } from './models3d/pets.js';
+import { ANIMALS, animal, animalFor } from './models3d/animals.js';
 import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
 
@@ -357,9 +357,10 @@ export function buildCourse(c, plan) {
   /* ── the movers ────────────────────────────────────────────────────────────── */
   for (let b of things) {
     const f = b.family;
+    if (/cannon ?ball/.test(b.noun || '') && b.segs?.[0]?.kind === 'fly' && Math.abs(b.vel(b.t0 + 1e-3).x) > 0.5 && !(plan.riders || []).some((r) => r.key === b.key)) cannon(b);
     // (an animal on a skateboard: the board under it, made to its size, and it that much higher)
     if (b.board && !b.rider) {
-      const spec = objectOf(b.board), L0 = b.obj ? b.obj.size[0] * (b.vscale || 1) : (CREATURE[b.noun] || PETS[b.noun] || {}).L || 0.5;
+      const spec = objectOf(b.board), L0 = b.obj ? b.obj.size[0] * (b.vscale || 1) : creatureOf(b.noun)?.L || 0.5;
       if (spec) { const k = Math.max(1, (L0 * 0.95) / spec.size[0]), g = group((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects.build(spec)), b0 = b, h = spec.size[1] * k; g.scale.setScalar(k); c.add(g); c.live((t) => { const p = b0.pos(t); g.position.set(p.x, p.y, p.z); turn(g, b0.face(t)); }); b = { ...b, pos: (t) => { const p = b0.pos(t); return { ...p, y: p.y + h }; } }; }
     }
     if (f === 'car') carMover(b);
@@ -2098,7 +2099,53 @@ export function buildCourse(c, plan) {
   }
 
   /** A train: an open wagon (its floor 1.2 m up, where the one who rides it stands), a locomotive ahead, a wagon behind. */
-  function train(b) { return kitTrain(b); }
+  function train(b) { return /tram/.test(b.noun || '') ? tram(b) : kitTrain(b); }
+
+  /** The small things' own builder (js/render/objects3d.js), one for the stage. */
+  function smalls() { return (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects; }
+
+  /** A tram: two low cars joined by a bellows, glass all along them, a pantograph up to the wire over the line. */
+  function tram(b) {
+    const g = group(), L = 9.2, y0 = 0.34, W = 2.45, green = '#1f6f5c', cream = '#f1ead8', half = (s) => { const pt = (x, y) => [x * s, y], skin = [[0.3, 0.3], [L - 0.7, 0.3], [L - 0.05, 0.62], [L - 0.05, 1.25], [L - 0.95, 3.05], [0.3, 3.05]].map(([x, y]) => pt(x, y)), glass = [[0.55, 1.3], [L - 0.09, 1.3], [L - 0.85, 2.72], [0.55, 2.72]].map(([x, y]) => pt(x, y)), wh = [];
+      for (const x of [2.1, 3.9, L - 2.6, L - 1.2]) wh.push({ s: 'cyl', r: 0.31, h: 0.12, at: [x * s, 0.31, 0.72], rot: [90, 0, 0], m: 'iron', mirror: 'z' });
+      return [{ s: 'slab', p: s < 0 ? [...skin].reverse() : skin, w: W, b: 0.09, at: [0, 0, 0], m: 'gloss', c: cream }, { s: 'slab', p: s < 0 ? [...glass].reverse() : glass, w: W + 0.03, b: 0.03, at: [0, 0, 0], m: 'gloss', c: '#1c2a33' }, { s: 'box', d: [L - 1.2, 0.62, W + 0.05], b: 0.04, at: [(L / 2 - 0.15) * s, 0.85, 0], m: 'gloss', c: green }, { s: 'box', d: [L - 1.6, 0.26, W - 0.3], b: 0.08, at: [(L / 2 - 0.3) * s, 3.15, 0], m: 'gloss', c: '#c9cdca' },
+        ...[1.15, 4.9].flatMap((x) => [-1, 1].map((q) => ({ s: 'box', d: [0.62, 2.2, 0.03], b: 0.02, at: [(x + q * 0.33) * s, 1.6, W / 2 + 0.05], m: 'gloss', c: green, mirror: 'z' }))), ...[1.15, 4.9].flatMap((x) => [-1, 1].map((q) => ({ s: 'box', d: [0.44, 1.35, 0.03], b: 0.02, at: [(x + q * 0.33) * s, 1.85, W / 2 + 0.062], m: 'gloss', c: '#26363f', mirror: 'z' }))), ...[2.6, 3.7, 6.2, 7.2].map((x) => ({ s: 'box', d: [0.06, 1.42, 0.03], at: [x * s, 2.01, W / 2 + 0.03], m: 'gloss', c: cream, mirror: 'z' })), { s: 'ball', d: [0.08, 0.17, 0.3], at: [(L - 0.02) * s, 0.86, 0.8], m: 'white', mirror: 'z' }, ...wh]; };
+    const O = smalls(); g.add(O.build({ parts: [...half(1), ...half(-1), ...[-0.2, -0.07, 0.07, 0.2].map((x) => ({ s: 'box', d: [0.09, 2.6, W - 0.12], b: 0.04, at: [x, 1.65, 0], m: 'rubber', c: '#24272b' })), { s: 'tube', p: [[-2.6, 3.3, 0], [-1.5, 4.25, 0], [-2.5, 5.2, 0]], r: 0.035, m: 'iron' }, { s: 'box', d: [0.12, 0.05, 1.5], at: [-2.5, 5.22, 0], m: 'iron' }, { s: 'box', d: [0.9, 0.1, 0.9], at: [-2.6, 3.33, 0], m: 'iron' }] }));
+    c.add(g);
+    // the wire over it, and the poles that hold the wire
+    const xs = [b.pos(0).x, b.pos(plan.tMax).x], xa = Math.min(...xs) - 90, xb = Math.max(...xs) + 90, y = groundAt(xs[0]) + y0 + 5.26, zp = -3.6, iron = matt(0x39424a, { roughness: 0.6 }), wire = mesh(new THREE.CylinderGeometry(0.014, 0.014, xb - xa, 6).rotateZ(Math.PI / 2), iron, false); wire.position.set((xa + xb) / 2, y, 0); c.add(wire);
+    const at0 = []; for (let x = Math.ceil(xa / 28) * 28; x < xb; x += 28) at0.push(x); const M = new THREE.Matrix4(), post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.1, y + 0.9, 12).translate(0, (y + 0.9) / 2, 0), iron, at0.length), arm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, -zp + 0.15, 8).rotateX(Math.PI / 2), iron, at0.length); at0.forEach((x, i) => { post.setMatrixAt(i, M.makeTranslation(x, 0, zp)); arm.setMatrixAt(i, M.makeTranslation(x, y + 0.12, zp / 2)); }); post.castShadow = arm.castShadow = true; c.add(post, arm);
+    c.live((t) => { const p = b.pos(t); g.position.set(p.x, p.y + y0, p.z); });
+  }
+
+  /** A scrapyard's magnet: an iron disc on three chains, on two cables from a trolley that runs along a crane's jib. */
+  function liftMagnet(b) {
+    const load = things.find((q) => q !== b), up = load?.family === 'car' ? 1.5 : load?.size?.top || 0.5, y0 = b.pos(0).y, xa = b.pos(0).x, xb = b.pos(plan.tMax).x, xm = Math.min(xa, xb) - 8, yj = y0 + up + 6, gy = groundAt(xm), zc = -0.0, yel = matt(0xe9a92a, { roughness: 0.55 }), dk = matt(0x2b2e33, { roughness: 0.6 }), x1 = Math.max(xa, xb) + 5;
+    const sticks = [], st = (a, q, r = 0.07) => sticks.push([a, q, r]), box3 = (x, s, y, z) => [[x - s, y, z - s], [x + s, y, z - s], [x + s, y, z + s], [x - s, y, z + s]], s = 0.85;
+    const zt = -2.6; for (let y = gy, k = 0; y < yj - 0.1; y += 1.9, k++) { const Y = Math.min(yj, y + 1.9), A = box3(xm, s, y, zt), B = box3(xm, s, Y, zt); for (let i = 0; i < 4; i++) { st(A[i], B[i], 0.09); st(B[i], B[(i + 1) % 4], 0.05); st(A[(i + k) % 4], B[(i + k + 1) % 4], 0.05); } }
+    // (its jib runs forward over the line of the load, and along it)
+    for (const [Y, z] of [[yj, zc - 0.6], [yj, zc + 0.6], [yj + 1.3, zc]]) st([xm - 6, Y, z], [x1, Y, z], 0.08);
+    for (let x = xm - 6, k = 0; x < x1 - 0.1; x += 1.7, k++) { const X = Math.min(x1, x + 1.7); for (const z of [zc - 0.6, zc + 0.6]) { st([x, yj, z], [(x + X) / 2, yj + 1.3, zc], 0.045); st([(x + X) / 2, yj + 1.3, zc], [X, yj, z], 0.045); } st([x, yj, zc - 0.6], [x, yj, zc + 0.6], 0.045); }
+    for (const [dx, dz] of [[-s, -s], [s, -s], [s, s], [-s, s]]) st([xm + dx, yj, zt + dz], [xm + dx * 0.6, yj + 0.1, zc + dz * 0.5], 0.09);
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 8), im = new THREE.InstancedMesh(geo, yel, sticks.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0); sticks.forEach(([a, q, r], i) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), l = d.length(); im.setMatrixAt(i, M.compose(A.addScaledVector(d, 0.5), Q.setFromUnitVectors(U, d.normalize()), new THREE.Vector3(r, l, r))); }); im.castShadow = true; c.add(im);
+    c.add(at(rbox(2.4, 1.6, 1.6, 0.05, matt(0x8d8f92)), xm - 5, yj - 0.9, zc), at(rbox(1.7, 1.9, 1.6, 0.1, yel), xm + 1.2, yj - 1.1, zt + 1.6), at(rbox(1.75, 0.9, 1.4, 0.05, std({ color: 0x9fc4d6, roughness: 0.1, metalness: 0.5 })), xm + 1.22, yj - 0.85, zt + 1.6));
+    const g = group(), disc = mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.32, 40), dk); disc.position.y = 0.16; g.add(disc, at(mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.18, 28), yel), 0, 0.41, 0), at(mesh(new THREE.TorusGeometry(1.1, 0.04, 8, 40).rotateX(Math.PI / 2), yel), 0, 0.2, 0));
+    const lines = []; for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.4; lines.push([[Math.cos(a) * 0.85, 0.32, Math.sin(a) * 0.85], [0, 1.9, 0], 0.028]); } const H = yj - y0 - up; for (const z of [-0.16, 0.16]) lines.push([[0, 1.95, z], [0, H, z], 0.018]);
+    for (const [a, q, r] of lines) { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), l = d.length(), o = mesh(new THREE.CylinderGeometry(r, r, l, 8), dk); o.position.copy(A.addScaledVector(d, 0.5)); o.quaternion.setFromUnitVectors(U, d.normalize()); g.add(o); }
+    g.add(at(rbox(0.3, 0.45, 0.45, 0.05, yel), 0, 2.0, 0), at(rbox(1.3, 0.3, 1.3, 0.05, dk), 0, H - 0.05, 0)); c.add(g);
+    c.live((t) => { const p = b.pos(t); g.position.set(p.x, p.y + up, p.z); });
+  }
+
+  /** The gun a cannonball leaves: its muzzle where the flight begins, its barrel along the way it sets off. */
+  function cannon(b) {
+    const p = b.pos(b.t0), v = b.vel(b.t0 + 1e-3), a = Math.atan2(v.y, Math.abs(v.x)), way = v.x < 0 ? -1 : 1, k = clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.03, 1, 6), O = smalls(), g = group(), L = 1.52, tilt = (a * 180) / Math.PI - 90;
+    // (the axle, back from the muzzle along the barrel; the wheels are as tall as that puts it above the ground, near enough)
+    const ax = -Math.cos(a) * 0.95, ay = -Math.sin(a) * 0.95, bx = -Math.cos(a) * L, by = -Math.sin(a) * L, R = 0.42, drop = p.y - groundAt(p.x) < 0.3 ? Math.max(0, R - ay * 1) : 0;
+    const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, ay - 0.24, 0.17], [ax - 1.35, ay - R + 0.05, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
+    g.add(O.build({ parts })); g.scale.set(k * way, k, k); g.position.set(p.x, p.y, p.z || 0); c.add(g);
+    // (fired from the ground, the engine's point is the muzzle: the gun stands in a shallow pit behind a bank of sandbags)
+    const under = (ay - R) * k; if (p.y - groundAt(p.x) + under < -0.02) { g.position.y += 0; const bag = matt(0xb39d72, { roughness: 0.98 }), bags = []; for (let row = 0; row < 3; row++) for (let i = 0; i < 9 - row; i++) bags.push([-2.3 * k + (i + row * 0.5) * 0.36 * k, row * 0.17 * k]); const M = new THREE.Matrix4(), im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), bag, bags.length); bags.forEach(([x, y], i) => im.setMatrixAt(i, M.makeScale(0.2 * k, 0.1 * k, 0.13 * k).setPosition(p.x + way * x - way * 0.1, groundAt(p.x) + y + 0.08 * k, -0.95 * k))); im.castShadow = im.receiveShadow = true; c.add(im); }
+  }
 
   /** A plane: a high-winged twin-engined carrier, its hatch where what it drops leaves it. */
   function plane(b) {
@@ -2150,7 +2197,7 @@ export function buildCourse(c, plan) {
 
   /** A four-legged creature: a body, a neck and head, four jointed legs; it gathers and stretches in a leap. */
   function creature(b) {
-    const C = PETS[b.noun] || CREATURE[b.noun] || CREATURE.goat, { outer, pivot, head, tail, legs } = PETS[b.noun] ? pet(THREE, C) : quadruped(THREE, C);
+    const C = creatureOf(b.noun) || creatureOf('goat'), { outer, pivot, head, tail, legs } = animal(THREE, C.key), two = !legs.some((l) => l.front), hops = /kangaroo|rabbit/.test(C.key);
     c.add(outer);
     const [f0, f1] = b.flight || [Infinity, Infinity];
     c.live((t, done, now) => {
@@ -2164,8 +2211,15 @@ export function buildCourse(c, plan) {
         if (l.front) { l.hip.rotation.z = 0.5 * leap + 0.35 * reach * (1 - leap); l.knee.rotation.z = -2.3 * leap; }   // (forelegs folded up under the chest)
         else { l.hip.rotation.z = -0.85 * leap + 0.1 * Math.sin(now / 700) * 0; l.knee.rotation.z = 0.35 * leap; }
       }
-      head.rotation.z = -0.15 - 0.25 * leap;
-      tail.rotation.z = (C.tail > 0.3 ? 2.2 : 0.6) + 0.4 * leap;
+      head.rotation.z = -0.25 * leap + 0.03 * Math.sin((now || 0) / 900); tail.rotation.z = 0.4 * leap + 0.06 * Math.sin((now || 0) / 700);
+      // on its feet and going along: a walk, then a trot, then a gallop as it is quicker for its size; a hopper hops
+      const going = !air && !done && Math.abs(v.x) > 0.05 && Math.abs(v.y) < 0.8 * Math.abs(v.x) && !/slid|slip|skat|sledg/.test(plan.words || '') ? 1 : 0;
+      if (going) {
+        const pace = Math.abs(v.x) / Math.sqrt(9.8 * C.H), run = smooth(1.2, 2.4, pace), k = (Math.abs(p.x - b.pos(b.t0).x) / (C.L * (1.1 + 1.1 * run))) * TAU, big = 0.3 + 0.35 * run;
+        if (hops) { const h = Math.abs(Math.sin(k / 2)); outer.position.y += 0.3 * C.H * h; for (const l of legs) { l.hip.rotation.z = (l.front ? 0.35 : -0.6) * h; l.knee.rotation.z = (l.front ? -0.7 : 0.5) * h; } }
+        else legs.forEach((l, i) => { const w = Math.sin(k + (two ? 0 : run > 0.5 ? (l.front ? 0 : Math.PI * 0.8) : (l.front ? 0 : Math.PI / 2)) + (i % 2 ? (two ? Math.PI : Math.PI * (1 - 0.75 * run)) : 0)); l.hip.rotation.z = big * w; l.knee.rotation.z = -0.55 * big * Math.max(0, Math.cos(k + (i % 2 ? Math.PI : 0))) * (l.front ? 1.6 : -0.6); });
+        if (!two && !hops) { pivot.rotation.z = 0.05 * run * Math.sin(k); outer.position.y += 0.05 * C.H * run * Math.abs(Math.sin(k / 2)); }
+      }
     });
   }
 
@@ -2350,6 +2404,7 @@ export function buildCourse(c, plan) {
   }
 
   function objectMover(b) {
+    if (/magnet/.test(b.noun || '') && things.length > 1 && b.pos(0).y - groundAt(b.pos(0).x) > 3) return liftMagnet(b);
     const O = (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects;
     const H = b.obj.size[1], g = group(), spin = group(), body = O.build(b.obj);
     body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
@@ -2444,23 +2499,5 @@ export function buildCourse(c, plan) {
   }
 }
 
-/* the creatures: body length and height at the shoulder (m), coats; js/scene/like3d.js reads which nouns are creatures from here */
-export const CREATURE = {
-  // (an alpine goat: a bay coat, black legs, belly, beard and a black stripe down its back, a black face with pale
-  // stripes down it, big swept horns — a goat, not a fawn)
-  goat: { L: 1.15, H: 0.72, coat: 0x9a6236, patch: 0x221d1a, face: 0x2a2420, stripe: 0xe8dcc4, horn: true, beard: true, dorsal: true },
-  kid: { L: 0.7, H: 0.45, coat: 0xe9e2d4, patch: 0x8a5a3a },
-  sheep: { L: 1.2, H: 0.75, coat: 0xeeeae0, face: 0x2a2624 },
-  lamb: { L: 0.8, H: 0.5, coat: 0xf4f1e8, face: 0x3a3430 },
-  dog: { L: 0.95, H: 0.6, coat: 0xb27a42, patch: 0xf1e6d2 },
-  cat: { L: 0.55, H: 0.28, coat: 0x6e6862, patch: 0xd8d0c4, tail: 0.5 },
-  fox: { L: 0.75, H: 0.4, coat: 0xc8642a, patch: 0xf3ede2, tail: 0.6 },
-  deer: { L: 1.5, H: 1.1, coat: 0x9a6a42, patch: 0xeee2cc },
-  horse: { L: 2.3, H: 1.6, coat: 0x6a4228, patch: 0x2a1c14 },
-  cow: { L: 2.2, H: 1.4, coat: 0xf2efe8, patch: 0x222222, horn: true },
-  pig: { L: 1.3, H: 0.7, coat: 0xe9b4a4, patch: 0xd99a8a },
-  rabbit: { L: 0.4, H: 0.22, coat: 0x9a8a78, patch: 0xf2ede4, tail: 0.1 },
-  kangaroo: { L: 1.3, H: 1.1, coat: 0xa8743e, patch: 0xe8d2b0 },
-  cheetah: { L: 1.3, H: 0.8, coat: 0xd9a54a, patch: 0x2a2018, tail: 0.8 },
-  squirrel: { L: 0.25, H: 0.14, coat: 0xa04a22, patch: 0xf0e2cc, tail: 0.25 },
-};
+/** an animal by its noun: { key, L, H at the shoulder, top, long } in metres (js/render/models3d/animals.js), or null */
+export const creatureOf = (noun) => { const key = animalFor(noun); return key ? { key, ...ANIMALS[key] } : null; };

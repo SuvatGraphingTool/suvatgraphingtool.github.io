@@ -145,7 +145,8 @@ function drive(st, step) {
   const a = v3(step.a), { p } = st;
   // a stage with its own heading turns the motion onto it, keeping the speed along it: a plane's
   // wheels touching the runway keep its speed along the ground and lose its sink
-  const v = step.along ? mul(v3(step.along), dot(st.v, v3(step.along))) : st.v;
+  // (a leg said to be at a speed of its own — 300 m in 40 s, a rest, then 500 m in 60 s — is at that speed)
+  const v = fin(step.speed) && step.dir ? mul(v3(step.dir), step.speed) : step.along ? mul(v3(step.along), dot(st.v, v3(step.along))) : st.v;
   const at = (t) => ({ p: add(add(p, mul(v, t)), mul(a, 0.5 * t * t)), v: add(v, mul(a, t)) });
   const u = step.until || {};
   let T = Infinity, ev = null;
@@ -169,8 +170,8 @@ function drive(st, step) {
   }
   const seg = { kind: 'drive', t0: st.t, t1: st.t + T, at: (t) => at(t - st.t) };
   // (a stage may name the moment it ends: a plane's run along the runway ends as it "lifts off")
-  const kind = typeof step.name === 'string' && ev ? step.name : ev;
-  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: kind && { kind } };
+  const kind = typeof step.name === 'string' && ev ? step.name : ev, was = kind === ev ? {} : { was: ev };
+  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: kind && { kind, ...was } };
 }
 
 /** carried by another body: the same offset from it all the way */
@@ -337,7 +338,8 @@ function fire(st, step, W, tl, B) {
 /** at rest (or hanging still) */
 function wait(st, step) {
   const u = step.until || {};
-  const T = fin(u.t) ? u.t : Infinity;
+  // ("until 20" on a rest that begins at 40 s is a rest of 20 s)
+  const T = fin(u.dt) ? st.t + u.dt : fin(u.t) ? (u.t <= st.t && st.t > 0 ? st.t + u.t : u.t) : Infinity;
   // waiting to be struck while it is moving (a truck going along at 1 m/s when the other runs into it): it goes on
   // at its own velocity until it is hit; any other wait is at rest
   const v0 = u.hitBy && len(st.v || [0, 0, 0]) > EPS ? st.v.slice() : null;
