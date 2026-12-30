@@ -57,7 +57,8 @@ export const REAL_SIZE = {
 };
 // (vehicles a thing let go inside comes back down onto, rather than out onto the road)
 const OPEN = /\b(drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
-const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !OPEN.test(is || '')) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
+const ABOARD = (is) => OPEN.test(is || '') || (FLIES.test(is || '') && !/\b(lift|elevator|cable ?car|gondola|submarine|spaceship|spacecraft|space ?ship|shuttle)\b/i.test(is || ''));   // (let go from a broomstick or a sleigh, it falls to the ground, not onto a floor)
+const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !ABOARD(is)) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
 const WATERS = /\b(river|stream|brook|canal|ditch|creek|lake|pond|harbour|sea)\b/i;   // (a gap with water in it)
 const CABLED = /\b(lift|elevator|cage|hoist|gondola|cable ?car)\b/i;   // (held by a cable: it never falls free of its own accord)
@@ -283,7 +284,7 @@ export function compile(S0) {
       const host = byId[s.in], hp = pos[host.id], spot = s.spot || 'window';
       const floor = REAL_SIZE.floor[host.is] ?? REAL_SIZE.floor.default;
       // (carried by something already in the air — a drone 50 m up — it starts where that is; a height near the craft's own is taken as above the ground, a small one as above the craft)
-      const aloft = hp && hp[1] > 1e-9 && OPEN.test(host.is || '') && spot !== 'hand' && spot !== 'floor';
+      const aloft = hp && hp[1] > 1e-9 && ABOARD(host.is) && ((spot !== 'hand' && spot !== 'floor') || hp[1] > 5);   // (dropped by a witch 50 m up, it falls 50 m)
       const h = aloft ? (fin(s.height) ? (s.height >= hp[1] * 0.5 ? s.height - hp[1] : s.height) : 0)
         : spot === 'roof' ? (fin(s.height) ? s.height : REAL_SIZE[host.is]?.height ?? 1.5) : spot === 'hand' || spot === 'floor' ? floor + (fin(s.height) ? s.height : spot === 'hand' ? REAL_SIZE.hand : 0)
         : fin(s.height) ? s.height : (REAL_SIZE.window[host.is] ?? REAL_SIZE.window.default);
@@ -518,7 +519,15 @@ function meeting(run, A, B, t0 = 0) {
   const H = horizon(run);
   let axis = 0, big = -1;
   for (let i = 0; i <= 200; i++) { const t = t0 + (H * i) / 200, p = a.at(t), q = b.at(t); if (!p || !q) continue; for (const k of [0, 1]) { const d = Math.abs(p.p[k] - q.p[k]); if (d > big) { big = d; axis = k; } } }
-  const t = firstCross((t) => { const p = a.at(t), q = b.at(t); return p && q ? p.p[axis] - q.p[axis] : null; }, t0, t0 + H);
+  const apartAt = (t) => { const p = a.at(t), q = b.at(t); return p && q ? p.p[axis] - q.p[axis] : null; };
+  let t = firstCross(apartAt, t0, t0 + H);
+  // (still closing when the look ends — a snail after a slug: on to when they would be level, and look again there)
+  for (let k = 0; t == null && k < 4; k++) {
+    const T = t0 + H * 4 ** k, d1 = apartAt(T), d0 = apartAt(T - 1);
+    if (d1 == null || d0 == null || !(Math.abs(d1) < Math.abs(d0))) break;
+    const more = Math.abs(d1) / (Math.abs(d0) - Math.abs(d1)); if (!(more < 1e7)) break;
+    t = firstCross(apartAt, T, T + more * 1.5 + 1);
+  }
   if (t == null) return null;
   const s = a.at(t), o = b.at(t);
   // level along one line is not meeting if they are apart on the other: a stone that passes over a boat
@@ -603,6 +612,7 @@ export function answer(S, run, compiled) {
       : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height < 0 || at.from === 'start' ? start.p[1] + at.height : at.height, at.dir, start.t)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
       : eventFor(run, thing, at, a.n) || passes(run, thing, at, compiled, start.t);
+    if (E?.kind === 'meets' && fin(E.t) && E.t > (run.end || 0) && E.t < 1e7) run.end = E.t;   // (played as far as the moment asked about)
     if (E?.miss != null) { out.push({ ask: a, ok: true, value: null, why: `they never meet: when level they are ${num3(E.miss)} m apart`, miss: E.miss, t: E.t }); continue; }
     // (a height asked at a moment that never comes is not the greatest height)
     const atAMoment = a.at && !['lands', 'top', 'highest', 'max', 'peak'].includes(a.at);
@@ -774,6 +784,49 @@ function residual(S, g0, r) {
  * @returns {{ ok, errors?, answers, run, compiled, assumed, solved }}
  */
 /**
+ * The slips a small reader makes in the shape of a scene, not in what it says: an ask written as one word, a height
+ * put beside "start" and not in it, the height of a flight given a second time as a cliff, a roller coaster's drop
+ * told to slide down a sheer face, a stone thrown straight up from a cliff's edge that is asked about at the sea.
+ */
+export function meant(S0) {
+  const S = structuredClone(S0), kindOf = (p) => PIECES[p?.piece]?.kind;
+  if (typeof S.asks === 'string') S.asks = [{ q: S.asks }];
+  if (Array.isArray(S.asks)) S.asks = S.asks.map((a) => (typeof a === 'string' ? { q: a } : a)).filter(Boolean);
+  if (!Array.isArray(S.course) || !Array.isArray(S.things)) return S;
+  const refs = (from, to) => { for (const o of [...S.things.map((t) => t?.start), ...(S.asks || [])]) for (const k of ['at', 'on', 'from', 'along']) if (o?.[k] === from) o[k] = to; };
+  for (const t of S.things) {
+    if (!t || typeof t !== 'object') continue;
+    for (const k of ['air', 'height']) if (fin(t[k]) && (k === 'air' || t.moves || t.launch || t.start)) { if (!t.start?.in && !fin(t.start?.air) && !fin(t.start?.height) && !(k === 'height' && t.start?.at)) t.start = { ...(t.start || {}), [k]: t[k] }; delete t[k]; }
+  }
+  // the same height twice: "80 m above the rooftops" as a cliff of 80 m and a sleigh 80 m up — the flight's, over level roofs
+  const c0 = S.course[0], up = S.things.map((t) => t?.start).filter((s) => s && !s.at && !s.in && fin(s.air));
+  if (kindOf(c0) === 'drop' && fin(c0.height) && up.length && up.every((s) => Math.abs(s.air - c0.height) < 1e-9) && !S.things.some((t) => t?.start?.at || t?.start?.hangs)) {
+    const { height, ...rest } = c0, next = S.course[1];
+    S.course = kindOf(next) === 'flat' && !/roof/i.test(c0.is || '') ? S.course.slice(1) : [{ ...rest, piece: 'ground' }, ...S.course.slice(kindOf(next) === 'flat' ? 2 : 1)];
+  }
+  for (const t of S.things) {
+    const at = String(t?.start?.at || ''), [base, point] = at.split('.'), i = S.course.findIndex((p) => p && (p.id === base || (!p.id && p.piece === base)));
+    if (i < 0) continue;
+    const p = S.course[i], next = S.course[i + 1];
+    // sliding down a sheer drop: a track down it, smooth unless it says so
+    if (kindOf(p) === 'drop' && (t.story || []).some((st, j) => j === 0 && /^(slide|follow|roll)$/.test(st?.do || '') && (!st.on || st.on === base))) {
+      S.course[i] = { ...p, id: base, piece: 'slope', angle: fin(p.angle) ? p.angle : 40, mu: fin(p.mu) ? p.mu : 0, is: p.is || 'track' };
+      t.start.at = `${base}.top`; t.story = t.story.map((st) => (/^(slide|follow|roll)$/.test(st?.do || '') && !st.on ? { ...st, on: base } : st));
+      refs(`${base}.edge`, `${base}.top`); refs(`${base}.foot`, `${base}.bottom`);
+      if (!fin(p.angle)) t.notes = [...(t.notes || []), { text: 'the track goes down at 40° (not given; on a smooth one the speed at the bottom is the same at any angle)', path: `course[${i}].angle`, value: 40, unit: '°', word: 'the track’s angle' }];
+    }
+    // a jump of exactly the gap's width: it sets off from the brink, and lands on the far one
+    if (point === 'start' && kindOf(p) === 'flat' && kindOf(next) === 'gap' && fin(next.length) && (S.given || []).some((g) => g && (g.thing == null || g.thing === t.id) && g.distance === next.length)) {
+      t.start.at = `${base}.end`; S.course[i + 1] = { ...next, length: next.length * (1 - 1e-6) };
+    }
+    // straight up from the edge of a cliff, a tower or a roof: it comes down past the edge, to what is below
+    const L = t.launch, sheer = L && !L.by && (L.dir === 'up' || L.angle === 90 || L.angle === -90 || L.dir === 'down');
+    if (sheer && kindOf(p) === 'drop' && point === 'edge' && next && !fin(t.start.along)) t.start.along = 1e-4;
+  }
+  return S;
+}
+
+/**
  * What a reader means, said the way the engine takes it — each a slip the bench found readers making:
  * a ramp "0 m long" is one whose length was not given; a rocket with both a motor (moves) and a story
  * fires its motor first; a story that begins with a bounce while in the air falls first, and one that
@@ -781,6 +834,7 @@ function residual(S, g0, r) {
  */
 export function normalise(S0) {
   if (!S0 || typeof S0 !== 'object') return S0;
+  S0 = meant(S0);
   const S = { ...S0, asks: S0.asks && !Array.isArray(S0.asks) ? [S0.asks] : S0.asks, given: S0.given && !Array.isArray(S0.given) ? [S0.given] : S0.given };
   // "it travels 2.5 m up the plane before stopping", written as a speed of 0 at 2.5 m: where it stops
   if (Array.isArray(S.given)) S.given = S.given.map((g) => (g && g.speed === 0 && g.at && typeof g.at === 'object' && fin(g.at.distance) ? (({ speed, at, ...r }) => ({ ...r, at: 'stops', distance: at.distance }))(g) : g));

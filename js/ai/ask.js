@@ -24,6 +24,7 @@ import { plainOf } from '../notation.js';
 import { wantsOwn, saysNumber } from '../compose/sense.js';
 import { readScene, rerun, wantsScene, questionFrom, isGreeting, looksLikeEdit } from './drawn.js';
 import { calculusFrom } from '../scene/tokit.js';
+import { setupFrom } from '../scene/setups.js';
 
 const $ = (id) => document.getElementById(id);
 const PDF_MAX = 4_000_000;          // the Worker's own limit, checked here first
@@ -327,8 +328,9 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
       reply('<p class="ro-bad">I could not make that change to the scene. Say it another way, or ask the whole question again.</p>');
       return;
     }
-    // A MOTION GIVEN AS A FORMULA IN t ("v = 3t² − 12t + 5"): read from the words, the calculus kit, moving — no model asked
-    if (!a && !modes.search && drawn && calculusFrom(words)) {
+    // A MOTION GIVEN AS A FORMULA IN t ("v = 3t² − 12t + 5"): read from the words, the calculus kit, moving — no model asked.
+    // So is one of the standard arrangements (a pulley, a ladder, a bend…) with every number in its place: js/scene/setups.js
+    if (!a && !modes.search && drawn && (calculusFrom(words) || setupFrom(words))) {
       const my0 = gen;
       if (await drawScene(words.slice(0, 900), null, my0)) { remember(words, null, { drawn: words }); return; }
       if (gen !== my0) return;
