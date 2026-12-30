@@ -363,10 +363,11 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     list.forEach((t, i) => { m.setMatrixAt(i, M4.compose(V.set(t.x, t.y + t.s * 0.45, t.z), Q.setFromEuler(E.set(0, R(0, TAU), 0)), SC.set(t.s * 1.3, t.s, t.s * 1.3))); m.setColorAt(i, srgb(R(0.8, 1), R(0.85, 1), R(0.65, 0.9))); });
     done(m); return m;
   }
-  /** Undergrowth: [{ x, y, z, s }] — tufts of grass, ferns spread low, and wild flowers among them. */
-  function undergrowth(list) {
+  /** Undergrowth: [{ x, y, z, s }] — tufts of grass, ferns spread low, and wild flowers among them; by a road or a
+      railway ({ verge: true }) rough grass and a fern or two, no flowers: a verge, not a meadow. */
+  function undergrowth(list, { verge = false } = {}) {
     const g = new THREE.Group(), grass = [], fern = [], flower = [];
-    for (const t of list) { const q = rnd(); (q < 0.5 ? grass : q < 0.8 ? fern : flower).push(t); }
+    for (const t of list) { const q = rnd(); (verge ? (q < 0.82 ? grass : fern) : q < 0.5 ? grass : q < 0.8 ? fern : flower).push(t); }
     if (grass.length) g.add(tufts(grass));
     if (fern.length) {
       const n = 7, m = inst(fernGeo(), fernM, fern.length * n, false); let k = 0;

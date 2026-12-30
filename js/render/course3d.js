@@ -108,12 +108,14 @@ function paintStrata(g, w, h, bands, H) {
       // the rock at the bottom: in beds broken by joints into blocks, each joint a dark crack with a lit edge under it,
       // the blocks a little different in tone
       if (k >= 6) {
-        const bh = 0.55 * ppm;
-        for (let y = y0, row = 0; y < y1; y += bh * (0.7 + 0.6 * r()), row++) {
+        // (blocks about as tall as they are wide, a metre or two each way, so it reads as rock and not as boards)
+        let bh = 0.8 * ppm;
+        for (let y = y0, row = 0; y < y1; y += bh, row++) {
+          bh = (0.6 + 0.7 * r()) * ppm;
           let x = -r() * 60;
           while (x < w) {
-            const bw = 90 + r() * 170, tilt = (r() - 0.5) * 30;
-            g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + r() * 0.06})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw + tilt, y + bh); g.lineTo(x + tilt, y + bh); g.fill();
+            const bw = 40 + r() * 70, tilt = (r() - 0.5) * 34;
+            g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${0.05 + r() * 0.12})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw + tilt, y + bh); g.lineTo(x + tilt, y + bh); g.fill();
             if (r() < 0.7) { g.strokeStyle = 'rgba(18,16,14,0.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + bw, y); let jx = x + bw; for (let q = 1; q <= 4; q++) { jx += tilt / 4 + (r() - 0.5) * 4; g.lineTo(jx, y + (bh * q) / 4); } g.stroke(); }
             if (r() < 0.3) { g.strokeStyle = 'rgba(18,16,14,0.35)'; g.lineWidth = 1; g.beginPath(); const fx = x + r() * bw; g.moveTo(fx, y + r() * bh * 0.3); g.lineTo(fx + (r() - 0.5) * 40, y + bh * (0.5 + r() * 0.5)); g.stroke(); }
             x += bw;
@@ -476,7 +478,7 @@ export function buildCourse(c, plan) {
         list.push({ x, y: top, z, s });
       }
       for (let i = 0; i < Math.round(n / 40); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
-      c.add(SC.undergrowth(list), SC.rocks(st));
+      c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));
     }
     // behind: trees, close enough to read, back from the motion; bushes and undergrowth at their feet
     const trees = [], low = [], bush = [];
@@ -490,7 +492,7 @@ export function buildCourse(c, plan) {
     }
     const nLow = clamp(Math.round((fw + 24) * 2 * Math.min(back + 6, 36) * 0.22), 140, 900);
     for (let i = 0; i < nLow; i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
-    c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low));
+    c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(240, r * 3.4), h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
     const zr = -Math.max(plan.waterLow ? 2600 : 1600, r * 18);
@@ -505,7 +507,7 @@ export function buildCourse(c, plan) {
     const bare = [], bus = (plan.shapes || []).find((q) => q.piece === 'box' && /bus|coach/.test(String(q.is || '')));
     if (!plan.road && !plan.rails && !bus) return bare;
     const xa = Math.min(F.x0, plan.box.xLo) - 120, xb = Math.max(F.x1, plan.box.xHi) + 120, L = xb - xa, xm = (xa + xb) / 2;
-    const mownT = painted('scene3d-mown', 256, 64, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#86ad5e' : '#77a052'; g.fillRect((i * w) / 4, 0, w / 4, h); } for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${90 + Math.random() * 60},${30 + Math.random() * 30},0.35)`; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 2); } });
+    const mownT = painted('scene3d-mown', 256, 64, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#7fa458' : '#7a9f54'; g.fillRect((i * w) / 4, 0, w / 4, h); } for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${90 + Math.random() * 60},${30 + Math.random() * 30},0.35)`; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 2); } });
     const paveT = painted('scene3d-paving', 256, 256, (g, w, h) => { g.fillStyle = '#b9b5ad'; g.fillRect(0, 0, w, h); for (let k = 0; k < 600; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '60,55,50'},0.08)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(70,66,60,0.55)'; g.lineWidth = 2; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(0, (i * h) / 2); g.lineTo(w, (i * h) / 2); g.stroke(); g.beginPath(); g.moveTo((i * w) / 2, 0); g.lineTo((i * w) / 2, h); g.stroke(); } });
     const strip = (z0, z1, mat, y = 0.006, off = -1, x0 = xa, x1 = xb) => { const m = mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat, false); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; c.add(m); bare.push([z0, z1]); return m; };
     const mown = (z0, z1, x0 = xa, x1 = xb) => { const t = mownT ? tiled(mownT, (x1 - x0) / 4.8, 1) : null; if (t) t.rotation = 0; return strip(z0, z1, tintPeek(std({ map: t, color: 0xffffff, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), [0.47, 0.64, 0.33]), 0.006, -1, x0, x1); };
@@ -849,6 +851,15 @@ export function buildCourse(c, plan) {
     const run = len * Math.cos(a), H = len * Math.sin(a), W = Math.max(0.7, (block?.side || 0.3) * 2.6), th = 0.05;
     const board = rbox(len, th, W, 0.008, planks(W / 0.6, len / 1.2, 0xe8d4b4)); board.rotation.z = dir * a;
     board.position.set(foot[0] + (dir * run) / 2 + Math.sin(a) * th / 2 * dir, foot[1] + H / 2 - Math.cos(a) * th / 2, 0); c.add(board);
+    if (s.mu > 0) {
+      // rough: a sheet of coarse abrasive glued along the board, dark and gritty, its edges taped, so it reads as rough
+      // (coarse enough to see from the back of the room: grains a centimetre or two, light on dark, and raised by a bump map)
+      const gritT = painted('scene3d-grit2', 128, 128, (g, w, h) => { g.fillStyle = '#3b3631'; g.fillRect(0, 0, w, h); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 1500; i++) { const k = r(); g.fillStyle = k < 0.45 ? '#b5a993' : k < 0.7 ? '#151210' : '#7c705f'; const z = 1.5 + r() * 2.5; g.beginPath(); g.ellipse(r() * w, r() * h, z, z * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill(); } });
+      const gm = gritT ? tiled(gritT, len / 0.7, (W * 0.7) / 0.7) : null;
+      const grit = rbox(len * 0.97, 0.006, W * 0.7, 0.002, std({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.1, map: gm, bumpMap: gm, bumpScale: 3, polygonOffset: true, polygonOffsetFactor: -2 }));
+      grit.rotation.z = dir * a; grit.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.004, 0); c.add(grit);
+      for (const sz of [-1, 1]) { const tp = rbox(len * 0.97, 0.008, 0.05, 0.002, matt(0xe0b92a)); tp.rotation.z = dir * a; tp.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.005, sz * (W * 0.35 + 0.025)); c.add(tp); }
+    }
     const lipM = P.M.darkWood || matt(0x5a3e2a);
     for (const sz of [-1, 1]) { const lp = rbox(len, 0.07, 0.04, 0.008, lipM); lp.rotation.z = dir * a; lp.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, sz * (W / 2 + 0.02)); c.add(lp); }
     // the trestles: one near the top, one part way down — joiner's sawhorses: a deep beam under the board, two stout
@@ -922,6 +933,24 @@ export function buildCourse(c, plan) {
     if (H - ch > 0.05) g.add(at(rbox(cab * 0.86, H - ch + 0.04, W - 0.2, 0.1, cabM), L / 2 - cab / 2 - cab * 0.07, ch + (H - ch) / 2 - 0.02, 0));
     g.add(at(mesh(new THREE.BoxGeometry(0.03, ch * 0.32, W - 0.3), glass, false), L / 2 + 0.005, ch * 0.75, 0));
     for (const sz of [-1, 1]) g.add(at(mesh(new THREE.BoxGeometry(cab * 0.5, ch * 0.28, 0.02), glass, false), L / 2 - cab * 0.38, ch * 0.74, sz * (W / 2 + 0.005)));
+    // the cab's face and fittings: a grille, a bumper, a sun visor, the door's shut line, its steps, mirrors on arms,
+    // a fuel tank and side guards between the wheels — so it reads as a lorry and not a painted box
+    const xf = L / 2, grilleM = matt(0x1c1f23, { roughness: 0.6 });
+    g.add(at(rbox(0.05, ch * 0.3, W - 0.5, 0.02, grilleM), xf + 0.01, 0.5 + ch * 0.2, 0));
+    for (let i = 1; i < 6; i++) g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.025, W - 0.56), chrome, false), xf + 0.02, 0.5 + ch * 0.05 + (i * ch * 0.3) / 6, 0));
+    g.add(at(rbox(0.22, 0.32, W + 0.04, 0.05, matt(0x26292d)), xf + 0.04, 0.5, 0));                                // the bumper
+    g.add(at(rbox(0.3, 0.06, W - 0.2, 0.02, cabM), xf + 0.12, ch * 0.92, 0));                                   // the sun visor
+    for (const sz of [-1, 1]) {
+      const z = sz * (W / 2 + 0.006);
+      g.add(at(mesh(new THREE.BoxGeometry(0.02, ch * 0.62, 0.012), grilleM, false), xf - cab * 0.82, 0.5 + ch * 0.36, z));   // the door's back edge
+      g.add(at(mesh(new THREE.BoxGeometry(0.16, 0.02, 0.012), chrome, false), xf - cab * 0.72, ch * 0.55, z));               // its handle
+      for (const y of [0.32, 0.62]) g.add(at(rbox(0.5, 0.04, 0.22, 0.01, matt(0x9aa0a6, { metalness: 0.6, roughness: 0.4 })), xf - cab * 0.45, y, sz * (W / 2 - 0.06)));   // steps
+      const arm = mesh(new THREE.BoxGeometry(0.04, 0.04, 0.42), black, false); arm.position.set(xf - 0.12, ch * 0.78, sz * (W / 2 + 0.21)); g.add(arm);
+      g.add(at(rbox(0.1, 0.5, 0.24, 0.03, black), xf - 0.1, ch * 0.7, sz * (W / 2 + 0.44)));                            // the mirror
+      g.add(at(mesh(new THREE.BoxGeometry(0.012, 0.42, 0.18), glass, false), xf - 0.16, ch * 0.7, sz * (W / 2 + 0.44)));
+      g.add(at(rbox(boxL * 0.42, 0.34, 0.05, 0.02, matt(0x5d636a, { metalness: 0.5 })), -L / 2 + 2.95 + 0.6 + boxL * 0.21, 0.55, sz * (W / 2 - 0.08)));   // side guard
+    }
+    const tank = mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 20), paint(0xb9bec4, { metalness: 0.8, roughness: 0.3 })); tank.rotation.z = Math.PI / 2; tank.position.set(xf - cab - 0.7, 0.62, W / 2 - 0.42); g.add(tank);
     g.add(at(mesh(new THREE.BoxGeometry(L - 0.2, 0.24, 1.1), black), 0, 0.62, 0));                                  // the chassis
     for (const sz of [-1, 1]) g.add(at(mesh(new THREE.BoxGeometry(0.04, 0.14, 0.3), lamp(0xfff4d6, 0.7), false), L / 2 + 0.02, 0.85, sz * (W / 2 - 0.32)));
     const wheels = wheelSet(g, [L / 2 - cab / 2, -L / 2 + 1.6, -L / 2 + 2.95], 0.52, W, 0.32);
@@ -1091,7 +1120,7 @@ export function buildCourse(c, plan) {
 
   /** A spring fixed to a wall: a real coil, squeezed as the engine squeezes it; a smooth floor up to it. */
   function spring(sp) {
-    const x0 = sp.contact[0], y0 = sp.contact[1], L0 = sp.len0, R = sp.coilR, wire = R * 0.12, turns = Math.max(7, Math.round(L0 / (R * 0.9))), ay = sp.axisY;
+    const x0 = sp.contact[0], y0 = sp.contact[1], L0 = sp.len0, R = sp.coilR, wire = R * 0.17, turns = Math.max(7, Math.round(L0 / (R * 0.9))), ay = sp.axisY;
     const floor = (plan.surfaces || []).find((q) => q.id === `${plan.shapes.find((s) => s.piece === 'spring')?.id || 'spring'}.floor`);
     if (floor) { const x2 = Math.min(floor.x2, x0 + L0 + 0.45); const f = mesh(new THREE.PlaneGeometry(x2 - floor.x1, plan.indoor ? 0.9 : 1.6), plan.indoor ? planks(1.5, (x2 - floor.x1) / 1.2, 0xd9c4a4, { polygonOffset: true, polygonOffsetFactor: -2 }) : std({ color: 0x9aa2a8, roughness: 0.35, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 }), false); f.rotation.x = -Math.PI / 2; f.position.set((floor.x1 + x2) / 2, y0 + 0.004, 0); c.add(f); }
     // the wall it is fixed to
@@ -1558,7 +1587,7 @@ export function buildCourse(c, plan) {
     const [f0, f1] = b.flight || [0, 0];
     c.live((t, done, now) => {
       const p = b.pos(t), v = b.vel(t), u = f1 > f0 ? clamp((t - f0) / (f1 - f0), 0, 1) : 1, dir = b.face(t).dir;
-      g.position.set(p.x, p.y, p.z); g.rotation.y = dir < 0 ? Math.PI : 0;
+      g.position.set(p.x, p.y, p.z); g.rotation.y = dir < 0 ? Math.PI : 0; if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t));
       skis.rotation.z = lerp(aOff, aLand, smooth(0.15, 0.95, u));
       fig.rotation.z = -0.3 + skis.rotation.z * 0.35;
       fig.userData.animate?.({ act: 'jump', u: t - f0, vy: v.y, land: t >= f1 - 1e-6 ? t - f1 : undefined, now });
