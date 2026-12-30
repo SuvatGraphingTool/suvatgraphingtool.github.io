@@ -32,7 +32,7 @@ def head(p):
     d = smin(d, ell(q, (.040, -.045, 1.607), (.024, .026, .022)), .024)                    # cheek
     d = smin(d, ell(q, (.027, -.069, 1.667), (.026, .014, .009)), .022)                    # brow
     d = smax(d, -ell(q, (.031, -.094, 1.645), (.020, .0145, .0120)), .016)                  # the socket
-    lid = np.maximum(sphere(q, (.0305, -.0705, 1.6445), .0168), -(np.abs(q[..., 2] - 1.6440 - .10 * (q[..., 0] - .0305)) - .0054 + 10 * (q[..., 0] - .0305) ** 2))
+    lid = np.maximum(sphere(q, (.0305, -.0705, 1.6445), .0168), -(np.abs(q[..., 2] - 1.6440 - .10 * (q[..., 0] - .0305)) - .0050 + 10 * (q[..., 0] - .0305) ** 2))
     d = smin(d, lid, .0045)
     n = smin(cone(p, (0, -.078, 1.654), (0, -.0965, 1.616), .0072, .0096), sphere(q, (.0085, -.0885, 1.6115), .0066), .008)
     d = smin(d, n, .014)
@@ -106,7 +106,7 @@ def top_body(p):
     d = smin(d, cone(q, (.045, .018, 1.450), (.165, .014, 1.408), .046, .064), .05)
     E = (.352, .018, 1.190); S = (.172, .012, 1.405)
     d = smin(d, cone(q, S, E, .0650, .0520), .045)
-    d -= folds(p, (0, -.06, 1.02), (0, .3, 1), .0050, 95, .13) + folds(p, (0, .08, 1.10), (0, 0, 1), .0040, 80, .14)
+    d -= folds(p, (0, -.06, 1.02), (.25, .3, 1), .0026, 62, .12) + folds(p, (.05, .08, 1.10), (-.3, 0, 1), .0024, 58, .14)
     for s in (1, -1): d -= folds(p, (s * .352, .018, 1.190), (s * .64, 0, -.76), .0048, 120, .075) + folds(p, (s * .150, -.03, 1.350), (s * .7, 0, .7), .0038, 90, .08)
     return d
 def top_f(p):
@@ -169,18 +169,21 @@ def weights(V, only=None):
     a, b, c, n = ss(z, .99, 1.12), ss(z, 1.12, 1.26), ss(z, 1.43, 1.50), ss(z, 1.505, 1.57)
     T = {'hips': 1 - a, 'spine': a * (1 - b), 'chest': b * (1 - c), 'neck': c * (1 - n), 'head': n}
     out = np.zeros(len(V))
+    # (a hand hangs beside a thigh: what is the arm's is never the leg's)
+    held = np.zeros(len(V))
+    for s in 'LR': A = np.minimum(np.minimum(seg(V, j('arm' + s), j('fore' + s)), seg(V, j('fore' + s), j('hand' + s))), seg(V, j('hand' + s), j('tip' + s))); held = np.maximum(held, (A < .10) * (np.abs(x) > .235))
     for s, k in (('L', 1), ('R', -1)):
         S, E, H = j('arm' + s), j('fore' + s), j('hand' + s); d1, d2 = (E - S) / np.linalg.norm(E - S), (H - E) / np.linalg.norm(H - E)
         near = np.minimum(seg(V, S, E), np.minimum(seg(V, E, H), seg(V, H, j('tip' + s))))
-        along = (V - S) @ d1; arm = ss(along, -.045, .055) * ss(k * x, .085, .175) * (near < .17)
-        el = ss((V - E) @ ((d1 + d2) / np.linalg.norm(d1 + d2)), -.035, .035); wr = ss((V - H) @ d2, -.022, .014)
+        along = (V - S) @ d1; off = np.linalg.norm(V - S - along[:, None] * d1, axis=1); arm = ss(along, -.045, .055) * ss(k * x, .085, .175) * (near < .17) * np.maximum(1 - ss(off, .066, .112), ss(along, .17, .23))   # (the side of the chest under the arm stays with the chest)
+        el = ss((V - E) @ ((d1 + d2) / np.linalg.norm(d1 + d2)), -.035, .035); wr = ss((V - H) @ d2, -.075, .012)
         W[:, NAMES.index('arm' + s)] = arm * (1 - el); W[:, NAMES.index('fore' + s)] = arm * el * (1 - wr); W[:, NAMES.index('hand' + s)] = arm * el * wr
         cl = (1 - arm) * ss(k * x, .05, .15) * ss(z, 1.30, 1.40) * .55; W[:, NAMES.index('clav' + s)] = cl
         out += arm + cl
-        side = ss(k * x, -.022, .022); leg = side * (1 - ss(z, .845, .965)); kn = 1 - ss(z, .455, .545); an = 1 - ss(z, .075, .125)
+        side = ss(k * x, -.022, .022); leg = side * (1 - ss(z, .845, .965)) * (1 - held); kn = 1 - ss(z, .455, .545); an = 1 - ss(z, .075, .125)
         W[:, NAMES.index('leg' + s)] = leg * (1 - kn); W[:, NAMES.index('shin' + s)] = leg * kn * (1 - an); W[:, NAMES.index('foot' + s)] = leg * kn * an
         out += leg * (z < 1.0)
-    rest = np.clip(1 - out, 0, 1)
+    rest = np.clip(1 - out, 0, 1) * (1 - held)
     for k, w in T.items(): W[:, NAMES.index(k)] += rest * w
     return W / np.maximum(W.sum(1, keepdims=True), 1e-6)
 

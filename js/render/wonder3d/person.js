@@ -85,7 +85,10 @@ export function makePerson(THREE, pack, { look = 'a', height = 1.75 } = {}) {
       if (dir || t?.back) {
         // the hand laid as asked: fingers along dir, its back towards back
         const D = dir || REST[hn].dir.clone().applyQuaternion(natural(hn)), bk = t.back ? V(...t.back) : REST[hn].back.clone().applyQuaternion(natural(hn)); bk.addScaledVector(D, -bk.dot(D)).normalize();
-        const m = (x, y) => new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y)), r = Q().setFromRotationMatrix(m(D, bk)), r0 = Q().setFromRotationMatrix(m(REST[hn].dir, REST[hn].back)); set(hn, r.multiply(r0.invert()));
+        const m = (x, y) => new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y)), r = Q().setFromRotationMatrix(m(D, bk)), r0 = Q().setFromRotationMatrix(m(REST[hn].dir, REST[hn].back)); r.multiply(r0.invert());
+        // a hand is turned over by the whole forearm, and a little by the upper arm, not by the wrist
+        const u = P[hn].clone().sub(P[f]).normalize(), dq = r.clone().multiply(natural(hn).invert()); let tw = 2 * Math.atan2(dq.x * u.x + dq.y * u.y + dq.z * u.z, dq.w); if (tw > Math.PI) tw -= 2 * Math.PI; if (tw < -Math.PI) tw += 2 * Math.PI;
+        const ua = P[f].clone().sub(P[a]).normalize(); W[a].premultiply(Q().setFromAxisAngle(ua, tw * 0.28)); W[f].premultiply(Q().setFromAxisAngle(u, tw * 0.68)); set(a, W[a]); set(f, W[f]); set(hn, r);
       } else set(hn, natural(hn));
       const l = 'leg' + s, n = 'shin' + s, ft = 'foot' + s, F = o.feet?.[s] || [sg * 0.115, 0, 0]; const fq = yaw.clone().multiply(Q().setFromEuler(new THREE.Euler(F[4] || 0, F[3] ?? sg * 0.12, 0, 'YXZ')));
       const ank = V(F[0], F[1] + REST[ft].p.y, F[2] - 0.022).applyQuaternion(yaw).add(at); limb(l, n, ft, ank, V(sg * 0.12, 0, 1).applyQuaternion(yaw)); set(ft, fq.clone().multiply(REST[ft].q));

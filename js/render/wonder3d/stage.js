@@ -74,7 +74,7 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
       low.fov = cam.fov; low.aspect = cam.aspect; low.near = cam.near; low.far = cam.far; low.position.set(cam.position.x, -cam.position.y, cam.position.z); low.up.set(0, -1, 0); low.lookAt(at.x, -at.y, at.z); low.updateProjectionMatrix(); low.updateMatrixWorld(true);
       hall.floor.visible = false; R.setRenderTarget(rt); R.clear(); R.render(scene, low); R.setRenderTarget(null); hall.floor.visible = true;
       R.render(scene, cam); last = { cam, w, h };
-      return { canvas: R.domElement, project, toPlane, person: s.who };
+      return { canvas: R.domElement, project, toPlane, grip: s.grip, plane: s.plane?.(o.f, o.t, o) };
     },
   };
   function project(x, y, z = 0) {

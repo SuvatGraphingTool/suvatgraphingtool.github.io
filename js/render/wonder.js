@@ -4,11 +4,11 @@
 // The student takes hold of the same thing on the picture (f.control), and lets go, or presses, to set it off. The 3D
 // (js/render/wonder3d) is fetched the first time it is wanted; until it is here, wherever there is no WebGL, and
 // whenever the student asks for 2D, the same scene is drawn flat from the side. What is said over the picture is said
-// once for both (OVER): each says where a point of the scene is on the screen. Nothing is worked out here (rule 4).
+// once for both (js/render/wonder2d): each says where a point of the scene is on the screen. Nothing is worked out here (rule 4).
 
 import { fitCanvas, palette, clamp, labels, arrow, withAlpha, unview, hudBoxes, cssVar, noteMover } from './util.js';
 import { T, num } from '../notation.js';
-import { OVER, FLAT, BOX } from './wonder2d.js';
+import { VIEW } from './wonder2d/index.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const FONT = () => cssVar('--font', 'Inter, system-ui, sans-serif');
@@ -55,7 +55,7 @@ export const hand = {
     if (rig.drag) {
       if (kind === 'move') {
         if (Math.hypot(x - rig.drag.x, y - rig.drag.y) > 5) rig.drag.moved = true;
-        const p = rig.drag.moved && rig.inv?.(x, y, C); if (p) { const v = C.drag(p.x, p.y, p.z || 0); if (v !== f[C.key]) ctx.set({ [C.key]: v }); }
+        const p = rig.drag.moved && rig.inv?.(x, y, C); if (p) { const v = C.drag ? C.drag(p.x, p.y, p.z || 0) : VIEW[f.wonder].drag(p, f); if (v !== f[C.key]) ctx.set({ [C.key]: v }); }
         return 'grabbing';
       }
       const d = rig.drag; rig.drag = null;
@@ -103,21 +103,21 @@ export function render(canvas, cam, o) {
   if (D) {
     g.drawImage(D.canvas, 0, 0, w, h);
     const vg = g.createRadialGradient(w / 2, h * 0.55, Math.min(w, h) * 0.55, w / 2, h * 0.55, Math.max(w, h) * 0.8); vg.addColorStop(0, 'rgba(6,8,14,0)'); vg.addColorStop(1, 'rgba(6,8,14,0.34)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
-    at = (x, y, z = 0) => D.project(x, y, z); inv = (x, y, C) => D.toPlane(x, y, C?.plane?.p, C?.plane?.n);
+    at = (x, y, z = 0) => D.project(x, y, z); inv = (x, y) => D.toPlane(x, y, D.plane?.p, D.plane?.n);
   } else {
     // flat, from the side, at one true scale
-    const B = BOX[f.wonder](f), top = phone ? 196 : 120, low = h - (phone ? 84 : 96), k = Math.min((w - 40) / (B.x1 - B.x0), (low - top) / (B.y1 - B.y0)), X = (x) => w / 2 + (x - (B.x0 + B.x1) / 2) * k, Y = (y) => low - (y - B.y0) * k;
+    const B = VIEW[f.wonder].box(f), top = phone ? 196 : 120, low = h - (phone ? 84 : 96), k = Math.min((w - 40) / (B.x1 - B.x0), (low - top) / (B.y1 - B.y0)), X = (x) => w / 2 + (x - (B.x0 + B.x1) / 2) * k, Y = (y) => low - (y - B.y0) * k;
     at = (x, y) => ({ x: X(x), y: Y(y), s: k, seen: true }); inv = (x, y) => ({ x: (x - w / 2) / k + (B.x0 + B.x1) / 2, y: (low - y) / k + B.y0, z: 0 });
-    FLAT[f.wonder](g, f, t, { X, Y, k, w, h, P, armed, done, held: !!rig.drag }); dark = true;
+    VIEW[f.wonder].flat(g, f, t, { X, Y, k, w, h, P, armed, done, held: !!rig.drag, now: now() }); dark = true;
   }
   rig.inv = inv;
   const S = { at, w, h, P, L, armed, done, since, phone, flat: !D, held: !!rig.drag, now: now(), ink: '#ffffff', arrow, num, T, FONT: FONT(), noteMover, HUD };
-  OVER[f.wonder](g, f, t, S);
+  VIEW[f.wonder].over(g, f, t, S);
 
   // ── what the student takes hold of: a ring that breathes on it, until it is taken
   rig.hits.handle = null; const C = f.control;
   if (C && (armed || (C.live && !done))) {
-    const p = C.at(t), q = at(p.x, p.y, p.z);
+    const p = (D ? D.grip?.() : VIEW[f.wonder].grip?.(f, S)) || C.at?.(t), q = p ? at(p.x, p.y, p.z) : { seen: false };
     if (q.seen) {
       const r0 = Math.max(C.r ? C.r * q.s : 0, 17), b = 0.5 + 0.5 * Math.sin(now() / 330), on = rig.drag || rig.hot === 'handle';
       g.save(); g.lineWidth = on ? 3.4 : 2.6; g.strokeStyle = `rgba(255,255,255,${on ? 1 : 0.62 + 0.3 * b})`; g.beginPath(); g.arc(q.x, q.y, r0 + (on ? 3 : 4 + 4 * b), 0, Math.PI * 2); g.stroke();

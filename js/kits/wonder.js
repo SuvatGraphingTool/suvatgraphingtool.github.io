@@ -8,7 +8,7 @@ import * as stage from '../render/wonder.js';
 import { cover } from '../render/covers.js';
 import { num } from '../notation.js';
 
-const UNIT = { 'm s^-1': 'm s⁻¹', 'm s^-2': 'm s⁻²' };
+const UNIT = { 'm s^-1': 'm s⁻¹', 'm s^-2': 'm s⁻²', 'rad s^-1': 'rad s⁻¹', 'kg m^2': 'kg m²', 'kg m^2 s^-1': 'kg m² s⁻¹', 'kg m s^-1': 'kg m s⁻¹' };
 
 function wonderKit(spec) {
   const solver = WONDER_SOLVERS[spec.wonder];

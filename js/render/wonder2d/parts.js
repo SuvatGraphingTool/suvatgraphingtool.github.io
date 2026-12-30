@@ -1,13 +1,15 @@
-// wonder2d.js — what is said over an experiment beyond SUVAT (OVER: the same over the 3D and the flat view), and the flat
-// view itself (FLAT), from the side at one true scale. BOX is the piece of the scene the flat view shows, in metres.
+// parts.js — pieces of what is said over an experiment beyond SUVAT and of its
+// flat view. Each experiment's own is beside this: `over` is laid over the 3D and the flat view alike, `flat` is the flat view
+// itself, from the side at one true scale, and `box` the piece of the scene it shows, in metres.
 // Positions and numbers are the engine's; nothing is worked out here but where a line goes on the screen.
-import { stroke } from './util.js';
+import { stroke } from '../util.js';
 
-const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (x, a = 0, b = 1) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+export { stroke };
+export const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (x, a = 0, b = 1) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 
 /* ── pieces both views use ─────────────────────────────────────────────── */
 /** Energy, as two bars that fill one another: { rows: [[name, value(t), colour]], all }. */
-function energy(g, f, t, S) {
+export function energy(g, f, t, S) {
   const { w, h, phone, P, num } = S, W = phone ? 168 : 214, x = w - W - (phone ? 10 : 16), y = phone ? h - 176 : 92, E = f.energy, cols = [P.disp, P.vel], rowH = 34, H = 42 + E.rows.length * rowH + 12;
   g.save(); g.fillStyle = 'rgba(10,12,18,0.82)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, W, H, 12); g.fill(); g.stroke();
   g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = `700 14px ${S.FONT}`; g.fillText('Energy', x + 14, y + 20); g.textAlign = 'right'; g.font = `600 13px ${S.FONT}`; g.fillStyle = 'rgba(255,255,255,0.72)'; g.fillText(`${num(E.all, 0)} J in all`, x + W - 14, y + 20); g.textAlign = 'left';
@@ -18,10 +20,10 @@ function energy(g, f, t, S) {
   g.restore(); S.L.reserve({ x, y, w: W, h: H });
 }
 const line = (S, pts) => { const q = pts.map((p) => S.at(...p)); return q.every((p) => p.s > 0) ? q : null; };
-function dashed(g, S, a, b, color, width = 2) { const q = line(S, [a, b]); if (q) { g.save(); g.lineCap = 'round'; g.setLineDash([2, 7]); g.lineWidth = width + 2; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.moveTo(q[0].x, q[0].y); g.lineTo(q[1].x, q[1].y); g.stroke(); g.lineWidth = width; g.strokeStyle = color; g.beginPath(); g.moveTo(q[0].x, q[0].y); g.lineTo(q[1].x, q[1].y); g.stroke(); g.restore(); } return q; }
+export function dashed(g, S, a, b, color, width = 2) { const q = line(S, [a, b]); if (q) { g.save(); g.lineCap = 'round'; g.setLineDash([2, 7]); g.lineWidth = width + 2; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.moveTo(q[0].x, q[0].y); g.lineTo(q[1].x, q[1].y); g.stroke(); g.lineWidth = width; g.strokeStyle = color; g.beginPath(); g.moveTo(q[0].x, q[0].y); g.lineTo(q[1].x, q[1].y); g.stroke(); g.restore(); } return q; }
 
 /* ── the flat hall, and a person in it ─────────────────────────────────── */
-function hall(g, { X, Y, k, w, h }) {
+export function hall(g, { X, Y, k, w, h }) {
   const gy = Y(0), wall = g.createLinearGradient(0, 0, 0, gy); wall.addColorStop(0, '#24514d'); wall.addColorStop(1, '#2f655f'); g.fillStyle = wall; g.fillRect(0, 0, w, gy);
   for (const cx of [-3.6, 0, 3.6]) {
     const x = X(cx), ww = 1.5 * k, y1 = Y(1.7), y0 = Y(3.3); g.fillStyle = '#cfc4b0'; g.beginPath(); g.moveTo(x - ww / 2 - 0.12 * k, y1); g.lineTo(x - ww / 2 - 0.12 * k, y0); g.arc(x, y0, ww / 2 + 0.12 * k, Math.PI, 0); g.lineTo(x + ww / 2 + 0.12 * k, y1); g.closePath(); g.fill();
@@ -44,29 +46,3 @@ export function person2d(g, S, J, { dir = 1, top = '#c9553f', legs = '#2c3650', 
   g.fillStyle = '#1a1210'; g.beginPath(); g.arc(hx + dir * 0.055 * k, hy - 0.012 * k, 0.011 * k, 0, TAU); g.fill(); arm(J.handN, top);
 }
 
-/* ── the ball and the nose ─────────────────────────────────────────────── */
-const noseBox = (f) => ({ x0: -4.35, x1: 4.2, y0: -0.05, y1: Math.max(3.1, f.low + f.hTop + 0.6) });
-function noseFlat(g, f, t, S) {
-  hall(g, S); const { X, Y, k, armed } = S, p = f.pos(t), R = f.R, nx = -f.L * Math.sin((f.th * Math.PI) / 180), ny = f.low + f.h0, face = smooth(ny, 1.40, 1.60), sx = nx - R - 0.09 - 0.10 * (1 - face);
-  const duck = f.hit && !armed ? smooth(t, f.tNose - 0.62, f.tNose - 0.1) : 0, free = armed ? 0 : smooth(t, 0.02, 0.38), d = 0.42 * duck;
-  person2d(g, S, { hip: [sx - 0.14 - 0.12 * duck, 0.90 - d], neck: [sx - 0.13 + 0.10 * duck, 1.46 - d * 1.15], head: [sx - 0.085 + 0.22 * duck, 1.64 - d * 1.35], handN: [nx - 0.05 + (sx + 0.1 - nx) * free, ny - 0.07 + (0.95 - ny) * free], handF: [nx + (sx + 0.16 - nx) * free, ny - 0.05 + (1.0 - ny) * free], footN: [sx - 0.02, 0], footF: [sx - 0.26, 0] });
-  g.strokeStyle = '#d9dee4'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(0), Y(f.pivot)); g.lineTo(X(p.x), Y(p.y)); g.stroke();
-  const x = X(p.x), y = Y(p.y), r = Math.max(R * k, 7), b = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); b.addColorStop(0, '#8fc3f2'); b.addColorStop(0.35, '#2f6fc0'); b.addColorStop(1, '#0a1f52'); g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-}
-function noseOver(g, f, t, S) {
-  const { at, P, L, armed, done, num, T } = S, nx = -f.L * Math.sin((f.th * Math.PI) / 180), ny = f.low + f.h0, fly = !armed && t > 0;
-  // the height it was let go from, right across
-  dashed(g, S, [nx, ny, 0], [-nx, ny, 0], '#ffe08a', 2.4); const far = at(-nx, ny, 0); if (far.seen && !armed) L.add('the height it started at', far.x - 12, far.y - 16, { color: '#ffe08a', size: 13, weight: 700, align: 'right', pri: 6, maxPush: 30 });
-  if (fly) {
-    const pts = [], n = 90; for (let i = 0; i <= n; i++) { const q = f.pos((t * i) / n), a = at(q.x, q.y, 0); if (a.seen) pts.push(a); else if (pts.length > 1) { stroke(g, pts.splice(0), { color: P.disp, width: 2.4 }); } else pts.length = 0; } if (pts.length > 1) stroke(g, pts, { color: P.disp, width: 2.4 });
-    for (let s = 0.2; s < t - 0.02; s += 0.2) { const q = f.pos(s), a = at(q.x, q.y, 0); if (a.seen) { g.fillStyle = P.disp; g.beginPath(); g.arc(a.x, a.y, 3, 0, TAU); g.fill(); } }
-    const p = f.pos(t), v = f.vel(t), sp = Math.hypot(v.x, v.y), a = at(p.x, p.y, 0), b = at(p.x + v.x * 0.24, p.y + v.y * 0.24, 0);
-    if (a.seen && !done && sp > 0.25) { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, r = f.R * a.s + 4; if (l > 8) S.arrow(g, a.x + (dx / l) * r, a.y + (dy / l) * r, b.x + (dx / l) * r, b.y + (dy / l) * r, { color: P.vel, width: 3, head: 10 }); L.add(T`${num(sp, 1)} [m s^-1]`, b.x + (dx / l) * (r + 14), b.y + (dy / l) * r - 14, { color: '#ffffff', size: 15, weight: 700, align: dx < 0 ? 'right' : 'left', pri: 8, maxPush: 26 }); }
-    if (a.seen) S.noteMover(g, a.x, a.y, f.R * a.s + 6, { strong: true });
-  }
-  energy(g, f, t, S);
-}
-
-export const BOX = { nose: noseBox };
-export const FLAT = { nose: noseFlat };
-export const OVER = { nose: noseOver };

@@ -13,4 +13,16 @@ export const WONDERS = [
       ['The cable', 'pulls at right angles to the way the ball is moving, so it does no work: it changes the ball’s direction and never its energy.'],
     ],
     caveat: 'The engine steps the swing exactly, large angle and all, and takes the ball as a point on a light cable with nothing lost to the air.' },
+  { id: 'arms-in', wonder: 'spin', about: 'Turning', name: 'Pull your arms in', sub: 'spinning on a turntable, a weight in each hand', you: 'Pull the weights in',
+    claim: 'Nobody pushes you. You spin faster anyway.',
+    note: 'You stand on a turntable that turns freely, going slowly round with a weight in each outstretched hand. You pull the weights in to your chest and spin several times faster, though nothing has pushed you. It is how an ice skater’s spin tightens, and why a collapsing star can end up turning hundreds of times a second.',
+    place: 'A physics hall, a turntable, and two dumbbells',
+    fields: [{ key: 'kg', label: 'The weight in each hand (kg)' }, { key: 'rin', label: 'How far from the middle they are pulled in to (m)' }], example: { kg: 3, rin: 0.16, g: 9.81 },
+    chips: [{ key: 'kg', name: 'In each hand', unit: 'kg', values: [1, 3, 5] }],
+    why: [
+      ['The turntable', 'a real one rubs a little, so a real spin dies away over a minute or so.'],
+      ['You', 'your body and arms have their own spread, which the engine takes as fixed numbers: a trunk of 1.9 kg m², and arms of 3.2 kg each.'],
+      ['Where the energy comes from', 'the spin has more energy with the arms in. Your muscles gave it, pulling the weights towards the middle while they tried to go straight on.'],
+    ],
+    caveat: 'The engine keeps the angular momentum exactly the same throughout, and works out the spin from the spread at every instant.' },
 ];
