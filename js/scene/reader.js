@@ -36,6 +36,8 @@ Reply with ONE JSON object, nothing else:
  "sketch": { ... }                   // its things, quantities, laws and arrows (see THE SKETCH)
 }
 Every question is drawn. There is no "outside", no refusal: forces, pulleys, circles, fields, a jelly hit with a hammer — all are drawn.
+Only a message with no physical situation in it at all (a greeting, "thanks", "what's up") is not drawn: reply {"chat": "a short friendly answer that invites a question"}.
+Draw what THIS question says, and only that: its own objects, its own place, its own numbers. Never carry a cliff, a speed or a setting over from an example or from anything else.
 
 THE SCENE
 {
@@ -312,6 +314,7 @@ export async function read(text, ask, { repairs = 2, examples } = {}) {
   log.push({ reply });
   for (let round = 0; ; round++) {
     if (!reply) return kept || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
+    if (typeof reply.chat === 'string' && !reply.scene && !reply.sketch) return { ok: false, chat: reply.chat.slice(0, 400), reply, rounds: round, log };
     let result;
     // NEVER "OUTSIDE" (the user, 31 Dec): anything at all is drawn — a course scene, or a sketch with its laws
     if (!reply.scene && !reply.sketch) result = { ok: false, errors: [{ code: 'not-drawn', path: '', hint: 'Every question is drawn: reply with a "scene", or, when it is not a motion along a course (forces, pulleys, circles, fields, collisions, equilibrium, anything else), a "sketch" with its things, quantities, laws and arrows. Never "outside".' }] };

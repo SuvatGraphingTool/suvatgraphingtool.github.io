@@ -11,6 +11,7 @@
 import { read } from '../scene/reader.js';
 import { M, num, mathHTML } from '../notation.js';
 import { valueSrc, symbolSrc } from '../render/sketch2d.js';
+import { flightsOf, readingOf } from '../scene/flight2d.js';
 import { READER } from './capture.js';
 import { esc } from './readout.js';
 
@@ -28,10 +29,42 @@ async function viaWorker(_prompt, ctx, signal) {
 // a thing thrown, dropped or jumping in or off something moving: the app's own
 // pieces lose the vehicle's speed, so these go to the scene engine
 const VEHICLE = /\b(car|bus|coach|train|tram|lorry|truck|van|taxi|boat|ship|ferry|yacht|plane|aeroplane|airplane|jet|helicopter|drone|balloon|lift|elevator|skateboard|cart|trolley|bike|bicycle|motorbike|scooter|sledge|sled|escalator|conveyor|truck)s?\b/i;
-const MOVING = /\b(moving|travell?ing|driving|going|flying|sailing|riding|speeding|accelerating|at \d|doing \d|cruis)/i;
+// (a vehicle with something leaving it, landing in it or falling off it: "a board is thrown off a car")
+const LEAVES = /\b(throw|throws|thrown|threw|toss|tossed|lob|lobs|lobbed|drop|drops|dropped|falls?|fell|jumps?|jumped|launch|launched|fires?|fired|shoots?|shot|lets? go|released?|out of|off (the|a|an|its|his|her)|window|roof)\b/i;
 export function wantsScene(words) {
   const w = String(words || '');
-  return VEHICLE.test(w) && MOVING.test(w);
+  // (a vehicle on its own — a car braking, a train accelerating — is the app's own road card, with its graphs)
+  return VEHICLE.test(w) && LEAVES.test(w);
+}
+
+/* WHAT IS BEING ASKED NOW. A chat is many messages; the reader is shown the last one
+   alone, unless it plainly leans on what came before ("now make it 30 m/s", "same
+   but off a bridge", "what if it was thrown up?"). Sent the whole chat, a truck on a
+   highway inherited the cliff and the car's 6 m/s of the question before it. */
+const FOLLOW = /^\s*(and|also|now|then|what if|what about|how about|same|instead|again|make it|change|but|so|it|its|it's|this|that|try|with|without|if|ok(ay)?,? (now|so|and|make|what|same|then|but))\b/i;
+const LEANS = /\b(the same|same (but|again|thing|question)|again|instead|this time|that one|as before)\b/i;
+const GREETING = /^(\s*(hi+|hey+|hello+|hiya|yo+|sup|wsp|wassup|what'?s up|wh?at'?s good|how are (you|u)|how r u|good (morning|afternoon|evening)|thanks?( you)?|thx|ty|ok(ay)?|cool|nice|lol|bye|bro|mate|man|suvat)\b[\s,!.?]*)+$/i;
+export const isGreeting = (w) => GREETING.test(String(w || ''));
+/** the words to read as the question: the last message, and what came before it only when it leans on it */
+export function questionFrom(said) {
+  const list = (Array.isArray(said) ? said : [said]).map((t) => String(t || '').trim()).filter(Boolean);
+  const last = list.at(-1) || '';
+  if (list.length < 2 || !(FOLLOW.test(last) || LEANS.test(last))) return last;
+  // the question it leans on: the last earlier one that was not small talk
+  const before = list.slice(0, -1).filter((t) => !isGreeting(t)).at(-1);
+  return before ? `${before}\n${last}` : last;
+}
+
+/* what the reader put in that the question does not give, said in words (never a path like course[0].height) */
+const KEY_WORDS = { speed: ['speed', 'm/s'], height: ['height', 'm'], length: ['length', 'm'], depth: ['depth', 'm'], angle: ['angle', '°'], mass: ['mass', 'kg'], time: ['time', 's'], accel: ['acceleration', 'm/s²'], distance: ['distance', 'm'], k: ['stiffness', 'N/m'], e: ['coefficient of restitution', ''], mu: ['coefficient of friction', ''], g: ['g', 'm/s²'] };
+function sayTaken(scene, path, value) {
+  const m = /^(course|things)\[(\d+)\](.*)$/.exec(path || '');
+  const key = String(path || '').split('.').pop().replace(/\[\d+\]$/, '');
+  const [word, unit] = KEY_WORDS[key] || [key, ''];
+  let whose = '';
+  if (m) { const o = scene?.[m[1]]?.[+m[2]]; const name = o?.is || o?.piece || o?.id || ''; whose = name ? `the ${name}’s ` : ''; if (/launch/.test(m[3])) whose += 'launch '; }
+  const v = Number.isFinite(value) ? +(+value).toPrecision(4) : value;
+  return `${whose}${word}, ${v}${unit === '°' ? '°' : unit ? ` ${unit}` : ''}`;
 }
 
 const UNIT = { m: ' m', s: ' s', 'm s^-1': M` m s^-1`, 'm s^-2': M` m s^-2`, 'N m^-1': M` N m^-1`, N: ' N', J: ' J', kg: ' kg', '°': '°', '': '' };
@@ -57,6 +90,7 @@ export async function readScene(words, { signal } = {}) {
   let r;
   try { r = await read(words, (p, ctx) => viaWorker(p, ctx, signal), { repairs: 2 }); }
   catch (e) { return { ok: false, reason: String(e?.message || e) }; }
+  if (r?.chat) return { ok: false, chat: r.chat };
   if (!r?.ok || !r.result || !(r.reply?.scene || r.reply?.sketch)) return { ok: false, reason: (r?.errors || []).map((e) => e.hint).join(' ') || 'It could not be read.' };
   const res = r.result, title = r.reply.restate || words;
   // what the engine found, then what it took that the question did not give
@@ -67,19 +101,31 @@ export async function readScene(words, { signal } = {}) {
   // a sketch says how it was found: each law, in the order it was used
   const how = res.sketch && res.steps?.length ? `<p class="ro-note">Found with ${[...new Set(res.steps.flatMap((s) => String(s.says).split(';  ')))].map((src) => { try { return mathHTML(src); } catch { return esc(src); } }).join(', ')}.</p>` : '';
   const took = [...(res.assumed || []).map((a) => esc(a)),
-    ...(r.invented || []).map((x) => `${esc(x.path)} = ${esc(String(x.value))}, which the question does not give`)];
+    ...(r.invented || []).map((x) => esc(sayTaken(r.reply?.scene, x.path, x.value)))];
   const html = `<p class="ro-eyebrow">Drawn for your question${res.sketch ? '' : ', in 3D'}</p><h3 class="ro-name">${esc(title)}</h3>`
     + (found ? `<div class="ro-engine" data-ok="true"><ul class="dr-found">${found}</ul></div>` : '') + how
     + (took.length ? `<p class="ro-note">What I took, as the question does not say: ${took.join('; ')}.</p>` : '');
-  return { ok: true, title, html, scene: r.reply.scene, sketch: res.sketch ? res : null };
+  // the projectile, for the app's own 2D flight: the one the question asks about, else the first that flies
+  let flight = null;
+  if (!res.sketch) {
+    const fl = flightsOf(res), asked = new Set((res.answers || []).map((a) => a.ask?.thing).filter(Boolean));
+    flight = readingOf(fl.find((f) => asked.has(f.id)) || fl[0], { title: '' });
+  }
+  return { ok: true, title, html, scene: r.reply.scene, sketch: res.sketch ? res : null, flight };
 }
 
 /**
  * The screen a drawn scene fills: opened on a scene, with its controls wired once.
  * @param go(step)  the app's own screen switch
  */
-export function createDrawn({ go }) {
-  let shown = null, on = true, opening = 0;
+export function createDrawn({ go, flight }) {
+  let shown = null, on = true, opening = 0, last = null;
+  // THE SAME PROJECTILE IN 2D: the app's own flight, with its resolve and its graphs (js/scene/flight2d.js)
+  $('dr-2d').addEventListener('click', () => {
+    if (!last) return;
+    shown?.pause?.(); on = false; setPlay();
+    if (last.back2d) last.back2d(); else if (last.flight) flight?.(last.flight);
+  });
   const setPlay = () => { $('dr-play').textContent = on ? 'Pause' : 'Play'; };
   $('dr-back').addEventListener('click', () => { shown?.pause?.(); go('chat'); });
   $('dr-play').addEventListener('click', () => { on = !on; on ? shown?.play?.() : shown?.pause?.(); setPlay(); });
@@ -92,6 +138,8 @@ export function createDrawn({ go }) {
     const stage = $('dr-stage');
     stage.replaceChildren();
     $('dr-title').textContent = d.title || '';
+    last = d;
+    $('dr-2d').hidden = !(d.back2d || (d.flight && flight));
     go('drawn');
     // a sketch on its own stage; a course scene in 3D (three.js and the sets loaded only now, the first time one is asked for)
     let s;
@@ -103,5 +151,7 @@ export function createDrawn({ go }) {
   }
   /** leaving the screen: the scene stops, so it costs nothing behind another */
   function leave() { shown?.pause?.(); on = false; setPlay(); }
-  return { open, leave };
+  /** back to the scene last drawn, as it was */
+  function resume() { if (!last) return false; go('drawn'); shown?.play?.(); on = true; setPlay(); return true; }
+  return { open, leave, resume };
 }

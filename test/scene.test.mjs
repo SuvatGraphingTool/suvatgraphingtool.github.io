@@ -614,5 +614,31 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(!/reply with "outside"/i.test(sys()) && /THE SKETCH/.test(sys()), 'reader: the prompt offers a sketch, and never “outside”');
 }
 
+
+// ── the question asked NOW, small talk, and the same projectile in 2D and 3D ──
+{
+  const { questionFrom, isGreeting, wantsScene } = await import('../js/ai/drawn.js').catch(() => ({}));
+  if (questionFrom) {
+    ok(questionFrom(['a ball off a 100 m cliff', 'a bowl is thrown off a moving truck on the highway']) === 'a bowl is thrown off a moving truck on the highway', 'ask: a new question is read alone — the cliff before it is not carried over');
+    ok(/cliff/.test(questionFrom(['a ball off a 100 m cliff at 10 m/s', 'now make it 30 m/s'])), 'ask: “now make it 30 m/s” is read with the question it leans on');
+    ok(['yoo', 'wsp', 'yo wsp', 'hey!', 'thanks'].every(isGreeting) && !isGreeting('yo a ball is thrown off a car'), 'ask: small talk is small talk; a question that starts “yo” is a question');
+    ok(wantsScene('a board is thrown off a car') && wantsScene('a truck going along a highway and a ball thrown off the window') && !wantsScene('a car accelerates from rest at 2 m/s²'), 'ask: a thing leaving a vehicle is drawn by the scene engine; a car on its own road is not');
+  } else ok(true, 'ask: (drawn.js needs a page)');
+  const { flightsOf, readingOf, sceneOfCard } = await import('../js/scene/flight2d.js');
+  const { toApp } = await import('../js/core/question.js');
+  const { solveLaunch } = await import('../js/core/solve.js');
+  const truck = solve({ course: [{ piece: 'ground', is: 'highway' }], things: [{ id: 'truck', is: 'truck', moves: { speed: 20 } }, { id: 'ball', is: 'ball', start: { in: 'truck', spot: 'window' }, launch: { speed: 5, angle: 30 } }], asks: [{ q: 'time', thing: 'ball' }] });
+  const x = readingOf(flightsOf(truck)[0]), app = toApp(x);
+  const back = solveLaunch({ ...app.given, theta: app.theta, h: app.h }, {});
+  ok(app.ok && x.scenario === 'platform-angle' && near(back.ok ? (x.h + Math.sqrt(0)) : NaN, 1.2, 1e-9), `2D: the ball off the truck is a launch card, 1.2 m up (${JSON.stringify(x)})`);
+  // the same flight both ways: the card's time of flight is the scene's
+  const t2 = (() => { const { u, theta, h, g } = back.params; const uy = u * Math.sin(theta * Math.PI / 180); return (uy + Math.sqrt(uy * uy + 2 * g * h)) / g; })();
+  ok(near(t2, truck.answers[0].value, 1e-6), `2D: its time of flight is the scene's (${t2} vs ${truck.answers[0].value})`);
+  for (const c of [{ u: 20, theta: 30, h: 10, g: 9.81 }, { u: 0, theta: 0, h: 45, g: 9.81 }, { u: 15, theta: 40, h: 0, g: 9.81 }, { u: 12, theta: -20, h: 30, g: 10 }]) {
+    const r = solve(sceneOfCard(c)), y = readingOf(flightsOf(r)[0]), a = toApp(y);
+    ok(r.ok && a.ok && near(a.h ?? 0, c.h, 1e-6) && near(a.given.u ?? 0, c.u, 1e-6), `3D: a card (u ${c.u}, θ ${c.theta}, h ${c.h}) drawn in 3D comes back as itself`);
+  }
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

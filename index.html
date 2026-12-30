@@ -187,6 +187,7 @@
 <link rel="modulepreload" href="./js/ai/memo.js">
 <link rel="modulepreload" href="./js/scene/reader.js">
 <link rel="modulepreload" href="./js/render/sketch2d.js">
+<link rel="modulepreload" href="./js/scene/flight2d.js">
 <link rel="modulepreload" href="./js/landing.js">
 <link rel="modulepreload" href="./js/render/landings.js">
 <link rel="modulepreload" href="./js/render/effects.js">
@@ -814,6 +815,8 @@
                back — same thing a double-click on the canvas does. -->
           <button class="tbtn sm" id="fit-btn" aria-pressed="true"
                   aria-label="Frame the whole flight">Whole flight</button>
+          <!-- a flight that came from a drawn scene (js/ai/drawn.js): back to it, in 3D -->
+          <button class="tbtn sm" id="to-3d" hidden>Back to the 3D scene</button>
           <!-- Playback speed used to sit here, as a readout and a slider,
                on every flight. It is a SETTING — you pick it once and then
                watch — and it was taking permanent room in the bar next to
@@ -1270,7 +1273,7 @@
   <!-- A question drawn by the draw-anything reader (js/ai/drawn.js): the whole
        screen is the scene, in 3D, every number in it the engine's (rule 4).
        Its answers are in the chat it came from; "Back to the chat" returns there. -->
-  <main class="screen" id="screen-drawn" aria-label="Drawn in 3D">
+  <main class="screen" id="screen-drawn" aria-label="Drawn for your question">
     <div class="dr-bar">
       <button type="button" class="chat-btn" id="dr-back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back to the chat</button>
       <p class="dr-title" id="dr-title"></p>
@@ -1278,6 +1281,7 @@
         <button type="button" class="chat-btn" id="dr-play">Pause</button>
         <button type="button" class="chat-btn" id="dr-again">From the start</button>
         <button type="button" class="chat-btn" id="dr-view">Put the camera back</button>
+        <button type="button" class="fire sm" id="dr-2d" hidden>Show the projectile in 2D</button>
       </div>
     </div>
     <div class="dr-stage" id="dr-stage"></div>
