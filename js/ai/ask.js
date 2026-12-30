@@ -384,7 +384,9 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
     // scene and drawn in 3D, on a screen of its own (js/ai/drawn.js).
     // (the question being asked NOW: the last message, unless it leans on the one before — never the whole chat)
     const asWords = a ? '' : questionFrom(said).slice(-2000);
-    if (drawn && asWords && !r.chat && (!r.ok || !r.runnable || wantsScene(asWords))) {
+    // (NEVER ASKS FOR NUMBERS: a chat reply that wants a speed or a distance, or words only the scene engine draws, are drawn)
+    const wantsNumbers = r.chat && /\b(need|give me|tell me|provide|share|specific|numbers?|values?|speed|distance|acceleration|height|angle|motion question)\b/i.test(String(r.error || ''));
+    if (drawn && asWords && (!r.chat || wantsNumbers || wantsScene(asWords)) && (!r.ok || !r.runnable || wantsScene(asWords) || wantsNumbers)) {
       if (await drawScene(asWords, null, my)) return;
       // the scene engine could not either: what the app's own pieces made of it, below
     }
