@@ -14,6 +14,7 @@ import { toComposed, toFigure, namedPlace, answered, fromRest, ownWord } from '.
 import { SYSTEM_PROMPT, SEARCH_PROMPT, EXPLAIN_PROMPT, BOARD_PROMPT, systemPrompt, inLang } from './schema.js';
 import { focusFor, libraryIdsIn, idsInHistory } from './focus.js';
 import { draw } from './draw.js';
+import { build } from './build3d.js';
 import { scene, MAX_SCENE_BYTES } from './scene.js';
 import { misfit, feedback, strip, plainThrow } from './fit.js';
 import { readJson, webLimit } from './guard.js';
@@ -61,6 +62,11 @@ export default {
     if (url.pathname === '/draw') {
       if (Number(request.headers.get('Content-Length')) > MAX_DRAW_BYTES) return json({ error: 'Too big.' }, 413, cors);
       return draw(request, env, cors, { race, ctx });
+    }
+    // a thing in 3D, described once as parts and shared: js/scene/look.js
+    if (url.pathname === '/build') {
+      if (Number(request.headers.get('Content-Length')) > MAX_DRAW_BYTES) return json({ error: 'Too big.' }, 413, cors);
+      return build(request, env, cors, { race, ctx });
     }
     if (url.pathname !== '/extract' && url.pathname !== '/scene') return json({ error: 'Not found' }, 404, cors);
     if (url.pathname === '/scene' && Number(request.headers.get('Content-Length')) > MAX_SCENE_BYTES) return json({ error: 'Too big.' }, 413, cors);

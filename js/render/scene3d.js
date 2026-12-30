@@ -77,6 +77,11 @@ async function described(input) {
  * @returns {Promise<{ ok: true, scenario, kit, solved, play, pause, seek, time, tMax, onTime, resolveAt, resetView, destroy } | { ok: false, reason }>}
  */
 export async function openScene(input, container, opts = {}) {
+  if (input?.scene && typeof input.scene === 'object') {
+    // (a thing in it that nothing here can draw: what it is made of, asked for while the veil is up — js/scene/looks.js)
+    const { learnLooks } = await import('../scene/looks.js'), asked = learnLooks(input.scene);
+    if (asked) { veil.label(String(input.title || '').slice(0, 120)); veil.hold(asked, container); await asked; }
+  }
   const r = input?.scene && typeof input.scene === 'object' ? await described(input) : resolve(input);
   if (!r.ok) return r;
   const { scenario, kit: K } = r;

@@ -164,7 +164,10 @@ export function cleanSpec(x) {
 }
 
 /** how far the parts reach: [long, high, wide], near enough for framing */
-export function reach(parts) {
+export function reach(parts) { const E = extent(parts); return E ? E.hi.map((v, i) => clamp(v - E.lo[i], 0.002, 60)) : [0.3, 0.3, 0.3]; }
+
+/** the box the parts fill: { lo, hi }, near enough, or null */
+export function extent(parts) {
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   const take = (p, h) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i] - h[i]); hi[i] = Math.max(hi[i], p[i] + h[i]); } };
   for (const q of parts) {
@@ -181,5 +184,5 @@ export function reach(parts) {
     for (const p of spots) for (const sx of /x/.test(q.mirror || '') ? [1, -1] : [1]) for (const sz of /z/.test(q.mirror || '') ? [1, -1] : [1])
       for (const cx of [-1, 1]) for (const cy of [-1, 1]) for (const cz of [-1, 1]) { const c = turn([mid[0] + cx * h[0], mid[1] + cy * h[1], mid[2] + cz * h[2]]); take([sx * (p[0] + c[0]), p[1] + c[1], sz * (p[2] + c[2])], [0, 0, 0]); }
   }
-  return lo.every(fin) ? hi.map((v, i) => clamp(v - lo[i], 0.002, 60)) : [0.3, 0.3, 0.3];
+  return lo.every(fin) ? { lo, hi } : null;
 }

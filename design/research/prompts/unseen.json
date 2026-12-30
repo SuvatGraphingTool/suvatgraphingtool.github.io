@@ -1,0 +1,345 @@
+[
+ {
+  "text": "A car accelerates from rest to 24 m/s in 8 s. Work out its acceleration and how far it travels.",
+  "kind": "gcse",
+  "want": [
+   3,
+   96
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A book falls 1.25 m from a library shelf. How long does it take to hit the floor? Use g = 10 m/s².",
+  "kind": "gcse",
+  "want": [
+   0.5
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A cyclist travelling at 12 m/s brakes and stops in 18 m. Calculate the deceleration.",
+  "kind": "gcse",
+  "want": [
+   4
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A skydiver has a mass of 70 kg. At one moment the air resistance on her is 400 N. Use g = 10 N/kg to find her acceleration.",
+  "kind": "gcse",
+  "want": [
+   4.2857
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "The engine of a 1200 kg car gives a driving force of 3600 N. The resistive forces are 1200 N. What is the car's acceleration?",
+  "kind": "gcse",
+  "want": [
+   2
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A girl of mass 50 kg runs up a flight of stairs 6 m high in 5 s. Work out her useful power. Take g = 9.8.",
+  "kind": "gcse",
+  "want": [
+   588
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A 0.5 kg trolley moving at 4 m/s hits a stationary 1.5 kg trolley and they stick together. How fast do they move afterwards?",
+  "kind": "gcse",
+  "want": [
+   1
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A child weighing 300 N sits 2 m from the pivot of a seesaw. How far from the pivot must a 400 N child sit to balance it?",
+  "kind": "gcse",
+  "want": [
+   1.5
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A ball is kicked from level ground at 20 m/s at 30° to the horizontal. Find the time of flight and the range.",
+  "kind": "alevel",
+  "want": [
+   2.0408,
+   35.35
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A particle P of mass 3 kg rests on a rough horizontal table, coefficient of friction 0.4. A light inextensible string joins P over a smooth pulley at the table's edge to a particle Q of mass 5 kg hanging freely. The system is released from rest. Find the acceleration and the tension.",
+  "kind": "alevel",
+  "want": [
+   4.655,
+   25.725
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A block slides from rest down a rough slope inclined at 30° to the horizontal. The coefficient of friction is 0.25. Find its speed after it has slid 4 m.",
+  "kind": "alevel",
+  "want": [
+   4.7145
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A stone is thrown vertically upwards at 14 m/s from the top of a cliff 30 m above the sea. Find how long it takes to reach the sea and its speed as it hits the water.",
+  "kind": "alevel",
+  "want": [
+   4.2857,
+   28
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A uniform ladder of length 5 m and mass 20 kg rests with one end on rough horizontal ground and the other against a smooth vertical wall, at 60° to the ground. Find the friction force at the ground.",
+  "kind": "alevel",
+  "want": [
+   56.58
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A sphere A of mass 2 kg moving at 5 m/s collides directly with a sphere B of mass 3 kg moving at 1 m/s in the same direction. The coefficient of restitution is 0.5. Find the speed of each after the collision.",
+  "kind": "alevel",
+  "want": [
+   1.4,
+   3.4
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A particle moves in a straight line so that at time t seconds its velocity is v = 3t² − 12t + 9 m/s. It starts at O. How far is it from O when it first comes to rest?",
+  "kind": "alevel",
+  "want": [
+   4
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A car travels round a level circular bend of radius 50 m at 15 m/s without slipping. Find the least possible coefficient of friction between the tyres and the road.",
+  "kind": "alevel",
+  "want": [
+   0.4592
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A lorry of mass 5000 kg tows a trailer of mass 3000 kg along a straight level road. The driving force is 12000 N and the resistances are 1500 N on the lorry and 900 N on the trailer. Find the acceleration and the tension in the tow bar.",
+  "kind": "alevel",
+  "want": [
+   1.2,
+   4500
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A small ball on a light string of length 1 m moves in a horizontal circle with the string at 30° to the vertical. Find the speed of the ball.",
+  "kind": "alevel",
+  "want": [
+   1.682
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A boat can travel at 4 m/s in still water. It heads straight across a river 100 m wide that flows at 3 m/s. How long does the crossing take and how far downstream does it land?",
+  "kind": "alevel",
+  "want": [
+   25,
+   75
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A light elastic string of natural length 2 m and modulus of elasticity 40 N hangs from a ceiling with a 0.5 kg mass on its end in equilibrium. Find the extension.",
+  "kind": "alevel",
+  "want": [
+   0.245
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A penguin slides off an iceberg 3 m high at 2 m/s into the sea. How far from the iceberg does it land?",
+  "kind": "weird",
+  "want": [
+   1.565
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "An elephant on a skateboard rolls from rest down a smooth 5° hill that is 40 m long. How fast is it going at the bottom?",
+  "kind": "weird",
+  "want": [
+   8.266
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A hedgehog is fired from a catapult at 12 m/s at 50° above the ground. How high does it go?",
+  "kind": "weird",
+  "want": [
+   4.311
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A witch flying level on a broomstick at 15 m/s drops a pumpkin from 50 m up. How far ahead of the drop does it land?",
+  "kind": "weird",
+  "want": [
+   47.92
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A trampolinist leaves the trampoline going straight up at 7 m/s. How long is she in the air?",
+  "kind": "weird",
+  "want": [
+   1.4286
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A wrecking ball on a 10 m cable is pulled back 40° and let go. How fast is it going at the lowest point?",
+  "kind": "weird",
+  "want": [
+   6.772
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "An astronaut on the Moon, where g is 1.6 m/s², throws a hammer straight up at 8 m/s. How high does it go?",
+  "kind": "weird",
+  "want": [
+   20
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A tennis ball is dropped from 2 m onto a hard floor. The coefficient of restitution is 0.7. How high does it bounce?",
+  "kind": "weird",
+  "want": [
+   0.98
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A slice of toast slides off a breakfast table 0.75 m high at 0.5 m/s. How far from the table does it land?",
+  "kind": "weird",
+  "want": [
+   0.1956
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A frog jumps at 45° from one lily pad to another 1.2 m away at the same level. How fast must it leave the first one?",
+  "kind": "weird",
+  "want": [
+   3.429
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A shopping trolley of mass 20 kg is pushed from rest with a force of 50 N against 10 N of friction for 3 s. How fast is it going?",
+  "kind": "weird",
+  "want": [
+   6
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A chandelier of mass 12 kg hangs from two ropes, each at 30° to the vertical. What is the tension in each rope?",
+  "kind": "weird",
+  "want": [
+   67.9
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A snail crawls at 0.001 m/s. A slug 10 cm ahead of it crawls the same way at 0.0005 m/s. How long until the snail catches the slug?",
+  "kind": "weird",
+  "want": [
+   200
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A firework shoots straight up from rest with an acceleration of 20 m/s² for 1.5 s, then its fuel runs out. How high does it get?",
+  "kind": "weird",
+  "want": [
+   68.42
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A coin is dropped into a wishing well and hits the water 2 s later. How deep is the well?",
+  "kind": "weird",
+  "want": [
+   19.6
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A basketball player throws a ball from a height of 2 m at 9 m/s at 55° to the horizontal. What is the greatest height above the floor that it reaches?",
+  "kind": "book",
+  "want": [
+   4.773
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "Santa's sleigh flies level at 30 m/s, 80 m above the rooftops, and a present falls out. How far does the present travel horizontally before it lands on a roof?",
+  "kind": "weird",
+  "want": [
+   121.2
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A curling stone of mass 20 kg is released at 3 m/s and comes to rest after 30 m on the ice. Find the coefficient of friction.",
+  "kind": "book",
+  "want": [
+   0.01531
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A monkey of mass 10 kg climbs a vertical rope with an acceleration of 2 m/s². Find the tension in the rope.",
+  "kind": "book",
+  "want": [
+   118
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A roller coaster car starts from rest and drops 30 m down a smooth track. Find its speed at the bottom.",
+  "kind": "book",
+  "want": [
+   24.25
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "A vase is knocked off a mantelpiece 1.2 m high at 0.8 m/s and smashes on the hearth. How long does it fall for?",
+  "kind": "weird",
+  "want": [
+   0.4949
+  ],
+  "source": "unseen"
+ },
+ {
+  "text": "Two ice skaters of mass 60 kg and 80 kg stand still and push each other apart. The lighter one moves off at 2 m/s. How fast does the other move?",
+  "kind": "book",
+  "want": [
+   1.5
+  ],
+  "source": "unseen"
+ }
+]
