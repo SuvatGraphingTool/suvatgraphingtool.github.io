@@ -17,6 +17,10 @@ import { applyEdit } from '../scene/patch.js';
 import { solve } from '../scene/ir.js';
 import { READER } from './capture.js';
 import { esc } from './readout.js';
+import { kitFor } from '../scene/tokit.js';
+
+// the app's kits, for a sketch one of them can move (set by createDrawn)
+let kitRuns = null, kitOpen = null;
 
 const SCENE = READER.replace(/\/extract$/, '/scene');
 const $ = (id) => document.getElementById(id);
@@ -158,7 +162,9 @@ function present({ restate, scene, result: res, invented = [], edited = false, t
   // what the next follow-up changes: this scene, and the words it was drawn for (an edit keeps the first question's)
   // (with its set written out — the place it was drawn in — so "make the road 3 m wide" has a road to change)
   const next = res.sketch ? null : { text, scene: { ...scene, set: scene.set?.length ? scene.set : defaultSet(scene, text) }, restate: title };
-  return { ok: true, title, html, scene, sketch: res.sketch ? res : null, flight, result: res.sketch ? null : res, base: next, edited, invented, text, mine };
+  // a sketch the app has a moving kit for: handed to it (js/scene/tokit.js)
+  const kit = res.sketch ? kitFor(res, { text, runs: kitRuns }) : null;
+  return { ok: true, title, html, scene, sketch: res.sketch ? res : null, flight, kit: kit && { ...kit, summary: title }, result: res.sketch ? null : res, base: next, edited, invented, text, mine };
 }
 
 /**
@@ -186,7 +192,8 @@ export function rerun(d, path, v) {
  * The screen a drawn scene fills: opened on a scene, with its controls wired once.
  * @param go(step)  the app's own screen switch
  */
-export function createDrawn({ go, flight }) {
+export function createDrawn({ go, flight, runs, kit }) {
+  kitRuns = runs || null; kitOpen = kit || null;
   let shown = null, on = true, opening = 0, last = null, studio = null;
   // the side panel: the same motion in 2D and every graph of it, beside the 3D (js/render/studio.js)
   // two things beside it, each on its own button: the scene in 2D, and the graphs; the panel is open while either is
@@ -224,6 +231,8 @@ export function createDrawn({ go, flight }) {
     go('drawn');
     // a sketch on its own stage; a course scene in 3D (three.js and the sets loaded only now, the first time one is asked for)
     let s;
+    // (a pulley, a collision, a car at full power: the app's own kit, moving, in 3D — the sketch where that cannot be)
+    if (d.sketch && d.kit && kitOpen?.(d.kit)) return;
     if (d.sketch) { const { openSketch } = await import('../render/sketch2d.js'); s = openSketch(d.sketch, stage, { title: d.title }); }
     else {
       const { openScene } = await import('../render/scene3d.js');

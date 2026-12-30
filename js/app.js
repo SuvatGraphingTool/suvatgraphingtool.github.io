@@ -4186,6 +4186,13 @@ drawn = createDrawn({
   // the drawn scene's projectile, as the app's own flight: resolve it anywhere, its graphs (js/scene/flight2d.js)
   // (seen flat, side on, where it can be resolved at any point; the stage's own 3D chip is still one press away)
   flight(x) { const r = applyReading(x, { graph: true }); stage3.setView('2d'); if (r.ok && traj) showFlight(); else go('values'); },
+  // a sketch the app has a kit for (a pulley, a collision, a car at full power): that kit, moving, in 3D (js/scene/tokit.js)
+  runs(id, boxes) { const K = KITS[byId(id)?.kit]; try { return !!K && !!K.solve(K.read({ g: 9.8, ...boxes }))?.ok; } catch { return false; } },
+  kit(x) {
+    const r = applyReading({ understood: true, scenario: 'library', library: x.library, boxes: x.boxes, summary: x.summary }, { graph: true });
+    if (!(r?.ok && traj)) return false;
+    stage3.setView('3d'); showFlight(); return true;
+  },
 });
 $('to-3d').addEventListener('click', () => { drawn.resume(); });
 // (on this machine only: the drawn screen opened from the console, to test a scene without the reader)

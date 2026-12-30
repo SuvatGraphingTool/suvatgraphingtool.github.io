@@ -770,5 +770,30 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(two.ok && near(two.solved['things.0.launch.speed'], 15, 1e-6) && near(two.solved['course.0.height'], 19.6, 1e-6), 'one fact, two numbers: lands 2 s later 30 m away is 15 m/s from 19.6 m');
 }
 
+// ── a sketch the app has a moving kit for is handed to it, with the sketch's own numbers ──
+{
+  const { kitFor } = await import('../js/scene/tokit.js');
+  const { solveSketch } = await import('../js/scene/sketch.js');
+  const { EXAMPLES } = await import('../js/scene/reader.js');
+  const { KITS } = await import('../js/kits/index.js');
+  const { byId } = await import('../js/scenarios.js');
+  const runOf = (k) => { const K = KITS[byId(k.library).kit]; return K.solve(K.read({ g: 9.8, ...k.boxes })); };
+  const hang = solveSketch(EXAMPLES.find((e) => e.reply.sketch && /pulley/.test(e.text)).reply.sketch);
+  const k1 = kitFor(hang);
+  ok(k1?.library === 'over-a-pulley' && near(runOf(k1).a, 2.45, 1e-9) && near(runOf(k1).T, 36.75, 1e-9), 'to a kit: the pulley sketch moves as the pulley kit, a = 2.45 and T = 36.75 both ways');
+  const table = solveSketch({ things: [{ id: 'A', is: '3 kg block', on: 'table' }, { id: 'B', is: '5 kg particle', on: 'string' }], quantities: [{ sym: 'm', of: 'A', value: 3 }, { sym: 'm', of: 'B', value: 5 }, { sym: 'mu', value: 0.2 }, { sym: 'a', value: '?' }, { sym: 'T', value: '?' }],
+    laws: [{ law: 'weight', of: 'A' }, { law: 'weight', of: 'B' }, { law: 'normal', of: 'A', bind: { theta: 0 } }, { law: 'friction', of: 'A', bind: { F: 'Ff@A' } }, { law: 'resultant', bind: { R: 'F@A', P: 'T', Q: 'Ff@A' } }, { law: 'resultant', bind: { R: 'F@B', P: 'W@B', Q: 'T' } }, { law: 'newton2', of: 'A', bind: { a: 'a' } }, { law: 'newton2', of: 'B', bind: { a: 'a' } }], asks: [{ sym: 'a' }, { sym: 'T' }] });
+  const k2 = kitFor(table);
+  ok(k2?.boxes.alphaA === 0 && k2.boxes.mu === 0.2 && near(runOf(k2).a, table.answers[0].value, 1e-9), 'to a kit: one on a rough table, one hanging — the kit agrees with the sketch');
+  const hit = solveSketch({ things: [{ id: 'A', is: '2 kg ball' }, { id: 'B', is: '3 kg ball at rest' }], quantities: [{ sym: 'm', of: 'A', value: 2 }, { sym: 'm', of: 'B', value: 3 }, { sym: 'u', of: 'A', value: 5 }, { sym: 'u', of: 'B', value: 0 }, { sym: 'e', value: 0.5 }, { sym: 'v', of: 'A', value: '?' }, { sym: 'v', of: 'B', value: '?' }],
+    laws: [{ law: 'conserve', bind: { m1: 'm@A', u1: 'u@A', m2: 'm@B', u2: 'u@B', v1: 'v@A', v2: 'v@B' } }, { law: 'restitution', bind: { u1: 'u@A', u2: 'u@B', v1: 'v@A', v2: 'v@B' } }], asks: [{ sym: 'v', of: 'A' }, { sym: 'v', of: 'B' }] });
+  const k3 = kitFor(hit);
+  ok(k3?.library === 'a-direct-collision' && near(runOf(k3).vA, 0.5, 1e-9) && near(runOf(k3).vB, 3, 1e-9), 'to a kit: a collision sketch moves as the collision kit, 0.5 and 3 m/s');
+  const car = solveSketch({ things: [{ id: 'car', is: 'car', on: 'road' }], quantities: [{ sym: 'm', value: 1000 }, { sym: 'P', value: 30000 }, { sym: 'R', value: 600 }, { sym: 'v', value: '?' }], laws: [{ law: 'power', bind: { F: 'R' } }], asks: [{ sym: 'v' }] });
+  const k4 = kitFor(car);
+  ok(k4?.library === 'driven-at-a-power' && k4.boxes.find === 'v' && k4.boxes.v == null && runOf(k4).ok, 'to a kit: full power against a resistance moves as the power kit, which finds the top speed');
+  ok(kitFor(solveSketch(EXAMPLES.find((e) => e.reply.sketch && /jelly/.test(e.text)).reply.sketch)) === null, 'to a kit: a sketch no kit moves stays a sketch');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
