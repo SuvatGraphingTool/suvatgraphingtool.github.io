@@ -388,9 +388,11 @@ export function compile(S0) {
         ? (S.course || []).find((p) => PIECES[p?.piece]?.kind === 'flat' && fin(p.mu))?.mu : null;
       const ac = fin(t.moves.accel) ? t.moves.accel : fin(skid) ? -skid * (fin(S.g) ? S.g : 9.8) : 0;
       steps = [{ kind: 'drive', a: heading(t.moves.dir, t.moves.angle).map((c) => c * ac), ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : comesDown(t, t.moves, ac) ? { until: { hit: 'any' } } : {}) }];
+      // (a cow in a UFO's beam, a crate on a hoist: what lifts it holds on, unless the question goes on to its top or its landing)
+      const heldUp = t.moves.dir === 'up' && !/rocket|missile|firework|balloon|drone|helicopter|plane|jet|space|ball\b/i.test(t.is || '') && !(S.asks || []).some((q) => /lands|land|top|highest|max/.test(`${typeof q?.at === 'string' ? q.at : ''} ${q?.q}`) || q?.q === 'time') && (S.asks || []).some((q) => q?.at && typeof q.at === 'object' && q.at.time === t.moves.until);
       // a rocket whose fuel runs out: after its powered time it is free (unless on the ground). A lift is held by its
       // cable, so its story ends there, where the question's timed stage ends ("the cable snaps" is a story of its own)
-      if (fin(t.moves.until) && !CABLED.test(t.is || '') && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
+      if (fin(t.moves.until) && !CABLED.test(t.is || '') && !heldUp && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
     }
     else if (host && !launch && !fin(t.start.when) && !(t.start.height > 0) && /^(floor|seat|deck|bed|back|boot|roof|trailer)$/.test(t.start.spot || '')) {
       // put down on its floor or a seat, never thrown or let go: it goes where the vehicle goes

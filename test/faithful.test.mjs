@@ -64,3 +64,13 @@ console.log(`faithful: ${n} of ${n}`);
   assert.ok(Math.abs(s.answers[0].value - 8) < 1e-6, 'a steady descent ends on the ground');
   console.log('faithful: a parachutist, 3 of 3');
 }
+// a flying saucer over the cow it lifts, which it does not let fall; a genie on his carpet; a skate ramp; straight up is solid
+{
+  const cow = like('A UFO lifts a cow of mass 600 kg from rest off a field with a constant upward force of 7000 N. How high is the cow after 6 s?', { course: [{ piece: 'ground', is: 'field' }], things: [{ id: 'cow', is: 'cow', mass: 600, moves: { speed: 0, dir: 'up', force: 7000, until: 6 } }], asks: [{ q: 'height', thing: 'cow', at: { time: 6 } }] });
+  assert.ok(Math.abs(cow.r.answers[0].value - 0.5 * (7000 / 600 - 9.8) * 36) < 1e-6 && Math.abs(cow.l.tMax - 6) < 1e-6, 'the cow is held at the end');
+  assert.ok(cow.plan.saucer?.y > cow.plan.things[0].pos(6).y, 'the saucer is over it');
+  assert.ok(!cow.l.bodies[0].line, 'straight up is a solid line');
+  const genie = like('A genie flying level on a magic carpet at 10 m/s, 44.1 m above the desert, drops his lamp.', { course: [{ piece: 'ground', is: 'desert' }], things: [{ id: 'genie', is: 'genie', start: { air: 44.1 }, moves: { speed: 10 } }, { id: 'lamp', is: 'lamp', start: { in: 'genie' }, release: 0 }], asks: [{ q: 'distance', thing: 'lamp', at: 'lands', from: 'start' }] });
+  assert.ok(genie.plan.things.some((b) => b.noun === 'genie on a carpet' && b.obj), 'the genie is on his carpet');
+  console.log('faithful: a saucer, a genie, 4 of 4');
+}

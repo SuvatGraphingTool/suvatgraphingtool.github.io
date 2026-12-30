@@ -334,6 +334,7 @@ export function buildCourse(c, plan) {
   if (plan.room?.home) homeLight(plan.room);
   if (plan.ledge) rockLedge(plan.ledge);
   if (plan.hole) holeIn(plan.hole);
+  if (plan.saucer) saucer(plan.saucer);
   if (plan.building) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build(plan.building); if (q) c.add(q); }
   if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
 
@@ -555,9 +556,9 @@ export function buildCourse(c, plan) {
     const bare = verges(F);
     const inBare = (z) => bare.some(([a, b]) => z > a && z < b);
     // the floor under the action: grass worn in patches, earth and clover, fading out at its rim
-    if (!plan.waterLow && !cliff0 && !bare.length) c.add(SC.floor({ x: cx, z: plan.hasWell ? -6 : -1.5, rx: Math.max(14, fw * 0.75), rz: plan.hasWell ? 9 : Math.max(10, Math.min(r * 0.45, 26)), y: top }));
+    if (!plan.waterLow && !cliff0 && !bare.length && !plan.snow) c.add(SC.floor({ x: cx, z: plan.hasWell ? -6 : -1.5, rx: Math.max(14, fw * 0.75), rz: plan.hasWell ? 9 : Math.max(10, Math.min(r * 0.45, 26)), y: top }));
     // the grass is not one even green: patches of it lusher, drier, worn to earth and clover, here and there
-    if (!plan.waterLow && !plan.hasWell && !fin(bare.farm)) {
+    if (!plan.waterLow && !plan.hasWell && !fin(bare.farm) && !plan.snow) {
       const rp = P.rng(57), tints = [0x7f9a5c, 0xd6cc8e, 0xa7b878, 0x8a9e60, 0xc9b98a];
       for (let i = 0; i < 22; i++) {
         const x = cx + (rp() - 0.5) * (fw + 40) * 1.6, z = lerp(-Math.min(60, r * 1.4), Math.min(camZ - 8, 14), rp()), rx = 2.5 + rp() * 7, rz = rx * (0.4 + rp() * 0.5);
@@ -571,7 +572,7 @@ export function buildCourse(c, plan) {
     // in front: undergrowth from just in front of the motion's plane to past the foot of the picture, across all of
     // the picture's width wherever the camera goes along the motion — grass, ferns, flowers, a stone or two — each kept
     // under the line from the camera to the ground the motion is on, so none of it stands in front of the motion
-    if (!plan.hasWell && !plan.waterLow && camZ > zFront + 1) {
+    if (!plan.hasWell && !plan.waterLow && !plan.snow && camZ > zFront + 1) {
       const fx = look[0] - cam[0], fy = look[1] - camY, fz = look[2] - camZ, fl = Math.hypot(fx, fy, fz) || 1, hz = Math.hypot(fx, fz) / fl;
       const dip = Math.asin(clamp(-fy / fl, -0.99, 0.99)) + Math.atan(ty), cz = fz / fl / (hz || 1);
       const reachD = dip > 0.02 ? (camY - top) / Math.tan(dip) : 40;   // (how far off, along the ground, the picture's foot is)
@@ -612,6 +613,7 @@ export function buildCourse(c, plan) {
     if (things.some((b) => b.family === 'lift')) { low.length = 0; bush.length = 0; }   // (at the foot of an office block a paved forecourt, not a meadow)
     if (plan.waterLow && !cliff0) { trees.length = 0; bush.length = 0; low.length = 0; }   // (open water: nothing grows on it)
     if (plan.bridge) { const dry = (q) => q.z < -34 || q.z > 36; trees.splice(0, trees.length, ...trees.filter(dry)); bush.splice(0, bush.length, ...bush.filter(dry)); low.length = 0; }   // (the river under a bridge is open water)
+    if (plan.snow) { c.add(SC.conifers(trees)); trees.length = 0; bush.length = 0; low.length = 0; }   // (snow lies: firs, and no grass)
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
@@ -1508,6 +1510,14 @@ export function buildCourse(c, plan) {
     if (!who) return;
     if (/monkey|chimp/.test(who)) { import('./models3d/monkey.js').then((m) => { const f = m.monkey(THREE); f.scale.setScalar(clamp(h * 0.24, 1.2, 2)); f.position.set(x - clamp(h * 0.09, 0.45, 0.9), h - tip * 1.4, 0.1); f.traverse?.((o) => { if (o.isMesh) o.castShadow = true; }); c.add(f); c.live((t, done, now) => f.userData.animate?.({ t: 0, now, falling: false, caught: false })); }).catch(() => {}); return; }
     const A = creatureOf(who) || creatureOf('cat'), a = animal(THREE, A.key), k = clamp((h * 0.075) / A.top, 1, 3.4); a.outer.scale.setScalar(k); a.outer.position.set(x - A.long * k * 0.5 - 0.15, h - tip - 0.03, -0.1); c.add(a.outer);
+  }
+
+  /** A flying saucer holding station at y over what it lifts, its beam down to it and on to the ground. */
+  function saucer({ x, y, key }) {
+    const g = smalls().build(objectOf('flying saucer')), b = byKey[key], gy = groundAt(x), L = y - gy; g.scale.setScalar(1.5); g.position.set(x, y, 0); c.add(g);
+    const beam = mesh(new THREE.CylinderGeometry(1.4, 3.4, L, 40, 1, true).translate(0, -L / 2, 0), new THREE.MeshBasicMaterial({ color: 0x9dffc4, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }), false); beam.position.set(x, y + 0.2, 0); beam.renderOrder = 3; c.add(beam);
+    const pool = mesh(new THREE.CircleGeometry(3.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8ffdc, transparent: true, opacity: 0.4, depthWrite: false }), false); pool.position.set(x, gy + 0.05, 0); c.add(pool);
+    c.live((t, done, now) => { g.rotation.y = (now || 0) / 1600; g.position.y = y + 0.12 * Math.sin((now || 0) / 700); if (b) beam.material.opacity = 0.17 + 0.05 * Math.sin((now || 0) / 260); });
   }
 
   /** A hole in a small bank of turf, its mouth to whatever runs for it: the mouth at x, r high. */

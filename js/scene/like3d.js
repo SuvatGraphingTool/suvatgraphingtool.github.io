@@ -132,6 +132,7 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
    wheels and one in a laboratory a wooden deck, a car on a roller coaster has no engine, a cyclist has a bicycle. */
 const WHICH = [
   [/^(knight|jockey|cowboy|cowgirl|rider|horse ?rider|horsem[ae]n|horsewom[ae]n|highwaym[ae]n|cavalry\w*|polo player|showjumper)s?$/, /\bhorse(?:back|s)?\b|\bpon(?:y|ies)\b|gallop|joust|canter/, 'horse'],
+  [/^(genie|aladdin|jasmine|djinn|magician|wizard|prince|princess|person|man|woman|boy|girl)$/, /\b(magic|flying) carpet\b/, 'genie on a carpet'],
   [/^(witch|wizard|warlock|sorcerer|sorceress|magician)$/, /broom/, 'witch'],
   [/^(trolley|cart)$/, /shop|supermarket|grocer|car ?park|aisle|checkout/, 'shopping trolley'], [/^(trolley|cart)$/, /./, 'dynamics trolley'],
   [/^(car|cart|carriage|train|truck|roller ?coaster)$/, /roller ?coaster|big dipper|theme park|fairground/, 'roller coaster car'],
@@ -300,7 +301,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const B = W.bodies[id] || {}, T = things[id] || {}, segs = run.bodies[id].segs, at = run.bodies[id].at;
     const told = String(B.is || T.is || id), said = /^(?:a |the )?(person|man|woman|boy|girl|child|student|rider)$/i.test(told) ? ridden(id) ? id : ids.length === 1 && ridden(title) ? Object.keys(RIDES).find((k) => new RegExp(`\\b${k}\\b`, 'i').test(title)) || told : told : told, noun = nounIn(said.replace(/\s+(?:sitting |standing |riding )?on (?:a|an|his|her|its|their) .*$/i, ''), `${title} ${said}`.toLowerCase());
     // (whoever rides a bicycle or a board: the thing they ride, and them on it — js/render/course3d.js)
-    const rides = ridden(said) || /\bon (?:a|an|his|her|its|their) (skateboard|scooter|bicycle|bike|unicycle|tricycle|tray|sledge|carpet|rug|wardrobe)\b/i.exec(said)?.[1]?.toLowerCase() || null;
+    const rides = ridden(said) || /\bon (?:a|an|his|her|its|their) (skateboard|scooter|bicycle|bike|unicycle|tricycle|tray|sledge|toboggan|sled|carpet|rug|wardrobe)\b/i.exec(noun === 'genie on a carpet' ? '' : ids.length < 3 && new RegExp(`\\b${noun} on (?:a|an|his|her|its) \\w+`, 'i').exec(title)?.[0] || said)?.[1]?.toLowerCase() || null;
     const swings = segs.some((s) => s.kind === 'swing');
     const fam = rides && !swings && ridden(said) ? { family: 'object', sprite: 'none', obj: cleanSpec(objectOf(rides)) } : familyOf(noun, { swings, look: T.look });
     const read = (t) => at(clamp(t, 0, run.end > 1e-6 ? run.end : tMax)) || at(segs[0]?.t0 ?? 0);
@@ -335,7 +336,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (fam.family === 'bob') b.radius = o.r;
     if (fam.family === 'plank') b.long = fam.long;
     if (b.rider) b.size = { ...b.size, lift: 1.1, top: 1.85 };
-    if (b.drives) b.line = true;
+    if (b.drives && !segs.every((q) => { const v = q.at(q.t0 + 0.5).v; return Math.abs(v[0]) < 1e-6; })) b.line = true;   // (along the ground its path is dashed; straight up or down it is solid: rule 2)
     // (the engine's own acceleration along each driven stage of its story — a take-off run at F/m — for its arrow)
     { const st = Array.isArray(T.story) ? T.story : [];
       if (st.length === segs.length && st.some((q) => fin(q?.accel) && Math.abs(q.accel) > 1e-6)) b.accelAt = (tq) => { const i = segs.findIndex((q) => tq >= q.t0 - 1e-9 && tq < q.t1); return i >= 0 && fin(st[i]?.accel) ? st[i].accel : null; }; }
@@ -545,6 +546,10 @@ export function sceneLike(result, { title = '' } = {}) {
   const nearby = mite ? 0.12 : homely || (STAND === 'stand' && first.edge[1] < 3) ? 0.45 : 2;   // (a room, a garden wall: framed close)
   for (const e of landing) part(e.p[0] - nearby, e.p[0] + nearby, e.p[1], e.p[1] + nearby / 2);
   if (STAND === 'stand') part(first.edge[0] - Math.min(lengthOf(edgeIs) ?? 1, 1), first.edge[0] + 0.2, first.edge[1] - 0.2, first.edge[1] + 0.35, -0.3, 0.3);
+  // (lifted by a flying saucer: it hangs over whatever goes up, its beam down on it)
+  const ufo = /\b(ufo|flying saucer|alien (?:space)?(?:ship|craft))\b/i.test(title) && !bodies.some((b) => b.obj && /saucer|ufo|alien/.test(b.noun.toLowerCase())) ? bodies.find((b) => Math.max(b.pos(b.tEnd).y, b.pos((b.t0 + b.tEnd) / 2).y) > b.pos(b.t0).y + 1) : null;
+  const saucer = ufo ? { x: ufo.pos(ufo.tEnd).x, y: Math.max(...[0, 0.25, 0.5, 0.75, 1].map((u) => ufo.pos(ufo.t0 + (ufo.tEnd - ufo.t0) * u).y)) + (ufo.size?.top || 1.7) + 7, key: ufo.key } : null;
+  if (saucer) part(saucer.x - 7, saucer.x + 7, saucer.y, saucer.y + 5, -4, 4);
   for (const s of supports) part(s.x - 1, s.x + 0.6, s.y, Math.max(s.top ?? s.y, s.y + (s.kind === 'thrower' ? 1.9 : 0)));
   for (const c of cranes) part(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
   // (a pendulum is framed by the swing it makes — where its bob goes, as the engine has it — and its pivot, not by
@@ -602,7 +607,7 @@ export function sceneLike(result, { title = '' } = {}) {
   })();
   const lead = 0.35;
   const least = Math.max(...bodies.map((b) => clamp((b.size?.r || 0.6) * 5, 7, 26)));   // (the least of the ground that is ever in the picture: m)
-  const running = kind === 'field' && !tiny && !spot && bodies.every((b) => b.drives || Math.abs(b.pos(b.t0).x - b.pos(b.tEnd).x) < 1e-6) && fw > least * 1.7 ? least : 0;
+  const running = kind === 'field' && !tiny && !saucer && !spot && bodies.every((b) => b.drives || Math.abs(b.pos(b.t0).x - b.pos(b.tEnd).x) < 1e-6) && fw > least * 1.7 ? least : 0;
   const frameAt = (t) => {
     if (!grow) return F;
     const q = [...startBox];
@@ -679,7 +684,7 @@ export function sceneLike(result, { title = '' } = {}) {
     }
     // (straight up, or nearly: the picture starts close on where it is let go and draws back as it climbs, so who throws it
     // is seen before the height is)
-    if (kind === 'field' && !tiny && fh > 6 && fh > 1.2 * fw) {
+    if (kind === 'field' && !tiny && !saucer && fh > 6 && fh > 1.2 * fw) {
       let hi = 0; for (let j = 0; j <= 40; j++) for (const b of bodies) hi = Math.max(hi, b.pos(Math.min(b.tEnd, b.t0 + (Math.min(t + 0.35, tMax) * j) / 40)).y);
       B = { ...B, y1: clamp(hi + 1 + (F.y1 - F.y0) * 0.06, Math.min(F.y1, F.y0 + 3.4), F.y1) };
     }
@@ -728,7 +733,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   // (an ordinary thing out in the open, seen from far off, is drawn larger than life as far as it must be to be seen; in a room it is its own size, near enough)
-  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (homely ? 0.075 : 0.06)) / big, 1, homely ? 1.7 : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
+  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (homely ? 0.075 : b.carrier ? 0.14 : 0.06)) / big, 1, homely ? 1.7 : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
   // (a block on its own: never under a sixteenth of the picture's height)
   if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * 0.062) / sub.side, 1, 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
@@ -824,7 +829,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (let fall or thrown up in a tree, with no edge said: the branch it leaves, and whoever the question puts on it)
   if (!plan.tree && !standsUp && !strings0 && /\b(tree|branch|bough)\b/i.test(title)) { const b = bodies.find((q) => q.segs[0]?.kind === 'fly' && q.pos(0).y > 1.5 && q.pos(0).y < 40 && !(run.bodies[q.key]?.carried)); if (b) plan.tree = { x: b.pos(0).x, h: b.pos(0).y }; }
   if (plan.tree) plan.tree.who = (/\b(monkey|chimp\w*|squirrel|cat|kitten|tomcat)\b/i.exec(title) || [])[1]?.toLowerCase() || null;
-  plan.edgeKind = STAND; if (buildingAt) plan.building = buildingAt; if (ledgeAt) plan.ledge = ledgeAt;
+  plan.edgeKind = STAND; if (buildingAt) plan.building = buildingAt; if (ledgeAt) plan.ledge = ledgeAt; if (saucer) plan.saucer = saucer;
   // (where a small animal is running to: its hole, the distance the question gives from where it sets off)
   if (/\b(mouse ?hole|hole|burrow|warren|den)\b/.test(words.toLowerCase())) { const a = (S.asks || []).find((q) => fin(q?.at?.distance) && byKey[q.thing]?.family === 'creature'); if (a) { const b = byKey[a.thing], p = b.pos(b.t0), way = Math.sign(b.pos(b.tEnd).x - p.x) || 1; plan.hole = { x: p.x + way * a.at.distance, y: p.y, way, r: Math.max(0.12, b.size.top * 1.1, frameH * 0.035) }; } }
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;

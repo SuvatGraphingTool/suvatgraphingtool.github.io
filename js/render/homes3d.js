@@ -156,6 +156,17 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
   /** what a thing leaves: a shelf on its brackets, a table, a wall, a tree — its top at stand.h, its edge at stand.x */
   function support(stand) {
     const { what, x, h, L } = stand, g = new THREE.Group();
+    if (/\bramp\b|half[- ]?pipe|quarter[- ]?pipe|kicker/.test(what)) {
+      // a skate ramp: a level deck to the edge, a curved run up to it from behind, ply on a timber frame, a steel lip
+      const W = 2.4, run = Math.max(2.2, h * 1.8), n = 24, pts = Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [x - L - run * (1 - u), h * u * u * (3 - 2 * u)]; });
+      const sh = new THREE.Shape(); sh.moveTo(pts[0][0], 0); for (const p of pts) sh.lineTo(p[0], p[1] - 0.03); sh.lineTo(x - 0.02, h - 0.03); sh.lineTo(x - 0.02, 0); sh.closePath();
+      const side = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); for (const z of [-W / 2, W / 2 - 0.04]) { const q = new THREE.Mesh(side, matt(0xb98a55)); q.position.z = z; q.castShadow = q.receiveShadow = true; g.add(q); }
+      const top = [...pts, [x, h]], pos = [], idx = []; top.forEach((p, i) => { pos.push(p[0], p[1], W / 2 + 0.03, p[0], p[1], -W / 2 - 0.03); if (i) { const a = i * 2 - 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setIndex(idx); sg.computeVertexNormals(); const skin = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xd9b27c, roughness: 0.6, side: THREE.DoubleSide })); skin.castShadow = skin.receiveShadow = true; g.add(skin);
+      g.add(box(0.05, 0.05, W + 0.08, x - 0.02, h - 0.02, 0, matt(0x8d949c)), box(0.03, h - 0.06, W - 0.1, x - 0.03, h / 2 - 0.03, 0, matt(0x9a7146)));
+      for (const z of [-0.6, 0, 0.6]) g.add(box(0.04, h - 0.08, 0.08, x - 0.005, h / 2 - 0.04, z, matt(0x7c5a36)));
+      return g;
+    }
     if (/shelf|shelves|ledge|mantel|sill/.test(what)) {
       const W = 1.7; g.add(soft(L, 0.028, W, x - L / 2, h - 0.014, -0.1, 'oak', '#d2a36c', 0.006));
       for (const z of [-0.75, 0.55]) g.add(at(O.build({ parts: [{ s: 'box', d: [0.02, 0.2, 0.03], at: [0.01, 0.1, 0], m: 'iron' }, { s: 'box', d: [L * 0.85, 0.02, 0.03], at: [L * 0.42, 0.19, 0], m: 'iron' }, { s: 'tube', p: [[0.02, 0.02, 0], [L * 0.3, 0.07, 0], [L * 0.75, 0.18, 0]], r: 0.007, m: 'iron' }] }), x - L, h - 0.228, z));
