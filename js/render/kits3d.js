@@ -188,12 +188,15 @@ function beam(f) {
 
 /* ── a straight line: an air track on the lab bench, a glider on it ── */
 function trackScene(id, f, { pos, vel, len = 0.2, color, marks = [], forces = null }) {
-  const tMax = f.tMax, top = 0.92 + 0.13;
-  const xs = sample(tMax, 120, pos), lo = Math.min(0, ...xs), hi = Math.max(0, ...xs), span = Math.max(hi - lo, 0.6);
+  const tMax = f.tMax, top = 0.92 + 0.13, P0 = pos, xs0 = sample(tMax, 120, P0);
+  // (a run longer than a bench is a model of it on the air track, as the flat stage draws it: one factor for every distance)
+  const k = Math.min(1, 2.4 / Math.max(Math.max(0, ...xs0) - Math.min(0, ...xs0), 1e-6));
+  pos = (t) => P0(t) * k; marks = marks.map((m) => ({ ...m, x: m.x * k }));
+  const xs = xs0.map((x) => x * k), lo = Math.min(0, ...xs), hi = Math.max(0, ...xs), span = Math.max(hi - lo, 0.6);
   const bodies = [mover('g', '', tMax, (t) => ({ x: pos(t), y: top }), (t) => ({ x: vel(t), y: 0 }), { size: { lift: 0.05, r: len * 0.6, top: 0.12 }, line: true })];
   const box = { xLo: lo - 0.3, xHi: hi + 0.3, yLo: 0, yHi: top + 0.4 };
   return like(id, tMax, bodies, {
-    backdrop: 'room', room: { x0: lo - 2.5, x1: hi + 2.5 }, box, ruler: top - 0.09,
+    backdrop: 'room', room: { x0: lo - 2.5, x1: hi + 2.5 }, box, ruler: k < 1 ? false : top - 0.09,
     cam: { fit: true, yaw: 20, pitch: 19, fov: 40, near: 1.35, far: span * 1.15 + 1.3, lookY: 0.8, lim: 70 },
     build(c) {
       const K = c.P, x0 = lo - span * 0.08 - 0.15, x1 = hi + span * 0.08 + 0.15;
@@ -259,9 +262,13 @@ function elastic(f) {
   if (f.alpha < 89.5) return slopeScene('elastic', f, { dist: f.dist || f.pos, vel: f.vel, alpha: f.alpha, string: { l: f.l },
     marks: [{ d: f.l, label: 'natural length' }, { d: f.de, label: 'equilibrium' }],
     forces: (t, p, u) => { const Tn = f.tension ? f.tension(t) : 0; return Tn > 1e-6 ? [force(p.x, p.y, -u.x, -u.y, 0.25, `Tension ${N(Tn)}`)] : []; } });
-  const tMax = f.tMax, dist = f.dist || f.pos, ds = sample(tMax, 120, dist), lo = Math.min(0, ...ds), hi = Math.max(...ds, f.l);
-  const O = { x: 0, y: hi + 0.45 }, at = (d) => ({ x: 0, y: O.y - d });
-  const bodies = [mover('p', '', tMax, (t) => at(dist(t)), (t) => ({ x: 0, y: -f.vel(t) }), { kg: f.m, size: { lift: -0.08, r: 0.08, top: 0.04 }, noPath: true })];
+  const tMax = f.tMax, dist0 = f.dist || f.pos, ds = sample(tMax, 120, dist0), lo = Math.min(0, ...ds), hi0 = Math.max(...ds, f.l);
+  // a person on a bungee cord: a jump from a bridge, at its true size
+  if (hi0 > 4 && f.m >= 20) return bungee(f, dist0, hi0);
+  // a long drop for a small mass: a model on the stand, every length by one factor (the numbers are the engine's)
+  const k = Math.min(1, 1.5 / hi0), dist = (t) => dist0(t) * k, hi = hi0 * k;
+  const O = { x: 0, y: hi + 0.45 }, at = (d) => ({ x: 0, y: O.y - d * k });
+  const bodies = [mover('p', '', tMax, (t) => at(dist0(t)), (t) => ({ x: 0, y: -f.vel(t) }), { kg: f.m, size: { lift: -0.08, r: 0.08, top: 0.04 }, noPath: true })];
   const box = { xLo: -0.9, xHi: 0.9, yLo: 0, yHi: O.y + 0.2 };
   return like('elastic', tMax, bodies, {
     backdrop: 'room', room: { x0: -3, x1: 3 }, box,
@@ -271,11 +278,60 @@ function elastic(f) {
       const st = K.stand(O.y + 0.15, 0); st.position.set(0.08 - 0.25, 0, 0); c.add(st);
       const arm = K.mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.3, 10), K.M.steel); arm.rotation.z = Math.PI / 2; arm.position.set(-0.04, O.y, 0); c.add(arm);
       const m = K.slotted(f.m, 1.3), cd = K.cord(0.005, K.M.elastic); c.add(m, cd.o);
-      c.live((t) => { const d = dist(clamp(t, 0, tMax)), e = at(d); m.position.set(0, e.y - m.userData.height, 0); cd.set(O, e, d < f.l ? Math.min(0.05, (f.l - d) * 0.3) : 0, 0.005 * Math.sqrt(f.l / Math.max(d, f.l))); });
+      c.live((t) => { const d = dist0(clamp(t, 0, tMax)), e = at(d); m.position.set(0, e.y - m.userData.height, 0); cd.set(O, e, d < f.l ? Math.min(0.05, (f.l - d) * k * 0.3) : 0, 0.005 * Math.sqrt(f.l / Math.max(d, f.l))); });
       void lo;
     },
     marks: () => [{ ...O, label: 'O' }, { ...at(f.l), label: 'natural length', small: true }, { ...at(f.de), label: 'equilibrium', small: true }],
-    forces: (t) => { const Tn = f.tension ? f.tension(t) : 0, W = f.m * (f.g || 9.8), k = 0.3 / Math.max(W, Tn, 1e-6), e = at(dist(t)); const out = [force(0.06, e.y - 0.08, 0, -1, W * k, `Weight ${N(W)}`)]; if (Tn > 1e-6) out.push(force(-0.06, e.y, 0, 1, Tn * k, `Tension ${N(Tn)}`)); return out; },
+    forces: (t) => { const Tn = f.tension ? f.tension(t) : 0, W = f.m * (f.g || 9.8), k = 0.3 / Math.max(W, Tn, 1e-6), e = at(dist0(t)); const out = [force(0.06, e.y - 0.08, 0, -1, W * k, `Weight ${N(W)}`)]; if (Tn > 1e-6) out.push(force(-0.06, e.y, 0, 1, Tn * k, `Tension ${N(Tn)}`)); return out; },
+  });
+}
+
+/* ── a bungee jump: a concrete bridge over a river, the cord tied at its rail, the jumper on the end of it ── */
+function bungee(f, dist, hi) {
+  const tMax = f.tMax, g = f.g || 9.8, deck = hi + 1.75 + 6, O = { x: 0, y: deck }, at = (d) => ({ x: 0, y: O.y - d });
+  // the dive: upright on the platform's edge, over and head first in the first few metres of the fall
+  const flip = (d) => { const u = clamp(d / 3.5, 0, 1); return u * u * (3 - 2 * u); };
+  const bodies = [mover('p', '', tMax, (t) => at(dist(t)), (t) => ({ x: 0, y: -f.vel(t) }), { kg: f.m, size: { lift: -0.9, r: 0.5, top: 0.2 }, noPath: true })];
+  const box = { xLo: -12, xHi: 12, yLo: 0, yHi: O.y + 2 };
+  return like('elastic', tMax, bodies, {
+    backdrop: 'field', mood: 'evening', box,
+    cam: {
+      fit: true, frame: 1.05, yaw: 18, pitch: 4, fov: 40, lookY: 0.5, lim: 80,
+      // close on the jumper, from a little below the deck and off to the side, the bridge above in shot
+      place({ aspect, t, wide }) {
+        const span = O.y + 4, wfov = 44, dw = (span / 2) / Math.tan((wfov * RAD) / 2) * 1.05;
+        if (wide) return { pos: [dw * 0.35, O.y * 0.5, dw * 0.95], look: [0, O.y * 0.48, 0], fov: wfov };
+        // near the top, the platform and the jumper together; as the cord pays out, from above and beside, looking down past
+        // the jumper to the river, the cord running up out of the picture to the bridge
+        const e = at(dist(clamp(t, 0, tMax))), gap = O.y - e.y, u = clamp(gap / 12, 0, 1), d = (8 + 4 * u) / Math.min(1, aspect / 1.5);
+        return { pos: [d * 0.3, e.y + 2.2 + 3.5 * u, d], look: [0, e.y - 0.2 - 1.6 * u, 0], fov: 44 };
+      },
+    },
+    build(c) {
+      const K = c.P, THREE = c.THREE, conc = K.matt(0xa8a49c, { roughness: 0.9 });
+      // the river far below, and its banks
+      const water = K.mesh(new THREE.PlaneGeometry(120, 40), K.matt(0x3d5f6a, { roughness: 0.12, metalness: 0.2, envMapIntensity: 1.3 }), false); water.rotation.x = -Math.PI / 2; water.position.set(0, 0.04, 2); c.add(water);
+      // the bridge: a deck across, on two tall piers, a rail along its edge, the jump platform jutting out over the river
+      const span = 40, dk = K.mesh(new THREE.BoxGeometry(span, 1.1, 6), conc); dk.position.set(0, deck - 0.55, -3.4); c.add(dk);
+      for (const x of [-15, 15]) { const pr = K.mesh(new THREE.BoxGeometry(2, deck - 1.1, 3.2), conc); pr.position.set(x, (deck - 1.1) / 2, -3.4); c.add(pr); }
+      const plat = K.rounded(2.2, 0.25, 1.9, 0.03, K.M.steel); plat.position.set(0, deck - 0.12, -0.25); c.add(plat);
+      for (const x of [-1.05, 1.05]) { const post = K.mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 10), K.M.steel); post.position.set(x, deck + 0.55, -0.25); c.add(post); }
+      const bar = K.mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 10), K.M.steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, deck + 1.1, -0.25); c.add(bar);
+      for (let x = -span / 2 + 0.6; x < span / 2; x += 1.2) { if (Math.abs(x) < 1.3) continue; const p = K.mesh(new THREE.BoxGeometry(0.08, 1.0, 0.08), K.M.steel); p.position.set(x, deck + 0.5, -0.5); c.add(p); }
+      const top = K.mesh(new THREE.BoxGeometry(span, 0.06, 0.1), K.M.steel); top.position.set(0, deck + 1.0, -0.5); c.add(top);
+      // the cord, from the bar to the ankles; the jumper upside down from the moment the feet leave, arms out
+      const cd = K.cord(0.03, K.M.elastic); c.add(cd.o);
+      const fig = c.person(); fig.scale.setScalar(1.75); c.add(fig);
+      c.live((t, done, now) => {
+        const d = dist(clamp(t, 0, tMax)), e = at(d), k = flip(d);
+        fig.position.set(0.25 * (1 - k), e.y, 0.15 * (1 - k)); fig.rotation.z = Math.PI * k;
+        fig.userData.animate?.({ act: 'stand', now, pose: { lean: -0.15 * (1 - k), head: -0.3 * k, sN: 0.4 + 2.2 * k, sF: 0.4 + 2.2 * k, aN: 0.25 + 0.3 * k, aF: 0.25 + 0.3 * k, eN: 0.2, eF: 0.2, hN: 0.05, hF: -0.05, kN: 0.08, kF: 0.08, fN: 0.6 * k, fF: 0.6 * k, gN: 0.3, gF: 0.3 } });
+        // the cord: from the bar, down over the platform's lip, to the ankles; slack (hanging in a loop) until it is taut
+        cd.set({ x: 0, y: deck + 1.1, z: -0.25 }, { x: 0, y: e.y, z: 0 }, d < f.l ? Math.min(4, (f.l - d) * 0.35) : 0, 0.03 * Math.sqrt(f.l / Math.max(d, f.l)));
+      });
+    },
+    marks: () => [{ ...O, label: 'O' }, { ...at(f.l), label: 'natural length', small: true }, { ...at(f.de), label: 'equilibrium', small: true }],
+    forces: (t) => { const Tn = f.tension ? f.tension(t) : 0, W = f.m * g, k = 2.2 / Math.max(W, Tn, 1e-6), e = at(dist(t)); const out = [force(0.5, e.y - 0.9, 0, -1, W * k, `Weight ${N(W)}`)]; if (Tn > 1e-6) out.push(force(-0.5, e.y, 0, 1, Tn * k, `Tension ${N(Tn)}`)); return out; },
   });
 }
 
@@ -360,10 +416,10 @@ function circular(f) {
   const tMax = f.tMax, A = { x: 0, y: 0.92 + 0.12 + f.h + Math.max(0.18, f.L * 0.35) }, r = f.r;
   const P = (t) => { const p = f.phi(t); return { x: r * Math.cos(p), y: A.y - f.h, z: r * Math.sin(p) }; };
   const bodies = [mover('bob', '', tMax, (t) => { const q = P(t); return { x: q.x, y: q.y }; }, (t) => { const p = f.phi(t), v = f.v; return { x: -v * Math.sin(p), y: 0, z: v * Math.cos(p) }; }, { zAt: (t) => P(t).z, kg: f.m, size: { lift: 0, r: 0.06, top: 0.06 } })];
-  const box = { xLo: -r - 0.5, xHi: r + 0.5, yLo: 0, yHi: A.y + 0.2 };
+  const box = { xLo: -r - 0.3, xHi: r + 0.3, yLo: Math.max(0.6, A.y - f.h - 0.5), yHi: A.y + 0.15 };
   return like('circular', tMax, bodies, {
     backdrop: 'room', room: { x0: -3, x1: 3 }, box,
-    cam: { fit: true, frame: 1.0, yaw: 16, pitch: 20, fov: 40, lookY: 0.6, lim: 70 },
+    cam: { fit: true, frame: 1.05, yaw: 16, pitch: 16, fov: 40, lookY: 0.55, lim: 70 },
     build(c) {
       const K = c.P, THREE = c.THREE, W = Math.max(r * 3.2, 0.7);
       c.add(K.bench(-W / 2 - 0.5, W / 2 + 0.5, 0.92, 0.9));
@@ -371,7 +427,12 @@ function circular(f) {
       const bar = K.mesh(new THREE.CylinderGeometry(0.012, 0.012, W, 12), K.M.steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, A.y + 0.04, -0.25); c.add(bar);
       const arm = K.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 10), K.M.steel); arm.rotation.x = Math.PI / 2; arm.position.set(0, A.y + 0.04, -0.125); c.add(arm);
       const hook = K.mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 8), K.M.brass); hook.position.set(0, A.y + 0.02, 0); c.add(hook);
-      const b = K.bob(Math.min(0.06, Math.max(0.03, r * 0.1))), cd = K.cord(0.0025); c.add(b, cd.o);
+      const b = K.bob(Math.min(0.09, Math.max(0.04, r * 0.13))), cd = K.cord(0.003); c.add(b, cd.o);
+      // the cone the string sweeps out, faintly, and its axis: the picture the question is named for
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, f.h, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd666, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }));
+      cone.rotation.x = Math.PI; cone.position.set(0, A.y - f.h / 2, 0); c.add(cone);
+      const axis = K.mesh(new THREE.CylinderGeometry(0.002, 0.002, f.h, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); axis.position.set(0, A.y - f.h / 2, 0); c.add(axis);
+      const orbit = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0025, 6, 120), new THREE.MeshBasicMaterial({ color: 0xffd666, transparent: true, opacity: 0.55 })); orbit.rotation.x = Math.PI / 2; orbit.position.set(0, A.y - f.h, 0); c.add(orbit);
       // the circle it goes round, a fine line on the bench beneath (its shadow already says where it is)
       const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.003, r + 0.003, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 })); ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.942, 0); c.add(ring);
       c.live((t) => { const q = P(clamp(t, 0, tMax)); b.position.set(q.x, q.y, q.z); cd.set(A, { x: q.x, y: q.y + 0.02, z: q.z }); });
@@ -483,7 +544,133 @@ function com(f) {
   });
 }
 
-const ADAPT = { pulley, beam, calculus, statics, collision, power, elastic, circular, com, varforce };
+/* ── round a vertical circle: a bob on a string or a rod from a pivot on a stand, a bead on a wire hoop,
+   a ball round the inside of a loop, or one over the top of a fixed dome ── */
+function vcircle(f) {
+  const tMax = f.tMax, a = f.a, hold = f.hold, out = !!f.outside, dome = f.ground === 'hemisphere';
+  // the centre: a pivot high enough that the circle clears the floor; a dome's own centre on (or a ball's above) the ground
+  const C = { x: 0, y: out ? (dome ? 0 : a) : a + 0.3 + Math.max(0.05, a * 0.1) };
+  const br = clamp(a * 0.075, 0.035, 0.3);
+  const P = (t) => { const q = f.xy(clamp(t, 0, tMax)); return { x: C.x + q.x, y: Math.max(br * 0.6, C.y + q.y) }; };
+  const V = (t) => f.velXY(clamp(t, 0, tMax));
+  const big = a > 1.3;
+  const bodies = [mover('p', '', tMax, P, V, { kg: f.m || undefined, line: true, size: { lift: 0, r: br, top: br } })];
+  const pts = sample(tMax, 160, P).concat([{ x: C.x - a, y: C.y }, { x: C.x + a, y: C.y }, { x: 0, y: C.y + a + 0.15 }, { x: 0, y: 0 }]);
+  const box = boxOf(pts, Math.max(0.25, a * 0.25));
+  return like('vcircle', tMax, bodies, {
+    backdrop: big ? 'field' : 'room', mood: big ? 'evening' : undefined, room: { x0: box.xLo - 2.5, x1: box.xHi + 2.5 }, box: { ...box, yLo: 0 },
+    cam: { fit: true, frame: 1.02, yaw: 14, pitch: 8, fov: 40, lookY: 0.5, lim: 70 },
+    build(c) {
+      const K = c.P, THREE = c.THREE, steel = K.M.steel;
+      const ball = hold === 'bead' ? K.mesh(new THREE.TorusGeometry(br * 0.7, br * 0.42, 14, 28), K.paint(0xd6452f)) : K.bob(br);
+      c.add(ball);
+      // the circle itself, a fine line in its plane, wherever no hoop or loop already draws it
+      if (hold === 'string' || hold === 'rod') { const ring = new THREE.Mesh(new THREE.TorusGeometry(a, Math.max(0.003, a * 0.004), 6, 160), new THREE.MeshBasicMaterial({ color: 0xffd666, transparent: true, opacity: 0.4 })); ring.position.set(C.x, C.y, 0); c.add(ring); }
+      if (!out && hold !== 'inside') {
+        // a stand from the floor behind the circle, an arm out to the pivot at its centre
+        const back = -Math.max(0.3, a * 0.25), H = C.y + 0.12;
+        const post = K.mesh(new THREE.CylinderGeometry(0.03, 0.03, H, 16), steel); post.position.set(C.x - a - 0.35, H / 2, back); c.add(post);
+        const foot = K.rounded(0.7, 0.05, 0.5, 0.015, K.M.black); foot.position.set(C.x - a - 0.35, 0.025, back); c.add(foot);
+        const beam = K.mesh(new THREE.CylinderGeometry(0.022, 0.022, a + 0.35, 14), steel); beam.rotation.z = Math.PI / 2; beam.position.set(C.x - (a + 0.35) / 2, C.y + 0.1, back); c.add(beam);
+        const axle = K.mesh(new THREE.CylinderGeometry(0.014, 0.014, -back, 12), steel); axle.rotation.x = Math.PI / 2; axle.position.set(C.x, C.y + 0.1 * 0, back / 2); c.add(axle);
+        const drop = K.mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 10), steel); drop.position.set(C.x, C.y + 0.05, back); c.add(drop);
+        const hub = K.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 20), K.M.brass); hub.rotation.x = Math.PI / 2; hub.position.set(C.x, C.y, 0.01); c.add(hub);
+      }
+      if (hold === 'bead' || hold === 'inside') {
+        // a wire hoop, or a steel loop-the-loop track the ball runs round the inside of, held up by the same stand
+        const hoop = hold === 'bead' ? K.mesh(new THREE.TorusGeometry(a, Math.max(0.004, br * 0.18), 10, 200), steel)
+          : K.mesh(new THREE.CylinderGeometry(a + br, a + br, br * 4, 160, 1, true), K.matt(0x9aa4ad, { metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }));
+        if (hold === 'inside') {
+          hoop.rotation.x = Math.PI / 2;
+          // the loop stands on two splayed feet and a floor plate
+          for (const sx of [-1, 1]) { const leg = K.mesh(new THREE.BoxGeometry(0.06, C.y - a + 0.35, 0.06), steel); leg.position.set(C.x + sx * a * 0.42, (C.y - a + 0.35) / 2, 0); leg.rotation.z = sx * 0.35; c.add(leg); }
+          const plate = K.rounded(a * 1.6, 0.04, Math.max(0.5, br * 6), 0.01, K.M.black); plate.position.set(C.x, 0.02, 0); c.add(plate);
+        }
+        hoop.position.set(C.x, C.y, 0); c.add(hoop);
+      }
+      if (out) {
+        // the fixed dome or ball, smooth and polished, the particle over its top
+        const sph = K.mesh(new THREE.SphereGeometry(a - br, 96, 48, 0, Math.PI * 2, 0, dome ? Math.PI / 2 : Math.PI), K.matt(0xd8dde3, { metalness: 0.3, roughness: 0.18 }));
+        sph.position.set(C.x, C.y, 0); c.add(sph);
+      }
+      const link = hold === 'string' ? K.cord(Math.max(0.003, br * 0.08)) : hold === 'rod' ? K.cord(Math.max(0.006, br * 0.16), steel) : null;
+      if (link) c.add(link.o);
+      c.live((t) => {
+        const p = P(t); ball.position.set(p.x, p.y, 0);
+        if (link) { const d = Math.hypot(p.x - C.x, p.y - C.y); link.set({ x: C.x, y: C.y, z: 0.02 }, { x: p.x, y: p.y, z: 0 }, hold === 'string' ? Math.max(0, a - d) * 0.6 : 0); }
+      });
+    },
+    marks: () => (out ? [] : [{ x: C.x, y: C.y + 0.06, label: 'O' }]),
+    forces(t) {
+      // (the engine's force is per unit mass, as the flat stage reads it: with no mass given, both are said in m g)
+      const g = f.g || 9.8, m = f.m || 1, p = P(t), F = f.forceAt(clamp(t, 0, tMax)) * m, W = m * g, k = Math.max(0.3, a * 0.45) / Math.max(Math.abs(F), W, 1e-6);
+      const say = (x) => (f.m ? N(x) : T`${sf(x / W)} m g`);
+      const dx = C.x - p.x, dy = C.y - p.y, l = Math.hypot(dx, dy) || 1, s = (out ? -1 : 1) * Math.sign(F);
+      const name = hold === 'string' || hold === 'rod' ? 'Tension' : 'Reaction', o = [force(p.x, p.y, 0, -1, W * k, f.m ? `Weight ${N(W)}` : T`m g`)];
+      if (Math.abs(F) > 1e-6) o.push(force(p.x, p.y, (dx / l) * s, (dy / l) * s, Math.abs(F) * k, `${name} ${say(Math.abs(F))}`));
+      return o;
+    },
+  });
+}
+
+/* ── a ladder against a wall: its foot on the ground, its top on a brick wall (or over a rail), a person climbing ── */
+function ladder(f) {
+  if (f.setup !== 'ladder') return null;
+  const tMax = f.tMax, th = f.theta, L = f.L, cs = Math.cos(th), sn = Math.sin(th), rail = f.top === 'rail', reach = rail ? f.AC : L;
+  const along = (s, up = 0) => ({ x: s * cs - up * sn, y: s * sn + up * cs });
+  const xw = reach * cs + 0.03, Hw = rail ? reach * sn : L * sn + 0.9;
+  const bodies = [];
+  if (f.wp > 0) bodies.push(mover('p', 'Person', tMax, (t) => along(f.xAt(t)), (t) => ({ x: f.vel(t) * cs, y: f.vel(t) * sn }), { size: { lift: 0.9, r: 0.3, top: 1.8 }, person: true, noPath: true }));
+  else bodies.push(still('g', '', along(f.xG)));
+  const box = { xLo: -1.2, xHi: xw + 0.9, yLo: 0, yHi: Math.max(L * sn, Hw) + (f.wp > 0 ? 0.9 : 0.4) };
+  return like('ladder', tMax, bodies, {
+    backdrop: 'field', mood: 'evening', box,
+    cam: { fit: true, frame: 1.2, yaw: 26, pitch: 8, fov: 42, lookY: 0.45, lim: 70 },
+    build(c) {
+      const K = c.P, THREE = c.THREE;
+      // the wall: brick, as the paper's figure has it (a rail: a low wall the ladder rests over, its top a coping)
+      const brick = K.matt(0xb8775a, { map: c.tiled(c.TEX.stone(), 3.2 / 1.2, Math.max(1, Hw / 1.2)), roughness: 0.92 });
+      const wall = K.mesh(new THREE.BoxGeometry(0.34, Hw, 3.2), brick); wall.position.set(xw + 0.17, Hw / 2, 0); c.add(wall);
+      const cope = K.rounded(0.42, 0.06, 3.3, 0.012, K.M.concrete); cope.position.set(xw + 0.17, Hw + 0.03, 0); c.add(cope);
+      // the ladder: two aluminium stiles, a rung every 30 cm, rubber feet; tilted about its foot to θ
+      const G = new THREE.Group(); G.rotation.z = th; c.add(G);
+      const alu = K.matt(0xc9ced3, { metalness: 0.75, roughness: 0.32 }), wd = 0.46;
+      for (const z of [-wd / 2, wd / 2]) {
+        const st = K.rounded(L, 0.075, 0.03, 0.008, alu); st.position.set(L / 2, 0.04, z); G.add(st);
+        const ft = K.rounded(0.1, 0.05, 0.05, 0.01, K.M.black); ft.position.set(0.04, 0.0, z); G.add(ft);
+      }
+      for (let s = 0.25; s < L - 0.05; s += 0.3) { const r = K.mesh(new THREE.CylinderGeometry(0.016, 0.016, wd, 12), alu); r.rotation.x = Math.PI / 2; r.position.set(s, 0.04, 0); G.add(r); }
+      if (f.wp > 0) {
+        // the climber, facing the wall, feet on a rung, reaching up for the next ones; still, once at the top of the climb
+        const fig = c.person(); fig.scale.setScalar(1.75); c.add(fig);
+        c.live((t, done, now) => {
+          const s = f.xAt(t), moving = f.vel(t) > 0.01, ph = (s / 0.3) * Math.PI, w = moving ? Math.sin(ph) : 0;
+          const q = along(s, 0.1); fig.position.set(q.x - 0.16, q.y, 0);
+          fig.userData.animate?.({ act: 'stand', now, pose: { lean: -0.32, chest: -0.1, head: 0.35, sN: 2.05 + 0.25 * w, sF: 2.05 - 0.25 * w, aN: 0.1, aF: 0.1, eN: 0.55, eF: 0.55, hN: 0.55 + 0.45 * Math.max(0, w), hF: 0.55 + 0.45 * Math.max(0, -w), kN: 0.7 + 0.6 * Math.max(0, w), kF: 0.7 + 0.6 * Math.max(0, -w), fN: -0.25, fF: -0.25, gN: 1.0, gF: 1.0 } });
+        });
+      }
+    },
+    marks: (t) => {
+      const o = [{ ...along(0, -0.02), label: 'A' }, { ...along(reach, 0.12), label: 'B' }, { x: 0.75, y: 0.22, label: T`theta = ${num(f.thDeg, 1)}°`, small: true }];
+      const fa = f.forcesAt(clamp(t ?? 0, 0, tMax));
+      if (fa.limited || (f.slips && t >= f.t1)) o.push({ x: 0.3, y: 0.02, label: 'on the point of slipping', small: true });
+      return o;
+    },
+    forces(t) {
+      const o = f.forcesAt(clamp(t, 0, tMax)), big = Math.max(o.R, f.W, f.wp || 0, 1e-6), k = 1.2 / big, out = [];
+      out.push(force(0, 0, 0, 1, o.R * k, `R ${N(o.R)}`));
+      if (o.F > 1e-6) out.push(force(0, 0.02, 1, 0, o.F * k, `F ${N(o.F)}`));
+      const B = along(reach);
+      if (rail) { if (o.N > 1e-6) out.push(force(B.x, B.y, -sn, cs, o.N * k, `N ${N(o.N)}`)); }
+      else { if (o.S > 1e-6) out.push(force(B.x, B.y, -1, 0, o.S * k, `S ${N(o.S)}`)); if (o.Fw > 1e-6) out.push(force(B.x, B.y, 0, 1, o.Fw * k, `${N(o.Fw)}`)); }
+      const G = along(f.xG); out.push(force(G.x, G.y, 0, -1, f.W * k, `${N(f.W)}`, 0.25));
+      if (f.wp > 0) { const p = along(f.xAt(t)); out.push(force(p.x, p.y, 0, -1, f.wp * k, `${N(f.wp)}`, -0.25)); }
+      return out;
+    },
+  });
+}
+
+const ADAPT = { pulley, beam, calculus, statics, collision, power, elastic, circular, com, varforce, vcircle, ladder };
 
 /** The 3D scene of a kit's solved motion, or null where this kit has none (then its own stage draws). */
 export function kitLike(K, f) {
