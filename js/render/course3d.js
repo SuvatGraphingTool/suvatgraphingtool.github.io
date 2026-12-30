@@ -197,8 +197,21 @@ export function buildCourse(c, plan) {
   function landDisp(x, y, z) {
     const a = landA * smooth(5, 60, Math.abs(z)) * smooth(0, 3, y);
     const fall = z > 7 && y > 0.5 ? Math.min(y + 40, (z - 7) * 1.15) : 0;
-    if (a < 1e-6) return [0, -fall];
-    return [a * 0.25 * (noise2(y * 0.08, z * 0.07) - 0.5), a * (noise2(x * 0.011, z * 0.013) * 0.75 + noise2(x * 0.05, z * 0.05) * 0.25 - 0.5) - fall];
+    const kn = knoll(x, z);
+    if (a < 1e-6) return [0, -fall - kn];
+    return [a * 0.25 * (noise2(y * 0.08, z * 0.07) - 0.5), a * (noise2(x * 0.011, z * 0.013) * 0.75 + noise2(x * 0.05, z * 0.05) * 0.25 - 0.5) - fall - kn];
+  }
+  // (a ski hill's brow, away from the run, is a broad rounded knoll — 16 m either side of it — not a crease drawn down
+  // the hillside: how far the rounded hill is under the sharp one, eased in from 4 m off the run, where the line is exact)
+  function knoll(x, z) {
+    const brows = plan.land?.brows; if (!brows || Math.abs(z) < 4) return 0;
+    let d = 0;
+    for (const b of brows) {
+      const k = 16, u = (x - (b.x - k)) / (2 * k); if (u <= 0 || u >= 1) continue;
+      const yc = b.y, yb = (1 - u) ** 2 * (yc - b.s1 * k) + 2 * u * (1 - u) * yc + u * u * (yc + b.s2 * k), ys = x < b.x ? yc + b.s1 * (x - b.x) : yc + b.s2 * (x - b.x);
+      d = Math.max(d, ys - yb);
+    }
+    return d * smooth(4, 14, Math.abs(z));
   }
   let landMesh = null;
   // where the made ground really is under (x, z), and which way it faces: the mesh itself, found by a ray from above
@@ -212,18 +225,22 @@ export function buildCourse(c, plan) {
       // a ski hill: the in-run comes down to the start from above and behind, and each convex brow the run goes over
       // is rounded (only where nothing touches: the land within 1.5 m of a corner the engine's line keeps exact)
       const x0 = core[0][0], y0 = core[0][1], inrun = [[x0 - 90, y0 + 34], [x0 - 40, y0 + 16], [x0 - 14, y0 + 3.2], [x0 - 5, y0 + 0.4]];
-      const out = [];
+      const out = [], brows = [];
       for (let i = 0; i < core.length; i++) {
         const p = core[i], a = core[i - 1], b = core[i + 1];
         if (!a || !b) { out.push(p); continue; }
         const s1 = (p[1] - a[1]) / Math.max(p[0] - a[0], 1e-9), s2 = (b[1] - p[1]) / Math.max(b[0] - p[0], 1e-9), la = Math.hypot(p[0] - a[0], p[1] - a[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
         const k = Math.min(6, la * 0.4, lb * 0.4);
+        if (s2 < s1 - 0.15) brows.push({ x: p[0], y: p[1], s1, s2 });
         if (s2 < s1 - 0.15 && k > 1.5) {
           const A = [p[0] - ((p[0] - a[0]) / la) * k, p[1] - ((p[1] - a[1]) / la) * k], B = [p[0] + ((b[0] - p[0]) / lb) * k, p[1] + ((b[1] - p[1]) / lb) * k];
           for (let j = 0; j <= 6; j++) { const u = j / 6, w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u; out.push([w0 * A[0] + w1 * p[0] + w2 * B[0], w0 * A[1] + w1 * p[1] + w2 * B[1]]); }
         } else out.push(p);
       }
       core = [...inrun, ...out];
+      // (and where the in-run meets the start: a brow of its own)
+      { const a = inrun[inrun.length - 1], p = out[0], b = out[1]; if (b) { const s1 = (p[1] - a[1]) / Math.max(p[0] - a[0], 1e-9), s2 = (b[1] - p[1]) / Math.max(b[0] - p[0], 1e-9); if (s2 < s1 - 0.15) brows.push({ x: p[0], y: p[1], s1, s2 }); } }
+      L.brows = brows;
       L.pts = core; L.hill = true;   // (built once, however often the course is: the trees, the net and the tracks stand on this land, not on the bare line under it)
     }
     const pts = [[core[0][0] - BIG, core[0][1]], ...core, [core[core.length - 1][0] + BIG, core[core.length - 1][1]]].map(([x, y]) => [x, y < 1e-6 ? -0.08 : y]);
@@ -444,7 +461,7 @@ export function buildCourse(c, plan) {
       for (let i = 0; i < 70; i++) { const x = lerp(F.x0 - 30, F.x1 + 30, SC.rnd()), z = R(5, 22), y = landY(x, z), line = along(plan.land.pts, x); if (y > line - 0.6) continue; near.push({ x, y: y - 0.15, z, s: R(0.35, 1.3), sink: 0.35 }); }
       for (let i = 0; i < 160; i++) { const x = lerp(F.x0 - 30, F.x1 + 30, SC.rnd()), z = R(4.5, 20), y = landY(x, z); if (y > along(plan.land.pts, x) - 0.5) continue; scrub.push({ x, y, z, s: R(0.3, 0.6) }); }
       // (on a piste no grass: rocks only, and fewer, off to the side of the run)
-      if (plan.snow) { near.splice(0, near.length, ...near.filter((q) => q.z > 9).slice(0, 14)); c.add(SC.rocks(near, 0x8a8a8c)); }
+      if (plan.snow) near.length = 0;   // (a groomed piste has no boulders on it, nor their shadows)
       else c.add(SC.rocks(near, 0x8a8a8c), SC.tufts(scrub));
       // a soft shadow round each rock where it sits in the snow, laid on the slope, so the rocks sit in it and do not float
       // (laid on the made snow where a ray finds it — the mesh between its rows is not the smooth line, and a patch set
@@ -818,7 +835,7 @@ export function buildCourse(c, plan) {
   function fence(F) {
     // (from a few metres past the kicker's lip on: along the in-run and the lip it would be seen through the take-off)
     const kick = (plan.shapes || []).find((q) => q.piece === 'ramp'), xk = kick ? Math.max(kick.from[0], kick.to[0]) + 4 : -Infinity;
-    const pts = plan.land.pts, x0 = Math.max(F.x0 - (F.x1 - F.x0) * 0.6, xk), x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -6, H = 1.1, post = [], pos = [], idx = [];
+    const pts = plan.land.pts, x0 = Math.max(F.x0 - (F.x1 - F.x0) * 0.6, xk), x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -11, H = 1.1, post = [], pos = [], idx = [];
     const xs = []; for (let x = x0; x <= x1; x += 0.5) xs.push(x);
     for (const p of pts) if (p[0] > x0 && p[0] < x1) xs.push(p[0] - 1e-3, p[0] + 1e-3);
     xs.sort((a, b) => a - b);
