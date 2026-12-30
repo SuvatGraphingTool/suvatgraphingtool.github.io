@@ -443,7 +443,7 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   const bad = [...EXAMPLES, ...BANK].filter((e) => e.reply.scene && !(() => { const r = solve(e.reply.scene); return r.ok && r.answers.every((a) => a.ok); })());
   ok(!bad.length, `reader: all ${EXAMPLES.length + BANK.length} worked examples run and are answered (${bad.map((e) => e.text.slice(0, 40)).join(' | ')})`);
   const ex = examplesFor('A projectile is fired at 30° to an inclined plane of 20°. Find the range up the plane.');
-  ok(ex.length === 9 && ex.some((e) => /inclined at 20/.test(e.text)) && ex.some((e) => e.reply.outside), 'reader: a question about an inclined plane is shown the inclined-plane example, and always the pulley');
+  ok(ex.length === 9 && ex.some((e) => /inclined at 20/.test(e.text)) && ex.some((e) => e.reply.sketch && /pulley/.test(e.text)), 'reader: a question about an inclined plane is shown the inclined-plane example, and always the pulley sketch');
   ok(examplesFor('a spring gun fires a ball off a table').some((e) => /spring gun/.test(e.text)) && readerPrompt('a spring gun').length < readerPrompt('x', { examples: [...EXAMPLES, ...BANK] }).length, 'reader: a spring gun is shown the spring gun, in a prompt shorter than the whole bank');
 }
 
@@ -566,6 +566,52 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(check({ course: [{ piece: 'ground' }], things: [{ id: 'b', start: { in: 'van' } }] }).some((e) => e.code === 'unknown-thing'), 'check: in a vehicle that is not there');
   ok(check({ course: [{ piece: 'slope', angle: 95 }], things: [{ id: 'b' }] }).some((e) => e.code === 'out-of-range'), 'check: a 95° slope');
   ok(check({ course: [{ piece: 'well', depth: '?' }], things: [{ id: 'b' }] }).some((e) => e.code === 'unknown-without-fact'), 'check: a "?" with no fact to fix it');
+}
+
+
+// ── never refuse: anything at all is drawn, as a scene or as a sketch its laws solve ──
+{
+  const { solveLaws } = await import('../js/scene/laws.js');
+  const { solveSketch } = await import('../js/scene/sketch.js');
+  const { inventedInSketch, numbersIn } = await import('../js/scene/invented.js');
+  const { read: readQ, EXAMPLES: EX, readerSystem: sys } = await import('../js/scene/reader.js');
+  const val = (r, k) => r.values.get(k)?.value;
+  // one law: the jelly
+  let r = solveLaws([{ sym: 'F', of: 'j', value: 20 }, { sym: 'm', of: 'j', value: 0.5 }, { sym: 'a', of: 'j', value: '?' }], [{ law: 'newton2', of: 'j' }]);
+  ok(r.ok && near(val(r, 'a@j'), 40, 1e-9), 'laws: F = ma gives the jelly 40 m s⁻²');
+  // laws that share their unknowns, solved together: the pulley
+  r = solveLaws([{ sym: 'm', of: 'A', value: 3 }, { sym: 'm', of: 'B', value: 5 }],
+    [{ law: 'weight', of: 'A' }, { law: 'weight', of: 'B' }, { law: 'resultant', bind: { R: 'F@A', P: 'T', Q: 'W@A' } }, { law: 'resultant', bind: { R: 'F@B', P: 'W@B', Q: 'T' } }, { law: 'newton2', of: 'A', bind: { a: 'a' } }, { law: 'newton2', of: 'B', bind: { a: 'a' } }], { g: 9.8 });
+  ok(r.ok && near(val(r, 'a'), 2 * 9.8 / 8, 1e-9) && near(val(r, 'T'), 2 * 3 * 5 * 9.8 / 8, 1e-9), 'laws: the pulley’s acceleration and tension, solved together');
+  // an angle, found from its cosine; a quadratic's two roots, the smaller first
+  r = solveLaws([{ sym: 'R', value: 4 * 9.8 * Math.cos(Math.PI / 6) }, { sym: 'm', value: 4 }], [{ law: 'normal' }], { g: 9.8 });
+  ok(r.ok && near(val(r, 'theta'), 30, 1e-6), 'laws: an angle comes back from R = mg cos θ');
+  r = solveLaws([{ sym: 's', value: 10 }, { sym: 'u', value: 20 }, { sym: 'a', value: -9.8 }], [{ law: 'suvat_s' }]);
+  ok(r.ok && near(val(r, 't'), (20 - Math.sqrt(400 - 196)) / 9.8, 1e-9) && r.values.get('t').also?.length === 1, 'laws: s = ut + ½at² gives both times, the first one first');
+  // a law that is broken by the numbers given is said, not passed over
+  r = solveLaws([{ sym: 'F', value: 10 }, { sym: 'm', value: 2 }, { sym: 'a', value: 3 }], [{ law: 'newton2' }]);
+  ok(!r.ok && r.errors.some((e) => e.code === 'disagrees'), 'laws: F = ma with F = 10, m = 2, a = 3 is said to disagree');
+  ok(!solveLaws([], [{ law: 'flux' }]).ok, 'laws: a law that is not one is an error');
+  // every sketch the reader is shown runs, invents nothing, and answers its asks
+  for (const e of EX.filter((x) => x.reply.sketch)) {
+    const s = solveSketch(e.reply.sketch);
+    ok(s.ok && s.answers.every((a) => a.ok) && !inventedInSketch(e.text, e.reply.sketch).length, `sketch: the example “${e.text.slice(0, 40)}…” runs and invents nothing (${JSON.stringify(s.errors || '')})`);
+  }
+  const pulley = solveSketch(EX.find((e) => /pulley/.test(e.text) && e.reply.sketch).reply.sketch);
+  ok(near(pulley.answers.find((a) => a.ask.sym === 'a').value, 2.45, 1e-9) && near(pulley.answers.find((a) => a.ask.sym === 'T').value, 36.75, 1e-9), 'sketch: the pulley example gives a = 2.45, T = 36.75');
+  const proton = solveSketch(EX.find((e) => /proton/.test(e.text)).reply.sketch);
+  ok(proton.motion[0].kind === 'circle' && near(proton.motion[0].r, 1.67e-27 * 2e6 / (1.6e-19 * 0.5), 1e-9) && proton.assumed.length === 2, 'sketch: the proton goes round a circle of r = mv/(qB), its mass and charge said to be assumed');
+  // a number the sketch put in and did not say it assumed is caught; one it said it assumed is not
+  const sk = { things: [{ id: 'j', is: 'jelly' }], quantities: [{ sym: 'F', of: 'j', value: 20 }, { sym: 'm', of: 'j', value: 0.7 }], laws: [{ law: 'newton2', of: 'j' }] };
+  ok(inventedInSketch('hit a jelly with 20 N', sk).length === 1 && !inventedInSketch('hit a jelly with 20 N', { ...sk, quantities: [sk.quantities[0], { ...sk.quantities[1], assumed: 'a jelly' }] }).length, 'sketch: an unsaid 0.7 kg is invented; said as assumed, it is not');
+  ok(numbersIn('a proton at 2 × 10^6 m/s, charge 1.6x10⁻¹⁹ C').some((x) => near(x, 2e6, 1e-9)) && numbersIn('1.6x10⁻¹⁹').some((x) => near(x, 1.6e-19, 1e-9)), 'invented: powers of ten as a student types them are numbers the question gives');
+  // the reader: "outside" is never taken; a sketch is read and solved
+  const jelly = EX.find((e) => /jelly/.test(e.text));
+  let said = 0;
+  const outsideFirst = async () => (said++ ? JSON.stringify(jelly.reply) : JSON.stringify({ restate: 'x', outside: { kind: 'forces' } }));
+  const rr = await readQ(jelly.text, outsideFirst, { repairs: 2 });
+  ok(rr.ok && rr.result.sketch && said === 2 && near(rr.result.answers[0].value, 40, 1e-9), 'reader: “outside” is sent back, never taken; the sketch that follows is solved');
+  ok(!/reply with "outside"/i.test(sys()) && /THE SKETCH/.test(sys()), 'reader: the prompt offers a sketch, and never “outside”');
 }
 
 console.log(`${pass} passed, ${failN} failed`);

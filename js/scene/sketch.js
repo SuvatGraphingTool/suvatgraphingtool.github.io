@@ -1,0 +1,109 @@
+// scene/sketch.js — a question the course engine has no stages for, read as a SKETCH
+// and still drawn: never "that is not something I draw" (the user, 31 Dec).
+//
+// A sketch is what a student would draw on paper: the things, the arrows on them
+// (forces, velocities, accelerations, fields), the quantities the question gives,
+// and the laws that tie them. The laws (js/scene/laws.js) find every number the
+// question fixes; what it does not fix is said, never made up (rule 4). A thing
+// that moves — in a line with a steady acceleration, or round a circle — is
+// played, from the numbers found.
+//
+// sketch = {
+//   g?: 9.8,
+//   things:     [{ id, is, on?: 'floor|table|slope|air|space|water|string|track', angle?: slope ° }],
+//   quantities: [{ sym, of?, value: number | "?", unit?, say?, assumed?: "why this value" }],
+//   laws:       [{ law, of?, bind?: { letter: sym | "sym@thing" } }],
+//   arrows:     [{ of, sym, kind: 'force|velocity|acceleration|impulse|momentum', dir, say? }],
+//   field?:     { kind: 'magnetic|electric|gravitational', dir: 'into|out|up|down|left|right', sym? },
+//   motion?:    [{ of, kind: 'line|circle|still', dir?, u?, a?, v?, r?, for? }],   (u, a, v, r: symbols of that thing)
+//   asks:       [{ sym, of? }]
+// }
+// dir: 'right|left|up|down|into|out' or degrees anticlockwise from the right.
+
+import { LAWS, solveLaws, keyOf } from './laws.js';
+
+const fin = (x) => typeof x === 'number' && Number.isFinite(x);
+const DIRS = { right: 0, left: 180, up: 90, down: 270, forward: 0, back: 180, backward: 180 };
+const KINDS = new Set(['force', 'velocity', 'acceleration', 'impulse', 'momentum', 'displacement']);
+
+/** units a symbol is usually in, when the sketch does not say */
+const UNIT_OF = { F: 'N', W: 'N', R: 'N', T: 'N', P: 'W', m: 'kg', a: 'm s^-2', g: 'm s^-2', v: 'm s^-1', u: 'm s^-1', s: 'm', h: 'm', x: 'm', d: 'm', r: 'm', l: 'm',
+  t: 's', E: 'J', I: 'N s', p: 'kg m s^-1', k: 'N m^-1', mu: '', e: '', theta: '°', M: 'N m', q: 'C', B: 'T', omega: 'rad s^-1', rho: 'kg m^-3', V: 'm^3', A: 'm^2', lambda: 'N' };
+export const unitOf = (sym, given) => (typeof given === 'string' ? given : UNIT_OF[String(sym).replace(/_?\d+$/, '').replace(/^([A-Za-z]+).*$/, '$1')] ?? UNIT_OF[String(sym)[0]] ?? '');
+
+/** where a direction points, in degrees anticlockwise from the right; into/out are across the page */
+export function angleOf(dir) {
+  if (fin(dir)) return dir;
+  const d = String(dir || '').toLowerCase().trim();
+  if (d in DIRS) return DIRS[d];
+  const n = Number(d.replace(/°$/, ''));
+  return fin(n) ? n : null;
+}
+
+/** what is wrong with a sketch, in codes the reader can be sent back with */
+export function checkSketch(sk) {
+  const errors = [];
+  const err = (code, path, hint) => errors.push({ code, path, hint });
+  if (!sk || typeof sk !== 'object') { err('no-sketch', 'sketch', 'Give the sketch as an object: things, quantities, laws, arrows, asks.'); return errors; }
+  const things = Array.isArray(sk.things) ? sk.things : [];
+  if (!things.length) err('no-things', 'sketch.things', 'Name at least one thing in it: {"id","is"}.');
+  const ids = new Set(things.map((t) => t?.id).filter(Boolean));
+  const qs = Array.isArray(sk.quantities) ? sk.quantities : [];
+  qs.forEach((q, i) => {
+    if (!q || typeof q.sym !== 'string' || !q.sym) err('bad-quantity', `sketch.quantities[${i}]`, 'Each quantity has a "sym" (F, m, a, v, u, t, s, T, R, mu, theta, B, q, r…).');
+    else if (q.of && !ids.has(q.of)) err('unknown-thing', `sketch.quantities[${i}].of`, `There is no thing called “${q.of}”.`);
+    if (q && q.value !== '?' && !fin(q.value)) err('bad-value', `sketch.quantities[${i}].value`, 'A value is a number, or "?" for one the question asks for.');
+  });
+  (Array.isArray(sk.laws) ? sk.laws : []).forEach((L, i) => {
+    if (!LAWS[L?.law]) err('unknown-law', `sketch.laws[${i}]`, `“${L?.law}” is not a law here. Use one of: ${Object.keys(LAWS).join(', ')}.`);
+    if (L?.of && !ids.has(L.of)) err('unknown-thing', `sketch.laws[${i}].of`, `There is no thing called “${L.of}”.`);
+  });
+  (Array.isArray(sk.arrows) ? sk.arrows : []).forEach((a, i) => {
+    if (!a || !ids.has(a.of)) err('unknown-thing', `sketch.arrows[${i}].of`, `An arrow is on a thing: “${a?.of}” is not one.`);
+    if (a && !KINDS.has(a.kind)) err('bad-arrow', `sketch.arrows[${i}].kind`, `An arrow is a ${[...KINDS].join(', ')}.`);
+    if (a && a.dir != null && angleOf(a.dir) == null && !['into', 'out'].includes(String(a.dir))) err('bad-dir', `sketch.arrows[${i}].dir`, 'A direction is right, left, up, down, into, out, or degrees anticlockwise from the right.');
+  });
+  return errors;
+}
+
+/**
+ * Solve a sketch: every quantity the laws fix, the answers to its asks, what it took
+ * as assumed, and how each thing moves.
+ * @returns {{ ok: true, answers, assumed, steps, values, motion, unknown } | { ok: false, errors }}
+ */
+export function solveSketch(sk) {
+  const errors = checkSketch(sk);
+  if (errors.length) return { ok: false, errors };
+  const g = fin(sk.g) ? sk.g : 9.8;
+  const qs = sk.quantities || [];
+  const solved = solveLaws(qs, sk.laws || [], { g });
+  if (solved.errors.length) return { ok: false, errors: solved.errors };
+  const V = solved.values, val = (sym, of) => V.get(keyOf(sym, of)) ?? V.get(keyOf(sym));
+  const meta = new Map(qs.map((q) => [keyOf(q.sym, q.of), q]));
+  // what the question asks: its "?"s and its asks, each found or said to be not fixed
+  const want = [...qs.filter((q) => q.value === '?').map((q) => ({ sym: q.sym, of: q.of })), ...(Array.isArray(sk.asks) ? sk.asks : [])]
+    .filter((a, i, all) => a && all.findIndex((b) => b.sym === a.sym && (b.of || null) === (a.of || null)) === i);
+  const answers = want.map((a) => {
+    const v = val(a.sym, a.of), m = meta.get(keyOf(a.sym, a.of));
+    const base = { ask: { q: m?.say || a.say || a.sym, thing: a.of || null, sym: a.sym }, unit: unitOf(a.sym, m?.unit) };
+    return v ? { ...base, ok: true, value: v.value, also: v.also } : { ...base, ok: false, value: null, why: 'the question does not give enough to fix it' };
+  });
+  const errs = answers.filter((a) => !a.ok).map((a) => ({ code: 'unfixed', path: `asks ${a.ask.sym}${a.ask.thing ? `@${a.ask.thing}` : ''}`,
+    hint: `Nothing fixes ${a.ask.sym}${a.ask.thing ? ` of ${a.ask.thing}` : ''}: add the law that ties it to what is given (the LAWS list), check each law's letters are bound to the right quantities, or, if the question truly leaves a quantity out, give it a sensible value with "assumed": "why".` }));
+  if (errs.length) return { ok: false, errors: errs, partial: { answers, steps: solved.steps } };
+  const nameOf = (id) => { const t = (sk.things || []).find((x) => x.id === id); return t?.is || id; };
+  const assumed = qs.filter((q) => q.assumed && fin(q.value)).map((q) => `${q.say || q.sym}${q.of ? ` of the ${nameOf(q.of)}` : ''} = ${q.value}${unitOf(q.sym, q.unit) ? ` ${unitOf(q.sym, q.unit).replace('^-1', '⁻¹').replace('^-2', '⁻²')}` : ''}: ${q.assumed}`);
+  if ((sk.laws || []).some((L) => LAWS[L.law]?.vars.includes('g')) && !fin(sk.g) && !qs.some((q) => q.sym === 'g')) assumed.push('g = 9.8 m s⁻²');
+  // how each thing moves, in numbers: a line from u with a, or a circle of radius r at speed v
+  const motion = (Array.isArray(sk.motion) ? sk.motion : []).map((mo) => {
+    if (!mo?.of) return null;
+    const n = (s, d) => { const v = s != null ? val(s, mo.of) : null; return v ? v.value : d; };
+    if (mo.kind === 'circle') { const r = n(mo.r ?? 'r', null), v = n(mo.v ?? 'v', null); return r > 0 && v ? { of: mo.of, kind: 'circle', r, v, dir: mo.dir === 'clockwise' ? -1 : 1 } : null; }
+    if (mo.kind === 'line') return { of: mo.of, kind: 'line', u: n(mo.u ?? 'u', 0), a: n(mo.a ?? 'a', 0), dir: angleOf(mo.dir) ?? 0, for: fin(mo.for) ? mo.for : n('t', null) };
+    return { of: mo.of, kind: 'still' };
+  }).filter(Boolean);
+  // the arrows, each with its size where one is known
+  const arrows = (sk.arrows || []).map((a) => { const v = val(a.sym, a.of); return { ...a, value: v ? v.value : null, unit: unitOf(a.sym, meta.get(keyOf(a.sym, a.of))?.unit), angle: angleOf(a.dir) }; });
+  const values = [...V].map(([k, v]) => { const [sym, of] = k.split('@'); return { sym, of: of || null, value: v.value, also: v.also, given: !!v.given, assumed: v.assumed || null, unit: unitOf(sym, meta.get(k)?.unit), from: v.from || null }; });
+  return { ok: true, sketch: true, answers, assumed, steps: solved.steps, values, motion, arrows, things: sk.things, field: sk.field || null, unknown: solved.unknown };
+}

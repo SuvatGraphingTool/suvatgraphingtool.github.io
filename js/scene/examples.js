@@ -112,14 +112,14 @@ const IDEAS = {
   brake: /\b(brake|brakes|braking|decelerat|stops|comes to rest)\b/i,
   units: /\b(mph|km\/h|kmh|ft|feet|cm|km)\b/i,
   gap: /\b(jump|jumps|gap|gorge|ravine|river|canyon|chasm|far (bank|side)|lower than|below the)\b/i,
-  outside: /\b(pulley|tension|connected|friction force|moment|torque|power|work done|impulse)\b/i,
+  sketch: /\b(pulley|tension|connected|friction force|force|newtons?|\d+ ?N\b|moment|torque|power|work done|impulse|momentum|equilibrium|circle|orbit|magnetic|electric|charge|field|proton|electron|hit|push(es|ed)?|pull(s|ed)?)\b/i,
 };
 const STOP = new Set('the a an and of to at in on is it its from with by for as how what when find far long does do are was be into off that this then has have after each up down'.split(' '));
 const words = (t) => new Set(String(t).toLowerCase().match(/[a-z]{3,}/g)?.filter((w) => !STOP.has(w)) || []);
 const ideas = (t) => new Set(Object.entries(IDEAS).filter(([, re]) => re.test(t)).map(([k]) => k));
 
 /**
- * The examples for one question: those that always come (the language's frame, and "outside"), then the
+ * The examples for one question: those that always come (the language's frame, and a sketch), then the
  * nearest of the rest.
  * @param {string} text
  * @param {{ always: object[], pool: object[], k?: number }} from
