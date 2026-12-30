@@ -34,6 +34,7 @@ const { DEMOS } = await import(`${ROOT}/js/scene/demos.js`);
 if (arg('file')) { for (const k of Object.keys(DEMOS)) delete DEMOS[k]; Object.assign(DEMOS, JSON.parse(fs.readFileSync(arg('file'), 'utf8'))); }
 const { solve } = await import(`${ROOT}/js/scene/ir.js`);
 const { sceneLike } = await import(`${ROOT}/js/scene/like3d.js`);
+const { solveSketch } = await import(`${ROOT}/js/scene/sketch.js`), { sketchLike } = await import(`${ROOT}/js/render/sketch3d.js`);
 const A3 = await import(`${ROOT}/js/render/assets3d.js`);
 
 /** A PNG read in node (8-bit RGB, RGBA or palette): { data: RGBA bytes, width, height }. */
@@ -101,11 +102,12 @@ const MASKS = {
   floor: (u, v) => { const r = Math.hypot(u - 0.5, v - 0.5) * 2; return r < 1 ? Math.min(1, 1.8 * (1 - r)) : 0; },
   shadow: (u, v) => { const r = Math.hypot(u - 0.5, v - 0.5) * 2; return r < 1 ? 0.62 * (1 - r) ** 1.3 : 0; },
 };
+let DARK = false;   // (an airless place: the black sky)
 function raster(scene, cam, w, h) {
   const col = new Float32Array(w * h * 3), dep = new Float32Array(w * h).fill(Infinity);
   // the sky: the fog's colour at the horizon, deeper above
-  const fogC = scene.fog?.color ? scene.fog.color.clone() : new THREE.Color(0xbfd4e6);
-  const top = fogC.clone().lerp(new THREE.Color(0x4f86c6), 0.55);
+  const fogC = scene.fog?.color ? scene.fog.color.clone() : new THREE.Color(DARK ? 0x05070d : 0xbfd4e6);
+  const top = DARK ? new THREE.Color(0x020308) : fogC.clone().lerp(new THREE.Color(0x4f86c6), 0.55);
   // where the horizon is: project a far point straight ahead
   const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
   const hz = cam.position.clone().addScaledVector(fwd, 5000); hz.y = 0; hz.project(cam);
@@ -249,8 +251,9 @@ function png(col, w, h) {
 /** One picture of a demo at time t (seconds; 'end'; or a fraction like 50%). */
 export async function peek(key, at = '0', o = {}) {
   const d = DEMOS[key]; if (!d) throw new Error(`no demo ${key}`);
-  const res = solve(d.scene); if (!res.ok) throw new Error(`${key}: ${JSON.stringify(res.errors)}`);
-  const like = sceneLike(res, { title: d.title });
+  const res = (d.sketch ? solveSketch(d.sketch) : solve(d.scene)); if (!res.ok) throw new Error(`${key}: ${JSON.stringify(res.errors)}`);
+  const like = d.sketch ? sketchLike(res, { title: d.title, text: d.title }) : sceneLike(res, { title: d.title });
+  DARK = like?.scene?.mood === 'moon';
   if (like.scene.assets && !o.bare) like.scene.plan.got = await loadAssets(like.scene.assets);
   like.film = filmOf({ tMax: like.tMax, moments: like.moments || [], still: like.still });
   // ('end+0.8': that long after it is over, for what still moves then: a cup's pieces)

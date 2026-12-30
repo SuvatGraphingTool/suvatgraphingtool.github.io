@@ -5,6 +5,7 @@
 // A thing not listed here is described by the reader, in the same parts ("look"), and drawn from that.
 
 import { lookUp } from './sizes.js';
+import { MORE, MORE_ALIAS } from './objects-more.js';
 
 const box = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'box', d: [L, H, W], at: [x, y, z], m, c, ...o });
 const ball = (L, H, W, x, y, z, m, c, o = {}) => ({ s: 'ball', d: [L, H, W], at: [x, y, z], m, c, ...o });
@@ -130,10 +131,31 @@ export const OBJECTS = {
   cannon: { size: [2, 1.1, 1.1], parts: [lathe([[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.075, 1.52], [0.075, 1.3], [0, 1.3]], 'iron', undefined, { at: [-0.55, 0.62, 0], rot: [0, 0, -78] }), { ...torus(0.4, 0.045, 0, 0.44, 0.38, 'darkwood', undefined, { mirror: 'z' }) }, box(0.76, 0.045, 0.045, 0, 0.44, 0.38, 'darkwood', undefined, { mirror: 'z' }), box(0.045, 0.76, 0.045, 0, 0.44, 0.38, 'darkwood', undefined, { mirror: 'z' }), cyl(0.04, 0.9, 0, 0.44, 0, 'iron', undefined, { rot: [90, 0, 0] }), box(1.2, 0.12, 0.3, -0.45, 0.36, 0, 'darkwood', undefined, { rot: [0, 0, 14] })] },
   rocket: { size: [0.5, 2.4, 0.5], parts: [lathe([[0, 0.12], [0.1, 0.12], [0.16, 0.3], [0.17, 1.2], [0.15, 1.7], [0.08, 2.15], [0, 2.4]], 'gloss', '#f1f1ee'), { s: 'lathe', p: [[0.152, 1.7], [0.082, 2.152], [0, 2.41], [0, 2.4], [0.08, 2.15], [0.15, 1.69]], m: 'gloss', c: '#c8302c' }, lathe([[0.06, 0.14], [0.11, 0], [0.1, 0], [0.05, 0.14]], 'iron'), slab([[0, 0], [0.18, -0.24], [0.18, 0.02], [0, 0.36]], 0.025, 0.15, 0.32, 0, 'gloss', '#c8302c'), slab([[0, 0], [-0.18, -0.24], [-0.18, 0.02], [0, 0.36]], 0.025, -0.15, 0.32, 0, 'gloss', '#c8302c'), slab([[0, 0], [0.18, -0.24], [0.18, 0.02], [0, 0.36]], 0.025, 0, 0.32, 0.15, 'gloss', '#c8302c', { rot: [0, -90, 0] }), cyl(0.07, 0.02, 0, 1.45, 0.155, 'screen', undefined, { rot: [84, 0, 0] })] },
   'shopping trolley': { size: [0.95, 1, 0.55], parts: [...[0.5, 0.62, 0.74, 0.86].flatMap((y, i) => [tube([[-0.3, y, 0.25], [0.42 + i * 0.012, y, 0.22], [0.42 + i * 0.012, y, -0.22], [-0.3, y, -0.25], [-0.3, y, 0.25]], 0.005, 'steel')]), cyl(0.004, 0.4, -0.28, 0.68, 0.245, 'steel', undefined, { row: { n: 9, step: [0.085, 0, -0.003] }, mirror: 'z' }), cyl(0.004, 0.46, -0.3, 0.5, 0, 'steel', undefined, { rot: [90, 0, 0], row: { n: 9, step: [0.09, 0, 0] } }), tube([[-0.32, 0.86, 0.25], [-0.45, 0.99, 0.25], [-0.45, 0.99, -0.25], [-0.32, 0.86, -0.25]], 0.014, 'plastic', '#c8302c'), tube([[-0.32, 0.86, 0.25], [-0.36, 0.2, 0.25], [0.4, 0.14, 0.22]], 0.012, 'steel', undefined, { mirror: 'z' }), cyl(0.06, 0.03, 0.38, 0.06, 0.2, 'rubber', undefined, { rot: [90, 0, 0], mirror: 'z' }), cyl(0.06, 0.03, -0.34, 0.06, 0.24, 'rubber', undefined, { rot: [90, 0, 0], mirror: 'z' })] },
+
+  /* ── the odd ones a question likes ── */
+  witch: { size: [1.9, 1.5, 0.6], parts: [
+    tube([[-0.75, 0.42, 0], [0, 0.44, 0], [0.95, 0.5, 0]], 0.016, 'darkwood'), cone(0.13, 0.42, -0.86, 0.41, 0, 'wood', '#c79a4a', { rot: [0, 0, -90] }), cyl(0.05, 0.07, -0.66, 0.425, 0, 'cloth', '#7a3f1f', { rot: [0, 0, 90] }),
+    lathe([[0, 0], [0.2, 0], [0.17, 0.16], [0.12, 0.42], [0.1, 0.52], [0, 0.55]], 'cloth', '#2b2338', { at: [0, 0.44, 0], rot: [0, 0, -12] }), slab([[0, 0], [-0.75, 0.05], [-0.55, 0.22], [-0.1, 0.5], [0, 0.5]], 0.03, 0.06, 0.5, 0, 'cloth', '#1d1728'),
+    ball(0.17, 0.2, 0.17, 0.15, 1.05, 0, 'skin', '#9fbf6a'), cone(0.022, 0.09, 0.255, 1.04, 0, 'skin', '#8fae5c', { rot: [0, 0, -100] }), ball(0.02, 0.02, 0.02, 0.222, 1.085, 0.045, 'black', undefined, { mirror: 'z' }), ball(0.19, 0.2, 0.2, 0.1, 1.03, 0, 'cloth', '#c9622a'),
+    cyl(0.21, 0.014, 0.13, 1.13, 0, 'cloth', '#1d1728', { rot: [0, 0, 8] }), cone(0.115, 0.36, 0.1, 1.31, 0, 'cloth', '#1d1728', { rot: [0, 0, 10] }), cyl(0.117, 0.035, 0.127, 1.155, 0, 'cloth', '#7b3fa0', { rot: [0, 0, 8] }),
+    tube([[0.11, 0.86, 0.1], [0.26, 0.7, 0.13], [0.42, 0.52, 0.03]], 0.032, 'cloth', '#2b2338', { mirror: 'z' }), ball(0.06, 0.055, 0.06, 0.43, 0.505, 0.03, 'skin', '#9fbf6a', { mirror: 'z' }),
+    tube([[0.05, 0.46, 0.1], [0.24, 0.36, 0.13], [0.12, 0.12, 0.13]], 0.045, 'cloth', '#4a2f63', { mirror: 'z' }), box(0.19, 0.07, 0.08, 0.16, 0.07, 0.13, 'black', undefined, { b: 0.025, mirror: 'z' })] },
+  sleigh: { size: [2.2, 1.25, 1.1], parts: [
+    tube([[-1, 0.03, 0.42], [0.7, 0.03, 0.42], [1.0, 0.16, 0.42], [1.08, 0.4, 0.42], [0.95, 0.52, 0.42]], 0.028, 'gold', undefined, { mirror: 'z' }), ...[-0.65, 0, 0.55].map((x) => cyl(0.022, 0.3, x, 0.17, 0.42, 'gold', undefined, { mirror: 'z' })),
+    slab([[-0.95, 0.32], [0.62, 0.32], [0.92, 0.6], [0.86, 0.82], [0.7, 0.62], [0.1, 0.6], [-0.45, 0.72], [-0.85, 1.15], [-1.08, 1.2], [-1.05, 0.7]], 0.05, 0, 0, 0.47, 'gloss', '#b3201f', { mirror: 'z' }), box(1.6, 0.05, 0.92, -0.15, 0.35, 0, 'gloss', '#8f1717'),
+    box(0.5, 0.2, 0.88, -0.45, 0.52, 0, 'cloth', '#f1e6cf', { b: 0.06 }), box(0.14, 0.62, 0.88, -0.86, 0.82, 0, 'cloth', '#f1e6cf', { b: 0.05, rot: [0, 0, 14] }), box(0.05, 0.42, 0.92, 0.76, 0.56, 0, 'gloss', '#b3201f', { rot: [0, 0, -28] }),
+    ball(0.6, 0.5, 0.6, 0.16, 0.66, 0, 'cloth', '#7a4a2a'), box(0.24, 0.22, 0.24, 0.1, 0.93, 0.12, 'gloss', '#2f7a4a'), box(0.25, 0.05, 0.05, 0.1, 0.93, 0.225, 'gloss', '#f0c43a')] },
+  present: { size: [0.32, 0.34, 0.32], parts: [box(0.3, 0.22, 0.3, 0, 0.11, 0, 'paper', '#c62f3a'), box(0.32, 0.055, 0.32, 0, 0.235, 0, 'paper', '#d8404a'), box(0.045, 0.268, 0.326, 0, 0.134, 0, 'gloss', '#f3d06a'), box(0.326, 0.268, 0.045, 0, 0.134, 0, 'gloss', '#f3d06a'),
+    torus(0.045, 0.012, 0.045, 0.3, 0, 'gloss', '#f3d06a', { rot: [0, 0, 30], mirror: 'x' }), ball(0.035, 0.03, 0.035, 0, 0.275, 0, 'gloss', '#e8bd45')] },
+  slug: { size: [0.09, 0.022, 0.02], parts: [ball(0.07, 0.017, 0.016, -0.005, 0.0085, 0, 'gloss', '#7a5a3a'), ball(0.034, 0.019, 0.016, 0.004, 0.0105, 0, 'gloss', '#66492e'), ball(0.022, 0.014, 0.013, 0.031, 0.01, 0, 'gloss', '#86653f'),
+    tube([[0.037, 0.013, 0.003], [0.042, 0.02, 0.005]], 0.0009, 'gloss', '#86653f', { mirror: 'z' }), ball(0.0024, 0.0024, 0.0024, 0.0422, 0.0207, 0.0052, 'black', undefined, { mirror: 'z' })] },
+  submarine: { size: [9, 3.2, 2], parts: [lathe([[0, 0], [0.45, 0.15], [0.85, 0.8], [1, 1.8], [1, 6.6], [0.75, 7.9], [0.3, 8.8], [0, 9]], 'gloss', '#e2b52c', { at: [4.5, 1.05, 0], rot: [0, 0, 90] }), box(1.7, 1.0, 0.8, 0.4, 2.3, 0, 'gloss', '#d9a91f', { b: 0.3 }), cyl(0.05, 0.75, 0.6, 3.05, 0, 'steel'), cyl(0.05, 0.3, 0.72, 3.4, 0, 'steel', undefined, { rot: [0, 0, 90] }),
+    ...[-1.6, 0.2, 2].flatMap((x) => [torus(0.24, 0.05, x, 1.25, 0.96, 'gold', undefined, { mirror: 'z' }), cyl(0.23, 0.04, x, 1.25, 0.955, 'screen', '#bfe3ef', { rot: [90, 0, 0], mirror: 'z' })]), box(0.7, 0.07, 2.6, -3.7, 1.05, 0, 'gloss', '#c2402e'), box(0.7, 2.2, 0.07, -3.7, 1.05, 0, 'gloss', '#c2402e'), box(0.06, 1.1, 0.2, -4.5, 1.05, 0, 'gold'), box(0.06, 0.2, 1.1, -4.5, 1.05, 0, 'gold')] },
 };
 
 /** other names for the same things */
 const ALIAS = {
+  sled: 'sleigh', 'santa’s sleigh': 'sleigh', gift: 'present', broomstick: 'witch',
   teacup: 'cup', 'tea cup': 'cup', 'coffee cup': 'cup', 'coffee mug': 'mug', tumbler: 'glass', 'drinking glass': 'glass', beaker: 'glass', goblet: 'wine glass', saucer: 'plate', dish: 'plate', 'wine bottle': 'bottle', 'glass bottle': 'bottle', 'milk bottle': 'bottle', 'plastic bottle': 'water bottle', pitcher: 'jug',
   'frying pan': 'pan', pot: 'saucepan', wrench: 'spanner', 'tin can': 'tin', 'can of beans': 'tin', 'baked beans': 'tin', 'drink can': 'can', 'coke can': 'can', 'soda can': 'can', 'can of coke': 'can', refrigerator: 'fridge', freezer: 'fridge', 'washing machine': 'microwave', oven: 'microwave',
   melon: 'watermelon', tomato: 'apple', peach: 'apple', pear: 'apple', plum: 'apple', satsuma: 'orange', tangerine: 'orange', lime: 'lemon', loaf: 'bread', 'loaf of bread': 'bread', 'slice of toast': 'toast', bun: 'burger', hamburger: 'burger', cheeseburger: 'burger', pie: 'cake', 'ice cream cone': 'ice cream', gelatin: 'jelly', jello: 'jelly', 'jell-o': 'jelly',
@@ -142,7 +164,10 @@ const ALIAS = {
   'office chair': 'chair', armchair: 'sofa', couch: 'sofa', settee: 'sofa', cupboard: 'wardrobe', cabinet: 'wardrobe', bookshelf: 'bookcase', shelves: 'bookcase', mattress: 'bed', stepladder: 'ladder', mallet: 'hammer', sledgehammer: 'hammer', hatchet: 'axe', 'tool box': 'toolbox',
   disc: 'frisbee', discus: 'frisbee', 'american football': 'rugby ball', skittle: 'bowling pin', weights: 'dumbbell', barbell: 'dumbbell', ukulele: 'guitar', violin: 'guitar', banjo: 'guitar', teddybear: 'teddy', 'teddy bear': 'teddy', toy: 'teddy', doll: 'teddy', duck: 'rubber duck', tire: 'tyre', wheel: 'tyre', keg: 'barrel', cask: 'barrel', drumkit: 'drum', missile: 'rocket', firework: 'rocket', 'toy rocket': 'rocket', trolley: 'shopping trolley', 'shopping cart': 'shopping trolley',
 };
-const TABLE = { ...OBJECTS }; for (const [k, v] of Object.entries(ALIAS)) TABLE[k] ??= OBJECTS[v];
+// (the second shelf: animals, instruments, tools, sports things, the house — js/scene/objects-more.js)
+const TABLE = { ...MORE, ...OBJECTS };
+for (const [k, v] of Object.entries(MORE_ALIAS)) TABLE[k] ??= TABLE[v];
+for (const [k, v] of Object.entries(ALIAS)) TABLE[k] ??= OBJECTS[v];
 
 /** what a thing is built of: the library's by its name, or the reader's own description of it, or null */
 export function objectOf(noun, look = null) {
