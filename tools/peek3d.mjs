@@ -32,6 +32,45 @@ const { make } = await import(`${ROOT}/js/render/world3d.js`);
 const { DEMOS } = await import(`${ROOT}/js/scene/demos.js`);
 const { solve } = await import(`${ROOT}/js/scene/ir.js`);
 const { sceneLike } = await import(`${ROOT}/js/scene/like3d.js`);
+const A3 = await import(`${ROOT}/js/render/assets3d.js`);
+
+/** A PNG read in node (8-bit RGB, RGBA or palette): { data: RGBA bytes, width, height }. */
+function readPNG(buf) {
+  let o = 8, w = 0, h = 0, ct = 0, plte = null, trns = null; const idat = [];
+  while (o < buf.length) {
+    const len = buf.readUInt32BE(o), type = buf.toString('latin1', o + 4, o + 8), d = buf.subarray(o + 8, o + 8 + len);
+    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; } else if (type === 'PLTE') plte = d; else if (type === 'tRNS') trns = d; else if (type === 'IDAT') idat.push(d);
+    o += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), bpp = ct === 6 ? 4 : ct === 2 ? 3 : 1, stride = w * bpp, px = Buffer.alloc(h * stride), out = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? px[y * stride + x - bpp] : 0, b = y ? px[(y - 1) * stride + x] : 0, c = x >= bpp && y ? px[(y - 1) * stride + x - bpp] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      px[y * stride + x] = (line[x] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
+    }
+  }
+  for (let i = 0; i < w * h; i++) {
+    if (ct === 3) { const k = px[i]; out.set([plte[k * 3], plte[k * 3 + 1], plte[k * 3 + 2], trns && k < trns.length ? trns[k] : 255], i * 4); }
+    else for (let j = 0; j < 4; j++) out[i * 4 + j] = j < bpp ? px[i * bpp + j] : 255;
+  }
+  return { data: out, width: w, height: h };
+}
+/** What a scene asks for, read from the disc the way the page fetches it. */
+async function loadAssets(names) {
+  const want = [...new Set(names || [])].filter((n) => A3.MODELS[n]), got = {}, atlases = {};
+  for (const n of want) {
+    try { const b = fs.readFileSync(path.join(ROOT, A3.pathOf(n))); got[n] = A3.readGLB(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); got[n].kit = A3.kitOf(n); }
+    catch (e) { console.warn('peek assets', n, e.message); }
+  }
+  for (const k of new Set(Object.values(got).map((m) => m.kit))) {
+    const a = A3.atlasOf(k); if (!a) continue;
+    try { const t = new THREE.Texture(); t.image = readPNG(fs.readFileSync(path.join(ROOT, a))); atlases[k] = t; } catch (e) { console.warn('peek atlas', k, e.message); }
+  }
+  for (const n of Object.keys(got)) got[n].atlas = atlases[got[n].kit] || null;
+  return got;
+}
 const { filmOf } = await import(`${ROOT}/js/render/shots.js`);
 const { overlay3 } = await import(`${ROOT}/js/render/lab.js`);
 const { palette, labels } = await import(`${ROOT}/js/render/util.js`);
@@ -115,6 +154,11 @@ function raster(scene, cam, w, h) {
         if (kind === 'shadow') base.setRGB(0, 0, 0);
         if (mat.userData?.peekTint) base.multiply(TINT.fromArray(mat.userData.peekTint));
         if (ic) base.multiply(ic);
+        if (mat.map?.image?.data && g.attributes.uv) {
+          const U = g.attributes.uv, im = mat.map.image, uu = (U.getX(ia[0]) + U.getX(ia[1]) + U.getX(ia[2])) / 3, vv = (U.getY(ia[0]) + U.getY(ia[1]) + U.getY(ia[2])) / 3;
+          const px = Math.min(im.width - 1, Math.max(0, Math.floor((uu - Math.floor(uu)) * im.width))), py = Math.min(im.height - 1, Math.max(0, Math.floor((vv - Math.floor(vv)) * im.height))), q = (py * im.width + px) * 4;
+          base.r *= (im.data[q] / 255) ** 2.2; base.g *= (im.data[q + 1] / 255) ** 2.2; base.b *= (im.data[q + 2] / 255) ** 2.2;
+        }
         if (C) { base.r *= (C.getX(ia[0]) + C.getX(ia[1]) + C.getX(ia[2])) / 3; base.g *= (C.getY(ia[0]) + C.getY(ia[1]) + C.getY(ia[2])) / 3; base.b *= (C.getZ(ia[0]) + C.getZ(ia[1]) + C.getZ(ia[2])) / 3; }
         if (basic) out.copy(base);
         else {
@@ -203,6 +247,7 @@ export async function peek(key, at = '0', o = {}) {
   const d = DEMOS[key]; if (!d) throw new Error(`no demo ${key}`);
   const res = solve(d.scene); if (!res.ok) throw new Error(`${key}: ${JSON.stringify(res.errors)}`);
   const like = sceneLike(res, { title: d.title });
+  if (like.scene.assets && !o.bare) like.scene.plan.got = await loadAssets(like.scene.assets);
   like.film = filmOf({ tMax: like.tMax, moments: like.moments || [], still: like.still });
   const t = at === 'end' ? like.tMax : String(at).endsWith('%') ? (like.tMax * parseFloat(at)) / 100 : Math.min(like.tMax, +at);
   const w = o.w || W0, h = o.h || H0, done = t >= like.tMax - 1e-9;

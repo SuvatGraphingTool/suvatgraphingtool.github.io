@@ -24,6 +24,7 @@
 // js/render/kits3d.js.
 
 import { makeScenery } from './scenery3d.js';
+import { put, one } from './assets3d.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -133,15 +134,17 @@ export function buildCourse(c, plan) {
   }
 
   /* ── the country round it: in front, behind, and on the horizon ─────────────── */
-  const SC = makeScenery(c, { seed: 11, snow: plan.snow });
+  const SC = makeScenery(c, { seed: 11, snow: plan.snow }), got = plan.got || {};
+  const KS = kitScenery();
+  for (const k of ['broadleaf', 'conifers', 'tufts', 'rocks', 'treeline']) if (KS[k]) SC[k] = KS[k];
   dress();
 
   /* ── a cliff the course starts on: layered rock, the surf at its foot ─────────── */
   if (cliff0) cliff(cliff0);
 
   /* ── a road, a railway ─────────────────────────────────────────────────────── */
-  if (plan.road) { const rd = P.road(plan.road.x0, plan.road.x1, plan.span > 200 ? 50 : 10); rd.position.z = plan.road.z; c.add(rd); }
-  if (plan.rails) c.add(P.rails(plan.rails.x0, plan.rails.x1));
+  if (plan.road) { if (got.road) c.add(kitRoad(Math.max(plan.road.x0, plan.box.xLo - 400), Math.min(plan.road.x1, plan.box.xHi + 400), plan.road.z)); else { const rd = P.road(plan.road.x0, plan.road.x1, plan.span > 200 ? 50 : 10); rd.position.z = plan.road.z; c.add(rd); } }
+  if (plan.rails) c.add(got.track ? kitRails(Math.max(plan.rails.x0, plan.box.xLo - 300), Math.min(plan.rails.x1, plan.box.xHi + 300)) : P.rails(plan.rails.x0, plan.rails.x1));
 
   /* ── the pieces of the course ──────────────────────────────────────────────── */
   for (const s of plan.shapes || []) {
@@ -242,11 +245,14 @@ export function buildCourse(c, plan) {
     if (plan.land) {
       // a mountainside: pines on it behind and below, ridges against the sky
       const trees = [];
-      for (let i = 0; i < 160; i++) {
-        const x = cx + R(-1.4, 1.4) * Math.max(fw * 2.2, 120), z = -R(10, 160), y = landY(x, z);
+      const wide = Math.max(fw * 2.2, 120);
+      for (const [x, z] of clumps(220, { x0: cx - 1.4 * wide, x1: cx + 1.4 * wide, z0: -160, z1: -10, k: 14, spread: 0.06, seed: 41 })) {
+        const y = landY(x, z);
         if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 4 * 1.6) continue;   // (not on a face)
         trees.push({ x, y: y - 0.3, z, h: R(7, 16) });
       }
+      // pines along the run, just behind its net, in clumps: the run reads against them
+      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -42, z1: -9, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
       // and on the ground falling away in front, low enough to stay under the course's own line
       // young ones on the near edge, just under the line of the run
       for (let i = 0; i < 60; i++) { const x = cx + R(-0.8, 0.8) * fw, z = R(9, 22), y = landY(x, z), h = R(1.4, 3.4); if (y + h < along(plan.land.pts, x) - 0.8) trees.push({ x, y: y - 0.2, z, h }); }
@@ -268,19 +274,59 @@ export function buildCourse(c, plan) {
       c.add(SC.tufts(tf), SC.rocks(st));
     }
     // behind: trees, close enough to read, back from the motion; tufts at their feet
-    const trees = [], tf2 = [];
-    const back = cliff0 ? 16 : plan.hasWell ? 28 : Math.max(14 + fw * 0.08, r * 4);
-    for (let i = 0; i < (plan.hasWell ? 26 : 22); i++) {
-      const z = -R(back, back + 30 + fw * 0.5), x = cx + R(-1, 1) * (fw * 0.9 + 30) * (1 + Math.abs(z) / 80);
+    const trees = [], tf2 = [], bush = [];
+    const back = cliff0 ? 16 : plan.hasWell ? 28 : Math.max(14 + fw * 0.08, r * 1.7), xr = (fw * 0.9 + 30) * 1.6;
+    // in clumps, as trees stand, a copse here and a pair there, a few bushes at their feet
+    for (const [x0, z] of clumps(KS.broadleaf ? 46 : 24, { x0: cx - xr, x1: cx + xr, z0: -(back + 30 + fw * 0.5), z1: -back, k: 7, spread: 0.07, seed: 43 })) {
+      const x = x0;
       if (cliff0 && x > cliff0.edge[0] - 8) continue;
+      if (KS.bushes && R(0, 1) < 0.5) bush.push({ x: x + R(-3, 3), y: top, z: z + R(1, 4), h: R(0.8, 1.8) });
       if ((plan.cranes || []).some((q) => x > q.xm - q.counter - 6 && x < q.pivot[0] + 6 && z > -40)) continue;   // (nothing in front of or behind the crane's own shape)
       trees.push({ x, y: top, z, h: R(7, 13) });
     }
     for (let i = 0; i < 60; i++) { const z = -R(2, Math.min(back, 30)), x = cx + R(-1, 1) * (fw + 20); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (plan.hasWell && Math.abs(x - cx) < 3 && z > -3) continue; tf2.push({ x, y: top, z, s: R(0.25, 0.5) }); }
     c.add(SC.broadleaf(trees), SC.tufts(tf2));
+    if (bush.length) c.add(KS.bushes(bush));
     // the horizon: a treeline, and hills beyond it in the haze
     if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(220, r * 3.2), h: Math.max(16, r * 0.22), color: new THREE.Color(0x3d4f3a).lerp(haze, 0.3) }));
     c.add(SC.ridge({ x0: cx - 4000, x1: cx + 4000, z: -Math.max(900, r * 12), y0: top * 0.5, h: Math.max(60, r * 1.2), color: hillC.clone().lerp(haze, 0.4), peaks: 8, seedR: 4 }));
+  }
+
+  /* ── the made models (js/render/assets3d.js), where the page fetched them: the scenery's calls answered with them ── */
+  function kitScenery() {
+    const has = (...n) => n.every((k) => got[k]);
+    // one palette, the light's: leaves an olive green, bark a warm brown, rock a grey-brown, grass a dry gold-green
+    const PAL = { leafsGreen: 0x5d7d36, leafsDark: 0x34522f, woodBark: 0x6a4a32, woodBarkDark: 0x5a3e2c, grass: plan.snow ? 0x6f7f52 : 0x7c8f3e, dirt: plan.snow ? 0x8e8b86 : 0x8b7d69, _defaultMat: 0xa39a8c };
+    const tint = (name, col) => { if (PAL[name] != null) col.set(PAL[name]); };
+    const leafy = /leaf|grass/;
+    const vary = (spread) => (name, col, p, i) => { const r = P.rng(i * 7 + 3), k = 1 - spread / 2 + r() * spread; col.setRGB(k * (leafy.test(name) ? 0.92 + r() * 0.16 : 1), k, k * (leafy.test(name) ? 0.85 + r() * 0.2 : 1)); };
+    const many = (names, list, o = {}) => {
+      // each spot given one of the models, turned and leant a little; one instanced mesh per model and part
+      const g = group(), by = new Map(), rr = P.rng(o.seed || 5);
+      for (const p of list) { const n = names[Math.floor(rr() * names.length)]; if (!by.has(n)) by.set(n, []); by.get(n).push({ ...p, rot: rr() * TAU, lean: (rr() - 0.5) * (o.lean ?? 0.06), leanX: (rr() - 0.5) * (o.lean ?? 0.06) }); }
+      for (const [n, at2] of by) g.add(put(THREE, got[n], at2, { tint, vary: vary(o.spread ?? 0.22), cast: o.cast }));
+      return g;
+    };
+    const out = {};
+    if (has('oak', 'tree', 'treeFat')) out.broadleaf = (list) => many(['oak', 'tree', 'treeFat', 'treeTall', 'treePlateau', 'treeDetailed'].filter((n) => got[n]), list.map((p) => ({ ...p, h: p.h * 1.05 })), { seed: 11 });
+    if (has('pineA')) out.conifers = (list) => many(['pineA', 'pineB', 'pineRoundA', 'pineRoundC', 'pineSmall'].filter((n) => got[n]), list, { seed: 13, lean: 0.03 });
+    if (has('grass')) out.tufts = (list) => many(['grass', 'grassLarge', 'grassLeafs', 'bush'].filter((n) => got[n]), list.map((p) => ({ ...p, h: (p.s || 0.4) * 1.1 })), { seed: 17, cast: false, spread: 0.3 });
+    if (has('rockA')) out.rocks = (list) => many(['rockA', 'rockB', 'rockC', 'rockSmallA', 'rockSmallC', 'stoneA'].filter((n) => got[n]), list.map((p) => ({ ...p, h: (p.s || 0.3) * 1.2, y: p.y - (p.sink || 0) * (p.s || 0.3) })), { seed: 19, lean: 0.2 });
+    if (has('treeFat', 'tree')) out.treeline = ({ cx, cz, r, h }) => {
+      // the horizon: a ring of trees far off, in clumps, their tops uneven
+      const list = [], rr = P.rng(23);
+      for (let a = Math.PI * 1.04; a < Math.PI * 1.96; a += 0.006 + rr() * 0.01) { if (noise2(a * 9, 2) < 0.32) continue; const d = r * (0.95 + rr() * 0.12); list.push({ x: cx + Math.cos(a) * d * 1.6, y: -0.5, z: cz + Math.sin(a) * d, h: h * (0.6 + noise2(a * 14, 5) * 0.8) }); }
+      return many(['treeFat', 'tree', 'oak'], list, { seed: 29, cast: false, spread: 0.12 });
+    };
+    out.bushes = has('bushLarge') ? (list) => many(['bushLarge', 'bushDetailed', 'bush'].filter((n) => got[n]), list, { seed: 31 }) : null;
+    return out;
+  }
+  /** Spots in clumps: n of them round a few centres, as things grow, not in rows. */
+  function clumps(n, { x0, x1, z0, z1, k = 6, spread = 0.12, seed = 3 }) {
+    const rr = P.rng(seed), cs = Array.from({ length: k }, () => [lerp(x0, x1, rr()), lerp(z0, z1, rr())]), out = [];
+    const gauss = () => (rr() + rr() + rr() - 1.5) / 1.5;
+    for (let i = 0; i < n; i++) { const [cx0, cz0] = cs[Math.floor(rr() * k)], x = cx0 + gauss() * (x1 - x0) * spread, z = cz0 + gauss() * (z1 - z0) * spread * 1.4; if (x < x0 || x > x1 || z < z0 || z > z1) continue; out.push([x, z]); }
+    return out;
   }
 
   /** Along a run on the snow: an orange safety net behind the course, following its line, and marker poles in front. */
@@ -300,6 +346,38 @@ export function buildCourse(c, plan) {
     mk.forEach((x, i) => c.add(at(mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), matt(i % 2 ? 0x2f5fd0 : 0xd8342c)), x, along(pts, x) + 0.8, 3.2)));
   }
 
+  /** A cliff of the nature kit's blocks, 6 m each: stacked in courses, each set back a little more or less than the
+      one under it, so the face has ledges with grass on them; the courses tinted as beds of rock. */
+  function kitFace(H, xe, coast) {
+    const nr = Math.ceil(H / 6 - 0.2), hr = H / nr, at2 = [], beds = [0.82, 1.02, 0.74, 0.95, 0.68, 0.9, 0.78, 1.05], rr = P.rng(53);
+    for (let j = 0; j < nr; j++) {
+      // each course of rock its own: blocks of different lengths, the joints not over the joints below
+      let zc = -170 + rr() * 6;
+      while (zc < 66) {
+        const B = 4.5 + rr() * 4.5, z = zc + B / 2, front = xe + coast(z), near = Math.abs(z) < 10;
+        const inset = near ? rr() * 0.4 : Math.max(0, (noise2(j * 1.7, z * 0.07) - 0.3) * 3.6) + rr() * 0.8;
+        const sx = 1 + rr() * 0.5, bed = beds[j % beds.length] * (0.9 + rr() * 0.2), rot = Math.floor(rr() * 4) * (Math.PI / 2);
+        at2.push({ x: front - (B * sx) / 2 - inset, y: j * hr - 0.05 * hr, z, s: B, sx: sx * (rot % Math.PI ? 1 : 1), sz: 1, sy: (hr / B) * (1 + rr() * 0.06), rot, bed });
+        at2.push({ x: front - B * sx - B / 2 - inset, y: j * hr - 0.05 * hr, z, s: B, sy: hr / B, bed: bed * 0.9 });
+        zc += B;
+      }
+    }
+    const tint = (name, col) => { if (name === 'dirt') col.set(0x9a8a74); else if (name === 'grass') col.set(0x7c8f3e); };
+    c.add(put(THREE, got.cliffBlock, at2, { tint, vary: (name, col, p) => { if (name === 'dirt') col.setRGB(p.bed, p.bed * 0.97, p.bed * 0.93); else col.setRGB(1, 1, 1); } }));
+    // tall rocks standing out of the face and at its foot, breaking its line (none where the car falls)
+    const tall = ['rockTallA', 'rockTallB', 'stoneTall'].filter((n) => got[n]);
+    if (tall.length) {
+      const by = new Map();
+      for (let i = 0; i < 70; i++) {
+        const z = -160 + rr() * 220; if (Math.abs(z) < 12) continue;
+        const foot = rr() < 0.45, h = foot ? 5 + rr() * 10 : 8 + rr() * 14, y = foot ? -1 : rr() * Math.max(0, H - 2 - h);
+        const n = tall[Math.floor(rr() * tall.length)]; if (!by.has(n)) by.set(n, []);
+        by.get(n).push({ x: xe + coast(z) - (foot ? -1 - rr() * 4 : 1.5 + rr() * 2), y, z, h, rot: rr() * TAU, lean: (rr() - 0.5) * 0.2 });
+      }
+      for (const [n, list] of by) c.add(put(THREE, got[n], list, { tint, vary: (name, col, p, i) => { const k = 0.8 + ((i * 37) % 10) / 40; col.setRGB(k, k * 0.97, k * 0.93); } }));
+    }
+  }
+
   /** Layered rock: a cliff face of bedded strata, recessed and jutting a little, grass on top, the surf at its foot. */
   function cliff(s) {
     const H = s.edge[1], xe = s.edge[0], zB = -260, zF = 70, nz = 90, ny = Math.max(24, Math.round(H * 1.2));
@@ -307,11 +385,13 @@ export function buildCourse(c, plan) {
     const bandOf = (y) => Math.floor((y / H) * 9 + noise2(y * 0.2, 3) * 0.6);
     // the coast bends back towards the land on the near side, so the face is seen as a headland
     const coast = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
+    const kit = !!got.cliffBlock;
     const off = (y, z) => {
       const band = bandOf(y), ledge = (noise2(band * 3.7, 1) - 0.5) * 1.6, rough = (noise2(y * 0.6, z * 0.25) - 0.5) * 0.9 + (noise2(y * 2.2, z * 0.9) - 0.5) * 0.3;
       const near = smooth(6, 2, Math.abs(z));   // (by the motion the face is never further out than the course's own)
       return coast(z) + ledge + rough - near * Math.max(0, ledge + rough) - (y < 1.5 ? 1.2 * (1.5 - y) : 0);
     };
+    if (kit) kitFace(H, xe, coast); else {
     const pos = [], col = [], idx = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nz; i++) {
       const y = (H * j) / ny, z = zB + ((zF - zB) * i) / nz, x = xe + off(y, z);
@@ -322,9 +402,10 @@ export function buildCourse(c, plan) {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nz; i++) { const a = j * (nz + 1) + i, b2 = a + 1, cc = a + nz + 1, d = cc + 1; idx.push(a, cc, b2, b2, cc, d); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     c.add(mesh(geo, std({ vertexColors: true, roughness: 0.95, map: texOf('rock', 6, H / 6), side: THREE.DoubleSide })));
+    }
     // the top: grass from far inland to the edge, a lip of turf over it
     const tp = [], ti = [];
-    for (let i = 0; i <= nz; i++) { const z = zB + ((zF - zB) * i) / nz; tp.push(xe - 2600, H, z, xe + off(H, z) + 0.1, H, z); if (i < nz) { const a = i * 2; ti.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+    for (let i = 0; i <= nz; i++) { const z = zB + ((zF - zB) * i) / nz; tp.push(xe - 2600, H - (kit ? 0.03 : 0), z, kit ? xe + coast(z) - 9 : xe + off(H, z) + 0.1, H - (kit ? 0.03 : 0), z); if (i < nz) { const a = i * 2; ti.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setIndex(ti); tg.computeVertexNormals();
     const uv = []; for (let i = 0; i < tp.length; i += 3) uv.push(tp[i + 2] / 8, tp[i] / 8); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     c.add(mesh(tg, ground(1), false));
@@ -520,6 +601,12 @@ export function buildCourse(c, plan) {
     }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); cg.setIndex(idx); cg.computeVertexNormals();
     c.add(mesh(cg, std({ vertexColors: true, roughness: 0.97, map: texOf('rock', W / 6, (lip - bottom) / 6) }), false));
+    // the lining cut through: a band of dressed stone either side of the shaft, the disturbed ground round it darker
+    const lin = std({ map: texOf('stone', 1, s.depth / 0.6), color: 0x8c8578, roughness: 0.9 }), dug = matt(0x4a3a2c, { roughness: 1 });
+    for (const sx of [-1, 1]) {
+      c.add(at(mesh(new THREE.BoxGeometry(0.34, s.depth + 0.6, 0.06), lin, false), xc + sx * (R + 0.17), lip - (s.depth + 0.6) / 2, 0.03));
+      c.add(at(mesh(new THREE.BoxGeometry(0.5, s.depth + 0.6, 0.04), dug, false), xc + sx * (R + 0.34 + 0.25), lip - (s.depth + 0.6) / 2, 0.02));
+    }
     // the shaft's back half, lined with stone, darker as it goes down
     const deep = s.depth + 0.6, shaft = new THREE.CylinderGeometry(R, R, deep, 40, 24, true, Math.PI / 2, Math.PI), sp = shaft.attributes.position, col2 = [];
     for (let i = 0; i < sp.count; i++) { const u = (sp.getY(i) + deep / 2) / deep, v = 0.1 + 0.42 * Math.pow(u, 0.8); col2.push(v, v * 0.96, v * 0.9); }
@@ -679,7 +766,11 @@ export function buildCourse(c, plan) {
     // the trolley over the pivot, its sheaves; the cable from there to the hook
     const tro = rbox(1.4, 0.45, 1.3, 0.05, grey); tro.position.set(P0[0], jibY - 0.12, P0[2] || 0); tro.rotation.y = -Math.atan2(ez, ex); c.add(tro);
     const cable = P.cord(0.025, black); c.add(cable.o);
-    const hook = group(at(rbox(0.42, 0.55, 0.3, 0.05, yellow), 0, -0.28, 0), at(mesh(new THREE.TorusGeometry(0.12, 0.035, 8, 18, Math.PI * 1.4), steel), 0, -0.68, 0));
+    // the hook block: a yellow block between two sheaves, the swivel, the hook with its latch
+    const hook = group(at(rbox(0.75, 0.95, 0.42, 0.06, yellow), 0, -0.45, 0));
+    for (const sz of [-1, 1]) { const sh = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 20), grey); sh.rotation.x = Math.PI / 2; sh.position.set(0, -0.3, sz * 0.24); hook.add(sh); }
+    hook.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.25, 10), steel), 0, -1.05, 0));
+    const hk = mesh(new THREE.TorusGeometry(0.2, 0.06, 10, 20, Math.PI * 1.45), steel); hk.position.set(0, -1.38, 0); hk.rotation.z = Math.PI * 0.78; hook.add(hk);
     c.add(hook);
     if (!b) return;
     const attach = b.hang || 2.2, rel = plan.events.find((e) => e.body === k && e.kind === 'released'), Lc = l.L - attach;
@@ -697,7 +788,7 @@ export function buildCourse(c, plan) {
         ex2 = P0[0] + Lc * Math.sin(th); ey2 = P0[1] - Lc * Math.cos(th); ez2 = P0[2] || 0;
       }
       cable.set({ x: P0[0], y: P0[1], z: P0[2] || 0 }, { x: ex2, y: ey2 + 0.05, z: ez2 });
-      hook.position.set(ex2, ey2 + 0.75, ez2); hook.rotation.z = Math.atan2(ex2 - P0[0], P0[1] - ey2);
+      hook.position.set(ex2, ey2 + 1.6, ez2); hook.rotation.z = Math.atan2(ex2 - P0[0], P0[1] - ey2);
     });
   }
 
@@ -708,8 +799,46 @@ export function buildCourse(c, plan) {
   function turn(g, f) { g.rotation.set(0, f.dir < 0 ? Math.PI : 0, f.rz || 0); }
 
   /** A car: the kit's saloon. Hung from a crane it carries a lifting frame, and swings with its cable. */
+  /** The car kit's sports saloon, 3.8 m long, nose along +x, its wheels turning by the distance gone. */
+  function kitCar() {
+    const k = 1.5, m = one(THREE, got.sedan, { tint: null }), o = group(m);
+    m.scale.setScalar(k); m.rotation.y = Math.PI / 2;
+    const wheels = m.userData.wheels, r = 0.3 * k;
+    return { o, wheels: [], r, L: 2.55 * k, half: 0.65 * k, sill: 0.75 * k - 0.35, kit: true, spin: (d) => { for (const w of wheels) w.rotation.x = d / r; } };
+  }
+  /** The train kit's: a flat wagon (where the thrower stands), one behind it, the locomotive ahead. Its deck at the 1.2 m the engine has. */
+  function kitTrain(b) {
+    const k = 1.97, g = group(), spin = [];
+    const piece = (name, x) => { const m = one(THREE, got[name]); m.scale.setScalar(k); m.rotation.y = Math.PI / 2; m.position.x = x; g.add(m); spin.push(...m.userData.wheels); return m; };
+    const fl = 2.7 * k, lo = 2.6 * k;
+    piece('flatbed', 0); piece('flatbed', -(fl + 0.25)); piece('loco', fl / 2 + 0.25 + lo / 2);
+    // crates on the wagon behind
+    for (const [x, z, sz] of [[-(fl + 0.25) - 1.2, -0.4, 0.9], [-(fl + 0.25) - 1.0, 0.55, 0.75], [-(fl + 0.25) + 0.4, -0.35, 0.7]]) { const cr = P.block(sz, sz, sz, 'parcel'); cr.position.set(x, 1.2, z); g.add(cr); }
+    c.add(g);
+    const r = 0.36 * k * 0.75;
+    c.live((t) => { const p = b.pos(t); g.position.set(p.x, p.y, p.z); for (const w of spin) w.rotation.x = p.x / r; });
+    return g;
+  }
+  /** Track from the train kit, laid along x on a bed of ballast. */
+  function kitRails(x0, x1) {
+    const k = 1.97, n = Math.ceil((x1 - x0) / k), at2 = [];
+    for (let i = 0; i < n; i++) at2.push({ x: x0 + (i + 0.5) * k, y: 0.02, z: 0, s: k, rot: Math.PI / 2 });
+    const g = group(put(THREE, got.track, at2, { cast: false }));
+    const bed = mesh(new THREE.PlaneGeometry(x1 - x0, 3.4), std({ map: texOf('rock', (x1 - x0) / 3, 1.2), color: 0x8f887c, roughness: 1 }), false); bed.rotation.x = -Math.PI / 2; bed.position.set((x0 + x1) / 2, 0.012, 0); g.add(bed);
+    return g;
+  }
+  /** The city kit's road: 7 m tiles laid along x, lamps along the far side. */
+  function kitRoad(x0, x1, z) {
+    const k = 7.4, n = Math.ceil((x1 - x0) / k), at2 = [], lamps = [];
+    for (let i = 0; i < n; i++) at2.push({ x: x0 + (i + 0.5) * k, y: 0.005, z, s: k, rot: 0 });
+    for (let x = Math.ceil(x0 / 48) * 48; x < x1; x += 48) lamps.push({ x, y: 0, z: z - k / 2 - 0.4, h: 6.5, rot: Math.PI });
+    const g = group(put(THREE, got.road, at2, { cast: false }));
+    if (got.lamp) g.add(put(THREE, got.lamp, lamps));
+    return g;
+  }
+
   function carMover(b) {
-    const cc = P.car(b.second ? 0x2f6fb0 : 0xb8322c), g = group(cc.o);
+    const cc = (got.sedan && kitCar()) || P.car(b.second ? 0x2f6fb0 : 0xb8322c), g = group(cc.o), half = cc.half ?? 0.885;
     const hung = b.segs.some((s) => s.kind === 'swing');
     if (hung) {
       // a four-sling spreader: an H of steel over the roof, a sling from each corner down to a wheel, four up to the ring
@@ -718,7 +847,7 @@ export function buildCourse(c, plan) {
       cc.o.add(at(rbox(2.9, 0.12, 0.12, 0.02, yel), 0, fy, 0));
       for (const x of [-1.4, 1.4]) cc.o.add(at(rbox(0.12, 0.12, 2.1, 0.02, yel), x, fy, 0));
       const strap = (a, q, th = 0.035) => { const d = new THREE.Vector3(q[0] - a[0], q[1] - a[1], q[2] - a[2]), L = d.length(), m = mesh(new THREE.CylinderGeometry(th, th, L, 6), sling); m.position.set((a[0] + q[0]) / 2, (a[1] + q[1]) / 2, (a[2] + q[2]) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); cc.o.add(m); };
-      for (const [x, z] of H) { strap([x, fy, z], [x * 0.98, 0.33, z * 1.02]); strap([x, fy, z], [0, ry, 0], 0.025); }
+      for (const [x, z] of H) { strap([x, fy, z], cc.kit ? [x * 0.85, 0.55, z * half] : [x * 0.98, 0.33, z * 1.02]); strap([x, fy, z], [0, ry, 0], 0.025); }
       cc.o.add(at(mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 18), steel), 0, ry + 0.1, 0));
       b.hang = ry + 0.2;
     }
@@ -727,10 +856,10 @@ export function buildCourse(c, plan) {
     let arm = null;
     if (out) {
       const [ox, oy, oz] = out.off, side = Math.sign(oz) || 1;
-      g.add(at(mesh(new THREE.BoxGeometry(0.62, 0.34, 0.02), matt(0x0c0f13), false), ox - 0.05, oy - 0.04, side * 0.885));
+      g.add(at(mesh(new THREE.BoxGeometry(0.62, 0.3, 0.02), matt(0x0c0f13), false), ox - 0.05, cc.kit ? cc.sill + 0.17 : oy - 0.04, side * (half + 0.004)));
       const skin = matt(0xd29a72), sleeve = matt(0x2f4f7f), limb = (r0, mat) => mesh(new THREE.CylinderGeometry(r0, r0 * 0.9, 1, 10).translate(0, 0.5, 0), mat);
       const up = limb(0.055, sleeve), fore = limb(0.045, skin), palm = mesh(new THREE.SphereGeometry(0.055, 10, 8), skin);
-      arm = { up, fore, palm, sh: [ox - 0.35, oy - 0.2, side * 0.45], hand: [ox, oy - 0.06, oz - side * 0.09], side };
+      arm = { up, fore, palm, sh: [ox - 0.35, oy - 0.2, side * 0.45], hand: [ox, oy - 0.06, Math.max(Math.abs(oz) - 0.09, half + 0.12) * side], side };
       g.add(up, fore, palm);
     }
     c.add(g);
@@ -739,7 +868,7 @@ export function buildCourse(c, plan) {
     c.live((t) => {
       const p = b.pos(t), f = b.face(t);
       g.position.set(p.x, p.y, p.z); turn(g, hung ? { dir: f.dir, rz: 0 } : f);   // (hung from four slings it stays level, and falls so)
-      for (const w of cc.wheels) w.rotation.z = -(f.dir < 0 ? -p.x : p.x) / cc.r;
+      if (cc.spin) cc.spin(f.dir < 0 ? -p.x : p.x); else for (const w of cc.wheels) w.rotation.z = -(f.dir < 0 ? -p.x : p.x) / cc.r;
       if (arm) {
         const k = 1 - smooth(out.tRelease + 0.12, out.tRelease + 0.7, t), vis = k > 0.02;
         arm.up.visible = arm.fore.visible = arm.palm.visible = vis;
@@ -758,6 +887,7 @@ export function buildCourse(c, plan) {
 
   /** A train: an open wagon (its floor 1.2 m up, where the one who rides it stands), a locomotive ahead, a wagon behind. */
   function train(b) {
+    if (got.loco && got.flatbed) return kitTrain(b);
     const g = group(), F = 1.2, R = 0.26, rail = 0.572, len = 14;
     const flat = (x, color, load) => {
       const w = group(); w.position.x = x;

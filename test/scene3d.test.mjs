@@ -21,6 +21,8 @@ import { DEMOS } from '../js/scene/demos.js';
 import { solve } from '../js/scene/ir.js';
 import { sceneLike, familyOf } from '../js/scene/like3d.js';
 import { holdArrows } from '../js/render/util.js';
+import { MODELS, pathOf, atlasOf, readGLB } from '../js/render/assets3d.js';
+import fs from 'node:fs';
 import { T, num } from '../js/notation.js';
 
 let pass = 0, failN = 0;
@@ -231,6 +233,41 @@ function framing(key, like, b0) {
   let near = Infinity; for (let i = 0; i <= 40; i++) near = Math.min(near, Math.abs(car.pos((like.tMax * i) / 40).x - cr.xm));
   ok(near > 3, `crane: the mast stands clear of everything the car swings through (${near.toFixed(1)} m)`);
   ok(like.moments.length >= 1, 'crane: the film slows where it lets go');
+}
+
+// the made models (assets/3d, assets/cars): every one there and readable, the lot lean, and every scene built with them
+{
+  const got = {};
+  let bytes = 0, bad = [];
+  for (const n of Object.keys(MODELS)) {
+    try { const b = fs.readFileSync(new URL(`../${pathOf(n)}`, import.meta.url)); if (!pathOf(n).startsWith('assets/cars')) bytes += b.length; got[n] = readGLB(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); got[n].atlas = null; }
+    catch (e) { bad.push(`${n} (${e.message})`); }
+  }
+  ok(!bad.length, `models: every one is there and reads${bad.length ? ` (not: ${bad.join(', ')})` : ''}`);
+  ok(Object.values(got).every((m) => m.parts.length && m.box.max[1] > m.box.min[1]), 'models: each has parts and a height');
+  for (const k of ['train', 'roads']) { const a = atlasOf(k), f = a && new URL(`../${a}`, import.meta.url); if (f && fs.existsSync(f)) bytes += fs.statSync(f).size; else ok(false, `models: the ${k} kit's atlas is there`); }
+  ok(bytes < 1.5e6, `models: under 1.5 MB added (${(bytes / 1e6).toFixed(2)} MB)`);
+  ok(['nature', 'train', 'roads'].every((k) => fs.existsSync(new URL(`../assets/3d/${k}/License.txt`, import.meta.url))) && fs.existsSync(new URL('../assets/3d/CREDITS.md', import.meta.url)), 'models: each kit with its licence, and the credits');
+  for (const [key, { like }] of Object.entries(likes)) {
+    ok((like.scene.assets || []).every((n) => MODELS[n]), `${key}: it asks only for models there are`);
+    like.scene.plan.got = got;
+    let b, threw = null, nan = 0, kits = 0;
+    try { b = built(like); for (let i = 0; i <= 20; i++) b.at((like.tMax * i) / 20, i === 20); } catch (e) { threw = e; }
+    ok(!threw, `${key}: builds and plays with the made models${threw ? ` (${threw.message})` : ''}`);
+    if (b) b.scene.traverse((o) => { if (o.userData?.kitModel || o.material?.userData?.kit) kits++; if (o.matrixWorld.elements.some((x) => !fin(x))) nan++; if (o.isInstancedMesh) for (let i = 0; i < o.instanceMatrix.array.length; i += 7) if (!fin(o.instanceMatrix.array[i])) { nan++; break; } });
+    ok(nan === 0, `${key}: no placing of a made model is NaN`);
+    if ((like.scene.assets || []).length) ok(kits > 0, `${key}: the made models are in it`);
+    if (b) framing(`${key} (made models)`, like, b);
+    delete like.scene.plan.got;
+  }
+  // the car with the kit's saloon still has its wheels on the road
+  {
+    const { like } = likes['car-window']; like.scene.plan.got = got;
+    const b = built(like), car = like.bodies.find((q) => q.family === 'car'); b.at(0.5);
+    const box = boxOf(moverAt(b.scene, car.pos(0.5)));
+    ok(Math.abs(box.min.y) < 0.02, `car: the kit's saloon stands on the road (${box.min.y.toFixed(3)})`);
+    delete like.scene.plan.got;
+  }
 }
 
 console.log(`${pass} passed, ${failN} failed`);

@@ -92,7 +92,12 @@ export async function openScene(input, container, opts = {}) {
   // the veil over the box while the place is made (js/render/veil3d.js); the world is kept between boxes, so the next is quicker
   veil.label(scenario.name || '');
   let world, made;
-  const work = (async () => { world = spare || await (await import('./world3d.js')).make(); spare = null; })();
+  const work = (async () => {
+    // (a described scene's made models, fetched while the place is made: js/render/assets3d.js; what fails is drawn in code)
+    const kit = like.scene?.assets?.length && like.scene.plan ? Promise.all([import('./assets3d.js'), import('../../vendor/three/three.module.min.js')]).then(([A, THREE]) => A.load(THREE, like.scene.assets, { url: (p) => new URL(`../../${p}`, import.meta.url).href })).then((got) => { like.scene.plan.got = got; }).catch((e) => console.warn('assets3d', e)) : null;
+    world = spare || await (await import('./world3d.js')).make(); spare = null;
+    await kit;
+  })();
   veil.hold(work, container);
   try { await work; } catch { return { ok: false, reason: 'This browser cannot draw in 3D (no WebGL).' }; }
 

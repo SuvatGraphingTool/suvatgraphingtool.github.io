@@ -371,6 +371,7 @@ export function sceneLike(result, { title = '' } = {}) {
 
   // ── how it is looked at
   const carrier = riders.map((r) => bodies.find((b) => b.key === r.host)).find((b) => b && ['car', 'bus', 'lorry', 'train'].includes(b.family));
+  const sub0 = bodies[0];
   const across = Math.max(...bodies.map((b) => { let lo = Infinity, hi = -Infinity; for (let j = 0; j <= 60; j++) { const z = b.pos((tMax * j) / 60).z; lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo; }));
   const inclines = shapes.filter((s) => s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill');
   const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
@@ -380,7 +381,9 @@ export function sceneLike(result, { title = '' } = {}) {
   if (kind === 'lab') { F.z0 = Math.max(F.z0, -0.3); F.z1 = Math.min(F.z1, 0.3); }   // (a rig on a bench is thin: framed by its own depth)
   const floor = (x) => (raised && !hasWell && !(cranes.length && waterLow) ? groundY(x) + Math.min(14, span * 0.05) * 0.5 + 1.6 : hasWell ? -Infinity : (waterLow ? 3 : 1.2));
   const zMid = (F.z0 + F.z1) / 2;
-  const trackW = carrier ? clamp((carrier.family === 'train' ? 7 : carrier.family === 'car' ? 2.2 : 6) * 2 * 1.7, 15, 30) : 0;
+  const trackW = carrier ? (carrier.family === 'train' ? 16 : carrier.family === 'car' ? 15 : 20) : 0;
+  // a skier is small on a long run: the camera goes with them, side on, a frame of 26 m round them
+  const skiing = kind === 'side' && sub0.family === 'skier' ? sub0 : null;
   // a frame that grows with the motion: it starts on what sets it going (a crane and what it holds, the head of a well
   // and the one leaning over it) and draws back as the thing goes, until all of it is in
   const grow = kind === 'well' || kind === 'coast' || kind === 'air';
@@ -405,7 +408,12 @@ export function sceneLike(result, { title = '' } = {}) {
   };
   const place = ({ aspect = 1.6, t = 0 } = {}) => {
     let B = frameAt(clamp(t, 0, tMax));
-    if (kind === 'track') { const cx = carrier.pos(Math.min(t, run.end)).x + (carrier.family === 'train' ? 1.5 : 2); B = { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
+    if (kind === 'track') { const cx = carrier.pos(Math.min(t, run.end)).x + (carrier.family === 'train' ? 0.5 : 2); B = { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
+    if (skiing) {
+      // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
+      const q = skiing.pos(Math.min(t, run.end)), q2 = skiing.pos(Math.min(t + 0.4, run.end)), cx = (q.x + q2.x) / 2, cy = (q.y + q2.y) / 2;
+      B = { ...F, x0: cx - 13, x1: cx + 13, y0: cy - 8, y1: cy + 6 };
+    }
     const c = fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
   };
@@ -448,13 +456,24 @@ export function sceneLike(result, { title = '' } = {}) {
 
   // the scale on the ground in front of everything standing on it, where the ground is level under the motion
   const level0 = land.length ? land.every((p) => Math.abs(p[1]) < 1e-6 || p[0] < xLo - 1 || p[0] > xHi + 1) : true;
+  // the made models it would like (js/render/assets3d.js): fetched behind the veil, drawn in code where they do not come
+  const assets = [];
+  if (!indoor) {
+    assets.push('oak', 'tree', 'treeFat', 'treeTall', 'treePlateau', 'treeDetailed', 'bush', 'bushLarge', 'bushDetailed', 'grass', 'grassLarge', 'grassLeafs', 'rockA', 'rockB', 'rockC', 'rockSmallA', 'rockSmallC', 'stoneA');
+    if (raised || snow) assets.push('pineA', 'pineB', 'pineRoundA', 'pineRoundC', 'pineSmall', 'rockTallA', 'rockTallB', 'stoneTall');
+    if (standsUp && (first.is || 'cliff') === 'cliff') assets.push('cliffBlock', 'cliffHalf', 'cliffTop', 'rockTallA', 'rockTallB', 'stoneTall');
+    if (road) assets.push('road', 'lamp');
+    if (rails) assets.push('track', 'loco', 'flatbed');
+    if (bodies.some((b) => b.family === 'car')) assets.push('sedan');
+    if (kind === 'air') assets.length = 0;   // (seen from 500 m up the country is a patchwork: nothing made would show)
+  }
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' && kind !== 'air' ? 0 : false;
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
 
   return {
     kind: 'lab', any3: true, kit3: 'scene', id: `scene:${title || order.join('+')}`, tMax, bodies, units: ['m'], title, moments,
     scene: {
-      backdrop, mood, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, trees: false,
+      backdrop, mood, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, trees: false, assets: [...new Set(assets)],
       cam: { place, yaw, pitch, fov },
       fog: { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
       arrows: { max: 0.16, label: true },
