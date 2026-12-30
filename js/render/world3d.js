@@ -68,6 +68,10 @@ const LIGHT = {
   mars: { sun: 0xffe2c4, power: 3.0, dir: [-0.8, 1.2, 0.6], sky: 0xe6b98a, floor: 0x7a3e22, amb: 0.8, exp: 1.05, top: '#b98a5e', low: '#e8c39a', cloud: '240,200,160', disc: [-0.5, 0.6, -0.6] },
   // indoors: the day through the windows behind, a soft fill from the room
   room: { sun: 0xfff1de, power: 2.6, dir: [-0.55, 1.5, -1.1], sky: 0xf7f0e4, floor: 0x9a7a58, amb: 1.15, exp: 1.0, top: '#cfdff0', low: '#f3ece0', fill: 0.55 },
+  // the set's hours (js/scene/set.js sky.time): a morning's low cool sun from the other side; a night under the moon and
+  // stars, the land dark and blue, what is lit lit by its own lamps
+  morning: { sun: 0xffe2b8, power: 3.0, dir: [-1.3, 0.9, 0.5], sky: 0xd6e2f4, floor: 0x66705a, amb: 0.78, exp: 1.03, top: '#5d8fd6', low: '#f2dcc4', cloud: '255,240,230', disc: [-0.72, 0.25, -0.64] },
+  night: { sun: 0xa8bcff, power: 0.85, dir: [-0.5, 1.4, 0.6], sky: 0x40507e, floor: 0x10131c, amb: 0.6, exp: 1.3, top: '#01040e', low: '#121c36', cloud: '50,60,90', stars: true, disc: [-0.45, 0.42, -0.78] },
   desert: { sun: 0xfff0d2, power: 3.6, dir: [-0.6, 1.5, 0.7], sky: 0xdcecff, floor: 0xb08a58, amb: 0.65, exp: 1.02, top: '#3f86dc', low: '#f1e2c8', cloud: '255,255,255', disc: [-0.45, 0.82, -0.5] },
 };
 
@@ -387,7 +391,7 @@ function skyDome(name, K, far) {
   });
   const col = (c) => new THREE.Color(c), dl = K.disc ? Math.hypot(...K.disc) : 1;
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
-    uniforms: { top: { value: col(K.top) }, low: { value: col(K.low) }, haze: { value: col(far || K.low) }, sunCol: { value: col(K.sun).multiplyScalar(name === 'moon' ? 0.2 : 1) }, sunDir: { value: new THREE.Vector3(...(K.disc || [0, -1, 0])).divideScalar(dl) }, clouds: { value: t }, disc: { value: K.disc ? (name === 'moon' ? 0.0004 : 0.00045) : 0 } },
+    uniforms: { top: { value: col(K.top) }, low: { value: col(K.low) }, haze: { value: col(far || K.low) }, sunCol: { value: col(K.sun).multiplyScalar(name === 'moon' ? 0.2 : name === 'night' ? 0.5 : 1) }, sunDir: { value: new THREE.Vector3(...(K.disc || [0, -1, 0])).divideScalar(dl) }, clouds: { value: t }, disc: { value: K.disc ? (name === 'moon' ? 0.0004 : 0.00045) : 0 } },
     vertexShader: 'varying vec3 vDir; varying vec2 vUv; void main() { vDir = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform vec3 top, low, haze, sunCol, sunDir; uniform sampler2D clouds; uniform float disc; varying vec3 vDir; varying vec2 vUv;
       void main() {

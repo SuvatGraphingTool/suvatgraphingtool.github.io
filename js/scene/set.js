@@ -79,6 +79,24 @@ export const SIZES = {
   crane: [12, 4, 40], cliff: [0, 0, 40], well: [1.4, 1.4, 20], tree: [6, 6, 14], lamp: [0.3, 0.3, 8], lighthouse: [8, 8, 30], house: [9, 8, 8],
   lane: [0, 3.65, 0], road: [0, 7.3, 0], runway: [2500, 45, 0], pitch: [105, 68, 0], tennis_court: [23.77, 10.97, 0], basketball_court: [28, 15, 0],
 };
+/** typical masses, kg: what a thing weighs when the question does not say (each use is said, as assumed) */
+export const MASSES = {
+  'propeller plane': 1100, 'propellor plane': 1100, 'prop plane': 1100, 'small plane': 1100, 'light plane': 1100, 'light aircraft': 1100, cessna: 1100, glider: 400, plane: 70000, aeroplane: 70000, airplane: 70000, jet: 70000, airliner: 70000, 'fighter jet': 15000, helicopter: 3000, drone: 1.5,
+  car: 1500, taxi: 1500, van: 2500, jeep: 2000, bus: 12000, coach: 13000, lorry: 20000, truck: 12000, tractor: 4000, train: 400000, tram: 40000, locomotive: 100000,
+  bicycle: 15, bike: 15, cyclist: 85, motorbike: 200, motorcycle: 200, scooter: 100, skateboard: 3, skateboarder: 65, sledge: 10, sled: 10, boat: 800, ship: 50000000, yacht: 8000, canoe: 25, rocket: 500,
+  person: 70, man: 75, woman: 62, child: 30, student: 65, runner: 65, skier: 75, diver: 70, parachutist: 80, skydiver: 80, horse: 500, dog: 25,
+  ball: 0.45, football: 0.43, 'tennis ball': 0.057, 'cricket ball': 0.16, 'golf ball': 0.046, basketball: 0.62, stone: 0.2, rock: 5, brick: 2.5, apple: 0.1, phone: 0.2, bowl: 0.4, box: 5, crate: 30, parcel: 2, block: 2, trolley: 20, cart: 20, bullet: 0.01, arrow: 0.03, javelin: 0.8, particle: 1,
+};
+/** a thing's typical mass, by its name, its last word, or a word in it ("propeller plane" before "plane") */
+export function massOf(noun) {
+  const n = String(noun || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!n) return null;
+  if (MASSES[n] != null) return MASSES[n];
+  const keys = Object.keys(MASSES).sort((a, b) => b.length - a.length);
+  const hit = keys.find((k) => new RegExp(`\\b${k}s?\\b`).test(n));
+  return hit ? MASSES[hit] : null;
+}
+
 /** a noun's real size, by its own name or the last word of it ("red sports car" → car) */
 export function sizeOf(noun) {
   const n = String(noun || '').toLowerCase().trim();

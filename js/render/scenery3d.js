@@ -388,12 +388,12 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
     return g;
   }
   /** Stones and boulders: [{ x, y, z, s, sink }], weathered and sat into the ground. */
-  function rocks(list, color = 0xa49a8a) {
+  function rocks(list, color = 0x9d9a92) {
     const geo = new THREE.IcosahedronGeometry(1, 2), p = geo.attributes.position, col = [];
-    for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i); const n = 1 + 0.22 * (noise2(V.x * 2.2 + 5, V.z * 2.2 + V.y) - 0.5) + 0.1 * (noise2(V.x * 6, V.y * 6) - 0.5); p.setXYZ(i, V.x * n, Math.min(V.y * n, 0.62), V.z * n); const v = 0.62 + 0.38 * (V.y + 1) / 2; col.push(v * (V.y > 0.4 ? 0.92 : 1), v, v * (V.y > 0.4 ? 0.88 : 0.97)); }
+    for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i); const n = 1 + 0.22 * (noise2(V.x * 2.2 + 5, V.z * 2.2 + V.y) - 0.5) + 0.1 * (noise2(V.x * 6, V.y * 6) - 0.5); p.setXYZ(i, V.x * n, Math.min(V.y * n, 0.85), V.z * n); /* (flattened a little on top, not to a disc: a flat one reads as a cowpat) */ const v = 0.62 + 0.38 * (V.y + 1) / 2; col.push(v * (V.y > 0.4 ? 0.92 : 1), v, v * (V.y > 0.4 ? 0.88 : 0.97)); }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const m = inst(geo, std({ color, roughness: 0.93, vertexColors: true, map: c.TEX?.rock ? c.TEX.rock() : null }), list.length);
-    list.forEach((t, i) => { m.setMatrixAt(i, M4.compose(V.set(t.x, t.y - t.s * (t.sink ?? 0.25), t.z), Q.setFromEuler(E.set(R(-0.2, 0.2), R(0, TAU), R(-0.2, 0.2))), SC.set(t.s * R(1, 1.5), t.s * R(0.55, 0.85), t.s * R(0.9, 1.3)))); m.setColorAt(i, C.setRGB(R(0.85, 1.05), R(0.85, 1.02), R(0.85, 1))); });
+    list.forEach((t, i) => { m.setMatrixAt(i, M4.compose(V.set(t.x, t.y - t.s * (t.sink ?? 0.25), t.z), Q.setFromEuler(E.set(R(-0.2, 0.2), R(0, TAU), R(-0.2, 0.2))), SC.set(t.s * R(1, 1.35), t.s * R(0.75, 1.05), t.s * R(0.9, 1.2)))); m.setColorAt(i, C.setRGB(R(0.85, 1.05), R(0.85, 1.02), R(0.85, 1))); });
     done(m); return m;
   }
   /** The worn floor under the action: x, z its middle, rx × rz its size; it fades out at its rim. */

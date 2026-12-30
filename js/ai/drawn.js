@@ -13,6 +13,8 @@ import { M, num, mathHTML } from '../notation.js';
 import { valueSrc, symbolSrc } from '../render/sketch2d.js';
 import { flightsOf, readingOf } from '../scene/flight2d.js';
 import { defaultSet } from '../scene/set.js';
+import { applyEdit } from '../scene/patch.js';
+import { solve } from '../scene/ir.js';
 import { READER } from './capture.js';
 import { esc } from './readout.js';
 
@@ -81,10 +83,20 @@ const value = (v, u) => {
   if (v !== 0 && (a < 1e-3 || a >= 1e6)) { try { return mathHTML(`${valueSrc(v)}${u && u !== '°' ? ` [${u}]` : u || ''}`); } catch { /* as below */ } }
   return num(+(+v).toPrecision(4), 3, { trim: true }) + (UNIT[u] ?? (u ? (() => { try { return mathHTML(` [${u}]`); } catch { return ` ${esc(u)}`; } })() : ''));
 };
+// when an answer is taken, in words: "as it leaves the ground", "after 3 s"
+const WHEN = { lands: 'when it lands', top: 'at the top', highest: 'at the top', end: 'at the end', collision: 'when it hits', bounce: 'as it bounces', stops: 'when it stops', 'lifts off': 'as it leaves the ground', release: 'as it is let go', start: 'at the start', meet: 'when they meet' };
+const whenWords = (at) => {
+  if (!at) return '';
+  if (typeof at === 'string') return WHEN[at] ? `, ${WHEN[at]}` : '';
+  if (Number.isFinite(at.time)) return `, after ${+(+at.time).toPrecision(4)} s`;
+  if (Number.isFinite(at.distance)) return `, ${+(+at.distance).toPrecision(4)} m along`;
+  if (Number.isFinite(at.height)) return at.height <= 0.05 && at.dir === 'up' ? ', as it leaves the ground' : `, at a height of ${+(+at.height).toPrecision(4)} m`;
+  return '';
+};
 const askWords = (a) => {
   // a sketch's ask: its name in words, or its symbol set as maths
   if (a.ask?.sym) { const s = symbolSrc(a.ask.sym); const w = a.ask.q && a.ask.q !== a.ask.sym ? a.ask.q : s ? null : a.ask.sym; return { html: w ? esc(w.charAt(0).toUpperCase() + w.slice(1)) : mathHTML(s) }; }
-  const q = a.ask?.q === 'found' ? `${a.ask.path} (found from what was given)` : `${a.ask?.q || ''}${a.ask?.thing ? ` of the ${a.ask.thing}` : ''}`;
+  const q = a.ask?.q === 'found' ? `${a.ask.path} (found from what was given)` : `${a.ask?.q || ''}${a.ask?.thing ? ` of the ${a.ask.thing}` : ''}${whenWords(a.ask?.at)}`;
   return q.charAt(0).toUpperCase() + q.slice(1);
 };
 
@@ -98,7 +110,20 @@ export async function readScene(words, { signal, base } = {}) {
   catch (e) { return { ok: false, reason: String(e?.message || e) }; }
   if (r?.chat) return { ok: false, chat: r.chat };
   if (!r?.ok || !r.result || !(r.reply?.scene || r.reply?.sketch)) return { ok: false, reason: (r?.errors || []).map((e) => e.hint).join(' ') || 'It could not be read.' };
-  const res = r.result, title = r.reply.restate || words;
+  const text = r.reply.edited && base?.text ? `${base.text}\n${words}`.slice(-1800) : words;
+  return present({ restate: r.reply.restate || words, scene: r.reply.scene, result: r.result, invented: r.invented || [], edited: !!r.reply.edited, text });
+}
+
+// a value it took, as a button: pressed, it can be changed, and the engine runs the scene again (no AI call)
+const UNIT_OF = { 'm/s': 'm s^-1', 'm/s²': 'm s^-2', kg: 'kg', m: 'm', s: 's', '°': '°', N: 'N', 'N/m': 'N m^-1' };
+const pill = (f, words) => `<button type="button" class="dr-pill" data-path="${esc(f.path)}" data-value="${esc(String(f.value))}" title="Change it, and it is worked out again">${esc(words)}: <b>${value(+f.value, UNIT_OF[f.unit] ?? f.unit ?? '')}</b></button>`;
+
+/**
+ * What a read scene says, and everything the screen needs to draw it. Built from the engine's own result,
+ * so a value changed on a pill is drawn again from here with no AI call.
+ */
+function present({ restate, scene, result: res, invented = [], edited = false, text, changed = null, mine = [] }) {
+  const title = restate;
   // what the engine found, then what it took that the question did not give
   const say = (a) => { const w = askWords(a); return typeof w === 'string' ? esc(w) : w.html; };
   const found = (res.answers || []).map((a) => (a.value == null
@@ -106,11 +131,18 @@ export async function readScene(words, { signal, base } = {}) {
     : `<li>${say(a)}: <b>${value(a.value, a.unit)}</b>${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}</li>`)).join('');
   // a sketch says how it was found: each law, in the order it was used
   const how = res.sketch && res.steps?.length ? `<p class="ro-note">Found with ${[...new Set(res.steps.flatMap((s) => String(s.says).split(';  ')))].map((src) => { try { return mathHTML(src); } catch { return esc(src); } }).join(', ')}.</p>` : '';
-  const took = [...(res.assumed || []).map((a) => esc(a)),
-    ...(r.invented || []).map((x) => esc(sayTaken(r.reply?.scene, x.path, x.value)))];
-  const html = `<p class="ro-eyebrow">${r.reply.edited ? 'Changed, and drawn again' : `Drawn for your question${res.sketch ? '' : ', in 3D'}`}</p><h3 class="ro-name">${esc(title)}</h3>`
+  // the values it took: those with a place in the scene as pills to change, the rest said in words
+  // (the values the student changed stay as pills too, theirs now)
+  const fills = res.sketch ? [] : [...mine.map((f) => ({ ...f, word: `${f.word} (yours)` })), ...(res.fills || []).filter((f) => !mine.some((q) => q.path === f.path))];
+  const filled = new Set(fills.map((f) => f.text));
+  const inv = res.sketch ? [] : invented.filter((x) => Number.isFinite(+x.value) && !fills.some((f) => f.path === x.path));
+  const pills = [...fills.map((f) => pill(f, f.word || f.path)), ...inv.map((x) => pill({ path: x.path, value: x.value }, sayTaken(scene, x.path, null).replace(/, $/, '').replace(/, null.*$/, '')))];
+  const said = [...(res.assumed || []).filter((a) => !filled.has(a)).map((a) => esc(a)),
+    ...(res.sketch ? invented.map((x) => esc(sayTaken(scene, x.path, x.value))) : [])];
+  const html = `<p class="ro-eyebrow">${changed ? `Worked out again with ${changed}` : edited ? 'Changed, and drawn again' : `Drawn for your question${res.sketch ? '' : ', in 3D'}`}</p><h3 class="ro-name">${esc(title)}</h3>`
     + (found ? `<div class="ro-engine" data-ok="true"><ul class="dr-found">${found}</ul></div>` : '') + how
-    + (took.length ? `<p class="ro-note">What I took, as the question does not say: ${took.join('; ')}.</p>` : '');
+    + (pills.length ? `<div class="dr-took"><p class="dr-took-h">What I took, as the question does not say — press one to change it:</p><div class="dr-pills">${pills.join('')}</div></div>` : '')
+    + (said.length ? `<p class="ro-note">${pills.length ? 'Also' : 'What I took, as the question does not say'}: ${said.join('; ')}.</p>` : '');
   // the projectile, for the app's own 2D flight: the one the question asks about, else the first that flies
   let flight = null;
   if (!res.sketch) {
@@ -119,9 +151,29 @@ export async function readScene(words, { signal, base } = {}) {
   }
   // what the next follow-up changes: this scene, and the words it was drawn for (an edit keeps the first question's)
   // (with its set written out — the place it was drawn in — so "make the road 3 m wide" has a road to change)
-  const text = r.reply.edited && base?.text ? `${base.text}\n${words}`.slice(-1800) : words;
-  const next = res.sketch ? null : { text, scene: { ...r.reply.scene, set: r.reply.scene.set?.length ? r.reply.scene.set : defaultSet(r.reply.scene, text) }, restate: title };
-  return { ok: true, title, html, scene: r.reply.scene, sketch: res.sketch ? res : null, flight, result: res.sketch ? null : res, base: next, edited: !!r.reply.edited };
+  const next = res.sketch ? null : { text, scene: { ...scene, set: scene.set?.length ? scene.set : defaultSet(scene, text) }, restate: title };
+  return { ok: true, title, html, scene, sketch: res.sketch ? res : null, flight, result: res.sketch ? null : res, base: next, edited, invented, text, mine };
+}
+
+/**
+ * A value on a pill changed: the same scene with it set, run again by the engine — no AI call.
+ * @returns the drawn scene as readScene gives it, or { ok: false, reason }
+ */
+export function rerun(d, path, v) {
+  const x = Number(v);
+  if (!Number.isFinite(x)) return { ok: false, reason: 'That is not a number.' };
+  const ed = applyEdit(d.scene, [{ op: 'set', path, value: x }]);
+  if (!ed.ok) return { ok: false, reason: ed.errors.map((e) => e.hint).join(' ') };
+  const scene = ed.scene;
+  const res = solve(scene);
+  if (!res.ok) return { ok: false, reason: (res.errors || []).map((e) => e.hint).join(' ') || 'It does not run with that value.' };
+  const was = (d.mine || []).find((q) => q.path === path), f = (d.result?.fills || []).find((q) => q.path === path);
+  const word = was?.word || f?.word || sayTaken(d.scene, path, null).replace(/, null.*$/, '');
+  const unit = was?.unit ?? f?.unit ?? '';
+  const mine = [...(d.mine || []).filter((q) => q.path !== path), { path, value: x, unit, word }];
+  // (a value now given is no longer invented)
+  return present({ restate: d.title, scene, result: res, invented: (d.invented || []).filter((q) => q.path !== path), text: d.text, mine,
+    changed: `${esc(word)} ${value(x, UNIT_OF[unit] ?? unit)}` });
 }
 
 /**

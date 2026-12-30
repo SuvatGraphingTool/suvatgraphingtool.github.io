@@ -74,7 +74,7 @@ async function described(input) {
  * @param container  the element it fills
  * @param opts       { autoplay = true, loop = true, seconds: how long the motion should take on screen (default
  *                   its own length, between 3 and 8 s), onTime(t) }
- * @returns {Promise<{ ok: true, scenario, kit, solved, play, pause, seek, destroy } | { ok: false, reason }>}
+ * @returns {Promise<{ ok: true, scenario, kit, solved, play, pause, seek, time, tMax, onTime, resolveAt, resetView, destroy } | { ok: false, reason }>}
  */
 export async function openScene(input, container, opts = {}) {
   const r = input?.scene && typeof input.scene === 'object' ? await described(input) : resolve(input);
@@ -111,7 +111,12 @@ export async function openScene(input, container, opts = {}) {
   const g = canvas.getContext('2d');
   const cam = { yaw: 0, pitch: 0, zoom: 1 };
   const show = opts.seconds > 0 ? opts.seconds : clamp(like.tMax, 3, 8), rate = like.tMax / show, HOLD = 0.7, REST = 2.6;
-  let t = -HOLD, playing = opts.autoplay !== false, last = now(), doneAt = null, raf = 0, dead = false, grab = null;
+  // whoever plays along (the studio's 2D panel and graphs, on this one clock): told the time every frame
+  const listeners = new Set();
+  let api = null;
+  // a described scene's motion, read off the engine (js/scene/motion.js), for resolving any instant of it
+  const M = r.like && r.solved ? await import('../scene/motion.js').catch(() => null) : null;
+  let t = -HOLD, playing = opts.autoplay !== false, last = now(), doneAt = null, raf = 0, dead = false, grab = null, lastD = null;
 
   function frame() {
     if (dead) return;
@@ -122,13 +127,14 @@ export async function openScene(input, container, opts = {}) {
       else if (opts.loop !== false && ms - doneAt > REST * 1000) { t = -HOLD; doneAt = null; }
     }
     opts.onTime?.(Math.max(t, 0));
+    for (const fn of listeners) { try { fn(Math.max(t, 0)); } catch (e) { console.error('openScene onTime', e); } }
     const dpr = Math.min(globalThis.devicePixelRatio || 1, 2), w = Math.max(40, container.clientWidth), h = Math.max(40, container.clientHeight);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const tt = clamp(t, 0, like.tMax), done = tt >= like.tMax - 1e-9 && t >= like.tMax;
     try {
       const k = w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1);
-      const D = world.draw({ f: like, t: tt, done, k, w: Math.round(w), h: Math.round(h), now: ms, cam, wide: null });
+      const D = world.draw({ f: like, t: tt, done, k, w: Math.round(w), h: Math.round(h), now: ms, cam, wide: null }); lastD = D;
       g.drawImage(D.canvas, 0, 0, w, h);
       const vg = g.createRadialGradient(w / 2, h * 0.56, Math.min(w, h) * 0.5, w / 2, h * 0.56, Math.max(w, h) * 0.82); vg.addColorStop(0, 'rgba(8,10,24,0)'); vg.addColorStop(1, 'rgba(8,10,24,0.28)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
       const P = palette(), L = labels();
@@ -141,9 +147,25 @@ export async function openScene(input, container, opts = {}) {
   // a drag turns the camera round; the wheel goes closer; a tap plays or pauses
   const down = (e) => { grab = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false }; canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing'; };
   const move = (e) => { if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (Math.abs(dx) + Math.abs(dy) > 5) grab.moved = true; if (grab.moved) { cam.yaw = clamp(grab.yaw + dx * 0.3, -110, 110); cam.pitch = clamp(grab.pitch + dy * 0.2, -30, 60); } };
-  const up = () => { if (grab && !grab.moved) { if (t >= like.tMax) { t = -HOLD; doneAt = null; playing = true; } else playing = !playing; } grab = null; canvas.style.cursor = 'grab'; };
+  // (a tap on the path resolves it there: the film stops at that instant and its velocity is drawn in its two parts;
+  // a tap anywhere else plays or pauses, and lets the resolved point go)
+  const picked = (e) => {
+    const P0 = like.scene?.plan, b = like.bodies?.[0], D = lastD; if (!P0 || !b || !D?.project) return null;
+    const rc = canvas.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top, t0 = b.t0 || 0, t1 = Math.min(b.tEnd ?? like.tMax, like.tMax);
+    let best = null;
+    for (let i = 0; i <= 240; i++) { const tt = t0 + ((t1 - t0) * i) / 240, p = b.pos(tt), q = D.project(p.x, p.y, p.z || 0); if (!q.seen) continue; const d = Math.hypot(q.x - mx, q.y - my); if (!best || d < best.d) best = { d, t: tt }; }
+    return best && best.d < 22 ? best.t : null;
+  };
+  const up = (e) => {
+    if (grab && !grab.moved) {
+      const at = e && picked(e);
+      if (at != null && api) { playing = false; t = at; doneAt = null; api.resolveAt(at); }
+      else { if (like.scene?.plan) delete like.scene.plan.resolve; if (t >= like.tMax) { t = -HOLD; doneAt = null; playing = true; } else playing = !playing; }
+    }
+    grab = null; canvas.style.cursor = 'grab';
+  };
   const wheel = (e) => { e.preventDefault(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * 0.001), 0.4, 3); };
-  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('wheel', wheel, { passive: false });
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => up()); canvas.addEventListener('wheel', wheel, { passive: false });
   // made and drawn twice where nobody sees it, and only then the first frame
   if (world.prepare && !dead) {
     const w0 = Math.max(40, container.clientWidth), h0 = Math.max(40, container.clientHeight);
@@ -154,14 +176,42 @@ export async function openScene(input, container, opts = {}) {
   last = now();
   if (!dead) raf = requestAnimationFrame(frame);
 
-  return {
+  api = {
     ok: true, scenario, kit: K, solved, like,
     play() { if (t >= like.tMax) { t = -HOLD; doneAt = null; } playing = true; },
     pause() { playing = false; },
     seek(s) { t = clamp(+s || 0, 0, like.tMax); doneAt = null; },
+    /** The time the film is at, s (0 before it starts). */
+    time() { return Math.max(t, 0); },
+    /** How long the motion lasts, s. */
+    get tMax() { return like.tMax; },
+    /** Be told the time every frame: fn(t). Returns a function that stops it. */
+    onTime(fn) { if (typeof fn !== 'function') return () => {}; listeners.add(fn); return () => listeners.delete(fn); },
+    /**
+     * Resolve the path at time s: what the engine has there — where it is, its velocity and the velocity's horizontal and
+     * vertical parts — and draw it on the 3D (the horizontal part dashed, the vertical solid, each labelled). null lets
+     * it go. For a described scene the numbers are js/scene/motion.js resolveAt's, off the engine's own run (rule 4).
+     * @param s      the time, s (clamped to the motion)
+     * @param opts   { id: which body (default the one asked about), show: draw it (default true) }
+     * @returns {{ t, x, y, vx, vy, speed, angle, distance, ax, ay } | null}
+     */
+    resolveAt(s, { id = null, show = true } = {}) {
+      const P0 = like.scene?.plan;
+      if (s == null) { if (P0) delete P0.resolve; return null; }
+      const tt = clamp(+s || 0, 0, like.tMax), b = (like.bodies || []).find((q) => q.key === id) || like.bodies?.[0];
+      if (!b) return null;
+      if (show && P0) P0.resolve = { t: tt, id: b.key };
+      const m = M && r.solved ? M.motionOf(r.solved, b.key) : null;
+      if (m) return M.resolveAt(m, Math.min(tt, m.tMax ?? tt));
+      // (a scene not described: its own mover's numbers, which are its engine's too)
+      if (!b.pos || !b.vel) return null;
+      const p = b.pos(tt), v = b.vel(tt);
+      return { t: tt, x: p.x, y: p.y, vx: v.x, vy: v.y, speed: Math.hypot(v.x, v.y), angle: (Math.atan2(v.y, v.x) * 180) / Math.PI };
+    },
     /** Put the camera back where the film has it. */
     resetView() { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; },
     get t() { return Math.max(t, 0); },
-    destroy() { dead = true; cancelAnimationFrame(raf); if (!spare) spare = world; else world.dispose(); canvas.remove(); },
+    destroy() { dead = true; listeners.clear(); cancelAnimationFrame(raf); if (!spare) spare = world; else world.dispose(); canvas.remove(); },
   };
+  return api;
 }

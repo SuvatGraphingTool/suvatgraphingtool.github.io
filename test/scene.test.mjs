@@ -705,5 +705,44 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(!solve({ course: [{ piece: 'ground' }], things: [{ id: 'c', is: 'car', moves: { speed: 5, angle: 95 } }], asks: [] }).ok, 'heading: past straight up is an error');
 }
 
+
+// ── forces along the way: F = ma inside the scene, never a force diagram beside it ──
+{
+  const { massOf } = await import('../js/scene/set.js');
+  ok(massOf('propeller plane') === 1100 && massOf('a propellor plane') === 1100 && massOf('plane') === 70000 && massOf('red sports car') === 1500 && massOf('widget') === null, 'mass: a typical mass by what it is, a propeller plane before a plane');
+  const car = solve({ course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'car', is: 'car', mass: 1200, moves: { speed: 0, force: 2400, resistance: 400, until: 8 } }], asks: [{ q: 'speed', thing: 'car', at: 'end' }, { q: 'acceleration', thing: 'car' }, { q: 'force', thing: 'car' }] });
+  ok(car.ok && near(car.answers[0].value, (2000 / 1200) * 8, 1e-9) && near(car.answers[1].value, 2000 / 1200, 1e-6) && near(car.answers[2].value, 2000, 1e-3), 'force: 2400 N against 400 N on 1200 kg from rest for 8 s is (2000 ÷ 1200) × 8 m/s; its acceleration and resultant force are asked and found');
+  const plane = solve({ course: [{ piece: 'ground', is: 'runway' }], things: [{ id: 'plane', is: 'propeller plane', story: [{ do: 'take off', thrust: 3000 }] }], asks: [{ q: 'acceleration', thing: 'plane' }, { q: 'distance', thing: 'plane', at: { height: 0.01, dir: 'up' }, along: 'ground' }] });
+  ok(plane.ok && near(plane.answers[0].value, 3000 / 1100, 1e-6) && plane.assumed.some((a) => /1100 kg/.test(a)) && plane.assumed.some((a) => /30 m\/s/.test(a)), 'thrust: a propeller plane with 3000 N, mass not given, takes 1100 kg and a light aircraft\'s 30 m/s lift-off, both said');
+  ok(near(plane.answers[1].value, 30 * 30 / (2 * 3000 / 1100), 0.2), 'thrust: and leaves the ground after v² ÷ 2a along the runway');
+}
+
+
+// ── into a wall, up in a lift, up on a rocket: the motion carries the force ──
+{
+  const wall = solve({ course: [{ piece: 'ground' }, { piece: 'box', is: 'wall', length: 0.5, height: 2 }], things: [{ id: 'car', is: 'car', moves: { speed: 15 }, story: [{ do: 'hit', thing: 'wall', e: 0 }] }], asks: [{ q: 'speed', thing: 'car', at: 'collision' }, { q: 'time', thing: 'car', at: 'collision' }] });
+  ok(wall.ok && wall.answers[0].value === 15 && near(wall.answers[1].value, 2, 1e-9) && wall.assumed.some((a) => /30 m ahead/.test(a)), 'wall: a car driven into "the wall" goes the 30 m to it first (said), and strikes it at its speed');
+  const lift = solve({ course: [{ piece: 'ground' }], things: [{ id: 'lift', is: 'lift', mass: 800, moves: { speed: 0, dir: 'up', accel: 2, until: 3 } }], asks: [{ q: 'tension', thing: 'lift' }] });
+  ok(lift.ok && near(lift.answers[0].value, 800 * (9.8 + 2), 1e-3), 'lift: the cable\'s tension rising at 2 m/s² is m(g + a)');
+  const rocket = solve({ course: [{ piece: 'ground' }], things: [{ id: 'r', is: 'rocket', mass: 1000, moves: { speed: 0, dir: 'up', thrust: 20000, until: 10 } }], asks: [{ q: 'acceleration', thing: 'r' }, { q: 'max height', thing: 'r' }] });
+  const ar = 20000 / 1000 - 9.8, vb = ar * 10, hb = 0.5 * ar * 100;
+  ok(rocket.ok && near(rocket.answers[0].value, ar, 1e-6) && near(rocket.answers[1].value, hb + vb * vb / (2 * 9.8), 0.05), 'rocket: thrust less its weight while it burns, then up freely to its top');
+  const { solveLaws } = await import('../js/scene/laws.js');
+  const sk = solveLaws([{ sym: 'm', of: 'lift', value: 800 }, { sym: 'a', of: 'lift', value: 2 }, { sym: 'T', value: '?' }, { sym: 'W', value: '?' }], [{ law: 'weight', of: 'lift' }, { law: 'newton2', of: 'lift', bind: { F: 'R', m: 'm', a: 'a' } }, { law: 'resultant', bind: { R: 'R', P: 'T', Q: 'W' } }]);
+  ok(sk.ok && near(sk.values.get('T').value, 9440, 1e-6), 'sketch: a loosely bound law ("m" for the lift\'s m, W of no one) still finds its quantity');
+}
+
+
+// ── a parked car stays parked; "bounces back at" finds e; a sideways throw keeps its sideways speed ──
+{
+  const park = solve({ course: [{ piece: 'cliff', height: 100 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.edge', along: -4 } }, { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' }, launch: { speed: 8, angle: 40 } }], asks: [{ q: 'time', thing: 'ball' }] });
+  ok(park.ok && park.answers[0].ok, 'parked: a car put on a cliff top with no motion stays there, and the ball thrown from it flies');
+  const bounce = solve({ course: [{ piece: 'ground', is: 'road' }, { piece: 'box', is: 'wall', length: 0.5, height: 3 }], things: [{ id: 'lorry', is: 'lorry', moves: { speed: 20 }, story: [{ do: 'hit', thing: 'wall', e: '?' }] }], asks: [{ q: 'speed', thing: 'lorry', at: 'collision' }], given: [{ thing: 'lorry', at: 'collision', speed: 2 }] });
+  ok(bounce.ok && near(bounce.answers.find((a) => a.ask.q === 'found')?.value, 0.1, 1e-3), 'rebound: in at 20 m/s, back at 2 m/s, e is 0.1');
+  const { resolveAt } = await import('../js/scene/motion.js');
+  const r3 = resolveAt({ at: () => ({ p: [0, 1, 0], v: [3, 0, 4] }), distance: () => 0, ax: () => 0, ay: () => 0 }, 0);
+  ok(near(r3.speed, 5, 1e-9) && near(r3.vx, 5, 1e-9), 'resolve: the horizontal part is along and sideways together');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
