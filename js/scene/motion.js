@@ -84,6 +84,8 @@ export function motionOf(result, id) {
 export function resolveAt(m, t) {
   const s = m?.at(t);
   if (!s) return null;
-  const vx = s.v[0], vy = s.v[1], speed = Math.hypot(vx, vy);
-  return { t, x: s.p[0], y: s.p[1], vx, vy, speed, angle: Math.atan2(vy, vx) * 180 / Math.PI, distance: m.distance(t), ax: m.ax(t), ay: m.ay(t) };
+  // (the horizontal part is all of it that is level: along the road and sideways, out of a car window, together)
+  const vz = s.v[2] || 0, along = s.v[0], vy = s.v[1];
+  const vx = vz ? Math.sign(along || 1) * Math.hypot(along, vz) : along, speed = Math.hypot(along, vy, vz);
+  return { t, x: s.p[0], y: s.p[1], vx, vy, vz, speed, angle: Math.atan2(vy, vx) * 180 / Math.PI, distance: m.distance(t), ax: m.ax(t), ay: m.ay(t) };
 }

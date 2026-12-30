@@ -732,5 +732,17 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(sk.ok && near(sk.values.get('T').value, 9440, 1e-6), 'sketch: a loosely bound law ("m" for the lift\'s m, W of no one) still finds its quantity');
 }
 
+
+// ── a parked car stays parked; "bounces back at" finds e; a sideways throw keeps its sideways speed ──
+{
+  const park = solve({ course: [{ piece: 'cliff', height: 100 }, { piece: 'water' }], things: [{ id: 'car', is: 'car', start: { at: 'cliff.edge', along: -4 } }, { id: 'ball', is: 'ball', start: { in: 'car', spot: 'window' }, launch: { speed: 8, angle: 40 } }], asks: [{ q: 'time', thing: 'ball' }] });
+  ok(park.ok && park.answers[0].ok, 'parked: a car put on a cliff top with no motion stays there, and the ball thrown from it flies');
+  const bounce = solve({ course: [{ piece: 'ground', is: 'road' }, { piece: 'box', is: 'wall', length: 0.5, height: 3 }], things: [{ id: 'lorry', is: 'lorry', moves: { speed: 20 }, story: [{ do: 'hit', thing: 'wall', e: '?' }] }], asks: [{ q: 'speed', thing: 'lorry', at: 'collision' }], given: [{ thing: 'lorry', at: 'collision', speed: 2 }] });
+  ok(bounce.ok && near(bounce.answers.find((a) => a.ask.q === 'found')?.value, 0.1, 1e-3), 'rebound: in at 20 m/s, back at 2 m/s, e is 0.1');
+  const { resolveAt } = await import('../js/scene/motion.js');
+  const r3 = resolveAt({ at: () => ({ p: [0, 1, 0], v: [3, 0, 4] }), distance: () => 0, ax: () => 0, ay: () => 0 }, 0);
+  ok(near(r3.speed, 5, 1e-9) && near(r3.vx, 5, 1e-9), 'resolve: the horizontal part is along and sideways together');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

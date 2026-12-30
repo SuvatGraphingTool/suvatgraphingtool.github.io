@@ -11,6 +11,8 @@ const model = arg('model', 'gemini-flash-lite-latest'), N = Number(arg('n', 60))
 const dir = 'design/research/prompts';
 let all = JSON.parse(fs.readFileSync(`${dir}/all.json`, 'utf8')).concat(JSON.parse(fs.readFileSync(`${dir}/claude.json`, 'utf8')).map((x, i) => ({ ...x, id: `c${String(i + 1).padStart(3, '0')}` })));
 all = all.concat(JSON.parse(fs.readFileSync(`${dir}/forum.json`, 'utf8')).map((x, i) => ({ ...x, id: `f${String(i + 1).padStart(3, '0')}` })));
+// forces on moving things, from the student's propeller plane (30 Dec)
+all = all.concat(JSON.parse(fs.readFileSync(`${dir}/forces.json`, 'utf8')).map((x, i) => ({ ...x, id: `n${String(i + 1).padStart(3, '0')}` })));
 if (only) all = all.filter((x) => x.source === only);
 if (ids) { const want = new Set(ids.split(',')); all = all.filter((x) => want.has(x.id)); }
 // a fixed shuffle, so runs can be compared
