@@ -198,7 +198,7 @@ function monkeyLike(traj, second, scenario, bodies, T) {
     g.restore();
   };
   return { kind: 'lab', any3: true, id: `any:${scenario.id}`, tMax: T, bodies, units: ['m'], title: '', moments: [T],
-    scene: { backdrop: 'field', box, props: [{ kind: 'person', x: -0.5 }], branches: BRANCHES, trunk: TREE.x, noVel: true, cam, over, handles,
+    scene: { backdrop: 'field', box, props: [{ kind: 'person', x: -0.5 }], branches: BRANCHES, trunk: TREE.x, noVel: true, cam, over, handles, hold: caught ? 2.6 : 1.2,
       drag: (key, x, y) => key === 'branch' ? nearestBranch(x, y) : Math.round(Math.min(Math.max((Math.atan2(y - p0.y, Math.max(x - p0.x, 0.3)) * 180) / Math.PI, lim.min ?? -80), lim.max ?? 85) * 10) / 10,
       hint: second ? 'drag the gold sight to aim · tap a branch to move the monkey · Space throws' : null } };
 }
@@ -224,16 +224,78 @@ function moondropLike(f) {
 function bowLike(f) {
   const T = f.tMax, at = (t) => Math.min(Math.max(t, 0), T);
   const arrow = { key: 'arrow', name: 'Arrow', sprite: 'arrow', t0: 0, tEnd: T, pos: (t) => f.pos(at(t)), vel: (t) => f.vel(at(t)), speed(t) { const v = this.vel(t); return Math.hypot(v.x, v.y); }, size: { lift: 0, r: 0.4, top: 0.1 } };
-  const R = f.r || 0.05, apple = { key: 'apple', name: 'Apple', sprite: 'apple', second: true, t0: 0, tEnd: 1e9, noPath: true, size: { lift: R, r: R, top: 2 * R },
-    pos: () => ({ x: f.D - R - 0.12, y: f.H - R }), vel: () => ({ x: 0, y: 0 }), speed: () => 0 };
-  const hiY = Math.max(f.aimH || 0, f.H, f.h) + 2;
+  const R = f.r || 0.05, AX = f.D - R - 0.12, apple = { key: 'apple', name: 'Apple', sprite: 'apple', second: true, t0: 0, tEnd: 1e9, noPath: true, size: { lift: R, r: R, top: 2 * R },
+    pos: () => ({ x: AX, y: f.H - R }), vel: () => ({ x: 0, y: 0 }), speed: () => 0 };
+  const hiY = Math.max(f.aimH || 0, f.H, f.h) + 2, end = f.pos(T);
+  // THE CAMERA. Behind the archer while the aim is set; then alongside the arrow, the arrow and where it would be with no
+  // gravity both in the picture, the gap between them growing; and it stops at the barn wall, where the answer is.
+  const cam = { place({ aspect = 1.6, t = 0, wide } = {}) {
+    if (wide) { const w = f.D + 5, d = (Math.max(w / Math.max(aspect, 0.6), hiY) / (2 * Math.tan((42 * Math.PI) / 360))) * 1.05 + 2; return { pos: [f.D / 2 - d * 0.15, hiY * 0.45 + 0.6, d], look: [f.D / 2, hiY * 0.45, 0], fov: 42 }; }
+    const behind = { pos: [-5.4, f.h + 1.0, 4.6], look: [f.D * 0.55, f.h + 0.2, -0.7], fov: 46 };
+    const track = (u) => { const a = f.pos(at(u)), gh = f.aimed(at(u)), ym = (a.y + gh.y) / 2, gap = Math.abs(gh.y - a.y), x = Math.min(a.x, f.D - 0.4);
+      return { pos: [x - 2.6, ym + 0.55, 4.6 + gap * 1.2], look: [x + 0.9, ym - 0.05, 0], fov: 44 }; };
+    if (t <= 0) return behind;
+    const k = smooth3(0, Math.min(0.3, T * 0.35), t), tr = track(t), ke = f.short ? 0 : smooth3(T * 0.72, T, t);
+    // (at the wall, round to face its end, where the apple hangs on the corner post)
+    const top = Math.max(f.aimH, f.H + (f.hit ? 0 : f.needOff ?? 0), end.y), bot = Math.min(end.y, f.H), gap = top - bot, ym = (top + bot) / 2 - gap * 0.12 - 0.15;
+    const face = { pos: [f.D - 3.6 - gap * 1.0, ym + 0.35, 2.6 + gap * 1.0], look: [f.D, ym, 0.1], fov: 42 };
+    const a = { pos: mix3(behind.pos, tr.pos, k), look: mix3(behind.look, tr.look, k), fov: behind.fov + (tr.fov - behind.fov) * k };
+    return { pos: mix3(a.pos, face.pos, ke), look: mix3(a.look, face.look, ke), fov: a.fov + (face.fov - a.fov) * ke };
+  } };
+  const m2 = (x) => Tx`${num(Math.abs(x), 2)} [m]`;
+  const over = (g, t, { at: pt, L, flown, done }) => {
+    const aiming = !(flown && t > 0), a0 = pt(0, f.h), wall = pt(f.D - 0.02, f.aimH), ap = pt(AX, f.H - R);
+    g.save();
+    if (aiming) {
+      // the line of sight, to the point on the wall it is aimed at; the apple ringed; how far above it the aim is
+      if (a0.seen && wall.seen) { g.setLineDash([10, 7]); g.lineWidth = 2.4; g.strokeStyle = 'rgba(255,214,102,0.95)'; g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(wall.x, wall.y); g.stroke(); g.setLineDash([]); }
+      if (ap.seen) { g.lineWidth = 2; g.strokeStyle = '#ff6b5e'; g.beginPath(); g.arc(ap.x, ap.y, 11, 0, TAU); g.stroke(); }
+      if (wall.seen) {
+        const hot = lab.rig.drag === 'theta';
+        g.fillStyle = hot ? 'rgba(255,214,102,0.5)' : 'rgba(255,214,102,0.25)'; g.strokeStyle = '#ffd666'; g.lineWidth = 2.6;
+        g.beginPath(); g.arc(wall.x, wall.y, hot ? 17 : 14, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(wall.x - 7, wall.y); g.lineTo(wall.x + 7, wall.y); g.moveTo(wall.x, wall.y - 7); g.lineTo(wall.x, wall.y + 7); g.stroke();
+        const off = f.aimOff || 0, words = Math.abs(off) < 0.02 ? 'aimed straight at the apple' : `aimed ${m2(off)} ${off > 0 ? 'above' : 'below'} the apple`;
+        L.add(words, wall.x - 22, wall.y - 26, { color: '#ffd666', size: 14, weight: 800, align: 'right', pri: 10, maxPush: 30 });
+      }
+    } else {
+      // in flight: where the arrow would be with no gravity, on the line of sight, and how far below that it has fallen
+      const tt = Math.min(t, T), gh = f.aimed(tt), a = f.pos(tt), s0 = pt(gh.x, gh.y), s1 = pt(a.x, a.y), fl = f.fallen(tt);
+      if (a0.seen && wall.seen) { g.setLineDash([10, 7]); g.lineWidth = 2; g.strokeStyle = 'rgba(255,214,102,0.6)'; g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(wall.x, wall.y); g.stroke(); g.setLineDash([]); }
+      else if (s0.seen) { const b = pt(gh.x - 6 * Math.cos(f.theta * Math.PI / 180), gh.y - 6 * Math.sin(f.theta * Math.PI / 180)), e = pt(f.D - 0.02, f.aimH); if (b.seen) { g.setLineDash([10, 7]); g.lineWidth = 2; g.strokeStyle = 'rgba(255,214,102,0.6)'; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(e.seen ? e.x : s0.x, e.seen ? e.y : s0.y); g.stroke(); g.setLineDash([]); } }
+      if (s0.seen && s1.seen && fl > 0.005) {
+        g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 5; g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(s1.x, s1.y); g.stroke();
+        g.strokeStyle = '#ffd666'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(s1.x, s1.y); g.stroke();
+        g.fillStyle = 'rgba(20,16,8,0.45)'; g.lineWidth = 1.8; g.beginPath(); g.arc(s0.x, s0.y, 6, 0, TAU); g.fill(); g.stroke();
+        if (t < T) {
+          L.add('with no gravity', s0.x + 12, s0.y - 12, { color: '#ffd666', size: 13, weight: 700, align: 'left', pri: 7, maxPush: 20 });
+          L.add(`${Tx`${num(fl, 2)} [m]`} fallen`, (s0.x + s1.x) / 2 + 12, (s0.y + s1.y) / 2, { color: '#ffd666', size: 15, weight: 800, align: 'left', pri: 9, maxPush: 20 });
+        }
+      }
+      if (t >= T - 1e-6 && !f.short) {
+        // at the wall: where it was aimed, where it went in, and the aim that hits
+        const hit = f.hit, x = s1.x + 16;
+        if (s0.seen) L.add(Math.abs(f.aimOff) < 0.02 ? 'aimed here, at the apple' : 'aimed here', s0.x + 16, s0.y - 4, { color: '#ffd666', size: 14, weight: 800, align: 'left', pri: 10, maxPush: 26 });
+        if (s1.seen) {
+          L.add(hit ? 'Hit!' : f.miss < 0 ? 'Under the apple.' : 'Over the apple.', x + 4, s1.y + 30, { color: '#ffffff', size: 24, weight: 800, align: 'left', pri: 12, maxPush: 30 });
+          L.add(`It fell ${m2(f.drop)} below the line on the way.`, x + 4, s1.y + 58, { color: '#ffffff', size: 15, weight: 700, align: 'left', pri: 11, maxPush: 30 });
+          if (!hit && f.needOff != null) L.add(`Aim ${m2(f.needOff)} above the apple and it hits.`, x + 4, s1.y + 88, { color: '#ffd666', size: 15, weight: 800, align: 'left', pri: 11, maxPush: 30 });
+          if (hit) L.add(`Aimed ${m2(f.aimOff)} above it: exactly the fall.`, x + 4, s1.y + 88, { color: '#ffd666', size: 15, weight: 800, align: 'left', pri: 11, maxPush: 30 });
+        }
+        if (!hit && f.needOff != null) {
+          const n = pt(f.D - 0.02, f.H + f.needOff);
+          if (n.seen) { g.setLineDash([4, 4]); g.lineWidth = 2; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(n.x, n.y, 12, 0, TAU); g.stroke(); g.setLineDash([]); L.add('aim here to hit', n.x - 18, n.y, { color: '#ffffff', size: 14, weight: 800, align: 'right', pri: 10, maxPush: 26 }); }
+        }
+      }
+    }
+    g.restore();
+  };
   return { kind: 'lab', any3: true, id: 'any:bow', tMax: T, bodies: [arrow, apple], units: ['m'], title: '', moments: [T],
-    scene: { backdrop: 'field', box: { xLo: -2.5, xHi: f.D + 2.5, yLo: 0, yHi: hiY },
+    scene: { backdrop: 'field', box: { xLo: -2.5, xHi: f.D + 2.5, yLo: 0, yHi: hiY }, noVel: true, cam, over, hold: 3.2,
       props: [{ kind: 'person', act: 'draw', x: 0, h: f.h }, { kind: 'barn', x: f.D, nail: f.H + R * 0.9 }],
-      aim: { x0: 0, y0: f.h, x1: f.D, y1: f.aimH, ux: f.vx, uy: f.vy, label: f.aimOff > 0.02 ? 'aimed here' : 'aimed straight at the apple', drag: 'theta' },
       handles: [{ key: 'theta', x: f.D - 0.05, y: f.aimH, aim: true }],
       drag: (key, x, y) => Math.round((Math.atan2(Math.min(Math.max(y, 0.2), f.aimMax || 30) - f.h, f.D) / (Math.PI / 180)) * 100) / 100,
-      hint: 'drag the aim up the wall · click to shoot', shoulder: true } };
+      hint: 'drag the aim up the wall · click to shoot' } };
 }
 
 /* A kit's own hand (its rig says when: held out, aimed, let go), worked through the 3D stage while that is on show: a

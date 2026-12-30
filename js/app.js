@@ -3327,7 +3327,7 @@ function frame(now) {
       // a kit whose landing plays on after the motion stops (a composed
       // scene's splash) opens the ending once it has, not over it
       // (and the monkey's catch is held a moment, close up, before the going-over takes the stage back to the start)
-      const settle = kit()?.settle ?? (scenario?.id === 'monkey' && state.caught && stage3.drew3() ? 2.6 : 0);
+      const settle = kit()?.settle ?? (stage3.drew3() ? stage3.current3()?.scene?.hold || 0 : 0);
       if (settle) setTimeout(() => { if (!state.playing && state.t >= tStop && !kit()?.busy?.()) showEnding(); }, settle * 1000);
       else showEnding();                // only ever on a flight that ran its course
     }
