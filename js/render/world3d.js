@@ -334,7 +334,8 @@ function skyDome(name, K, far) {
     if (K.cloud) for (let i = 0; i < 22; i++) {
       // long, low, layered: a fair-weather sky, thinner towards the zenith
       const cx = q() * w, cy = h * (0.3 + q() * 0.17), cw = 60 + q() * 150;
-      for (let j = 0; j < 11; j++) { const x = cx + (q() - 0.5) * cw * 2, y = cy + (q() - 0.5) * cw * 0.12, r = cw * (0.2 + q() * 0.3), rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${K.cloud},${0.32 + q() * 0.2})`); rg.addColorStop(1, `rgba(${K.cloud},0)`); g.fillStyle = rg; g.save(); g.translate(x, y); g.scale(1, 0.32); g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
+      // (each puff drawn again a width to either side: the dome's texture meets itself round the back, without a seam)
+      for (let j = 0; j < 11; j++) { const x0 = cx + (q() - 0.5) * cw * 2, y = cy + (q() - 0.5) * cw * 0.12, r = cw * (0.2 + q() * 0.3), a = 0.32 + q() * 0.2; for (const x of [x0 - w, x0, x0 + w]) { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${K.cloud},${a})`); rg.addColorStop(1, `rgba(${K.cloud},0)`); g.fillStyle = rg; g.save(); g.translate(x, y); g.scale(1, 0.32); g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); } }
     }
   });
   const col = (c) => new THREE.Color(c), dl = K.disc ? Math.hypot(...K.disc) : 1;
@@ -369,11 +370,14 @@ function build(o, envFor, sets) {
   const haze = airless ? new THREE.Color(K.low) : new THREE.Color(K.low).lerp(far, f.scene.hazeMix ?? 0.35);   // (a scene may say how much of its ground is in its haze: little, and the far land melts into the sky)
   // the air between here and the horizon: the haze the sky meets the ground in, so the far things soften (aerial perspective)
   if (open && !airless) scene.fog = f.scene.fog ? new THREE.Fog(haze, f.scene.fog.near, f.scene.fog.far) : new THREE.Fog(haze, wide * 1.2 + 30, wide * 8 + 230);   // (a scene that frames itself says how far its haze begins)
-  scene.add(new THREE.HemisphereLight(K.sky, K.floor, open || indoor ? K.amb : 0.6));
-  const sun = new THREE.DirectionalLight(K.sun, K.power); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0005; sun.shadow.normalBias = indoor ? 0.004 : 0.02;
+  // (a scene may ask for more of the sun and less of the sky's light: a stronger key and darker shadows, for a room or
+  // the snow, where the even light flattens everything)
+  const LS = f.scene.light || {};
+  scene.add(new THREE.HemisphereLight(K.sky, K.floor, open || indoor ? LS.amb ?? K.amb : 0.6));
+  const sun = new THREE.DirectionalLight(K.sun, LS.power ?? K.power); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0005; sun.shadow.normalBias = indoor ? 0.004 : 0.02;
   scene.add(sun, sun.target);
   // a soft fill from where the student stands, so a face turned away from the sun is still read (no shadow of its own)
-  const fill = new THREE.DirectionalLight(K.sky, K.fill ?? 0.35); fill.position.set(camX + 3, 4, 10); fill.target.position.set(camX, 0, 0); scene.add(fill, fill.target);
+  const fill = new THREE.DirectionalLight(K.sky, LS.fill ?? K.fill ?? 0.35); fill.position.set(camX + 3, 4, 10); fill.target.position.set(camX, 0, 0); scene.add(fill, fill.target);
   const lie = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
   const GW = wide * 60 + 400, GD = wide * 36 + 300, gz = -GD / 2 + wide * 6 + 60;
   const ship = f.bodies.find((b) => b.sprite === 'ship'), cliff = f.scene.props.find((p) => p.kind === 'cliff');
@@ -570,7 +574,9 @@ function build(o, envFor, sets) {
   // ── a setting built from the kit of parts (js/render/kits3d.js): it adds its things and says what moves
   if (f.scene.build) {
     const P = parts();
-    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: far, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
+    // (the grass the course lays is grass, by the sea as well: the sea's own blue is its water's, never its turf's)
+    const turf = kind === 'sea' && !o.ground && !f.scene.ground ? new THREE.Color('#6f9a55') : far;
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: () => person(false), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
   }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.

@@ -454,7 +454,15 @@ function overlay3(g, f, t, D, P, L, o) {
       // (a described scene: its words over the thing, never on it — its name and its mass in one label above its top; and
       // none for a thing still carried inside another, which the carrier's own label stands for until it is let go)
       const held = !!b.rides && t < b.t0, words = [f.bodies.length > 1 && b.sprite !== 'ship' && !held ? b.name : null, b.kg && !held ? T`${num(b.kg, 2, { trim: true })} [kg]` : null].filter(Boolean);
-      if (words.length) L.add(words.join(' · '), top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 26 });
+      // (a thing small in the picture keeps its name off to one side, a fine leader line from the name to it: nothing is
+      // drawn over it, so it is seen itself)
+      const rpx = Math.max(z.r * c.s, 1), small = rpx < 16;
+      if (words.length && small) {
+        const sx = c.x > (fw || 960) * 0.78 ? -1 : 1, lx = c.x + sx * (rpx + 26), ly = c.y - rpx - 26;
+        g.save(); g.strokeStyle = b.second ? P.second : ink; g.globalAlpha = 0.85; g.lineWidth = 1.4; g.shadowColor = 'rgba(255,251,244,0.9)'; g.shadowBlur = 3;
+        g.beginPath(); g.moveTo(c.x + sx * (rpx * 0.75 + 3), c.y - rpx * 0.75 - 3); g.lineTo(lx - sx * 3, ly + 5); g.stroke(); g.restore();
+        L.add(words.join(' · '), lx, ly, { color: b.second ? P.second : ink, size: 13, weight: 800, align: sx > 0 ? 'left' : 'right', pri: 8, maxPush: 10 });
+      } else if (words.length) L.add(words.join(' · '), top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 26 });
     } else {
       if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
       if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
