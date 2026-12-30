@@ -205,8 +205,13 @@ export function coach(THREE, { L = 12, H = 3, color = 0xc8302c, pod = true, door
     g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.14, 0.42), head), L / 2 + 0.02, 0.72, sz * (W / 2 - 0.36)));
     g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.5, 0.18), tail), -L / 2 + 0.005, 1.0, sz * (W / 2 - 0.2)));
     // a mirror on a stalk ahead of each corner
-    const arm = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 6), black); arm.rotation.z = PI / 2 - 0.4; arm.position.set(L / 2 + 0.03, H - 0.5, sz * (W / 2 + 0.06)); g.add(arm);
-    g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.38, 0.2), black), L / 2 + 0.22, H - 0.74, sz * (W / 2 + 0.12)));
+    // (a bus's 'rabbit ear': an arm out from the roof's front corner, bent down to the mirror's head — thick enough to
+    // read, so the mirror hangs from it and does not float in front of the windscreen)
+    const arm = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 8), black); arm.rotation.z = PI / 2 - 0.4; arm.position.set(L / 2 - 0.12, H - 0.43, sz * (W / 2 + 0.02)); g.add(arm);   /* (its inner end well into the roof's corner) */
+    g.add(at(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8), black), L / 2 + 0.25, H - 0.62, sz * (W / 2 + 0.09)));
+    g.add(at(mesh(new THREE.SphereGeometry(0.055, 10, 8), black), L / 2 + 0.25, H - 0.585, sz * (W / 2 + 0.08)));
+    g.add(at(mesh(new THREE.BoxGeometry(0.08, 0.4, 0.22), black), L / 2 + 0.25, H - 0.86, sz * (W / 2 + 0.12)));
+    g.add(at(mesh(new THREE.BoxGeometry(0.01, 0.34, 0.17), std({ color: 0x9fb4c4, roughness: 0.05, metalness: 0.9 })), L / 2 + 0.205, H - 0.86, sz * (W / 2 + 0.12)));
   }
   g.add(at(mesh(new THREE.BoxGeometry(0.14, 0.28, W + 0.02), black), L / 2 - 0.04, clr + 0.18, 0));
   g.add(at(mesh(new THREE.BoxGeometry(0.14, 0.28, W + 0.02), black), -L / 2 + 0.04, clr + 0.18, 0));
