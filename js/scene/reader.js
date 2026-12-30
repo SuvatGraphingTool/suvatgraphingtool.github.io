@@ -62,6 +62,7 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
   — AS SEEN FROM WHATEVER IT LEAVES. A ball thrown at 10 m/s out of a car going 20 m/s: launch speed 10, the car's speed under "moves". Never add them yourself.
   — angle: above the horizontal (negative = below). "straight up" = dir "up". "horizontally" = angle 0. "dropped"/"falls"/"let go" = no launch.
   — "back": thrown backwards relative to the vehicle: dir "back" and the speed as a positive number. Below the horizontal: a NEGATIVE angle.
+  — "to": "plane": the angle is measured from the slope it stands on, not the horizontal ("projected at 30° to an inclined plane": angle 30, to "plane"). Ask the range along it with "along": that piece's id.
   — a launch with NO angle from a point on a floor, slope or incline (not an edge) sends it ALONG that surface: "projected up the incline at 6 m/s", "given a push along the floor at 3 m/s". It then follows the course on its own: round joins, off edges, back down a slope it cannot stay on.
  moves: {"speed", "accel"?, "dir"?: "forward|back|up|down", "until"?: seconds | "stops"}  (a rocket's burn time: until 3, and after it, it flies free) — a vehicle, a runner, a lift, a balloon: anything that moves under its own power, at a steady speed or a steady acceleration (negative = braking). "from rest" = speed 0. A lift or a rising balloon: dir "up".
  "e" and "bounces": a thing that bounces: e (if the question gives it on the thing) and how many bounces to follow (default 3 when e is given).

@@ -419,6 +419,17 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(z.ok && near(z.answers[0].value, Math.sqrt(2 * g * 10), 1e-6), `scene zip line: √(2g·10) at the bottom (${JSON.stringify(z.errors || z.answers?.[0])})`);
 }
 
+// a projectile on an inclined plane: fired at θ to a plane at α, the range along it is 2u² sin θ cos(θ+α) / (g cos² α)
+{
+  const r = solve({ course: [{ piece: 'hill', id: 'plane', angle: 20, length: 200 }], things: [{ id: 'p', is: 'particle', start: { at: 'plane.bottom' }, launch: { speed: 20, angle: 30, to: 'plane' } }], asks: [{ q: 'distance', thing: 'p', at: 'lands', along: 'plane' }, { q: 'time', thing: 'p' }] });
+  const R = 2 * 400 * Math.sin(30 * rad) * Math.cos(50 * rad) / (g * Math.cos(20 * rad) ** 2), T = 2 * 20 * Math.sin(30 * rad) / (g * Math.cos(20 * rad));
+  ok(r.ok && near(r.answers[0].value, R, 1e-6) && near(r.answers[1].value, T, 1e-6), `scene inclined plane: range ${R.toFixed(3)} m up it in ${T.toFixed(3)} s (${JSON.stringify(r.errors || r.answers?.map((a) => a.value))})`);
+  // and down one: from the top of a 30° slope, at 10° to it, 15 m/s
+  const d = solve({ course: [{ piece: 'slope', id: 'plane', angle: 30, length: 500 }], things: [{ id: 'p', is: 'particle', start: { at: 'plane.top' }, launch: { speed: 15, angle: 10, to: 'plane' } }], asks: [{ q: 'distance', thing: 'p', at: 'lands', along: 'plane' }] });
+  const Rd = 2 * 225 * Math.sin(10 * rad) * Math.cos(-20 * rad) / (g * Math.cos(30 * rad) ** 2);
+  ok(d.ok && near(d.answers[0].value, Rd, 1e-6), `scene down an inclined plane: ${Rd.toFixed(3)} m down it (${JSON.stringify(d.errors || d.answers?.map((a) => a.value))})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');

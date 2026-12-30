@@ -297,10 +297,18 @@ export function compile(S0) {
     const ok = s.on || (kind === 'fall' && point === 'top') || (kind === 'rise' && point === 'bottom' && L) || (kind === 'flat' && L && point !== 'end');
     return ok ? surfaces.find((q) => q.id === base) || null : null;
   };
+  // "at 30° to the plane": the angle of the surface it stands on, leading away, added to the one given
+  const TO_SURFACE = /^(slope|surface|plane|incline|inclined plane|hill|ramp|the slope|the plane)$/i;
+  const surfaceAngle = (p) => {
+    if (!p) return 0;
+    const sf = surfaces.find((q) => !q.behind && q.x2 > q.x1 + 1e-9 && p[0] >= q.x1 - 1e-6 && p[0] < q.x2 - 1e-6 && Math.abs(q.y1 + ((p[0] - q.x1) * (q.y2 - q.y1)) / (q.x2 - q.x1) - p[1]) < 1e-6);
+    return sf ? Math.atan2(sf.y2 - sf.y1, sf.x2 - sf.x1) / rad : 0;
+  };
   // the stages: the story where given, else the obvious ones from how each starts
   for (const t of things) {
     let steps = [];
-    const launch = t.launch;
+    const launch = t.launch && fin(t.launch.angle) && TO_SURFACE.test(String(t.launch.to ?? t.launch.from ?? t.launch.relative ?? ''))
+      ? { ...t.launch, angle: t.launch.angle + surfaceAngle(pos[t.id]) } : t.launch;
     const host = t.start?.in && byId[t.start.in];
     if (Array.isArray(t.story) && t.story.length) {
       steps = t.story.map((st) => stageOf(st, t, byId, links, host, vel));
