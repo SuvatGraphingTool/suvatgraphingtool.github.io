@@ -11979,7 +11979,7 @@ export default {
   "{0} cm off": "بعيدًا {0} سم",
   "middle": "الوسط",
   "lost to heat": "ضاعت حرارةً",
-  "each slug’s energy, in joules": "طاقة كل مقذوف بالجول",
+  "{0} each": "{0} لكل منهما",
   "A thing in space": "جسم في الفضاء",
 };
 

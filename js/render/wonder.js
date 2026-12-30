@@ -153,7 +153,7 @@ export function render(canvas, cam, o) {
   const free = (y, bh) => { let a = 8, b = w - 8; for (const q of kept) if (q.y < y + bh / 2 && q.y + q.h > y - bh / 2) { if (q.x + q.w / 2 > w / 2) b = Math.min(b, q.x - 8); else a = Math.max(a, q.x + q.w + 8); } return [a, b]; };
   const say = (s, y, size, wt, c = '#ffffff', pri = 10) => {
     const bh = size + 10, wide = (x) => { g.save(); g.font = `${wt} ${size}px ${FONT()}`; const q = g.measureText(x).width + 14; g.restore(); return q; }, words = (s = lang() === 'ar' ? translateText(String(ownWords(s))) : String(ownWords(s))).split(' '); y = Math.max(y, under);
-    const put = (y1) => { const [a, b] = free(y1, bh), tw = wide(s); if (tw > b - a) return false; L.add(s, clamp(w / 2, a + tw / 2, b - tw / 2), y1, { color: c, size, weight: wt, align: 'center', pri: pri + 1 }); kept.push({ x: a, y: y1 - bh / 2, w: b - a, h: bh }); return true; };
+    const put = (y1) => { const [a, b] = free(y1, bh), tw = wide(s); if (tw > b - a) return false; L.add(s, clamp(w / 2, a + tw / 2, b - tw / 2), y1, { color: c, size, weight: wt, align: 'center', pri: pri + 1 }); kept.push({ x: a, y: y1 - size / 2, w: b - a, h: size }); return true; };
     if (put(y)) { under = y + dy; return; } if (!phone && put(h - 40)) return;
     let two = [s]; if (words.length > 3) { let best = Infinity; for (let i = 1; i < words.length; i++) { const q = [words.slice(0, i).join(' '), words.slice(i).join(' ')], m = Math.max(...q.map(wide)); if (m < best) { best = m; two = q; } } }
     for (let d = 0; d <= 160; d += 20) for (const lines of [[s], two]) {

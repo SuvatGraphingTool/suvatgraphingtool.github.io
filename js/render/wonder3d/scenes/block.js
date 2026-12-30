@@ -34,7 +34,7 @@ export function block(K) {
       hand: { L: { fist: true, at: tip, dir: [-1, 0, 0.05], back: [0, 0.2, 1], pole: [0.6, -0.8, 0.5] }, R: { at: mix([px - 0.04, 0.86, -0.30], [px - 0.30, 1.34, -0.30], up), dir: mix([-0.1, -1, 0], [-0.55, 0.80, 0], up), pole: [0.4, -1, -0.5] } }, feet: { L: [0.13, 0, 0.12, 0.2], R: [-0.13, 0, -0.12, -0.2] } });
   }
   const camera = (f, t, o) => {
-    const a = { pos: [0.66, 1.56, 4.25], at: [0.30, 1.14, 0], fov: 36, reach: 2.2 }, b = { pos: [0.50, 1.52, 4.62], at: [0.26, 1.24, 0], fov: 36, reach: 2.4 }; if (o.wide === true) return { pos: [1.1, 1.9, 5.8], at: [0, 1.5, 0], fov: 38, reach: 3 };
+    const a = { pos: [0.60, 1.55, 4.50], at: [0.27, 1.21, 0], fov: 36, reach: 2.2 }, b = { pos: [0.50, 1.52, 4.62], at: [0.26, 1.24, 0], fov: 36, reach: 2.4 }; if (o.wide === true) return { pos: [1.1, 1.9, 5.8], at: [0, 1.5, 0], fov: 38, reach: 3 };
     const u = o.armed ? 0 : smooth(t, f.fire - 0.2, f.fire + 1.2); return { ...a, pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u) };
   };
   void at; void clamp; void guns;
