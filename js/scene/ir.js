@@ -650,6 +650,8 @@ export function answer(S, run, compiled) {
       case 'distance': case 'range': {
         // measured from: another thing (where it is then), a point of the course ("cliff.edge", "hill.bottom"), an earlier landing, or where it set off
         // ("how far up the hill" with no from: from where the hill begins)
+        // ("how far along the ground" of what came down a slope first: from where the ground begins)
+        const T0 = S.things?.find((t) => t.id === thing)?.start, first = (S.course || []).find((p) => p && (p.id || p.piece) === String(T0?.at || T0?.on || '').split('.')[0]), floor = E && !a.from && a.along === 'ground' && ['stops', 'end'].includes(E.kind) && ['fall', 'rise'].includes(PIECES[first?.piece]?.kind) ? (compiled.world.surfaces || []).find((q) => !q.behind && !q.beyond && Math.abs(q.y2 - q.y1) < 1e-9 && E.p[0] >= Math.min(q.x1, q.x2) - 1e-6 && E.p[0] <= Math.max(q.x1, q.x2) + 1e-6 && Math.abs(E.p[1] - q.y1) < 0.05) : null;
         const alongPiece = !a.from && a.along && !['ground', 'slope', 'surface'].includes(a.along) && compiled.anchors[a.along] ? a.along : null;
         const anchorAt = (a.from && (compiled.anchors[a.from] || compiled.anchors[String(a.from).split('.')[0]])) || (alongPiece && compiled.anchors[alongPiece]);
         const evFrom = fin(a.fromLanding) ? eventFor(run, thing, 'lands', a.fromLanding) : null;
@@ -657,7 +659,9 @@ export function answer(S, run, compiled) {
         const steps0 = compiled.world.bodies[thing]?.steps || [];
         const tookOff = !a.from && !alongPiece && E && ['lands', 'land', 'landing'].includes(at) && ['slide', 'follow'].includes(steps0[0]?.kind)
           ? run.events.filter((e) => e.body === thing && e.t < E.t - 1e-9 && ['leaves', 'end', 'distance', 'released', 'edge'].includes(e.kind)).at(-1) : null;
-        const ref = a.from && run.bodies[a.from] ? run.bodies[a.from].at(E.t).p : anchorAt ? [anchorAt[0], anchorAt[1], 0] : evFrom ? evFrom.p : a.from === 'start' ? b.at(0).p : tookOff ? tookOff.p : start.p;
+        const other = !a.from && a.with && !/^(meets?|catch)$/.test(at) && run.bodies[a.with] ? a.with : null;   // ("how far apart are they")
+        if (other) { value = vec.len(vec.sub(E.p, run.bodies[other].at(E.t).p)); unit = 'm'; break; }
+        const ref = floor ? [E.p[0] >= start.p[0] ? Math.min(floor.x1, floor.x2) : Math.max(floor.x1, floor.x2), floor.y1, 0] : a.from && run.bodies[a.from] ? run.bodies[a.from].at(E.t).p : anchorAt ? [anchorAt[0], anchorAt[1], 0] : evFrom ? evFrom.p : a.from === 'start' ? b.at(0).p : tookOff ? tookOff.p : start.p;
         // along a slope (it stops, reaches the end, meets the spring): the distance along it; through the air: over the ground
         // (it lands on a slope: "how far down the slope" — measured along it)
         const landSf = E.kind === 'lands' && compiled.world?.surfaces?.find((q) => q.id === E.on);
@@ -669,6 +673,8 @@ export function answer(S, run, compiled) {
       }
       case 'height': case 'max height': {
         const ref = a.from === 'ground' ? 0 : a.from === 'start' || a.q === 'max height' ? start.p[1] : 0;
+        // two of them, one above the other: how far apart
+        if (E && a.q === 'height' && !a.from && a.with && a.with !== thing && run.bodies[a.with] && at && typeof at === 'object' && fin(at.time)) { value = Math.abs(E.p[1] - run.bodies[a.with].at(E.t).p[1]); unit = 'm'; break; }
         // above another thing: a train, a lift, a platform — above where it was let go in it, if it started in it
         if (E && a.q === 'height' && a.from && run.bodies[a.from]) {
           const o = run.bodies[a.from], inIt = S.things?.find((t) => t.id === thing)?.start?.in === a.from;
@@ -699,6 +705,9 @@ export function answer(S, run, compiled) {
       case 'speed': value = vec.len(E.kind === 'bounces' && E.vIn && !a.after && (a.before || ['collision', 'collides', 'hit', 'impact', 'lands', 'land'].includes(at)) ? E.vIn : E.v); unit = 'm s^-1'; break;
       // below the horizontal as it lands or strikes; above it at the start, as it is fired (an elevation)
       case 'angle': value = (Math.atan2((at === 'start' || at === 'release' || at === 'leaves' ? 1 : -1) * E.v[1], Math.hypot(E.v[0], E.v[2])) * 180) / Math.PI; unit = '°'; break;
+      case 'kinetic energy': value = 0.5 * massFor(thing) * vec.len(E.v) ** 2; unit = 'J'; break;
+      case 'potential energy': value = massFor(thing) * (compiled.world.g ?? 9.8) * E.p[1]; unit = 'J'; break;
+      case 'momentum': value = massFor(thing) * vec.len(E.v); unit = 'kg m s^-1'; break;
       case 'compression': value = E.compression; unit = 'm'; break;
       case 'acceleration': case 'force': {
         // its acceleration then, from the run itself: the change in its velocity over a moment inside the
@@ -798,6 +807,8 @@ function runOnce(S) {
 
 /** a "given" fact as a number to make zero */
 function residual(S, g0, r) {
+  // ("both hit the ground together": the same thing happens to each at the same moment)
+  if (g0.same) { const [a, b] = [g0.thing || S.things?.[0]?.id, g0.same].map((id) => eventFor(r.run, id, g0.at || 'lands', g0.n)); return a && b ? a.t - b.t : null; }
   // (a fact written with the ask's name as its key: {"max height": 10})
   const g = { ...g0 };
   for (const [k, q] of [['max height', 'max height'], ['maxHeight', 'max height'], ['range', 'range'], ['drop', 'drop']]) if (fin(g[k]) && !g.q) { g.q = q; g.value = g[k]; }
@@ -932,6 +943,11 @@ export function normalise(S0) {
   // a force with "accel": 0 beside it is a force: the engine finds the acceleration from it
   for (const t of S.things || []) for (const o of [t?.moves, ...(Array.isArray(t?.story) ? t.story : [])])
     if (o && o.accel === 0 && (fin(o.force) || fin(o.thrust))) delete o.accel;
+  // "they land together", written with the other's name and no number (or as "0 s later" when it set off later): one moment
+  if (Array.isArray(S.given)) S.given = S.given.map((g) => {
+    if (!g || typeof g.at !== 'string' || /^(meets?|catch)$/.test(g.at)) return g; const me = g.thing || S.things?.[0]?.id, o = g.with || g.of || g.same || (g.time === 0 && (S.things || []).length === 2 ? S.things.find((t) => t.id !== me)?.id : null);
+    const bare = !['time', 'distance', 'height', 'speed', 'angle', 'compression', 'heard', 'value'].some((k) => fin(g[k]) && !(k === 'time' && g[k] === 0)); return o && o !== me && bare && (S.things || []).some((t) => t.id === o) ? { thing: me, at: g.at, ...(g.n ? { n: g.n } : {}), same: o } : g;
+  });
   // one fact said with two numbers ("it lands 2 s later, 30 m away") is two facts: each fixes its own "?"
   if (Array.isArray(S.given)) S.given = S.given.flatMap((g) => {
     const FACTS = ['time', 'distance', 'height', 'speed', 'angle', 'compression', 'heard'];
@@ -1104,7 +1120,9 @@ export function solve(S0) {
     // (two accelerations make a car do 24 m/s at B: the one that takes it there, and one that stops it short and brings it
     // back through; the question means the first, the sooner there)
     if (roots.length > 1 && /accel$/.test(path) && g.at) {
-      const when = (x) => { const r = runOnce(setAll(S, path, x)); const [a] = r.ok ? answer({ ...S, asks: [{ q: 'time', thing: g.thing || S.things?.[0]?.id, at: g.at }] }, r.run, r.compiled) : []; return a?.ok && fin(a.value) ? a.value : Infinity; };
+      const when = (x) => { const r = runOnce(setAll(S, path, x)); const [a] = r.ok ? answer({ ...S, asks: [{ q: 'time', thing: g.thing || S.things?.[0]?.id, at: g.at }] }, r.run, r.compiled) : []; if (!(a?.ok && fin(a.value))) return Infinity;
+        const b = r.run.bodies[g.thing || S.things?.[0]?.id], v0 = b?.at(1e-6)?.v, v1 = b?.at(a.t ?? a.value)?.v, back = v0 && v1 && vec.len(v0) > 1e-6 && v0[0] * v1[0] + v0[1] * v1[1] + v0[2] * v1[2] < -1e-9;   // (25 m/s down to 15 in 4 s: not 15 the other way)
+        return a.value + (back ? 1e9 : 0); };
       const T0 = new Map(roots.map((x) => [x, when(x)])); roots.sort((x, y) => T0.get(x) - T0.get(y));
     }
     const root = roots.length ? roots[0] : null;
