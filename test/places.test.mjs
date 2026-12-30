@@ -3,6 +3,7 @@
 import { solve } from '../js/scene/ir.js';
 import { sceneLike } from '../js/scene/like3d.js';
 import { VANTAGES, vantageOf } from '../js/scene/vantage.js';
+import { fitObstacle, libraryStand, obstacleOf } from '../js/scene/obstacle.js';
 import { objectOf } from '../js/scene/objects.js';
 import { extent } from '../js/render/objects3d.js';
 
@@ -31,4 +32,13 @@ for (const [is, name] of Object.entries(IS)) {
 for (const is of ['cliff', 'sea cliff', 'waterfall']) ok(!vantageOf(is) && !planOf(is, 30).plan.stand, `${is} is a cliff`);
 for (const is of ['bridge', 'diving board', 'window', 'table', 'tree', 'building', 'snooker table', 'tower']) ok(!vantageOf(is), `${is} is not one of these`);
 ok(planOf('tall building', 30).plan.building, 'a building is a building'); ok(objectOf('fridge') && planOf('fridge', 1.7).plan.kind === 'lab', 'a fridge is in its kitchen');
+/* what stands in the way, over it or into it (js/scene/obstacle.js) */
+const WAY = { tree: 'tree', 'oak tree': 'tree', wall: 'wall', 'garden wall': 'wall', 'brick wall': 'wall', hedge: 'hedge', fence: 'fence', bus: 'bus', 'two buses': 'bus', 'row of parked cars': 'car', 'police car': 'car', lorry: 'lorry', caravan: 'object', bush: 'object', hurdle: 'object', 'high jump bar': 'object', 'volleyball net': 'object', 'rugby posts': 'object', bonfire: 'object', 'fire engine': 'object', skip: 'object', snowman: 'object', greenhouse: 'object', 'garden shed': 'object', 'washing line': 'object', target: 'object', tractor: 'object',
+  horse: 'creature', cow: 'creature', elephant: 'creature', person: 'person', goalkeeper: 'person', 'three people': 'person', defender: 'person', goal: 'vantage', crossbar: 'vantage', 'castle wall': 'vantage', haystack: 'vantage', tent: 'vantage', lamppost: 'vantage', statue: 'vantage', boulder: 'vantage', 'football stand': 'vantage', river: 'water', pond: 'water', ditch: 'hollow', bunker: 'hollow', house: 'building', barn: 'building', church: 'building', building: 'building', table: 'table', box: 'box', container: 'box' };
+for (const [is, how] of Object.entries(WAY)) { const o = obstacleOf(is); ok(o.how === how, `${is} in the way → ${how} (${o.how})`); if (o.how === 'object') { ok(o.o.parts?.length <= 60 && o.o.size?.length === 3, `${is}: a model`); const F = fitObstacle(o.o.size, 1, 2); ok(Math.abs(F.k * o.o.size[1] - 2) < 1e-9, `${is}: exactly as high as it is said to be`); } }
+ok(obstacleOf('two buses').row === 2 && obstacleOf('row of parked cars').row === true, 'as many as are said');
+/* a word inside another is not that word: police is not ice, a bush is not a bus, a skip is not a ski */
+const boxed = (is) => sceneLike(solve({ asks: [], course: [{ piece: 'ground', length: 20 }, { piece: 'box', id: 'b', is, gap: 0, length: 2, height: 1.5 }, { piece: 'ground' }], things: [{ id: 'b1', is: 'football', start: { at: 'ground.start' }, launch: { speed: 22, angle: 45 } }] }), { title: `A ball is kicked over a ${is}` }).scene.plan;
+for (const is of ['police car', 'bush', 'skip', 'icebox', 'rice cooker']) ok(boxed(is).kind === 'field' && !boxed(is).snow, `over a ${is}: on grass`);
+for (const is of ['fridge', 'elephant', 'piano', 'wheelie bin']) ok(libraryStand(is), `${is} can be stood on`);
 console.log(`${n - bad}/${n} places`); if (bad) process.exit(1);
