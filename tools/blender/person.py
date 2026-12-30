@@ -32,7 +32,7 @@ def head(p):
     d = smin(d, ell(q, (.040, -.045, 1.607), (.024, .026, .022)), .024)                    # cheek
     d = smin(d, ell(q, (.027, -.069, 1.667), (.026, .014, .009)), .022)                    # brow
     d = smax(d, -ell(q, (.031, -.094, 1.645), (.020, .0145, .0120)), .016)                  # the socket
-    lid = np.maximum(sphere(q, (.0305, -.0705, 1.6445), .0168), -(np.abs(q[..., 2] - 1.6440 - .10 * (q[..., 0] - .0305)) - .0060 + 10 * (q[..., 0] - .0305) ** 2))
+    lid = np.maximum(sphere(q, (.0305, -.0705, 1.6445), .0168), -(np.abs(q[..., 2] - 1.6440 - .10 * (q[..., 0] - .0305)) - .0054 + 10 * (q[..., 0] - .0305) ** 2))
     d = smin(d, lid, .0045)
     n = smin(cone(p, (0, -.078, 1.654), (0, -.0965, 1.616), .0072, .0096), sphere(q, (.0085, -.0885, 1.6115), .0066), .008)
     d = smin(d, n, .014)
@@ -88,7 +88,7 @@ def hand(p, s):
     at = lambda a, b, c: W + ax * a + fwd * b + nrm * c
     palm = cone(q, at(.005, 0, 0), at(.075, .002, 0), .029, .037, (nrm, 1.9)); d = smin(d, palm, .016)
     for i, (b, L, r) in enumerate(((.030, .078, .0088), (.0105, .086, .0092), (-.0095, .080, .0088), (-.0275, .063, .0078))):
-        k = at(.086 - .010 * abs(i - 1.2) * .6, b, .002); m = k + ax * L * .52 - nrm * L * .16; t = m + ax * L * .36 - nrm * L * .30
+        k = at(.086 - .010 * abs(i - 1.2) * .6, b, .002); m = k + ax * L * .47 - nrm * L * .27; t = m + ax * L * .20 - nrm * L * .42
         f = np.minimum(cone(q, k - ax * .012, m, r * 1.06, r), cone(q, m, t, r, r * .86)); d = smin(d, f, .0055)
     a, b2, c2 = at(.018, .026, -.006), at(.052, .050, -.014), at(.082, .056, -.024)
     d = smin(d, smin(cone(q, a, b2, .0150, .0108), cone(q, b2, c2, .0104, .0088), .004), .012)
@@ -213,7 +213,7 @@ def add(name, f, lo, hi, h, m, tris, only=None, ao=True, colour=None):
     N = normals(f, V)
     for p in me.polygons: p.use_smooth = True
     me.normals_split_custom_set_from_vertices(N.tolist())
-    A = occlusion(whole, V + N * .001, N) if ao else np.ones(len(V))
+    A = occlusion(whole, V + N * .001, N, k=.85 if name == 'head' else 1.35) if ao else np.ones(len(V))
     col = me.color_attributes.new('ao', 'BYTE_COLOR', 'POINT'); C = np.repeat(A[:, None], 4, 1); C[:, 3] = 1
     if colour is not None: C[:, :3] *= colour(V, N)
     # (shut-in skin and cloth go warm, not grey)

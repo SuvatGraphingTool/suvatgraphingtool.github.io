@@ -33,7 +33,7 @@ const tFall = (vy, h, g) => (vy + Math.sqrt(vy * vy + 2 * g * h)) / g;
 /** A particle: at rest in place until t0, then a constant acceleration until tEnd, then stopped where it is
     (or, with `on`, carrying on: a ship, a truck). With `runIn` it was not at rest before t0 but arriving,
     steadily, at the velocity it has at t0: a car on its way to the line where its brakes go on. */
-function mover(o) {
+export function mover(o) {
   const { x = 0, y = 0, vx = 0, vy = 0, ax = 0, ay = 0, t0 = 0, tEnd = Infinity } = o;
   const q = (t) => Math.min(Math.max(t - t0, o.runIn ? -Infinity : 0), tEnd - t0);
   const live = (t) => t >= t0 && t < tEnd;
@@ -46,7 +46,7 @@ function mover(o) {
   };
 }
 
-function lab(o) {
+export function lab(o) {
   const b = o.bodies[0];
   const row = (t) => [sec(t), ...o.vals(t).map((x, i) => {
     const cell = M`${num(x, o.dp?.[i] ?? 1)} [${o.units[i]}]`;
