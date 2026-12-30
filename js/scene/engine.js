@@ -168,7 +168,9 @@ function drive(st, step) {
     T = T0; ev = 'distance';
   }
   const seg = { kind: 'drive', t0: st.t, t1: st.t + T, at: (t) => at(t - st.t) };
-  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: ev && { kind: ev } };
+  // (a stage may name the moment it ends: a plane's run along the runway ends as it "lifts off")
+  const kind = typeof step.name === 'string' && ev ? step.name : ev;
+  return { ok: true, seg, end: fin(T) ? { t: st.t + T, ...at(T) } : null, event: kind && { kind } };
 }
 
 /** carried by another body: the same offset from it all the way */
@@ -400,8 +402,20 @@ export function runWorld(world) {
         const faces = step.on ? W.surfaces.filter((q) => (q.id === step.on || q.id.startsWith(`${step.on}.`)) && Math.hypot(q.x2 - q.x1, q.y2 - q.y1) > 1e-9) : [];
         const into = (q) => { const n = [-(q.y2 - q.y1), q.x2 - q.x1, 0], l = len(n); return Math.abs(dot(S.cur.v, n)) / (l || 1); };
         const sf = faces.sort((p, q) => into(q) - into(p))[0] || (last && W.surfaces.find((q) => q.id === last.on));
-        const e = fin(step.e) ? step.e : 1, vIn = S.cur.v.slice();
+        const e = fin(step.e) ? step.e : 1;
         if (!(e >= 0 && e <= 1)) return fail('bad-e', step, 'The coefficient of restitution is from 0 to 1.');
+        // still short of it, moving along the ground (a car driven into a wall): on at its speed until it reaches the face
+        const prevSeg = tl[id].segs.at(-1), vx = S.cur.v[0];
+        if (step.on && (!prevSeg || ['slide', 'drive', 'follow', 'coast'].includes(prevSeg.kind)) && Math.abs(S.cur.v[1]) < 1e-9 && Math.abs(vx) > EPS) {
+          const ahead = faces.filter((q) => Math.abs(q.x2 - q.x1) < 1e-9 && S.cur.p[1] >= Math.min(q.y1, q.y2) - 1e-9 && S.cur.p[1] <= Math.max(q.y1, q.y2) + 1e-9)
+            .map((q) => (q.x1 - S.cur.p[0]) / vx).filter((T) => T > 1e-9).sort((a, b) => a - b);
+          if (ahead.length) {
+            const T = ahead[0], p0 = S.cur.p.slice(), t0 = S.cur.t, u = S.cur.v.slice();
+            tl[id].segs.push({ kind: 'coast', t0, t1: t0 + T, at: (tt) => ({ p: add(p0, mul(u, Math.max(0, tt - t0))), v: u.slice() }) });
+            S.cur = { ...S.cur, t: t0 + T, p: add(p0, mul(u, T)) };
+          }
+        }
+        const vIn = S.cur.v.slice();
         // sliding along a surface into a wall or a buffer: the wall stands square to the motion, and it comes straight back
         const sliding = ['slide', 'follow', 'drive', 'coast'].includes(tl[id].segs.at(-1)?.kind) && step.on;
         if (sliding) S.cur = { ...S.cur, v: mul(S.cur.v, -e) };
@@ -412,6 +426,10 @@ export function runWorld(world) {
         } else S.cur = { ...S.cur, v: mul(S.cur.v, -e) };
         S.cur.from = null;
         events.push({ body: id, step: S.i, t: S.cur.t, kind: 'bounces', on: sf?.id ?? null, e, p: S.cur.p, v: S.cur.v, vIn });
+        // back along the ground off a wall (nothing to fly off): it rolls back a little way, or, with e = 0, stays where it struck
+        if (steps[S.i + 1]?.kind === 'fly' && Math.abs(S.cur.v[1]) < 1e-9 && W.surfaces.some((q) => q.y1 === q.y2 && Math.abs(q.y1 - S.cur.p[1]) < 1e-6 && S.cur.p[0] >= Math.min(q.x1, q.x2) - 1e-6 && S.cur.p[0] <= Math.max(q.x1, q.x2) + 1e-6)) {
+          steps[S.i + 1] = len(S.cur.v) > EPS ? { kind: 'drive', a: [0, 0, 0], until: { dt: 2 } } : { kind: 'wait', until: { t: S.cur.t + 0.5 } };
+        }
         S.i++; moved = true; continue;
       }
       if (step.kind === 'collide') {

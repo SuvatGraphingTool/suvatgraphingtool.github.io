@@ -243,7 +243,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const o = { long: fam.long, noun: String(noun).toLowerCase(), s: fam.family === 'block' ? blockSide(T.mass ?? B.m) : fam.family === 'parcel' ? 0.5 : 0, r: fin(T.radius) ? T.radius : 0.03 };
     const name = String(T.name || (id.length <= 2 ? id : id[0].toUpperCase() + id.slice(1)));
     const b = {
-      key: id, name, noun, family: fam.family, sprite: fam.sprite, second: i > 0,
+      key: id, name, noun, family: fam.family, sprite: fam.sprite, second: i > 0, carrier: carriers.has(id),   // (a vehicle that carries the subject: its path in the second colour, its name in ink — js/render/lab.js)
       t0: rel ? rel.t : 0, tEnd: ends.length ? Math.min(tMax, Math.max(...ends)) : tMax,
       pos, vel, zAt: (t) => pos(t).z, speed(t) { const v = vel(t); return Math.hypot(v.x, v.y, v.z); },
       face: facer(segs, fam.family),
@@ -765,7 +765,9 @@ function overScene(g, t, o, plan, bodies) {
       const eA = at(sp.x + v.x * vs, y, z + v.z * vs), eV = at(sp.x, y + v.y * vs, z), lA = Math.hypot(eA.x - sc.x, eA.y - sc.y), lV = Math.hypot(eV.x - sc.x, eV.y - sc.y);
       const k = Math.min(1, (0.16 * h) / Math.max(lA, lV, 1e-9));
       const ex = at(sp.x + v.x * vs, y, z), ez = at(sp.x, y, z + v.z * vs);
-      for (const [e, val] of [[ex, Math.abs(v.x)], [ez, Math.abs(v.z)]]) {
+      // (the part along the road only where the carrier's own arrow does not already say it: the same speed twice is clutter)
+      const along = (plan.riders || []).map((r) => bodies.find((q) => q.key === r.host)).find(Boolean), same = along && Math.abs(along.speed(t) - Math.abs(v.x)) < 0.05;
+      for (const [e, val] of same ? [[ez, Math.abs(v.z)]] : [[ex, Math.abs(v.x)], [ez, Math.abs(v.z)]]) {
         if (!e.seen) continue;
         const qx = sc.x + (e.x - sc.x) * k, qy = sc.y + (e.y - sc.y) * k;
         if (Math.hypot(qx - sc.x, qy - sc.y) < 14) continue;
@@ -776,6 +778,12 @@ function overScene(g, t, o, plan, bodies) {
   }
   // from the air: a plumb line from what is falling down to the ground under it, with how high it is now — the drop
   // reads as a height, not a slant across the fields
+  // from the air: the plane over what it dropped — a faint line straight down from the one to the other, which says
+  // without words that it is still under the plane (they go along at the same speed)
+  if (plan.air && flown && sc.seen && sb.flight && t > sb.flight[0]) {
+    const pl = bodies.find((q) => q.family === 'plane'), pp = pl && pl.pos(t), pq = pp && at(pp.x, pp.y, pp.z || 0);
+    if (pq?.seen && pq.y < sc.y - 24) shadowed(() => line([pq, sc], { width: 1.4, dash: [3, 5], alpha: 0.6 }));
+  }
   if (plan.air && flown && sc.seen && sb.flight && t > sb.flight[0] && t < sb.flight[1]) {
     const gq = at(sp.x, 0, sp.z || 0);
     if (gq.seen) {

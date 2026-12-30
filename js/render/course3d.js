@@ -108,13 +108,13 @@ function paintStrata(g, w, h, bands, H) {
       // the rock at the bottom: in beds broken by joints into blocks, each joint a dark crack with a lit edge under it,
       // the blocks a little different in tone
       if (k >= 6) {
-        // (blocks about as tall as they are wide, a metre or two each way, so it reads as rock and not as boards)
+        // (blocks about as tall as they are wide, half a metre to a metre, so it reads as rock and not as boards or flagstones)
         let bh = 0.8 * ppm;
         for (let y = y0, row = 0; y < y1; y += bh, row++) {
-          bh = (0.6 + 0.7 * r()) * ppm;
+          bh = (0.35 + 0.4 * r()) * ppm;
           let x = -r() * 60;
           while (x < w) {
-            const bw = 40 + r() * 70, tilt = (r() - 0.5) * 34;
+            const bw = 22 + r() * 34, tilt = (r() - 0.5) * 18;
             g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${0.05 + r() * 0.12})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw + tilt, y + bh); g.lineTo(x + tilt, y + bh); g.fill();
             if (r() < 0.7) { g.strokeStyle = 'rgba(18,16,14,0.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + bw, y); let jx = x + bw; for (let q = 1; q <= 4; q++) { jx += tilt / 4 + (r() - 0.5) * 4; g.lineTo(jx, y + (bh * q) / 4); } g.stroke(); }
             if (r() < 0.3) { g.strokeStyle = 'rgba(18,16,14,0.35)'; g.lineWidth = 1; g.beginPath(); const fx = x + r() * bw; g.moveTo(fx, y + r() * bh * 0.3); g.lineTo(fx + (r() - 0.5) * 40, y + bh * (0.5 + r() * 0.5)); g.stroke(); }
@@ -394,7 +394,7 @@ export function buildCourse(c, plan) {
         trees.push({ x, y: y - 0.3, z, h: R(7, 16) });
       }
       // pines along the run, just behind its net, in clumps: the run reads against them
-      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -42, z1: -9, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
+      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -50, z1: -15, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
       c.add(SC.conifers(trees));
       fence(F);
       // on the near side of the run, below its line: rocks through the snow, capped with it, and dwarf scrub
@@ -488,7 +488,8 @@ export function buildCourse(c, plan) {
     const farm = fin(bare.farm) ? bare.farm : null;
     if (farm != null) farmland(farm, cx, top);
     // in clumps, as trees stand, a copse here and a pair there, a few bushes at their feet
-    if (farm == null) for (const [x, z] of clumps(56, { x0: cx - xr, x1: cx + xr, z0: -(back + 34 + fw * 0.5), z1: -back, k: 8, spread: 0.07, seed: 43 })) {
+    // (on a sea cliff none: a clifftop is turf and gorse, wind-cut, not a park — js/render/course3d.js cliff)
+    if (farm == null && !(k === 'coast' && cliff0)) for (const [x, z] of clumps(56, { x0: cx - xr, x1: cx + xr, z0: -(back + 34 + fw * 0.5), z1: -back, k: 8, spread: 0.07, seed: 43 })) {
       if (cliff0 && x > cliff0.edge[0] - 8) continue;
       if ((plan.cranes || []).some((q) => x > q.xm - q.counter - 6 && x < q.pivot[0] + 6 && z > -40)) continue;   // (nothing in front of or behind the crane's own shape)
       if (SC.rnd() < 0.45 && !inBare(z + 3)) bush.push({ x: x + R(-3, 3), y: top, z: z + R(1.5, 4), h: R(1.6, 3.2) });
@@ -708,7 +709,9 @@ export function buildCourse(c, plan) {
 
   /** Along a run on the snow: a safety net behind the course, following its line, and marker poles in front. */
   function fence(F) {
-    const pts = plan.land.pts, x0 = F.x0 - (F.x1 - F.x0) * 0.6, x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -6, H = 1.1, post = [], pos = [], idx = [];
+    // (from a few metres past the kicker's lip on: along the in-run and the lip it would be seen through the take-off)
+    const kick = (plan.shapes || []).find((q) => q.piece === 'ramp'), xk = kick ? Math.max(kick.from[0], kick.to[0]) + 4 : -Infinity;
+    const pts = plan.land.pts, x0 = Math.max(F.x0 - (F.x1 - F.x0) * 0.6, xk), x1 = F.x1 + (F.x1 - F.x0) * 0.6, zN = -6, H = 1.1, post = [], pos = [], idx = [];
     const xs = []; for (let x = x0; x <= x1; x += 0.5) xs.push(x);
     for (const p of pts) if (p[0] > x0 && p[0] < x1) xs.push(p[0] - 1e-3, p[0] + 1e-3);
     xs.sort((a, b) => a - b);
@@ -865,7 +868,7 @@ export function buildCourse(c, plan) {
     const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]);
     const block = things.find((b) => b.family === 'block'), extra = block ? block.side + 0.12 : 0;   // (an incline reaches a little past its top, where a block's back is)
     const ramp = s.piece === 'ramp', depth = ramp ? (plan.snow ? 3.4 : 2.6) : block ? Math.max(1.1, block.side * 4) : 2;
-    const mat = plan.snow ? std({ color: 0xf6f8fb, roughness: 0.8, map: texOf('sand', 1.5, 1.5) }) : ramp ? planks(depth / 1.1, len / 1.4, 0xe6d2b8) : null;
+    const mat = plan.snow ? std({ color: 0xf6f8fb, roughness: 0.8, map: texOf('sand', 1.5, 1.5), emissive: 0x7f8fa8, emissiveIntensity: 0.22 }) : ramp ? planks(depth / 1.1, len / 1.4, 0xe6d2b8) : null;
     if (plan.indoor) { trestleRamp(s, len + extra, block); return; }
     if (!ramp && !plan.snow) { embankment(s, len + extra, depth); return; }
     const w = P.wedge(len + extra, deg, depth, rise ? 1 : -1, mat); w.position.set(foot[0], foot[1], 0); c.add(w);
@@ -1122,8 +1125,12 @@ export function buildCourse(c, plan) {
       const tk = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std({ color: 0xf4f1e8, roughness: 0.6, emissive: 0x333333 }), ticks.length);
       ticks.forEach((d, i) => { const long = d % 5 === 0, w = long ? 0.3 : 0.14; tk.setMatrixAt(i, M4.compose(new THREE.Vector3(xc - R - 0.34 + w / 2 - 0.01, lip - d, 0.07), new THREE.Quaternion(), new THREE.Vector3(w, long ? 0.06 : 0.035, 0.01))); });
       c.add(tk); }
+    // (the lining's last metres above the water, never black however little light gets down: lit by what the water
+    // sends back up, a dim stone that needs no light of its own)
+    { const foot = new THREE.CylinderGeometry(R * 0.992, R * 0.992, 3.2, 40, 1, true, Math.PI / 2, Math.PI);
+      c.add(at(mesh(foot, new THREE.MeshBasicMaterial({ map: tiledP(PT.stone(), 2, 3.2 / 2.4) || null, color: 0x5a554c, side: THREE.DoubleSide }), false), xc, yW - 0.6 + 1.6, 0)); }
     // the water: its surface, dark, and its depth seen in the cut
-    const surf = mesh(new THREE.CircleGeometry(R, 40, 0, Math.PI), std({ color: 0x163844, roughness: 0.08, metalness: 0.1 }), false); surf.rotation.x = -Math.PI / 2; surf.position.set(xc, yW + 0.002, 0); c.add(surf);
+    const surf = mesh(new THREE.CircleGeometry(R, 40, 0, Math.PI), std({ color: 0x2f6474, emissive: 0x153c48, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.05 }), false);   // (lit from the sky far above: a dark sheen, never a black hole) surf.rotation.x = -Math.PI / 2; surf.position.set(xc, yW + 0.002, 0); c.add(surf);
     c.add(at(mesh(new THREE.PlaneGeometry(2 * R, 0.6), std({ color: 0x15323c, roughness: 0.2 }), false), xc, yW - 0.3, 0.002));
     // the splash: rings on the water once the stone is in, and the sound's way back up the shaft, a front rising to the
     // top in the time the question gives
@@ -1233,7 +1240,7 @@ export function buildCourse(c, plan) {
       // short cross-bar over the bench with a clamp at each pivot — nothing in the plane the bobs swing in but the strings
       // (the stand to one side of the swing and behind it, out of the plane the bobs swing in and clear of where B hangs;
       // from its boss an arm comes forward, and on the arm's end a short bar runs over the two pivots)
-      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(...px) + 0.34, zr = -0.3, yb = top + 0.045;
+      const px = ls.map((l) => l.pivot[0]), xa = Math.min(...px) - 0.08, xr = Math.max(...px) + 0.3, zr = -0.42, yb = top + 0.045;   // (the stand well behind the plane the bobs swing in, its arm forward to the bar)
       const iron = paint(0x2c3a36, { roughness: 0.55, clearcoat: 0.2 }), knobM = matt(0x15161a), rodH = top + 0.2 - base;
       c.add(at(rbox(0.3, 0.035, 0.2, 0.012, iron), xr + 0.06, base + 0.018, zr));
       c.add(at(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, rodH, 14), steel), xr, base + rodH / 2 + 0.035, zr));
