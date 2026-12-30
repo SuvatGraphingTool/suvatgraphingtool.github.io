@@ -15,6 +15,8 @@
 // Where a quantity has two roots, both are kept and the one the question means is
 // chosen by sign (a time, a mass, a distance, a speed's size are never negative).
 
+import { expandSetup } from './setups.js';
+
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 export const G_NEWTON = 6.674e-11;
 
@@ -31,6 +33,7 @@ export const LAWS = {
   resultant: { vars: ['R', 'P', 'Q'], f: (q) => q.R - (q.P - q.Q), says: 'R = P - Q', what: 'two forces along one line, opposite ways' },
   sum:       { vars: ['R', 'P', 'Q'], f: (q) => q.R - (q.P + q.Q), says: 'R = P + Q', what: 'two forces along one line, the same way' },
   resolve:   { vars: ['X', 'F', 'theta'], f: (q) => q.X - q.F * Math.cos(q.theta * Math.PI / 180), says: 'X = F cos(theta)', what: 'a force resolved along a direction θ from it', deg: ['theta'] },
+  resolve_sin: { vars: ['X', 'F', 'theta'], f: (q) => q.X - q.F * Math.sin(q.theta * Math.PI / 180), says: 'X = F sin(theta)', what: 'a force resolved across a direction θ from it', deg: ['theta'] },
   incline:   { vars: ['W', 'm', 'g', 'theta'], f: (q) => q.W - q.m * q.g * Math.sin(q.theta * Math.PI / 180), says: 'W = mg sin(theta)', what: 'weight down an incline at θ', deg: ['theta'] },
   normal:    { vars: ['R', 'm', 'g', 'theta'], f: (q) => q.R - q.m * q.g * Math.cos(q.theta * Math.PI / 180), says: 'R = mg cos(theta)', what: 'normal reaction on an incline at θ', deg: ['theta'] },
   // the five equations of motion
@@ -79,6 +82,7 @@ const isSize = (sym) => SIZE.has(sym) || SIZE.has(String(sym).replace(/_?\d+$/, 
 /** the roots of the law in one unknown, exactly: it is a polynomial of degree ≤ 2 in it */
 function rootsIn(law, known, x) {
   const at = (v) => law.f({ ...known, [x]: v });
+  if (law.roots?.[x]) return law.roots[x](known);
   // a law in an angle is P − Q·cos θ or P − Q·sin θ: two values of it fix P and Q, and the angle is the inverse
   if (law.deg?.includes(x)) {
     const cos = /cos/.test(law.says), f0 = at(0), f90 = at(90);
@@ -156,10 +160,13 @@ export function solveLaws(quantities = [], laws0 = [], { g = 9.8 } = {}) {
   const errors = [];
   const values = new Map(), wanted = new Set();
   // a letter bound to a number ("u": 0) is that number; to a sum ("F": "W_B - T") a quantity of its own, tied by its sum
-  const extra = [], laws = (Array.isArray(laws0) ? laws0 : []).map((L) => {
+  // (a whole arrangement named as one law, js/scene/setups.js, is its equations)
+  const extra = [], laws = (Array.isArray(laws0) ? laws0 : []).flatMap((L) => expandSetup(L) || [L]).map((L) => {
     if (!L?.bind || typeof L.bind !== 'object') return L;
     const bind = { ...L.bind };
-    for (const [v, to] of Object.entries(bind)) {
+    for (const [v, to0] of Object.entries(bind)) {
+      // (a number written as a word, "R": "0", is that number)
+      const to = typeof to0 === 'string' && /^\s*[-−]?\d+(?:\.\d+)?\s*$/.test(to0) ? Number(to0.replace('−', '-')) : to0;
       if (fin(to)) { bind[v] = `#${to}`; values.set(`#${to}`, { value: to, std: true }); continue; }
       if (typeof to !== 'string' || !/[A-Za-z_][\w@]*\s*[-+]|[-+]\s*[A-Za-z_\d]/.test(to.trim().replace(/^-/, '0-'))) continue;
       const terms = [...to.replace(/\s+/g, '').matchAll(/([+-]?)(\d*\.?\d*)\*?([A-Za-z_][\w@]*)/g)].map((m) => ({ c: (m[1] === '-' ? -1 : 1) * (m[2] ? +m[2] : 1), name: m[3] }));

@@ -22,6 +22,7 @@
 
 import { massOf } from './set.js';
 import { LAWS, solveLaws, keyOf } from './laws.js';
+import { SETUPS } from './setups.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const DIRS = { right: 0, left: 180, up: 90, down: 270, forward: 0, back: 180, backward: 180 };
@@ -56,7 +57,7 @@ export function checkSketch(sk) {
     if (q && q.value !== '?' && !fin(q.value)) err('bad-value', `sketch.quantities[${i}].value`, 'A value is a number, or "?" for one the question asks for.');
   });
   (Array.isArray(sk.laws) ? sk.laws : []).forEach((L, i) => {
-    if (!LAWS[L?.law]) err('unknown-law', `sketch.laws[${i}]`, `“${L?.law}” is not a law here. Use one of: ${Object.keys(LAWS).join(', ')}.`);
+    if (!LAWS[L?.law] && !SETUPS[L?.law]) err('unknown-law', `sketch.laws[${i}]`, `“${L?.law}” is not a law here. Use one of: ${Object.keys(LAWS).join(', ')}.`);
     if (L?.of && !ids.has(L.of)) err('unknown-thing', `sketch.laws[${i}].of`, `There is no thing called “${L.of}”.`);
   });
   (Array.isArray(sk.arrows) ? sk.arrows : []).forEach((a, i) => {
@@ -118,7 +119,7 @@ function solveFixed(sk) {
     // assumed (a 5 kg box, a 1500 kg car, a particle 1 kg), and the laws run again — once
     if (!sk._filled) {
       const has = (id) => qs.some((q) => q?.of === id && /^m\d*$/.test(q.sym || ''));
-      const add = (sk.things || []).filter((t) => t?.id && !has(t.id) && (sk.laws || []).some((L) => L?.of === t.id && LAWS[L.law]?.vars.includes('m')))
+      const add = (sk.things || []).filter((t) => t?.id && !has(t.id) && (sk.laws || []).some((L) => L?.of === t.id && (LAWS[L.law]?.vars || SETUPS[L.law]?.letters || []).includes('m')))
         .map((t) => { const m = massOf(t.is) ?? massOf(t.id) ?? 1; return { sym: 'm', of: t.id, value: m, unit: 'kg', say: 'mass', assumed: `typical for ${/^[aeiou]/i.test(t.is || '') ? 'an' : 'a'} ${t.is || 'thing like it'} (not given)` }; });
       if (add.length) { const again = solveSketch({ ...sk, quantities: [...qs, ...add], _filled: true }); if (again.ok) return again; }
     }
@@ -126,7 +127,7 @@ function solveFixed(sk) {
   }
   const nameOf = (id) => { const t = (sk.things || []).find((x) => x.id === id); return t?.is || id; };
   const assumed = qs.filter((q) => q.assumed && fin(q.value)).map((q) => `${q.say || q.sym}${q.of ? ` of the ${nameOf(q.of)}` : ''} = ${q.value}${unitOf(q.sym, q.unit) ? ` ${unitOf(q.sym, q.unit).replace('^-1', '⁻¹').replace('^-2', '⁻²')}` : ''}: ${q.assumed}`);
-  if ((sk.laws || []).some((L) => LAWS[L.law]?.vars.includes('g')) && !fin(sk.g) && !qs.some((q) => q.sym === 'g')) assumed.push('g = 9.8 m s⁻²');
+  if ((sk.laws || []).some((L) => (LAWS[L.law]?.vars || SETUPS[L.law]?.letters || []).includes('g')) && !fin(sk.g) && !qs.some((q) => q.sym === 'g')) assumed.push('g = 9.8 m s⁻²');
   // how each thing moves, in numbers: a line from u with a, or a circle of radius r at speed v
   const motion = (Array.isArray(sk.motion) ? sk.motion : []).map((mo) => {
     if (!mo?.of) return null;
@@ -138,5 +139,5 @@ function solveFixed(sk) {
   // the arrows, each with its size where one is known
   const arrows = (sk.arrows || []).map((a) => { const v = val(a.sym, a.of); return { ...a, value: v ? v.value : null, unit: unitOf(a.sym, meta.get(keyOf(a.sym, a.of))?.unit), angle: angleOf(a.dir) }; });
   const values = [...V].map(([k, v]) => { const [sym, of] = k.split('@'); return { sym, of: of || null, value: v.value, also: v.also, given: !!v.given, assumed: v.assumed || null, unit: unitOf(sym, meta.get(k)?.unit), from: v.from || null }; });
-  return { ok: true, sketch: true, answers, assumed, steps: solved.steps, values, motion, arrows, things: sk.things, field: sk.field || null, unknown: solved.unknown };
+  return { ok: true, sketch: true, setup: (sk.laws || []).find((L) => SETUPS[L?.law])?.law || null, answers, assumed, steps: solved.steps, values, motion, arrows, things: sk.things, field: sk.field || null, unknown: solved.unknown };
 }

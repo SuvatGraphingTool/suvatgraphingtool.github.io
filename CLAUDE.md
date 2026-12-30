@@ -136,6 +136,7 @@ node test/compose.test.mjs      # the composer: recipes held to the registry, pl
 node test/anything.test.mjs     # draw anything: the ladder, the word, the sender, the sanitiser, /draw, materials
 node test/objects3d.test.mjs    # ordinary things, rooms and buildings: each stands where the engine has it
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
+node test/setups.test.mjs         # the standard arrangements (pulley, ladder, bend…): by hand-worked numbers, read from the words
 node test/explain.test.mjs      # Ask Suvat under an experiment: the reader's explain mode, models stood in for
 node test/experiments.test.mjs  # the experiments: each engine, each rig, each punchline
 node test/recap.test.mjs        # the going-over an experiment ends on

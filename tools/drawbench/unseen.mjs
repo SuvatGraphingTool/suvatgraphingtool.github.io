@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import { ask } from './ask.mjs';
 import { read } from '../../js/scene/reader.js';
 import { sceneLike } from '../../js/scene/like3d.js';
+import { calculusFrom } from '../../js/scene/tokit.js';
+import { KITS } from '../../js/kits/index.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const model = arg('model', 'gemini-3.5-flash-lite'), conc = +arg('conc', 3), set = arg('set', 'unseen'), out = arg('out', `/tmp/${set}`), old = arg('replay') ? JSON.parse(fs.readFileSync(arg('replay'), 'utf8')) : null;
@@ -26,6 +28,12 @@ async function paced(p) {
 async function one(q) {
   const replies = [], kept = old?.find((o) => o.id === q.id)?.replies || [];
   let k = 0, r;
+  // (a formula in t goes to the calculus kit from the words, as the page does it: every number that kit found counts)
+  const pre = calculusFrom(q.text), f = pre && KITS.calculus.solve(KITS.calculus.read({ g: 9.8, ...pre.boxes }));
+  if (f?.ok) {
+    const at = (t) => [t, (f.S || []).reduce((a, c, i) => a + c * t ** i, 0), (f.V || []).reduce((a, c, i) => a + c * t ** i, 0)], all = [...(f.rest || []).flatMap(at), ...(pre.boxes.tAsk ? at(pre.boxes.tAsk) : []), ...Object.values(f).flat()].filter(Number.isFinite);
+    got.push({ id: q.id, kind: q.kind, text: q.text, want: q.want, replies: ['{}'], ok: true, got: all.slice(0, 8), right: q.want.every((w) => all.some((v) => near(v, w))), drawn: 'kit: variable-acceleration' }); return;
+  }
   try {
     r = await read(q.text, async (p) => { const a = old ? kept[Math.min(k++, kept.length - 1)] : await paced(p); replies.push(a); return a; });
   } catch (e) { r = { ok: false, err: e.message }; }

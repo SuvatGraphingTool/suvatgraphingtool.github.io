@@ -17,9 +17,11 @@ import { BANK, pick } from './examples.js';
 import { invented, inventedErrors, inventedInSketch } from './invented.js';
 import { solveSketch } from './sketch.js';
 import { LAWS } from './laws.js';
+import { SETUPS, setupFrom } from './setups.js';
 import { setLines } from './set.js';
 import { applyEdit, pathOf } from './patch.js';
 
+const setupLines = Object.entries(SETUPS).map(([k, S]) => `  ${k}: ${S.what}; letters ${S.letters.join(', ')}`).join('\n');
 const lawLines = Object.entries(LAWS).map(([k, L]) => `  ${k}: ${L.says.replace(/\^2/g, '²')}   (${L.what}; letters ${L.vars.join(', ')})`).join('\n');
 const pieceLines = Object.entries(PIECES).map(([k, p]) => `  ${k}: ${p.what}. Takes: ${p.takes.join(', ')}.`).join('\n');
 
@@ -168,7 +170,9 @@ THE SKETCH (for everything that is not a motion along a course)
  — motion: what moves, so it is played: a line from rest or u with acceleration a, or a circle of radius r at speed v.
  — letters: m mass, W weight, L a string's, rod's or ladder's length, l and lambda an elastic string's natural length and modulus (k a spring's stiffness), theta an angle (two angles: theta1, theta2), r a radius, u and v speeds (of a thing: "of"), e restitution, mu friction, P power, R resistance, T tension.
 LAWS:
-${lawLines}`;
+${lawLines}
+WHOLE ARRANGEMENTS (one law that is all of its equations — use it alone when the question is that arrangement; bind each letter to its quantity):
+${setupLines}`;
 
 /** worked examples: the student's words, then the reply */
 export const EXAMPLES = [
@@ -349,9 +353,27 @@ export function parseReply(text) {
   const i = s.indexOf('{');
   if (i < 0) return null;
   for (let j = s.lastIndexOf('}'); j > i; j = s.lastIndexOf('}', j - 1)) {
-    try { return JSON.parse(s.slice(i, j + 1)); } catch { /* try a shorter span */ }
+    try { return tidy(JSON.parse(s.slice(i, j + 1))); } catch { /* try a shorter span */ }
+  }
+  // cut off, or a bracket short: what is open is closed, from the last place that leaves whole values
+  const body = s.slice(i).trimEnd();
+  for (let end = body.length, tries = 0; end > 1 && tries < 40; tries++) {
+    const open = []; let str = false, bad = false;
+    for (let k = 0; k < end; k++) {
+      const c = body[k];
+      if (str) { if (c === '\\') k++; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true; else if (c === '{' || c === '[') open.push(c === '{' ? '}' : ']'); else if ((c === '}' || c === ']') && open.pop() !== c) { bad = true; break; }
+    }
+    if (!str && !bad) try { return tidy(JSON.parse(body.slice(0, end).replace(/[,\s]+$/, '') + open.reverse().join(''))); } catch { /* a value short: back to the comma before */ }
+    end = Math.max(body.lastIndexOf(',', end - 1), body.lastIndexOf('}', end - 2) + 1, body.lastIndexOf(']', end - 2) + 1);
   }
   return null;
+}
+/* what belongs in the scene, written beside it */
+function tidy(r) {
+  if (r && typeof r === 'object' && r.scene && typeof r.scene === 'object') for (const k of ['set', 'asks', 'given', 'links']) if (r[k] != null && r.scene[k] == null) { r.scene[k] = r[k]; delete r[k]; }
+  if (r && typeof r === 'object' && !r.scene && !r.sketch && Array.isArray(r.course) && Array.isArray(r.things)) { const { restate, ...scene } = r; return { restate, scene }; }
+  return r;
 }
 
 /**
@@ -362,6 +384,14 @@ export function parseReply(text) {
  */
 export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
   const log = [];
+  // one of the standard arrangements, with every number in its place (js/scene/setups.js): no model asked
+  if (!base) {
+    const known = setupFrom(text0);
+    if (known) try {
+      const result = solveSketch(known.sketch);
+      if (result.ok) return { ok: true, reply: { restate: String(text0).trim(), sketch: known.sketch }, result, rounds: 0, log: [{ setup: known.setup }], setup: known.setup };
+    } catch { /* read as any other */ }
+  }
   let kept = null, drawable = null;   // (a scene that ran but has a number the question never gave: kept in case its repair is worse)
   // a follow-up to a scene drawn already: shown that scene, it may answer with only what changes
   const edits = !!(base?.scene && base.text);
