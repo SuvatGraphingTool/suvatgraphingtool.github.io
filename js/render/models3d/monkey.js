@@ -313,6 +313,8 @@ export function monkey(THREE) {
         const k = smooth(0, 0.16, t);
         hangPose(A, s - t); fallPose(B, t, s);
         blend(A, B, k, O);
+        const r = clamp(fin(o && o.reach, 0), 0, 1);
+        if (r > 0) { caughtPose(A, s); blend(O, A, r * r * (3 - 2 * r) * 0.85, O); }
         const sw0 = 0.1 * Math.sin((s - t) * 2.1);
         rig.rotation.set(0.06 * Math.sin((s - t) * 1.7 + 1) * (1 - k) + 0.3 * t, TURN + 0.35 * t, sw0 * (1 - k) - 0.75 * t);
         kA = smooth(0, 0.3, t);

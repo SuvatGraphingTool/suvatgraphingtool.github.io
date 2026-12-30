@@ -11316,6 +11316,23 @@ export default {
   "Twice the speed, four times as far.": "ضعف السرعة، أربعة أضعاف المسافة.",
   "The speed is squared. The same square is in a circuit:": "السرعة مربّعة. والمربّع نفسه في الدائرة الكهربائية:",
   "twice the current, four times the heat, {0}.": "ضعف التيار، أربعة أضعاف الحرارة، {0}.",
+  "drag the gold sight to aim · tap a branch to move the monkey · Space throws": "اسحب المنظار الذهبي لتصوّب · انقر غصنًا لتنقل القرد · المسافة ترمي",
+  "drag to aim": "اسحب لتصوّب",
+  "Caught!": "أمسكها!",
+  "both fell {0} below the line": "سقط كلاهما {0} تحت الخط",
+  "where both would be with no gravity": "حيث يكون كلاهما لولا الجاذبية",
+  "aimed {0} above the apple": "التصويب أعلى التفاحة بمقدار {0}",
+  "aimed {0} below the apple": "التصويب أسفل التفاحة بمقدار {0}",
+  "with no gravity": "لولا الجاذبية",
+  "{0} fallen": "سقط {0}",
+  "aimed here, at the apple": "التصويب هنا، على التفاحة",
+  "Hit!": "أصابها!",
+  "Under the apple.": "تحت التفاحة.",
+  "Over the apple.": "فوق التفاحة.",
+  "It fell {0} below the line on the way.": "سقط في طريقه {0} تحت الخط.",
+  "Aim {0} above the apple and it hits.": "صوّب أعلى التفاحة بمقدار {0} فتصيبها.",
+  "Aimed {0} above it: exactly the fall.": "التصويب أعلاها بمقدار {0}: مقدار السقوط تمامًا.",
+  "aim here to hit": "صوّب هنا لتصيب",
 };
 
 /**

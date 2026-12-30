@@ -211,6 +211,7 @@ export const SCENARIOS = [
     projectile: 'banana',
     card: 'dusk',
     pairLabel: 'same fall',
+    rate: 0.4,                     // (its flight is under a second: played at the speed recommend() gives it, it crawled)
     caughtLabel: 'caught — every time',
     seed: { u: 22, h: 1.5, g: 9.81 },
     // The monkey hangs from a BRANCH, and this is one of them — see BRANCHES

@@ -624,7 +624,7 @@ function overlay3(g, f, t, D, P, L, o) {
       if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     }
     const v = b.vel(t);
-    if (flown && !done && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
+    if (flown && !done && !f.scene.noVel && b.sprite !== 'bead' && b.sprite !== 'block' && b.sprite !== 'ship') {
       // across dashed (in the plane, or round a circle out of it), up or down solid (rule 2)
       let e1 = at(cx + v.x * vs, p.y + z.lift, bz + (v.z || 0) * vs), e2 = at(cx, p.y + z.lift + v.y * vs, bz);
       if (AR && fh) {
