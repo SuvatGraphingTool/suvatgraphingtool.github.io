@@ -68,12 +68,23 @@ export function checkSketch(sk) {
   return errors;
 }
 
+/** "v2 is v1": a quantity given as another one's name is that one, wherever it is written */
+function sameAs(sk) {
+  const qs = Array.isArray(sk?.quantities) ? sk.quantities : [], to = new Map();
+  for (const q of qs) if (typeof q?.value === 'string' && /^[a-zA-Z]+_?\d+(?:@\w+)?$/.test(q.value)) { const [sym, of] = q.value.split('@'), o = qs.find((x) => x !== q && x?.sym === sym && (!of || x.of === of)); if (o) to.set(q, o); }
+  if (!to.size) return sk;
+  const swap = (sym, of) => { for (const [a, b] of to) if (a.sym === sym && (!of || !a.of || a.of === of)) return b; return null; }, bound = (s) => { const [sym, of] = String(s).split('@'), b = swap(sym, of); return b ? (b.of ? `${b.sym}@${b.of}` : b.sym) : s; };
+  const point = (x) => { const b = x && swap(x.sym, x.of); return b ? { ...x, sym: b.sym, ...(b.of ? { of: b.of } : {}) } : x; };
+  return { ...sk, quantities: qs.filter((q) => !to.has(q)), laws: (sk.laws || []).map((L) => (L?.bind ? { ...L, bind: Object.fromEntries(Object.entries(L.bind).map(([k, s]) => [k, bound(s)])) } : L)), asks: Array.isArray(sk.asks) ? sk.asks.map(point) : sk.asks };
+}
+
 /**
  * Solve a sketch: every quantity the laws fix, the answers to its asks, what it took
  * as assumed, and how each thing moves.
  * @returns {{ ok: true, answers, assumed, steps, values, motion, unknown } | { ok: false, errors }}
  */
-export function solveSketch(sk) {
+export function solveSketch(sk0) {
+  const sk = sameAs(sk0);
   // masses (or lengths, speeds) given as a letter — "masses m and 2m": solve at m = 1 and m = 2; an answer that
   // does not change does not depend on m, one that doubles is so much times m, and is said so
   const LET = /^\s*(\d+(?:\.\d+)?)?\s*\*?\s*([a-zA-Z])\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*$/;
@@ -137,7 +148,7 @@ function solveFixed(sk) {
     return { of: mo.of, kind: 'still' };
   }).filter(Boolean);
   // the arrows, each with its size where one is known
-  const arrows = (sk.arrows || []).map((a) => { const v = val(a.sym, a.of); return { ...a, value: v ? v.value : null, unit: unitOf(a.sym, meta.get(keyOf(a.sym, a.of))?.unit), angle: angleOf(a.dir) }; });
+  const arrows = (sk.arrows || []).map((a) => { const v = val(a.sym, a.of); return { ...a, value: v ? v.value : null, unit: unitOf(a.sym, (meta.get(keyOf(a.sym, a.of)) ?? meta.get(keyOf(a.sym)))?.unit), angle: angleOf(a.dir) }; });
   const values = [...V].map(([k, v]) => { const [sym, of] = k.split('@'); return { sym, of: of || null, value: v.value, also: v.also, given: !!v.given, assumed: v.assumed || null, unit: unitOf(sym, meta.get(k)?.unit), from: v.from || null }; });
   return { ok: true, sketch: true, setup: (sk.laws || []).find((L) => SETUPS[L?.law])?.law || null, answers, assumed, steps: solved.steps, values, motion, arrows, things: sk.things, field: sk.field || null, unknown: solved.unknown };
 }

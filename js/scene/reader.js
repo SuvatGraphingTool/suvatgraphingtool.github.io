@@ -371,6 +371,9 @@ export function parseReply(text) {
 }
 /* what belongs in the scene, written beside it */
 function tidy(r) {
+  // (a scene or a sketch written with nothing round it, and gravity written beside what it belongs to)
+  if (r && typeof r === 'object' && !r.scene && !r.sketch && Array.isArray(r.things) && !Array.isArray(r.course) && (Array.isArray(r.quantities) || Array.isArray(r.laws))) { const { restate, ...sketch } = r; r = { restate, sketch }; }
+  if (r && typeof r === 'object' && typeof r.g === 'number') for (const k of ['scene', 'sketch']) if (r[k] && typeof r[k] === 'object' && r[k].g == null) r[k].g = r.g;
   if (r && typeof r === 'object' && r.scene && typeof r.scene === 'object') for (const k of ['set', 'asks', 'given', 'links']) if (r[k] != null && r.scene[k] == null) { r.scene[k] = r[k]; delete r[k]; }
   if (r && typeof r === 'object' && !r.scene && !r.sketch && Array.isArray(r.course) && Array.isArray(r.things)) { const { restate, ...scene } = r; return { restate, scene }; }
   return r;

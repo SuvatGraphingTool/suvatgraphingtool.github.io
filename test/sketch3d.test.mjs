@@ -32,6 +32,13 @@ const SAID = {
   tow: ['A car of mass 1200 kg tows a caravan of mass 800 kg. The driving force is 3000 N. The resistances are 400 N on the car and 600 N on the caravan. Find the acceleration and the tension in the tow bar.', /3000.*400.*600.*1400/],
   bend: ['A car travels round a level circular bend of radius 50 m at 15 m/s without slipping. Find the least possible coefficient of friction between the tyres and the road.', /Friction.*15/],
   banked: ['A car goes round a banked track of radius 60 m at 18 m/s with no friction. Find the angle of the bank.', /18/],
+  pull: ['A 5 kg block is pulled along a rough horizontal floor by a 40 N force at 30° above the horizontal. The coefficient of friction is 0.2. Find its acceleration.', /40.*5\.768/],
+  slope_pull: ['A 10 kg box is pulled up a smooth slope at 25° to the horizontal at constant speed by a rope parallel to the slope. Find the tension in the rope.', /41\.42/],
+  beam: ['A uniform plank AB of length 6 m and mass 20 kg rests horizontally on two supports, one at A and one at C where AC = 4 m. Find the reaction at each support.', /49.*147/],
+  vertical_circle: ['A stone on a light string of length 0.8 m is whirled in a vertical circle. Find the least speed it can have at the top if the string is to stay taut.', /highest point/],
+  floor_grip: ['A parcel rests on the flat floor of a lorry. The coefficient of friction is 0.35. What is the greatest deceleration the lorry can have without the parcel slipping?', /Friction.*3\.43/],
+  combine: ['A bullet of mass 0.02 kg travelling at 400 m/s embeds itself in a 1.98 kg block of wood at rest on a smooth table. Find their speed afterwards.', /./],
+  two_forces: ['Two tugs pull a barge, each with a force of 5000 N. Their ropes are 20° either side of the way the barge moves. Find the resultant pull.', /9397/],
 };
 for (const [name, [text, says]] of Object.entries(SAID)) {
   const got = setupFrom(text); ok(!!got, `${name}: read from the words`); if (!got) continue;
