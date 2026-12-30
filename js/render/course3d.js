@@ -2025,11 +2025,11 @@ export function buildCourse(c, plan) {
     const g = group(), Rf = 1.25, below = mine.length ? Math.min(...mine.map((r) => r.off[1])) - 0.03 : 0.35;
     const axis = below + Rf, white = paint(0x6f7a82, { roughness: 0.45 }), blue = paint(0x22364f, { roughness: 0.4 });
     const prof = [[0, -8.2], [0.32, -8], [0.7, -6], [1.1, -3.5], [Rf, -2], [Rf, 4.6], [1.18, 5.8], [0.95, 6.9], [0.55, 7.6], [0, 7.9]].map(([r, y]) => new THREE.Vector2(r, y));
-    const lathe = (pts, mat, ps = 0, pl = Math.PI * 2) => { const q = mesh(new THREE.LatheGeometry(pts, 40, ps, pl), mat); q.rotation.z = -Math.PI / 2; q.position.y = axis; return q; };
+    const lathe = (pts, mat, ps = 0, pl = Math.PI * 2) => { const q = mesh(new THREE.LatheGeometry(pts, Math.max(12, Math.round(96 * pl / (Math.PI * 2))), ps, pl), mat);   /* (fine enough round that the cockpit glass's edge is a curve on the nose, not teeth) */ q.rotation.z = -Math.PI / 2; q.position.y = axis; return q; };
     g.add(lathe(prof, white));
     for (const ps of [-0.16, Math.PI - 0.16]) g.add(lathe([new THREE.Vector2(Rf + 0.01, -6), new THREE.Vector2(Rf + 0.01, 5.6)], blue, ps, 0.32));
     // the cockpit's glass, the cabin's windows
-    g.add(lathe([new THREE.Vector2(1.112, 6.2), new THREE.Vector2(0.935, 6.95)], glass, Math.PI * 1.12, Math.PI * 0.76));
+    g.add(lathe([new THREE.Vector2(1.135, 6.2), new THREE.Vector2(0.96, 6.95)], glass, Math.PI * 1.12, Math.PI * 0.76));
     for (const sz of [-1, 1]) for (let x = -4; x < 4.5; x += 1.1) g.add(at(mesh(new THREE.BoxGeometry(0.42, 0.36, 0.04), glass, false), x, axis + 0.35, sz * (Math.sqrt(Rf * Rf - 0.35 * 0.35) + 0.005)));
     // the wing above, two engines under it, their propellers turning
     const foil = new THREE.Shape(); foil.moveTo(-1.3, 0); foil.bezierCurveTo(-1.2, 0.22, 0.4, 0.34, 1.3, 0.06); foil.lineTo(1.3, 0); foil.bezierCurveTo(0.2, -0.08, -1, -0.08, -1.3, 0);
@@ -2050,6 +2050,15 @@ export function buildCourse(c, plan) {
     const tpl = mesh(new THREE.ExtrudeGeometry(tp, { depth: 0.12, bevelEnabled: false }), white); tpl.rotation.x = Math.PI / 2; tpl.position.y = axis + 0.6; g.add(tpl);
     // the hatch in its belly, open
     g.add(at(mesh(new THREE.BoxGeometry(1.4, 0.03, 0.9), matt(0x1a1c20), false), 0, below + 0.01, 0));
+    // (its two doors swung down on their hinges either side of it, the inside of each a pale grey, the outside the
+    // fuselage's: the hole reads as a hatch thrown open, what drops from it between them)
+    for (const sz of [-1, 1]) {
+      const hinge = group(); hinge.position.set(0, below + 0.02, sz * 0.46); hinge.rotation.x = sz * 1.15;
+      hinge.add(at(mesh(new THREE.BoxGeometry(1.42, 0.03, 0.46), white), 0, 0, -sz * 0.23));
+      hinge.add(at(mesh(new THREE.BoxGeometry(1.36, 0.012, 0.42), matt(0xb8bcc0), false), 0, 0.02 * sz, -sz * 0.23));
+      for (const ex of [-0.55, 0.55]) hinge.add(at(mesh(new THREE.BoxGeometry(0.04, 0.05, 0.12), black, false), ex, 0, 0));
+      g.add(hinge);
+    }
     // (a transport's size: grown about its belly, so what it carries stays in the hatch)
     const big = group(g); g.position.y = -below; big.scale.setScalar(b.drawScale || 2.2);
     c.add(big);
