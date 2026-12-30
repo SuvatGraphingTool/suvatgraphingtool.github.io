@@ -83,6 +83,12 @@ const value = (v, u) => {
   if (v !== 0 && (a < 1e-3 || a >= 1e6)) { try { return mathHTML(`${valueSrc(v)}${u && u !== '°' ? ` [${u}]` : u || ''}`); } catch { /* as below */ } }
   return num(+(+v).toPrecision(4), 3, { trim: true }) + (UNIT[u] ?? (u ? (() => { try { return mathHTML(` [${u}]`); } catch { return ` ${esc(u)}`; } })() : ''));
 };
+// so much times a letter the question gave ("masses m and 2m": T = 6.53m N)
+const timesValue = (v, L, u) => {
+  const unit = UNIT[u] ?? (u ? (() => { try { return mathHTML(` [${u}]`); } catch { return ` ${esc(u)}`; } })() : '');
+  let letter; try { letter = mathHTML(String(L)); } catch { letter = `<i>${esc(L)}</i>`; }
+  return `${num(+(+v).toPrecision(4), 3, { trim: true })}${letter}${unit}`;
+};
 // when an answer is taken, in words: "as it leaves the ground", "after 3 s"
 const WHEN = { lands: 'when it lands', top: 'at the top', highest: 'at the top', end: 'at the end', collision: 'when it hits', bounce: 'as it bounces', stops: 'when it stops', 'lifts off': 'as it leaves the ground', release: 'as it is let go', start: 'at the start', meet: 'when they meet' };
 const whenWords = (at) => {
@@ -128,7 +134,7 @@ function present({ restate, scene, result: res, invented = [], edited = false, t
   const say = (a) => { const w = askWords(a); return typeof w === 'string' ? esc(w) : w.html; };
   const found = (res.answers || []).map((a) => (a.value == null
     ? `<li>${say(a)}: ${esc(a.why || 'not reached')}</li>`
-    : `<li>${say(a)}: <b>${value(a.value, a.unit)}</b>${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}</li>`)).join('');
+    : `<li>${say(a)}: <b>${a.times ? timesValue(a.value, a.times, a.unit) : value(a.value, a.unit)}</b>${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}</li>`)).join('');
   // a sketch says how it was found: each law, in the order it was used
   const how = res.sketch && res.steps?.length ? `<p class="ro-note">Found with ${[...new Set(res.steps.flatMap((s) => String(s.says).split(';  ')))].map((src) => { try { return mathHTML(src); } catch { return esc(src); } }).join(', ')}.</p>` : '';
   // the values it took: those with a place in the scene as pills to change, the rest said in words

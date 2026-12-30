@@ -162,7 +162,9 @@ function layCourse(S, assumed) {
       // (the last stretch goes on as far as anything goes; a stretch before a wall something runs into: 30 m of it, said)
       const nx = S.course[i + 1], hitNext = nx && PIECES[nx.piece]?.kind !== 'flat' && (S.things || []).some((t) => (t.story || []).some((st) => ['hit', 'collide', 'bounce'].includes(st?.do) && (st.thing === (nx.id || nx.piece) || st.thing === nx.is || st.on === (nx.id || nx.piece))));
       if (hitNext && !fin(p.length) && !fin(nx.gap)) S.course[i + 1] = { ...nx, gap: 0 };   // (the 30 m is all the way to it)
-      const L = fin(p.length) ? p.length : i === S.course.length - 1 ? 1e6 : hitNext ? (say(assumed, `the ${nx.is || 'wall'} is 30 m ahead (not given)`), (S.fills ??= []).push({ path: `course[${i}].length`, value: 30, unit: 'm', word: `how far ahead the ${nx.is || 'wall'} is`, text: `the ${nx.is || 'wall'} is 30 m ahead` }), 30) : 2000;
+      // (something starting on this stretch that rolls on into a hill or a ramp: 20 m of run-up, not 2 km)
+      const rollsInto = !hitNext && nx && PIECES[nx.piece]?.kind === 'rise' && (S.things || []).some((t) => String(t.start?.at || t.start?.on || '').split('.')[0] === (p.id || p.piece) && (fin(t.launch?.speed) || fin(t.moves?.speed)));
+      const L = fin(p.length) ? p.length : i === S.course.length - 1 ? 1e6 : rollsInto ? (say(assumed, `the ${nx.is || nx.piece} starts 20 m ahead (not given)`), (S.fills ??= []).push({ path: `course[${i}].length`, value: 20, unit: 'm', word: `how far ahead the ${nx.is || nx.piece} is`, text: `the ${nx.is || nx.piece} starts 20 m ahead` }), 20) : hitNext ? (say(assumed, `the ${nx.is || 'wall'} is 30 m ahead (not given)`), (S.fills ??= []).push({ path: `course[${i}].length`, value: 30, unit: 'm', word: `how far ahead the ${nx.is || 'wall'} is`, text: `the ${nx.is || 'wall'} is 30 m ahead` }), 30) : 2000;
       seg(id, x, y, x + L, y, { water: p.piece === 'water', mu: p.mu, what: p.surface || p.piece });
       anchors[`${id}.start`] = [x, y]; anchors[`${id}.end`] = [x + L, y]; anchors[id] = [x, y];
       shapes.push({ id, piece: p.piece, is: p.is || p.surface, from: [x, y], to: [x + L, y] });
@@ -355,10 +357,17 @@ export function compile(S0) {
       if (launch && !host && !t.start?.hangs && fin(launch.speed)) vel[t.id] = throwVector(launch.speed, launch.angle, launch.dir || 'forward', 1);
     }
     else if (t.moves && !launch) {
-      const ac = fin(t.moves.accel) ? t.moves.accel : 0;
+      // braking to a stop on a road with a μ and no deceleration given: it skids, so it slows at μg
+      const skid = !fin(t.moves.accel) && t.moves.until === 'stops' && !fin(t.moves.force) && !fin(t.moves.resistance)
+        ? (S.course || []).find((p) => PIECES[p?.piece]?.kind === 'flat' && fin(p.mu))?.mu : null;
+      const ac = fin(t.moves.accel) ? t.moves.accel : fin(skid) ? -skid * (fin(S.g) ? S.g : 9.8) : 0;
       steps = [{ kind: 'drive', a: heading(t.moves.dir, t.moves.angle).map((c) => c * ac), ...(fin(t.moves.until) ? { until: { t: t.moves.until } } : t.moves.until === 'stops' ? { until: { stop: true } } : {}) }];
       // a rocket whose fuel runs out, a lift whose cable snaps: after its powered time it is free (unless on the ground)
       if (fin(t.moves.until) && (/^(up|down)$/.test(t.moves.dir || '') || (pos[t.id]?.[1] ?? 0) > 1e-9)) steps.push({ kind: 'fly' });
+    }
+    else if (host && !launch && !fin(t.start.when) && !(t.start.height > 0) && /^(floor|seat|deck|bed|back|boot|roof|trailer)$/.test(t.start.spot || '')) {
+      // put down on its floor or a seat, never thrown or let go: it goes where the vehicle goes
+      steps = [{ kind: 'ride', on: host.id }];
     }
     else if (host) {
       const when = fin(t.start.when) ? t.start.when : 0;
@@ -443,6 +452,22 @@ function eventFor(run, thing, at, n = 1) {
   return evs.filter((e) => want.includes(e.kind))[Math.max(0, (fin(n) ? n : 1) - 1)] || null;
 }
 
+/** a point of the course named as the moment ("at the ramp's lip", "ramp.top", "the cliff edge"): when it first passes over it */
+function passes(run, thing, at, compiled, t0 = 0) {
+  if (typeof at !== 'string') return null;
+  const an = compiled?.anchors || {}, words = at.replace(/[’']s\b/g, '').replace(/^the\s+/, '').trim().split(/[.\s]+/);
+  const key = an[at] ? at : an[words.join('.')] ? words.join('.') : null;
+  const SAME = { lip: ['top', 'end'], top: ['lip', 'end', 'edge'], edge: ['lip', 'top', 'end'], bottom: ['start', 'foot'], foot: ['bottom', 'start'], end: ['lip', 'edge'] };
+  const k = key || (words.length === 2 ? [words[1], ...(SAME[words[1]] || [])].map((w) => `${words[0]}.${w}`).find((n) => an[n]) : null);
+  if (!k) return null;
+  const x = an[k][0], b = run.bodies[thing], H = horizon(run);
+  const p0 = b.at(t0)?.p; if (!p0) return null;
+  if (Math.abs(p0[0] - x) < 1e-9) return { t: t0, ...b.at(t0), kind: 'passes' };
+  const t = firstCross((t) => { const q = b.at(t); return q ? q.p[0] - x : null; }, t0, H);
+  if (t == null) return null;
+  const q = b.at(t); return { t, p: q.p, v: q.v, kind: 'passes' };
+}
+
 /** how long the run goes on for looking (a vehicle driving for ever: long enough for anything to meet it) */
 const horizon = (run) => Math.max(Number.isFinite(run.end) ? run.end : 0, 1) * 1.5 + 60;
 
@@ -509,15 +534,36 @@ function highest(run, thing, after = 0, before = Infinity) {
   let best = -Infinity, tb = 0;
   const end = Math.min(Number.isFinite(run.end) && run.end > after ? run.end : after + 10, before);
   for (let i = 0; i <= 4000; i++) { const t = after + ((end - after) * i) / 4000, s = b.at(t); if (s && s.p[1] > best) { best = s.p[1]; tb = t; } }
+  // (its own moments too — where it stops, turns, tops out — which a long run's samples can step over)
+  for (const e of run.events) if (e.body === thing && e.t >= after && e.t <= end) { const s = b.at(e.t); if (s && s.p[1] > best) { best = s.p[1]; tb = e.t; } }
   return { y: best, t: tb };
 }
 
 /** answer each ask from the run (all numbers the engine's) */
 export function answer(S, run, compiled) {
   const out = [];
+  // its mass: given, else the forces block's, else a typical one for what it is (said once, as assumed)
+  const massFor = (id) => {
+    const i = (S.things || []).findIndex((x) => x.id === id), t = S.things?.[i];
+    if (fin(t?.mass) && t.mass > 0) return t.mass;
+    const k = massOf(t?.is) ?? massOf(id) ?? 1;
+    const said = `its mass is ${k} kg, typical for ${/^[aeiou]/i.test(t?.is || '') ? 'an' : 'a'} ${t?.is || 'thing like it'} (not given)`;
+    if (!(compiled.assumed ||= []).includes(said)) {
+      compiled.assumed.push(said);
+      if (i >= 0) (compiled.fills ||= []).push({ text: said, path: `things[${i}].mass`, value: k, unit: 'kg', word: 'mass' });
+    }
+    return k;
+  };
   for (const a of S.asks || []) {
     const thing = a.thing || S.things?.[0]?.id, b = run.bodies[thing];
-    if (!b) { out.push({ ask: a, ok: false, why: `nothing called “${thing}”` }); continue; }
+    if (!b) {
+      // a piece of the course asked about ("the height of the drop", "how long is the ramp"): the piece itself, as solved
+      const pc = (S.course || []).find((p) => p && ((p.id || p.piece) === thing || p.is === thing || p.piece === thing));
+      const k = { height: 'height', 'max height': 'height', drop: 'height', depth: 'depth', length: 'length', distance: 'length', angle: 'angle', gap: 'gap', width: 'gap' }[a.q];
+      const v = pc && k ? (fin(pc[k]) ? pc[k] : k === 'height' && fin(pc.depth) ? pc.depth : null) : null;
+      if (fin(v)) { out.push({ ask: a, ok: true, value: v, unit: k === 'angle' ? '°' : 'm' }); continue; }
+      out.push({ ask: a, ok: false, why: `nothing called “${thing}”` }); continue;
+    }
     const start = run.events.find((e) => e.body === thing && e.kind === 'released') || { t: 0, ...b.at(0) };
     const DRIVING = ['driving force', 'tension', 'thrust', 'lift', 'engine force', 'braking force'];
     const at = a.at || (['angle', 'acceleration', 'force', ...DRIVING].includes(a.q) ? 'start' : 'lands');   // ("at what angle must it be fired": the launch; "its acceleration": as it sets off)
@@ -532,7 +578,7 @@ export function answer(S, run, compiled) {
       : at && typeof at === 'object' && fin(at.distance) ? atDistance(run, thing, start.p, at.distance)
       : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height < 0 || at.from === 'start' ? start.p[1] + at.height : at.height, at.dir, start.t)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
-      : eventFor(run, thing, at, a.n);
+      : eventFor(run, thing, at, a.n) || passes(run, thing, at, compiled, start.t);
     if (E?.miss != null) { out.push({ ask: a, ok: true, value: null, why: `they never meet: when level they are ${num3(E.miss)} m apart`, miss: E.miss, t: E.t }); continue; }
     // (a height asked at a moment that never comes is not the greatest height)
     const atAMoment = a.at && !['lands', 'top', 'highest', 'max', 'peak'].includes(a.at);
@@ -546,7 +592,11 @@ export function answer(S, run, compiled) {
         const alongPiece = !a.from && a.along && !['ground', 'slope', 'surface'].includes(a.along) && compiled.anchors[a.along] ? a.along : null;
         const anchorAt = (a.from && (compiled.anchors[a.from] || compiled.anchors[String(a.from).split('.')[0]])) || (alongPiece && compiled.anchors[alongPiece]);
         const evFrom = fin(a.fromLanding) ? eventFor(run, thing, 'lands', a.fromLanding) : null;
-        const ref = a.from && run.bodies[a.from] ? run.bodies[a.from].at(E.t).p : anchorAt ? [anchorAt[0], anchorAt[1], 0] : evFrom ? evFrom.p : a.from === 'start' ? b.at(0).p : start.p;
+        // (it slid or rolled first, then flew: "lands 2 m away" is from where it left the surface, the edge or the lip)
+        const steps0 = compiled.world.bodies[thing]?.steps || [];
+        const tookOff = !a.from && !alongPiece && E && ['lands', 'land', 'landing'].includes(at) && ['slide', 'follow'].includes(steps0[0]?.kind)
+          ? run.events.filter((e) => e.body === thing && e.t < E.t - 1e-9 && ['leaves', 'end', 'distance', 'released', 'edge'].includes(e.kind)).at(-1) : null;
+        const ref = a.from && run.bodies[a.from] ? run.bodies[a.from].at(E.t).p : anchorAt ? [anchorAt[0], anchorAt[1], 0] : evFrom ? evFrom.p : a.from === 'start' ? b.at(0).p : tookOff ? tookOff.p : start.p;
         // along a slope (it stops, reaches the end, meets the spring): the distance along it; through the air: over the ground
         // (it lands on a slope: "how far down the slope" — measured along it)
         const landSf = E.kind === 'lands' && compiled.world?.surfaces?.find((q) => q.id === E.on);
@@ -595,9 +645,12 @@ export function answer(S, run, compiled) {
         const h = 1e-4, [t0, t1] = E.t >= 2 * h ? [E.t - 2 * h, E.t - h] : [E.t + h, E.t + 2 * h];
         const v0 = b.at(t0)?.v, v1 = b.at(t1)?.v;
         if (!v0 || !v1) { value = null; break; }
-        const acc = vec.len(vec.sub(v1, v0)) / (t1 - t0);
-        if (a.q === 'acceleration') { value = acc; unit = 'm s^-2'; }
-        else { value = (compiled.world.bodies[thing]?.m ?? 1) * acc; unit = 'N'; }
+        const dv = vec.sub(v1, v0), acc = vec.len(dv) / (t1 - t0), sp = vec.len(v1);
+        // along its own line (a car braking, a lift slowing) it is signed: negative while it slows down
+        const along = sp > 1e-9 ? (dv[0] * v1[0] + dv[1] * v1[1] + dv[2] * v1[2]) / sp / (t1 - t0) : acc;
+        const signed = Math.abs(Math.abs(along) - acc) < 1e-6 * Math.max(1, acc) ? along : acc;
+        if (a.q === 'acceleration') { value = signed; unit = 'm s^-2'; }
+        else { value = massFor(thing) * acc; unit = 'N'; }
         break;
       }
       case 'driving force': case 'tension': case 'thrust': case 'lift': case 'engine force': case 'braking force': {
@@ -606,7 +659,7 @@ export function answer(S, run, compiled) {
         const v0 = b.at(t0)?.v, v1 = b.at(t1)?.v;
         if (!v0 || !v1) { value = null; break; }
         const av = vec.sub(v1, v0).map((c) => c / (t1 - t0)), vv = vec.len(v1) > 1e-9 ? v1 : av;
-        const L = vec.len(vv) || 1, u = vv.map((c) => c / L), m = compiled.world.bodies[thing]?.m ?? 1;
+        const L = vec.len(vv) || 1, u = vv.map((c) => c / L), m = massFor(thing);
         value = m * (av[0] * u[0] + av[1] * u[1] + av[2] * u[2]) + m * (compiled.world.g ?? 9.8) * u[1];
         if (a.q === 'braking force') value = -value;
         unit = 'N'; break;
@@ -669,6 +722,32 @@ export function normalise(S0) {
   const S = { ...S0, asks: S0.asks && !Array.isArray(S0.asks) ? [S0.asks] : S0.asks, given: S0.given && !Array.isArray(S0.given) ? [S0.given] : S0.given };
   // "it travels 2.5 m up the plane before stopping", written as a speed of 0 at 2.5 m: where it stops
   if (Array.isArray(S.given)) S.given = S.given.map((g) => (g && g.speed === 0 && g.at && typeof g.at === 'object' && fin(g.at.distance) ? (({ speed, at, ...r }) => ({ ...r, at: 'stops', distance: at.distance }))(g) : g));
+  // a car skidding to a stop with both its deceleration and the road's μ unknown: one unknown, μ (the skid gives a = μg)
+  for (const t of S.things || []) {
+    const road = (S.course || []).find((p) => PIECES[p?.piece]?.kind === 'flat' && p.mu === '?');
+    if (road && t?.moves && t.moves.accel === '?' && t.moves.until === 'stops') delete t.moves.accel;
+  }
+  // moving along a course that rises, falls or ends, with nothing said to drive it: it rolls along the course itself
+  // (up the hill until it stops, off the edge), not on in a straight line through it
+  if ((S.course || []).some((p) => ['rise', 'fall', 'drop', 'gap', 'spring'].includes(PIECES[p?.piece]?.kind)))
+    S.things = (S.things || []).map((t) => {
+      const m = t?.moves;
+      if (!m || t.launch || t.start?.in || t.start?.hangs || (Array.isArray(t.story) && t.story.length) || !fin(m.speed) || m.speed <= 0) return t;
+      if (m.accel != null || m.force != null || m.thrust != null || m.resistance != null || /^(up|down)$/.test(m.dir || '') || m.until !== 'stops') return t;
+      const { moves, ...rest } = t;
+      return { ...rest, launch: { speed: m.speed, ...(m.dir ? { dir: m.dir } : {}) } };
+    });
+  // a force with "accel": 0 beside it is a force: the engine finds the acceleration from it
+  for (const t of S.things || []) for (const o of [t?.moves, ...(Array.isArray(t?.story) ? t.story : [])])
+    if (o && o.accel === 0 && (fin(o.force) || fin(o.thrust))) delete o.accel;
+  // one fact said with two numbers ("it lands 2 s later, 30 m away") is two facts: each fixes its own "?"
+  if (Array.isArray(S.given)) S.given = S.given.flatMap((g) => {
+    const FACTS = ['time', 'distance', 'height', 'speed', 'angle', 'compression', 'heard'];
+    const has = g && !g.q && g.value == null ? FACTS.filter((k) => fin(g[k])) : [];
+    if (has.length < 2) return [g];
+    const rest = Object.fromEntries(Object.entries(g).filter(([k]) => !FACTS.includes(k)));
+    return has.map((k) => ({ ...rest, [k]: g[k] }));
+  });
   // a spring nobody gave the stiffness of: fixed by a compression the question gives, or else a usual one, said
   const compressionGiven = (S.given || []).some((g) => fin(g?.compression)) || (S.things || []).some((t) => (t?.story || []).some((st, i) => i > 0 && st?.do === 'spring' && fin(st.compressed)));
   if (Array.isArray(S.course)) S.course = S.course.map((p) => (p?.piece === 'spring' && p.k == null ? (compressionGiven ? { ...p, k: '?' } : { ...p, k: REAL_SIZE.k, kAssumed: true }) : p));

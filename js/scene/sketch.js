@@ -73,6 +73,28 @@ export function checkSketch(sk) {
  * @returns {{ ok: true, answers, assumed, steps, values, motion, unknown } | { ok: false, errors }}
  */
 export function solveSketch(sk) {
+  // masses (or lengths, speeds) given as a letter — "masses m and 2m": solve at m = 1 and m = 2; an answer that
+  // does not change does not depend on m, one that doubles is so much times m, and is said so
+  const LET = /^\s*(\d+(?:\.\d+)?)?\s*\*?\s*([a-zA-Z])\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*$/;
+  const L = (sk?.quantities || []).map((q) => typeof q?.value === 'string' && q.value !== '?' && LET.exec(q.value)?.[2]).find(Boolean);
+  if (!L) return solveFixed(sk);
+  const at = (x) => ({ ...sk, quantities: sk.quantities.map((q) => {
+    const m = typeof q?.value === 'string' && LET.exec(q.value);
+    return m && m[2] === L ? { ...q, value: (m[1] ? +m[1] : 1) * x / (m[3] ? +m[3] : 1), per: L } : q;
+  }) });
+  const r1 = solveFixed(at(1)), r2 = solveFixed(at(2));
+  if (!r1.ok || !r2.ok) return r1;
+  const close = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+  const answers = r1.answers.map((a, i) => {
+    const b = r2.answers[i];
+    if (!a.ok || !b?.ok || close(a.value, b.value)) return a;
+    if (close(b.value, 2 * a.value)) return { ...a, times: L };
+    return { ...a, ok: false, value: null, why: `it depends on ${L}` };
+  });
+  return { ...r1, answers, letter: L };
+}
+
+function solveFixed(sk) {
   const errors = checkSketch(sk);
   if (errors.length) return { ok: false, errors };
   const g = fin(sk.g) ? sk.g : 9.8;
@@ -83,7 +105,7 @@ export function solveSketch(sk) {
   const meta = new Map(qs.map((q) => [keyOf(q.sym, q.of), q]));
   // what the question asks: its "?"s and its asks, each found or said to be not fixed
   const want = [...qs.filter((q) => q.value === '?').map((q) => ({ sym: q.sym, of: q.of })), ...(Array.isArray(sk.asks) ? sk.asks : [])]
-    .filter((a, i, all) => a && all.findIndex((b) => b.sym === a.sym && (b.of || null) === (a.of || null)) === i);
+    .filter((a, i, all) => a && all.findIndex((b) => b && b.sym === a.sym && ((b.of || null) === (a.of || null) || !b.of || !a.of)) === i);
   const answers = want.map((a) => {
     const v = val(a.sym, a.of), m = meta.get(keyOf(a.sym, a.of));
     const base = { ask: { q: m?.say || a.say || a.sym, thing: a.of || null, sym: a.sym }, unit: unitOf(a.sym, m?.unit) };

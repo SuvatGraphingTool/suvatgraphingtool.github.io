@@ -106,19 +106,22 @@ function rootsIn(law, known, x) {
 
 /** laws that share unknowns, solved at once: every one must be linear in them; true if anything was found */
 function together(bound, values, steps) {
-  const live = bound.filter((B) => !B.dead && B.def.vars.some((v) => !values.has(B.map[v])));
-  const U = [...new Set(live.flatMap((B) => B.def.vars.map((v) => B.map[v]).filter((k) => !values.has(k))))];
-  if (U.length < 2 || live.length < U.length || U.length > 8) return false;
-  const rows = [];
-  for (const B of live) {
+  const live0 = bound.filter((B) => !B.dead && B.def.vars.some((v) => !values.has(B.map[v])));
+  const U0 = [...new Set(live0.flatMap((B) => B.def.vars.map((v) => B.map[v]).filter((k) => !values.has(k))))];
+  const lineOf = (B, U) => {
     const f = (x) => { const q = {}; for (const v of B.def.vars) { const k = B.map[v]; q[v] = values.has(k) ? values.get(k).value : x[U.indexOf(k)] ?? 0; } return B.def.f(q); };
     const z = U.map(() => 0), f0 = f(z), row = U.map((_, j) => { const e = z.slice(); e[j] = 1; return f(e) - f0; });
     // linear, or it is not for this: f(2e) and f(e_i + e_j) as a line would have them
     const lin = U.every((_, j) => { const e = z.slice(); e[j] = 2; return Math.abs(f(e) - f0 - 2 * row[j]) < 1e-9 * (1 + Math.abs(f0) + Math.abs(row[j])); })
       && U.every((_, i) => U.every((__, j) => { if (j <= i) return true; const e = z.slice(); e[i] = 1; e[j] = 1; return Math.abs(f(e) - f0 - row[i] - row[j]) < 1e-9 * (1 + Math.abs(f0)); }));
-    if (!lin) return false;
-    rows.push({ a: row, b: -f0, B });
-  }
+    return lin ? { a: row, b: -f0, B } : null;
+  };
+  // the laws that are linear in what they do not know, solved together; a law that is not (v² = u² + 2as) waits
+  // until they have given it all but one of its letters
+  const live = live0.filter((B) => lineOf(B, U0));
+  const U = [...new Set(live.flatMap((B) => B.def.vars.map((v) => B.map[v]).filter((k) => !values.has(k))))];
+  if (U.length < 2 || live.length < U.length || U.length > 8) return false;
+  const rows = live.map((B) => lineOf(B, U));
   // Gaussian elimination with pivoting, on as many rows as there are unknowns that are independent
   const n = U.length, A = rows.map((r) => [...r.a, r.b]);
   let rank = 0;
@@ -149,9 +152,26 @@ export const keyOf = (sym, of) => (of ? `${sym}@${of}` : sym);
  * @param g           gravity, if a law needs it and no quantity gives it
  * @returns {{ ok, values: Map key→{value, also?, from?}, steps: [{ law, says, sym, of, value, also? }], unknown: [keys], errors: [] }}
  */
-export function solveLaws(quantities = [], laws = [], { g = 9.8 } = {}) {
+export function solveLaws(quantities = [], laws0 = [], { g = 9.8 } = {}) {
   const errors = [];
   const values = new Map(), wanted = new Set();
+  // a letter bound to a number ("u": 0) is that number; to a sum ("F": "W_B - T") a quantity of its own, tied by its sum
+  const extra = [], laws = (Array.isArray(laws0) ? laws0 : []).map((L) => {
+    if (!L?.bind || typeof L.bind !== 'object') return L;
+    const bind = { ...L.bind };
+    for (const [v, to] of Object.entries(bind)) {
+      if (fin(to)) { bind[v] = `#${to}`; values.set(`#${to}`, { value: to, std: true }); continue; }
+      if (typeof to !== 'string' || !/[A-Za-z_][\w@]*\s*[-+]|[-+]\s*[A-Za-z_\d]/.test(to.trim().replace(/^-/, '0-'))) continue;
+      const terms = [...to.replace(/\s+/g, '').matchAll(/([+-]?)(\d*\.?\d*)\*?([A-Za-z_][\w@]*)/g)].map((m) => ({ c: (m[1] === '-' ? -1 : 1) * (m[2] ? +m[2] : 1), name: m[3] }));
+      if (!terms.length || terms.map((t) => `${t.c}${t.name}`).join('').length < 2) continue;
+      const name = `(${to.replace(/\s+/g, '')})`;
+      bind[v] = name;
+      const vars = ['R', ...terms.map((_, i) => `x${i}`)];
+      extra.push({ law: `sum of ${name}`, bind: Object.fromEntries([['R', name], ...terms.map((t, i) => [`x${i}`, t.name])]),
+        def: { vars, f: (q) => q.R - terms.reduce((a, t, i) => a + t.c * q[`x${i}`], 0), says: `${name.slice(1, -1)}`, what: 'as the question puts it' } });
+    }
+    return { ...L, bind };
+  });
   for (const q of quantities) {
     if (!q || typeof q.sym !== 'string') continue;
     const k = keyOf(q.sym, q.of);
@@ -161,7 +181,7 @@ export function solveLaws(quantities = [], laws = [], { g = 9.8 } = {}) {
   // each law with its letters bound to quantities
   const declared = new Set(quantities.filter((q) => q && typeof q.sym === 'string').map((q) => keyOf(q.sym, q.of)));
   // every name a law is bound to (an in-between quantity such as W1 or F2, never declared), and a thing's number
-  const named = new Set(laws.flatMap((L) => Object.values(L?.bind || {}).filter((x) => typeof x === 'string')));
+  const named = new Set([...laws, ...extra].flatMap((L) => Object.values(L?.bind || {}).filter((x) => typeof x === 'string')));
   const things = [...new Set([...quantities.map((q) => q?.of), ...laws.map((L) => L?.of)].filter(Boolean))];
   const suffixOf = (of) => {
     if (!of) return null;
@@ -171,8 +191,8 @@ export function solveLaws(quantities = [], laws = [], { g = 9.8 } = {}) {
     const i = things.indexOf(of); return i >= 0 && things.length > 1 ? String(i + 1) : null;
   };
   const bound = [];
-  laws.forEach((L, i) => {
-    const def = LAWS[L?.law];
+  [...laws, ...extra].forEach((L, i) => {
+    const def = L?.def || LAWS[L?.law];
     if (!def) { errors.push({ code: 'unknown-law', path: `sketch.laws[${i}]`, hint: `“${L?.law}” is not a law here. Use one of: ${Object.keys(LAWS).join(', ')}.` }); return; }
     const map = {};
     for (const v of def.vars) {
