@@ -299,6 +299,23 @@ function spring(st, step, W, tl, B) {
   return { ok: true, seg: { kind: 'spring', link: step.link, t0: st.t, t1: st.t + T, at }, end: { t: st.t + T, p: at(st.t + T).p, v: [0, 0, 0] }, event: { kind: 'compressed', compression: xmax } };
 }
 
+/** fired by a spring held compressed by x0: along `dir`, gravity along it and friction against it; leaves at the spring's natural length */
+function fire(st, step, W, tl, B) {
+  const k = W.links[step.link];
+  if (!k || k.kind !== 'spring' || !(k.k > 0)) return fail('unknown-link', step, `There is no spring called “${step.link}” with a stiffness.`);
+  const x0 = step.x0, m = B.m ?? 1, g = W.g, mu = fin(step.mu) ? step.mu : 0;
+  if (!(x0 > 0)) return fail('not-compressed', step, 'Say how far the spring is compressed.');
+  let d = v3(step.dir || [1, 0, 0]); d = mul(d, 1 / len(d));
+  const w = Math.sqrt(k.k / m), A = -g * d[1] - mu * g * Math.hypot(d[0], d[2]), sA = A / (w * w), amp = x0 + sA;
+  if (!(amp > 0) || k.k * x0 + m * A <= 0) return fail('not-enough', step, 'The spring is not strong enough to move it.');
+  const c = sA / amp;
+  if (c < -1) return fail('stops-short', step, 'It stops before the spring reaches its natural length.');
+  const T = Math.acos(Math.max(-1, Math.min(1, c))) / w;
+  const at = (t) => { const tt = Math.min(Math.max(t - st.t, 0), T), s = x0 + sA - amp * Math.cos(w * tt); return { p: add(st.p, mul(d, s - x0)), v: mul(d, amp * w * Math.sin(w * tt)) }; };
+  const end = at(st.t + T);
+  return { ok: true, seg: { kind: 'fire', link: step.link, t0: st.t, t1: st.t + T, at }, end: { t: st.t + T, ...end }, event: { kind: 'fired' } };
+}
+
 /** at rest (or hanging still) */
 function wait(st, step) {
   const u = step.until || {};
@@ -307,7 +324,7 @@ function wait(st, step) {
   return { ok: true, seg: { kind: 'wait', t0: st.t, t1: T, at }, end: fin(T) ? { t: T, p: st.p.slice(), v: [0, 0, 0] } : null, event: fin(T) ? { kind: 'time' } : null, hitBy: u.hitBy };
 }
 
-const STEPS = { fly, drive, ride, slide, swing, spring, wait };
+const STEPS = { fly, drive, ride, slide, swing, spring, wait, fire };
 
 /** where a body is at time t on its timeline so far, or null */
 export function sample(tl, t) {
@@ -361,14 +378,18 @@ export function runWorld(world) {
       }
       if (step.kind === 'bounce') {
         // off the surface it last landed on: the part of its velocity into the surface turned round and scaled by e
-        const last = events.filter((e) => e.body === id && e.kind === 'lands').at(-1), sf = last && W.surfaces.find((q) => q.id === last.on);
-        if (!sf) return fail('nothing-to-bounce-off', step, 'It bounces only after it lands on a surface.');
+        // off a surface it was sent at, or the one it last landed on; with neither, straight back (a wall it was sliding into)
+        const last = events.filter((e) => e.body === id && e.kind === 'lands').at(-1);
+        const sf = (step.on && W.surfaces.find((q) => q.id === step.on || q.id.startsWith(`${step.on}.`))) || (last && W.surfaces.find((q) => q.id === last.on));
         const e = fin(step.e) ? step.e : 1;
         if (!(e >= 0 && e <= 1)) return fail('bad-e', step, 'The coefficient of restitution is from 0 to 1.');
-        let n = [-(sf.y2 - sf.y1), sf.x2 - sf.x1, 0]; const nl = len(n); n = mul(n, 1 / nl);
-        const vn = dot(S.cur.v, n);
-        S.cur = { ...S.cur, v: sub(S.cur.v, mul(n, (1 + e) * vn)) };
-        events.push({ body: id, step: S.i, t: S.cur.t, kind: 'bounces', on: sf.id, e, p: S.cur.p, v: S.cur.v });
+        if (sf) {
+          let n = [-(sf.y2 - sf.y1), sf.x2 - sf.x1, 0]; const nl = len(n); n = mul(n, 1 / nl);
+          const vn = dot(S.cur.v, n);
+          S.cur = { ...S.cur, v: sub(S.cur.v, mul(n, (1 + e) * vn)) };
+        } else S.cur = { ...S.cur, v: mul(S.cur.v, -e) };
+        S.cur.from = null;
+        events.push({ body: id, step: S.i, t: S.cur.t, kind: 'bounces', on: sf?.id ?? null, e, p: S.cur.p, v: S.cur.v });
         S.i++; moved = true; continue;
       }
       if (step.kind === 'collide') {
@@ -378,9 +399,19 @@ export function runWorld(world) {
         const os = state[o], oseg = tl[o].segs[tl[o].segs.length - 1];
         if (!oseg) continue;   // the struck body is placed first
         if (oseg.kind !== 'wait' || oseg.t1 !== Infinity) return fail('target-not-waiting', step, `“${o}” must be at rest, waiting to be hit.`);
-        const t = S.cur.t, uA = S.cur.v, sp = len(uA);
+        let t = S.cur.t; const uA = S.cur.v, sp = len(uA);
         if (!(sp > EPS)) return fail('not-moving', step, 'It is at rest when it should strike.');
-        const d = mul(uA, 1 / sp), oB = sample(tl[o], t), uB = dot(oB.v, d);
+        const d = mul(uA, 1 / sp);
+        // still short of it: on along the floor at its speed until they touch
+        const gap = dot(sub(sample(tl[o], t).p, S.cur.p), d);
+        const lastSeg = tl[id].segs.at(-1);
+        if (gap > 1e-6 && (!lastSeg || ['slide', 'drive', 'follow'].includes(lastSeg.kind))) {   // (a bob on a swing strikes where its swing ends)
+          const p0 = S.cur.p.slice(), t0 = t, T = gap / sp;
+          tl[id].segs.push({ kind: 'coast', t0, t1: t0 + T, at: (tt) => ({ p: add(p0, mul(uA, Math.max(0, tt - t0))), v: uA.slice() }) });
+          t = t0 + T; S.cur = { ...S.cur, t, p: add(p0, mul(uA, T)) };
+          if (oseg.t1 !== Infinity) return fail('target-not-waiting', step, `“${o}” must be at rest, waiting to be hit.`);
+        }
+        const oB = sample(tl[o], t), uB = dot(oB.v, d);
         const mA = B.m, mB = other.m, e = fin(step.e) ? step.e : 1;
         if (!(mA > 0) || !(mB > 0)) return fail('no-mass', step, 'A collision needs both masses.');
         if (!(e >= 0 && e <= 1)) return fail('bad-e', step, 'The coefficient of restitution is from 0 to 1.');
@@ -393,6 +424,7 @@ export function runWorld(world) {
         os.i++;
         os.waitingFor = null;
         events.push({ body: id, step: S.i, t, kind: 'collides', with: o, p: S.cur.p, v: S.cur.v, vOther: os.cur.v, e });
+        events.push({ body: o, step: os.i - 1, t, kind: 'collides', with: id, p: os.cur.p, v: os.cur.v, e });
         S.i++; moved = true; continue;
       }
       if (step.kind === 'follow') {

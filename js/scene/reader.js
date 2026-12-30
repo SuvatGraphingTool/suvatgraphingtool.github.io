@@ -73,7 +73,8 @@ THINGS: {"id","is","mass"?, "start", "launch"?, "moves"?, "story"?}
   "slide" {"on": piece id, "mu"?, "until"?: "end"|"stops"|{"distance"}}
   "swing" {"on": link id, "until": "bottom"|"top"|"turn"|{"angle"}}
   "spring" {"on": spring id, "until"?: "leaves"}   into a spring until it is most compressed; with until "leaves", back out again (the speed it bounces back with)
-  "hit" {"thing", "e"}                collide with another thing (e = coefficient of restitution)
+  "hit" {"thing", "e"}                collide with another thing (e = coefficient of restitution); it travels to it first if they are apart. "thing" may be a piece of the course (a wall box, the floor, a trampoline) to bounce off it
+  "spring" {"on": spring id, "compressed": metres, "angle"?}   a spring gun: held compressed, then let go (it leaves at the spring's natural length)
   "wait" {"until": "hit", "by": thing} stay still until hit
   Without a story: a thing in a vehicle rides, is released (with its launch) and flies; a thing hanging swings to the bottom; a thing at a slope's top slides; a launched thing flies; a thing up in the air falls.
 
@@ -82,6 +83,8 @@ LINKS: {"id","is": "string|rod|spring", "length"?, "angle"?: degrees from straig
 ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|compression|heard|clearance", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet" or {"distance": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
  — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}.
+ — "when it is 1.8 m above the ground" = at {"height": 1.8} (on the way down; add "dir":"up" for the way up).
+ — "how far has the boat gone when the stone lands" = thing "boat", at "lands", "of": "stone".
  — "at the end" of a story (the angle a swing reaches, the distance a drive covers) = at "end": the last thing that happens to it.
  — "the second time it lands" = at "lands", n 2. "how high after the second bounce" = q "max height", afterBounce 2.
  — "how far from the car/the boat/the thrower" = distance with "from" that thing. "How far from the foot of the cliff / the ledge / the table" = "from": "cliff.edge" (or that piece's anchor), along "ground". "How far up the second slope" = "from": "hill.bottom". "Distance between the first and second bounce" = "fromLanding": 1, at "lands", n 2.

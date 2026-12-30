@@ -192,7 +192,9 @@ export function sceneLike(result, { title = '' } = {}) {
   const ids = Object.keys(run.bodies);
   if (!ids.length) return null;
   const g = run.g || W.g || 9.8;
-  const tMax = run.end > 1e-6 ? run.end : 2;
+  // (a splash heard: the film runs on until it is, as the question gives it — the sound's own rise up the well)
+  const heardAt = (S.given || []).map((q) => q.heard).find(fin);
+  const tMax = Math.max(run.end > 1e-6 ? run.end : 2, fin(heardAt) && heardAt > run.end ? heardAt : 0);
 
   // the one the question is about first: the camera goes with it, and the ending is its
   const asked = (S.asks || []).map((a) => a.thing).find((id) => run.bodies[id]);
@@ -276,34 +278,23 @@ export function sceneLike(result, { title = '' } = {}) {
   if (!raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => b.family === 'bob')) box.yLo = 0;
   for (const b of bodies) if (b.ballR) { const r = Math.max(bw, bh) < 60 ? b.ballR : clamp(Math.max(bw, bh) * 0.004, b.ballR, 0.2); b.size = { lift: r, r, top: 2 * r }; delete b.ballR; }
 
-  // ── the setting: outdoors at the hour that suits it, or a laboratory for a rig that fits on a bench
+  // ── the setting: outdoors at the golden hour (low warm sun, long shadows), or a laboratory for a rig that fits on a bench
   const indoor = !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
-  let backdrop = 'field', mood = 'evening', set = null, ground = null;
+  let backdrop = 'field', mood = 'sunset', ground = null;
   if (indoor) backdrop = 'room';
-  else if (hasWell) { backdrop = 'hill'; mood = 'day'; }
-  else if (waterLow) { backdrop = 'sea'; mood = 'sunset'; if (standsUp && (first.is || 'cliff') === 'cliff') set = 'coast'; }
-  else if (snow) { mood = 'day'; ground = '#eef2f6'; }
-  else if (air || road) mood = 'day';
+  else if (hasWell) backdrop = 'hill';
+  else if (waterLow) backdrop = 'sea';
+  else if (snow) ground = '#e9eef6';
   const props = [];
   if (standsUp) {
+    // (a cliff is the course's own, layered rock with the surf at its foot: js/render/course3d.js; the rest the stage stands up)
     const what = first.is || 'cliff', x = first.edge[0], h = first.edge[1];
-    if (what === 'cliff') props.push({ kind: 'cliff', x, h, ...(waterLow ? {} : { sea: false, rock: true }) });
-    else if (what === 'tower') props.push({ kind: 'tower', x, h, w: Math.max(2.4, Math.min(12, h * 0.2)) });
+    if (what === 'tower') props.push({ kind: 'tower', x, h, w: Math.max(2.4, Math.min(12, h * 0.2)) });
     else if (what === 'table') props.push({ kind: 'table', x, h });
     else if (what === 'bridge') props.push({ kind: 'deck', x, h });
-    else props.push({ kind: 'building', x, h, w: Math.max(6, Math.min(24, h * 0.5)) });
+    else if (what !== 'cliff') props.push({ kind: 'building', x, h, w: Math.max(6, Math.min(24, h * 0.5)) });
   }
-
-  // the camera stands on the low side, looking up at what is high: the land to either side of the motion
-  const mid = (xLo + xHi) / 2, span = Math.max(bw, 20);
-  const leftH = heightAt(land, mid - span * 0.6) + (standsUp && first.edge[0] > mid - span * 0.6 ? first.edge[1] : 0), rightH = heightAt(land, mid + span * 0.6);
-  const lowY = Math.min(...bodies.flatMap((b) => [b.pos(0).y, b.pos(tMax).y]));
-  const yaw = hasWell ? 16 : indoor ? 20 : leftH > lowY + 3 && leftH > rightH + 3 ? -32 : rightH > lowY + 3 && rightH > leftH + 3 ? 32 : 28;
-  const cam = { fit: true, yaw, pitch: hasWell ? 5 : air ? 6 : snow ? 10 : indoor ? 9 : 8, fov: indoor ? 40 : 46, lookY: hasWell ? 0.55 : 0.45, lim: 75, ...(indoor ? { frame: 1.12 } : {}) };
-
-  // the scale along the ground, where the ground is level under the motion
-  const level0 = land.length ? land.every((p) => Math.abs(p[1]) < 1e-6 || p[0] < xLo - 1 || p[0] > xHi + 1) : true;
-  const ruler = !hasWell && !indoor && level0 && !snow ? 0 : false;
+  const span = Math.max(bw, 20);
 
   // ── what the course builder needs (js/render/course3d.js): all of it the compiled scene's, placed
   const riders = [];
@@ -331,7 +322,6 @@ export function sceneLike(result, { title = '' } = {}) {
       else supports.push({ kind: 'wall', x: p0.x, y: under, top: p0.y });
     } else supports.push({ kind: b.family === 'creature' ? 'rock' : 'wall', x: p0.x, y: under, top: p0.y, key: b.key, len: b.family === 'creature' ? (CREATURE[b.noun] || CREATURE.goat).L : 0.9 });
   }
-  // throwers are the stage's own people (js/render/world3d.js 'person' props), who throw what is beside them
   for (const s of supports) if (s.kind === 'thrower') props.push({ kind: 'person', x: s.x - 0.5, y: s.y });
 
   const links = Object.entries(W.links || {}).map(([id, l]) => ({ id, ...l, holds: Object.entries(W.bodies).filter(([, B]) => (B.steps || []).some((s) => s.link === id)).map(([k]) => k) }));
@@ -343,31 +333,190 @@ export function sceneLike(result, { title = '' } = {}) {
     const axisY = (sh?.from[1] ?? 0) + Math.max(0.12, (users[0]?.b?.side || 0.3) / 2);
     return { id: l.id, contact: sh ? sh.from.slice() : [0, 0], axisY, len0: clamp(most * 2.6, 0.6, 2.6), coilR: clamp((users[0]?.b?.side || 0.3) * 0.32, 0.06, 0.25), compression: comp, most, k: l.k };
   });
+  const groundY = (x) => Math.max(heightAt(land, x), standsUp && x < first.edge[0] ? first.edge[1] : 0);
+
+  // ── staging the makers: where a crane's mast stands (on the high ground beside its pivot, back from the motion)
+  const cranes = links.filter((l) => (l.kind === 'string' || l.kind === 'rod') && l.L > 5).map((l) => {
+    const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1, xm = P0[0] + side * 9, zm = -4.5, yb = groundY(xm);
+    return { link: l.id, pivot: P0, xm, zm, yb, jibY: P0[1] + 0.9, yTop: P0[1] + 2.4, counter: 8, side };
+  });
+
+  // ── the things that make the motion and the things it lands on: they are in the picture from the start
+  const parts = [];   // boxes { x0, x1, y0, y1, z0, z1 }
+  const part = (x0, x1, y0, y1, z0 = -1, z1 = 1) => parts.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0: Math.min(y0, y1), y1: Math.max(y0, y1), z0, z1 });
+  for (const b of bodies) for (const t of [0, b.t0, b.tEnd]) {
+    const q = b.pos(t), s = b.size || { r: 0.2, top: 0.4 }, r = b.family === 'plane' ? 17 : b.family === 'train' ? 8 : s.r;
+    part(q.x - r, q.x + r, q.y - (b.family === 'plane' ? 1 : 0), q.y + (b.family === 'plane' ? 12 : s.top), q.z - 1, q.z + 1);
+  }
+  const landing = run.events.filter((e) => e.kind === 'lands' && fin(e.t));
+  for (const s of shapes) {
+    if (s.piece === 'box') part(s.from[0], s.from[0] + s.length, s.from[1], s.from[1] + s.height, -1.3, 1.3);
+    else if (s.piece === 'ramp' || ((s.piece === 'slope' || s.piece === 'hill') && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT)) part(s.from[0], s.to[0], s.from[1], s.to[1], -1.5, 1.5);
+    else if (s.piece === 'well') part(s.from[0] - 2.8, s.from[0] + s.width + 2.8, s.from[1] - s.depth - 1.2, s.from[1] + 3.3, -1, 1);
+    else if (s.piece === 'spring') part(s.from[0], s.from[0] + 1.4, s.from[1], s.from[1] + 1.2);
+  }
+  for (const e of landing) part(e.p[0] - 2, e.p[0] + 2, e.p[1], e.p[1] + 1);
+  for (const s of supports) part(s.x - 1, s.x + 0.6, s.y, Math.max(s.top ?? s.y, s.y + (s.kind === 'thrower' ? 1.9 : 0)));
+  for (const c of cranes) part(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
+  for (const l of links) if (l.pivot && l.L <= 5) part(l.pivot[0] - l.L * 0.9, l.pivot[0] + l.L * 0.9, groundY(l.pivot[0]), l.pivot[1] + 0.12, -0.3, 0.3);
+  const F = { x0: Math.min(...parts.map((q) => q.x0)), x1: Math.max(...parts.map((q) => q.x1)), y0: Math.min(...parts.map((q) => q.y0)), y1: Math.max(...parts.map((q) => q.y1)), z0: Math.min(...parts.map((q) => q.z0)), z1: Math.max(...parts.map((q) => q.z1)) };
+  // (padded 15% every way)
+  const fw = F.x1 - F.x0, fh = F.y1 - F.y0;
+  F.x0 -= fw * 0.075; F.x1 += fw * 0.075; F.y0 = Math.max(F.y0 - fh * 0.075, hasWell ? -Infinity : Math.min(F.y0, groundY((F.x0 + F.x1) / 2))); F.y1 += fh * 0.075;
+  // the stage's own box (the sun's reach, its shadows, the scale along the ground) holds all of it too
+  box.xLo = Math.min(box.xLo, F.x0); box.xHi = Math.max(box.xHi, F.x1); box.yHi = Math.max(box.yHi, F.y1); if (!indoor) box.yLo = Math.max(0, Math.min(box.yLo, F.y0));
+
+  // ── how it is looked at
+  const across = Math.max(...bodies.map((b) => { let lo = Infinity, hi = -Infinity; for (let j = 0; j <= 60; j++) { const z = b.pos((tMax * j) / 60).z; lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo; }));
+  const inclines = shapes.filter((s) => s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill');
+  const train = bodies.find((b) => b.family === 'train');
+  const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : train ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
+  const look0 = { well: [0, 1, 52, 0.78, 0.86], air: [0, 2, 40, 0.8, 0.82], lab: [14, 9, 35, 0.72, 0.8], coast: [16, 1, 48, 0.75, 0.82], track: [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 26, 40, 0.75, 0.78], field: [10, 7, 40, 0.75, 0.8] }[kind];
+  const [yaw, pitch, fov, fillW, fillH] = look0;
+  const floor = (x) => (plan.land ? groundY(x) + plan.land.rough * 0.5 + 1.6 : hasWell ? -Infinity : (waterLow ? 3 : 1.2));
+  const zMid = (F.z0 + F.z1) / 2;
+  const trackW = train ? Math.max(24, (train.size?.r || 7) * 3.2) : 0;
+  const place = ({ aspect = 1.6, t = 0 } = {}) => {
+    let B = F;
+    if (kind === 'track') { const cx = train.pos(t).x + 1.5; B = { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
+    const c = fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
+    return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
+  };
+  const ref = place({ aspect: 1.6, t: 0 });
+  const frameH = 2 * ref.r * Math.tan((fov * RAD) / 2);
+
+  // the subject never smaller than about 4% of the picture's height: a ball, a stone, a parcel drawn larger than
+  // life up to a point, and a ring round it beyond that (scene.over)
+  for (const b of bodies) if (b.ballR) {
+    const want = frameH * 0.02, r = clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
+    b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
+  }
+  const sub = bodies[0];
+  if (sub.family === 'parcel') sub.vscale = clamp((frameH * 0.04) / (sub.side * 0.65), 1, 6);
 
   const plan = {
-    groundY: (x) => Math.max(heightAt(land, x), standsUp && x < first.edge[0] ? first.edge[1] : 0),
+    groundY,
     land: raised && !hasWell ? { pts: land, snow, rough: Math.min(14, span * 0.05) } : null,
     surfaces: W.surfaces || [], g,
-    shapes, links, springs, riders, supports, things: bodies,
+    shapes, links, springs, riders, supports, cranes, things: bodies,
     road: road ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200, z: -1.75 } : null,
     rails: rails ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200 } : null,
-    snow, indoor, hasWell, waterLow, standsUp, span, box, tMax,
-    events: run.events, landings: run.events.filter((e) => e.kind === 'lands'),
+    snow, indoor, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air,
+    events: run.events, landings: landing,
+    heard: heardAt, sound: S.given?.find((q) => fin(q.heard))?.c || 340,
   };
   const moments = [...new Set(run.events.filter((e) => MOMENT_KINDS.has(e.kind) && fin(e.t) && e.t > 1e-6 && e.t < tMax - 1e-6).map((e) => Math.round(e.t * 1e6) / 1e6))].sort((a, b) => a - b);
+
+  // the scale on the ground in front of everything standing on it, where the ground is level under the motion
+  const level0 = land.length ? land.every((p) => Math.abs(p[1]) < 1e-6 || p[0] < xLo - 1 || p[0] > xHi + 1) : true;
+  const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' ? 0 : false;
+  const rulerZ = Math.max(1.6, F.z1 + 0.4);
 
   return {
     kind: 'lab', any3: true, kit3: 'scene', id: `scene:${title || order.join('+')}`, tMax, bodies, units: ['m'], title, moments,
     scene: {
-      backdrop, mood, ...(set ? { set } : {}), ...(ground ? { ground } : {}), box, props, cam, ruler,
+      backdrop, mood, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, trees: false,
+      cam: { place, yaw, pitch, fov },
+      fog: { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
+      arrows: { max: 0.16, label: true },
       follow: [subject],
       ...(indoor ? { room: { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6) } } : {}),
       plan,
-      // (the camera never goes into the hillside: the land's height under it, and a little for its roll away from the motion)
-      ...(plan.land ? { under: (x) => plan.groundY(x) + plan.land.rough * 0.5 } : {}),
+      over: (g2, t, o) => overScene(g2, t, o, plan, bodies),
       build(c) { buildCourse(c, plan); },
     },
   };
+}
+
+/* ── framing: the camera that puts a box at a share of the picture, from a direction ─────────────── */
+
+/** Stand back along (yaw, pitch) from the middle of box B until all of it is inside fillW × fillH of the picture. */
+export function fit(B, { yaw = 0, pitch = 0, fov = 40, aspect = 1.6, fillW = 0.75, fillH = 0.8, z = 0 }) {
+  const look = [(B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, z];
+  const dir = [Math.sin(yaw * RAD) * Math.cos(pitch * RAD), Math.sin(pitch * RAD), Math.cos(yaw * RAD) * Math.cos(pitch * RAD)];
+  const corners = [];
+  for (const x of [B.x0, B.x1]) for (const y of [B.y0, B.y1]) for (const zz of [B.z0 ?? -1, B.z1 ?? 1]) corners.push([x, y, zz]);
+  const ty = Math.tan((fov * RAD) / 2), tx = ty * aspect;
+  const ok = (r) => {
+    const pos = look.map((v, i) => v + dir[i] * r), f = dir.map((v) => -v);
+    const rt = norm(cross(f, [0, 1, 0])), up = cross(rt, f);
+    for (const c of corners) {
+      const d = c.map((v, i) => v - pos[i]), depth = dot(d, f);
+      if (depth <= 0.1) return false;
+      if (Math.abs(dot(d, rt) / depth / tx) > fillW || Math.abs(dot(d, up) / depth / ty) > fillH) return false;
+    }
+    return true;
+  };
+  let lo = 0.1, hi = 1e6;
+  for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (ok(m)) hi = m; else lo = m; }
+  return { look, pos: look.map((v, i) => v + dir[i] * hi), r: hi, fov };
+}
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+
+/* ── what a scene says about itself over the picture: its angles, its arcs, a height bar, a ring round a small subject,
+   a pulse where something is let go and a ring where it lands. All of it the engine's numbers, placed. ── */
+function overScene(g, t, o, plan, bodies) {
+  const { at, D, P, L, flown, T, num } = o, h = D.h || 600, w = D.w || 960, ink = '#ffffff';
+  const line = (pts, { color = ink, width = 2, dash = null, alpha = 1 } = {}) => { const q = pts.filter((p) => p.seen); if (q.length < 2) return; g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.lineCap = 'round'; g.beginPath(); g.moveTo(q[0].x, q[0].y); for (const p of q.slice(1)) g.lineTo(p.x, p.y); g.stroke(); g.restore(); };
+  const shadowed = (fn) => { g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 4; fn(); g.restore(); };
+  // the angles of the slopes and ramps, as an arc from the level with the size in degrees
+  for (const s of plan.shapes) {
+    if (!(s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill') || !fin(s.angle)) continue;
+    const rise = s.to[1] > s.from[1], v = rise ? s.from : s.from, far = s.to, dx = Math.sign(far[0] - v[0]) || 1, a = (s.angle * Math.PI) / 180;
+    const R = Math.min(Math.hypot(far[0] - v[0], far[1] - v[1]) * 0.45, Math.max(1.2, plan.frame ? (plan.frame.x1 - plan.frame.x0) * 0.08 : 2));
+    const pts = []; for (let i = 0; i <= 24; i++) { const u = (i / 24) * a * (rise ? 1 : -1); pts.push(at(v[0] + dx * R * Math.cos(u), v[1] + R * Math.sin(u), 1.6)); }
+    const lvl = [at(v[0], v[1], 1.6), at(v[0] + dx * R * 1.35, v[1], 1.6)];
+    shadowed(() => { line(lvl, { color: ink, width: 1.6, dash: [5, 4], alpha: 0.9 }); line(pts, { color: ink, width: 2.2 }); });
+    const m = pts[12]; if (m?.seen) L.add(`${num(s.angle, 0)}°`, m.x + dx * 16, m.y + (rise ? -4 : 12), { color: ink, size: 14, weight: 800, align: dx > 0 ? 'left' : 'right', pri: 7, maxPush: 16 });
+  }
+  // a swing: the arc it can go round, dashed, from the pivot
+  for (const l of plan.links) {
+    if (!(l.kind === 'string' || l.kind === 'rod') || !l.pivot) continue;
+    for (const k of l.holds) {
+      const b = bodies.find((q) => q.key === k); if (!b) continue;
+      const sw = b.segs.filter((s) => s.kind === 'swing'); if (!sw.length) continue;
+      let lo = Infinity, hi = -Infinity;
+      for (const s of sw) for (let i = 0; i <= 30; i++) { const tq = s.t0 + ((Math.min(s.t1, plan.tMax) - s.t0) * i) / 30, q = b.pos(tq), th = Math.atan2(q.x - l.pivot[0], l.pivot[1] - q.y); lo = Math.min(lo, th); hi = Math.max(hi, th); }
+      const pts = []; for (let i = 0; i <= 48; i++) { const th = lo + ((hi - lo) * i) / 48; pts.push(at(l.pivot[0] + l.L * Math.sin(th), l.pivot[1] - l.L * Math.cos(th), l.pivot[2] || 0)); }
+      shadowed(() => line(pts, { color: ink, width: 1.8, dash: [6, 5], alpha: 0.85 }));
+      // and the angle it starts at, from the vertical
+      const th0 = (() => { const q = b.pos(sw[0].t0); return Math.atan2(q.x - l.pivot[0], l.pivot[1] - q.y); })();
+      if (Math.abs(th0) > 0.08) {
+        const Rr = l.L * 0.3, arc = []; for (let i = 0; i <= 16; i++) { const th = (th0 * i) / 16; arc.push(at(l.pivot[0] + Rr * Math.sin(th), l.pivot[1] - Rr * Math.cos(th), l.pivot[2] || 0)); }
+        const vert = [at(l.pivot[0], l.pivot[1], l.pivot[2] || 0), at(l.pivot[0], l.pivot[1] - Rr * 1.4, l.pivot[2] || 0)];
+        shadowed(() => { line(vert, { width: 1.4, dash: [4, 4], alpha: 0.8 }); line(arc, { width: 2 }); });
+        const m = arc[8]; if (m?.seen) L.add(`${num(Math.abs(th0) / RAD, 0)}°`, m.x + (th0 < 0 ? -10 : 10), m.y + 14, { color: ink, size: 14, weight: 800, align: th0 < 0 ? 'right' : 'left', pri: 7, maxPush: 16 });
+      }
+    }
+  }
+  // a height: a bar beside the drop, with its size (a plane's height, a cliff's, a well's depth)
+  for (const bar of plan.bars || []) {
+    const a = at(bar.x, bar.y0, bar.z || 0), b = at(bar.x, bar.y1, bar.z || 0); if (!a.seen || !b.seen) continue;
+    shadowed(() => {
+      line([a, b], { width: 2.2 });
+      for (const y of [bar.y0, bar.y1]) { const q = at(bar.x, y, bar.z || 0); line([{ ...q, x: q.x - 7 }, { ...q, x: q.x + 7 }], { width: 2.2 }); }
+      if (bar.step) for (let y = bar.y0 + bar.step; y < bar.y1 - bar.step * 0.3; y += bar.step) { const q = at(bar.x, y, bar.z || 0); line([{ ...q, x: q.x - 4 }, { ...q, x: q.x + 4 }], { width: 1.6 }); }
+    });
+    L.add(bar.label, (a.x + b.x) / 2 - 12, (a.y + b.y) / 2, { color: ink, size: 14, weight: 800, align: 'right', pri: 8, maxPush: 20 });
+  }
+  // the subject: a ring round it where it is small in the picture (never under 4% of the height, the ring included)
+  const sb = bodies[0], p = sb.pos(t), sz = sb.size || { lift: 0, r: 0.3 }, c = at(p.x, p.y + (sz.lift || 0), p.z || 0);
+  if (c.seen) {
+    const px = 2 * (sz.r || 0.3) * c.s, want = 0.04 * h;
+    if (px < want) { g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 5; g.beginPath(); g.arc(c.x, c.y, want / 2 + 3, 0, Math.PI * 2); g.stroke(); g.restore(); }
+  }
+  // a pulse where it is let go, a ring where it lands
+  for (const e of plan.events) {
+    if (!fin(e.t) || !(e.kind === 'released' || e.kind === 'lands' || e.kind === 'collides')) continue;
+    const age = t - e.t; if (age < 0 || age > 0.9 || (e.t < 1e-6 && e.kind === 'released')) continue;
+    const q = at(e.p[0], e.p[1], e.p[2] || 0); if (!q.seen) continue;
+    const u = age / 0.9, R = 10 + u * (e.kind === 'released' ? 26 : 44);
+    g.save(); g.globalAlpha = (1 - u) * 0.9; g.strokeStyle = e.kind === 'released' ? '#ffffff' : P.mark || '#ffd166'; g.lineWidth = 3 * (1 - u) + 1;
+    g.beginPath(); if (e.kind === 'lands') g.ellipse(q.x, q.y, R, R * 0.4, 0, 0, Math.PI * 2); else g.arc(q.x, q.y, R, 0, Math.PI * 2); g.stroke(); g.restore();
+  }
+  void w; void flown; void T;
 }
 
 export { landOf, heightAt, RAD };

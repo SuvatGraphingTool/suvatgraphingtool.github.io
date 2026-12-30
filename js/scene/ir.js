@@ -207,6 +207,9 @@ function layCourse(S, assumed) {
   // ground before the start, at the level the course starts, so something thrown backwards still lands
   const y0 = (surfaces[0]?.y1 ?? 0);
   surfaces.push({ id: 'behind', x1: -1e6, y1: y0, x2: 0, y2: y0, behind: true });
+  // and level ground on past the end of the course, at the level it ends, unless it already goes on for ever
+  const last = surfaces.filter((q) => !q.behind).reduce((m, q) => (Math.max(q.x1, q.x2) > Math.max(m?.x1 ?? -Infinity, m?.x2 ?? -Infinity) ? q : m), null);
+  if (last && Math.max(last.x1, last.x2) < 1e5) { const xe = Math.max(last.x1, last.x2), ye = last.x2 >= last.x1 ? last.y2 : last.y1; surfaces.push({ id: 'beyond', x1: xe, y1: ye, x2: 1e6, y2: ye, beyond: true }); anchors['beyond'] = [xe, ye]; }
   return { surfaces, anchors, shapes, low };
 }
 
@@ -352,8 +355,15 @@ function stageOf(st, t, byId, links, host, vel) {
     }
     case 'slide': return { kind: 'slide', on: st.on, mu: st.mu, until: until(st.until) };
     case 'swing': return { kind: 'swing', link: st.on, until: until(st.until) || { bottom: true } };
-    case 'spring': return { kind: 'spring', link: st.on, mu: st.mu, ...(st.until === 'leaves' || st.until === 'rebound' || st.until === 'back' ? { until: 'leaves' } : {}) };
-    case 'hit': case 'collide': return { kind: 'collide', with: st.thing, e: st.e };
+    case 'spring': if (fin(st.compressed) || fin(st.from)) {
+      // a spring gun: held compressed, then let go
+      const a = fin(st.angle) ? st.angle * rad : 0, f = /^back/.test(st.dir || '') ? -1 : 1;
+      return { kind: 'fire', link: st.on, x0: fin(st.compressed) ? st.compressed : st.from, mu: st.mu, dir: st.dir === 'up' ? [0, 1, 0] : [f * Math.cos(a), Math.sin(a), 0] };
+    }
+    return { kind: 'spring', link: st.on, mu: st.mu, ...(st.until === 'leaves' || st.until === 'rebound' || st.until === 'back' ? { until: 'leaves' } : {}) };
+    case 'hit': case 'collide': case 'bounce':
+      // a thing is struck; a wall, a floor, a trampoline is bounced off
+      return byId[st.thing] ? { kind: 'collide', with: st.thing, e: st.e } : { kind: 'bounce', on: st.thing || st.on, e: st.e };
     case 'wait': return { kind: 'wait', until: st.until === 'hit' || st.hitBy ? { hitBy: st.hitBy || st.by } : fin(st.until) ? { t: st.until } : undefined };
     default: return { kind: st.do };
   }
@@ -400,13 +410,28 @@ function meeting(run, A, B, t0 = 0) {
   return { t, p: s.p, v: s.v, kind: 'meets', with: B };
 }
 
-/** where a body is when it has gone a horizontal distance d from where it set off */
-function atDistance(run, thing, x0, d) {
+/** where a body is when it has gone a distance d from where it set off: across the ground, or up or down for a thing that only goes up and down */
+function atDistance(run, thing, p0, d) {
   const b = run.bodies[thing], H = horizon(run);
-  const t = firstCross((t) => { const s = b.at(t); return s ? Math.abs(s.p[0] - x0) - d : null; }, 0, H);
+  let flat = false; for (let i = 0; i <= 50 && !flat; i++) { const s = b.at((H * i) / 50); if (s && Math.abs(s.p[0] - p0[0]) > 1e-6) flat = true; }
+  const t = firstCross((t) => { const s = b.at(t); return s ? (flat ? Math.abs(s.p[0] - p0[0]) : Math.abs(s.p[1] - p0[1])) - d : null; }, 0, H);
   if (t == null) return null;
   const s = b.at(t);
   return { t, p: s.p, v: s.v, kind: 'distance' };
+}
+
+/** when a body is at a height above the ground (on the way down unless "up" is said) */
+function atHeight(run, thing, h, dir, t0 = 0) {
+  const b = run.bodies[thing], H = horizon(run);
+  let from = t0;
+  for (let k = 0; k < 4; k++) {
+    const t = firstCross((t) => { const s = b.at(t); return s ? s.p[1] - h : null; }, from, t0 + H);
+    if (t == null) return null;
+    const s = b.at(t);
+    if (!dir || (dir === 'up' ? s.v[1] > 0 : s.v[1] <= 0)) return { t, p: s.p, v: s.v, kind: 'height' };
+    from = t + 1e-6;
+  }
+  return null;
 }
 
 /** the highest point of a body's path after a time (sampled, then refined) */
@@ -429,7 +454,9 @@ export function answer(S, run, compiled) {
     const E = at === 'start' || (at === 'release' && !run.events.some((e) => e.body === thing && e.kind === 'released')) ? { t: start.t, p: start.p, v: start.v }
       : at === 'meet' || at === 'meets' || at === 'catch' ? meeting(run, thing, a.with || a.other, start.t)
       : at && typeof at === 'object' && (at.meet || at.meets || at.with) ? meeting(run, thing, at.meet || at.meets || at.with, start.t)
-      : at && typeof at === 'object' && fin(at.distance) ? atDistance(run, thing, start.p[0], at.distance)
+      : a.of && run.bodies[a.of] ? (() => { const o = at === 'meet' ? null : eventFor(run, a.of, at, a.n); if (!o) return null; const q = b.at(o.t); return { t: o.t, p: q.p, v: q.v, kind: 'of' }; })()
+      : at && typeof at === 'object' && fin(at.distance) ? atDistance(run, thing, start.p, at.distance)
+      : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height, at.dir, start.t)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
       : eventFor(run, thing, at, a.n);
     if (!E && !['height', 'max height', 'clearance'].includes(a.q)) { out.push({ ask: a, ok: false, why: at === 'meet' ? `it never meets ${a.with}` : `it never ${typeof at === 'object' ? `goes ${at.distance} m` : at}` }); continue; }

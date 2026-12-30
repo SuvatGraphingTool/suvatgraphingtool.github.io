@@ -377,6 +377,30 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(sp.ok && near(sp.answers[0].value, 5, 1e-9) && near(sp.answers[1].value, 5 * Math.sqrt(4 / 400), 1e-9), `scene spring rebound: back out at 5 m/s, after squeezing 0.5 m (${JSON.stringify(sp.errors || sp.answers?.map((a) => a.value))})`);
 }
 
+// the failures of the second bench, settled by hand
+{
+  // two 2 kg blocks 5 m apart, A at 6 m/s, elastic: A stops, B leaves at 6 m/s, after 5/6 s
+  const c = solve({ course: [{ piece: 'ground' }], things: [{ id: 'A', is: 'block', mass: 2, start: { at: 'ground.start' }, launch: { speed: 6 }, story: [{ do: 'hit', thing: 'B', e: 1 }] }, { id: 'B', is: 'block', mass: 2, start: { at: 'ground.start', along: 5 }, story: [{ do: 'wait', until: 'hit', by: 'A' }] }],
+    asks: [{ q: 'speed', thing: 'B', at: 'collision' }, { q: 'time', thing: 'A', at: 'collision' }] });
+  ok(c.ok && near(c.answers[0].value, 6, 1e-9) && near(c.answers[1].value, 5 / 6, 1e-9), `scene blocks: they meet after 5/6 s and B leaves at 6 m/s (${JSON.stringify(c.errors || c.answers?.map((a) => a.value))})`);
+  // down 10 m of a smooth 30° slope into a wall, e = 0.5: back at half the speed
+  const w = solve({ course: [{ piece: 'slope', angle: 30, length: 10 }, { piece: 'box', is: 'wall', gap: 0, length: 0.3, height: 1 }], things: [{ id: 'b', is: 'block', mass: 5, start: { at: 'slope.top' }, story: [{ do: 'slide', on: 'slope', until: { distance: 10 } }, { do: 'hit', thing: 'wall', e: 0.5 }] }], asks: [{ q: 'speed', thing: 'b', at: 'bounce' }] });
+  ok(w.ok && near(w.answers[0].value, 0.5 * Math.sqrt(g * 10), 1e-9), `scene wall: back off the wall at e·√(2g·5) (${JSON.stringify(w.errors || w.answers?.[0]?.value)})`);
+  // a spring gun on a 1 m table: k 800, 5 cm, 20 g — out at x√(k/m) = 10 m/s, lands 10·√(2/g) on
+  const gun = solve({ course: [{ piece: 'cliff', height: 1, is: 'table' }, { piece: 'ground' }], things: [{ id: 'ball', is: 'ball', mass: 0.02, start: { at: 'cliff.edge' }, story: [{ do: 'spring', on: 'spring', compressed: 0.05 }, { do: 'fly' }] }], links: [{ id: 'spring', is: 'spring', k: 800 }],
+    asks: [{ q: 'distance', thing: 'ball', at: 'lands', from: 'cliff.edge', along: 'ground' }] });
+  ok(gun.ok && near(gun.answers[0].value, 10 * Math.sqrt(2 / g), 1e-6), `scene spring gun: ${(10 * Math.sqrt(2 / g)).toFixed(4)} m from the table (${JSON.stringify(gun.errors || gun.answers?.[0]?.value)})`);
+  // dropped from 56 m: at head height (1.8 m) after √(2·54.2/g); the runner at 5 m/s has gone 5 times that
+  const pisa = solve({ course: [{ piece: 'cliff', height: 56, is: 'tower' }, { piece: 'ground' }], things: [{ id: 'ball', is: 'ball', start: { at: 'cliff.edge' } }, { id: 'tourist', is: 'person', start: { at: 'cliff.foot', along: 20 }, moves: { speed: 5, dir: 'back' } }],
+    asks: [{ q: 'time', thing: 'ball', at: { height: 1.8 } }, { q: 'distance', thing: 'tourist', at: { height: 1.8 }, of: 'ball', from: 'start' }] });
+  const tp = Math.sqrt(2 * 54.2 / g);
+  ok(pisa.ok && near(pisa.answers[0].value, tp, 1e-6), `scene pisa: at head height after ${tp.toFixed(4)} s (${JSON.stringify(pisa.errors || pisa.answers?.map((a) => a.value))})`);
+  // a course with an end has ground beyond it: projected at tan α = 3/4 through (20, 5)
+  const thr = solve({ course: [{ piece: 'ground', length: 20 }], things: [{ id: 'p', is: 'particle', start: { at: 'ground.start' }, launch: { speed: '?', angle: Math.atan(0.75) / rad } }], given: [{ thing: 'p', at: { distance: 20 }, height: 5 }], asks: [{ q: 'time', thing: 'p' }] });
+  const U = Math.sqrt(g * 400 / (2 * 0.64 * (20 * 0.75 - 5)));
+  ok(thr.ok && near(thr.answers.find((a) => a.ask.q === 'found').value, U, 1e-6), `scene through a point: U = ${U.toFixed(4)} (${JSON.stringify(thr.errors || thr.solved)})`);
+}
+
 // check(): mistakes a reader is sent back with
 {
   ok(check({ course: [{ piece: 'trampoline' }], things: [{ id: 'a' }] }).some((e) => e.code === 'unknown-piece'), 'check: an unknown piece is named, with the pieces there are');
