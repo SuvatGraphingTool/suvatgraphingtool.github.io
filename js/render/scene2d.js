@@ -7,13 +7,15 @@
 // read from the compiled course and the scene's set. Labels and arrows are the studio's (js/render/studio.js).
 
 import { skyscape, grass, tarmac, water, railBed, stone, softShadow, env, inDaylight, interior, floorboards, sandGround, rng } from './scenery.js';
-import { drawFigure, phaseFor, dog } from './figures.js';
+import { drawFigure, phaseFor, dog, hedge, fence, tree, bush } from './figures.js';
 import { CARRIER_ART } from './carriers.js';
 import { VEHICLES } from './vehicles.js';
 import { PROPS, drawProp } from './props.js';
 import { drawFlat, flatOf } from './flat.js';
 import { mayBeAnimal, sideOf } from './side.js';
 import { objectOf } from '../scene/objects.js';
+import { vantageOf } from '../scene/vantage.js';
+import { fitObstacle, libraryStand, obstacleOf } from '../scene/obstacle.js';
 import { WHO, INDOORS, OUTDOORS } from '../scene/sizes.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -63,7 +65,7 @@ function whereOf(res, set) {
   if (/\bmars\b|\bmartian\b/.test(w) || Math.abs(g - 3.7) < 0.06) return 'mars';
   if (INDOORS.test(w) && !OUTDOORS.test(w)) return 'room';
   if (/\bice\b(?![ -]?(?:cream|berg|cube|lolly|pack))/.test(w) && !/block of ice|ice block/.test(w)) return 'ice';
-  if (/\b(snow\w*|ski\w*|sledge|toboggan|avalanche)\b/.test(w)) return 'snow';
+  if (/\b(snow\w*|ski(?:er|ers|ing|s)?|sledge|toboggan|avalanche)\b/.test(w)) return 'snow';
   if (/\b(beach|desert|dunes?|sahara|camel)\b/.test(w)) return 'sand';
   return 'open';
 }
@@ -80,7 +82,40 @@ function regolith(g, x0, x1, Y, y1, where) {
   for (let x = x0 + 20 + r() * 40; x < x1; x += 50 + r() * 70) { const R = 8 + r() * 14, y = Y + 10 + r() * Math.max(4, y1 - Y - 24); g.fillStyle = c[2]; g.beginPath(); g.ellipse(x, y, R, R * 0.3, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = c[3]; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y + 1, R, R * 0.3, 0, 0.1, Math.PI - 0.1); g.stroke(); }
 }
 /** what it stands on, up from the ground, its top at Y and its edge at x: a tree's branch, a table, a building's front; true if it was drawn */
-function standIn(g, what, x, Y, G, k) {
+/** a model side on, its own (0, 0) at (x, G): sx, sy px a metre along and up; turned to face the other way if asked */
+function place(g, spec, x, G, sx, sy, { flip = false } = {}) {
+  const f = flatOf(spec); if (!f) return false;
+  g.save(); g.beginPath(); g.rect(-1e4, -1e4, 3e4, 1e4 + G); g.clip();
+  g.translate(x, G); g.scale((flip ? -1 : 1) * (sx / sy), 1); drawFlat(g, spec, ((f.lo[0] + f.hi[0]) / 2) * sy, -f.lo[1] * sy, sy); g.restore(); return true;
+}
+/** what stands in the way (js/scene/obstacle.js), from (x0, G), L long and H tall in metres; false if it is only a box */
+function obstacle(g, is, x0, G, L, H, k, P) {
+  const o = obstacleOf(is), W = L * k, T = H * k, line = (one, len, f) => { const n = o.row === true ? Math.max(2, Math.round(L / len)) : o.row || 1; for (let i = 0; i < n; i++) f(x0 + (W * (i + 0.5)) / n, W / n, i); return true; };
+  if (o.how === 'water') { water(g, x0, x0 + W, G, G + Math.max(10, Math.min(26, W * 0.2)), {}); return true; }
+  if (o.how === 'hollow') { g.save(); g.fillStyle = /bunker/.test(is) ? '#e2cc94' : '#3d2f22'; g.beginPath(); g.moveTo(x0, G); g.quadraticCurveTo(x0 + W / 2, G + Math.max(16, W * 0.4), x0 + W, G); g.closePath(); g.fill(); g.restore(); return true; }
+  if (o.how === 'bus') return line(null, 10, (x, w) => VEHICLES.bus.draw(g, x + w / 2 - 1, G, w - 2, P, {}));
+  if (o.how === 'car' || o.how === 'lorry') return line(null, o.how === 'car' ? 4.6 : 8, (x, w) => drawFigure(g, o.how, x + w / 2 - 1, G, w - 2, P, { dir: 1, phase: 0 }));
+  if (o.how === 'person') return line(null, 0.7, (x) => { const t = Math.max(26, T); drawFigure(g, 'runner', x, G, t, P, { dir: -1, still: true, phase: 0, airborne: false }); });
+  if (o.how === 'creature') { const it = sideOf(o.who); if (it) return line(null, 2.4, (x) => { const w = (it.long * Math.max(20, T)) / it.top; g.save(); g.translate(x, G); g.scale(-1, 1); it.draw(g, 0, 0, w, {}); g.restore(); }); }
+  if (o.how === 'tree') return line(null, 4, (x, w, i) => tree(g, x, G, Math.max(30, T), { seed: 5 + i }));
+  if (o.how === 'hedge') { hedge(g, x0, x0 + Math.max(16, W), G, Math.max(14, T)); return true; }
+  if (o.how === 'fence') { fence(g, x0, x0 + Math.max(8, W), G, Math.max(14, T), { gap: Math.max(8, W) }); return true; }
+  if (o.how === 'vantage') { const f = Math.max(1, 22 / T), q = (T * f) / o.v.top; return place(g, o.v, x0, G, o.v.rigid ? Math.max(0.85 * k, Math.min(1.25 * k, q)) : q, q, { flip: true }); }
+  if (o.how === 'object') return line(null, Math.max(0.2, (o.o.size[0] * H) / o.o.size[1]), (x, w) => { const F = fitObstacle(o.o.size, w / k, H), f = Math.max(1, 20 / T); place(g, F.turn ? endOn(o.o) : o.o, x, G, F.k * F.stretch * k * f, F.k * k * f); });
+  return false;
+}
+/** the same thing seen end on: every part turned a quarter about the upright (kept, since the outlines are kept by it) */
+const ENDS = new WeakMap();
+function endOn(spec) {
+  if (ENDS.has(spec)) return ENDS.get(spec);
+  const f = (q) => { const [x = 0, y = 0, z = 0] = q.at || []; if (q.s === 'tube') return { ...q, at: [z, y, -x], p: q.p.map(([a, b, c]) => [c, b, -a]) }; if (q.s === 'box' && !q.rot) return { ...q, at: [z, y, -x], d: [q.d[2], q.d[1], q.d[0]] }; const r = q.rot || [0, 0, 0]; return { ...q, at: [z, y, -x], rot: [r[0], r[1] + 90, r[2]], mirror: q.mirror && q.mirror.replace(/[xz]/g, (m) => (m === 'x' ? 'z' : 'x')) }; };
+  const out = { ...spec, parts: spec.parts.map((q) => { const o = f(q); if (q.mirror && !o.rot) o.mirror = q.mirror.replace(/[xz]/g, (m) => (m === 'x' ? 'z' : 'x')); return o; }) }; ENDS.set(spec, out); return out;
+}
+function standIn(g, what, x, Y, G, k, is = what) {
+  const v = vantageOf(is);
+  if (v && !v.afloat) { const q = (G - Y) / v.top; if (q * v.top >= 8) return place(g, v, x, G, v.rigid ? Math.max(0.85 * k, Math.min(1.25 * k, q)) : q, q); }
+  if (v?.afloat) { const o = objectOf(is); if (o) return place(g, o, x, Y - 2, k, k); }
+  const lib = !v && libraryStand(is); if (lib && G - Y >= 8) { const f = flatOf(lib), q = (G - Y) / Math.max(0.01, f.hi[1]), w = Math.max(0.5 * k, Math.min(G - Y > 3.5 * k ? 1e9 : 2.2 * k, q)); return place(g, lib, x - f.hi[0] * w, G, w, q); }
   const H = G - Y; if (H < 8) return false; const line = 'rgba(40,28,18,0.75)';
   if (/\b(tree|branch|bough)\b/.test(what)) {
     const tx = x - Math.min(70, H * 0.3 + 16), r = rng(4), w = Math.max(7, Math.min(20, H * 0.09)); g.save(); g.lineCap = 'round'; for (const [c, e] of [[line, 3], ['#7a5a3c', 0]]) { g.strokeStyle = c; g.lineWidth = w + e; g.beginPath(); g.moveTo(tx, G); g.quadraticCurveTo(tx + 4, (G + Y) / 2, tx - 2, Y - H * 0.18); g.stroke(); g.lineWidth = w * 0.5 + e; g.beginPath(); g.moveTo(tx, Y + H * 0.14); g.quadraticCurveTo((tx + x) / 2, Y + 4, x, Y + 2 + w * 0.25); g.stroke(); g.beginPath(); g.moveTo(tx, Y + H * 0.2); g.lineTo(tx - H * 0.2 - 10, Y - 2); g.stroke(); }
@@ -109,7 +144,7 @@ function surfaceOf(set = [], what = '') {
   if (/runway/.test(what) || kinds.has('runway')) return 'runway';
   if (/rail/.test(what) || kinds.has('railway')) return 'rail';
   if (/road|street|tarmac|motorway|highway|car park/.test(what) || ['road', 'street', 'highway', 'carpark', 'bridge'].some((k) => kinds.has(k))) return 'road';
-  if (/snow|ski/.test(what) || ['ski', 'snow', 'slope'].some((k) => kinds.has(k))) return 'snow';
+  if (/snow|\bski(?!p|n|d)/.test(what) || ['ski', 'snow', 'slope'].some((k) => kinds.has(k))) return 'snow';
   if (/ice/.test(what)) return 'ice';
   if (/track/.test(what) || kinds.has('track')) return 'track';
   if (/floor|table|lab|indoor/.test(what)) return 'floor';
@@ -162,7 +197,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     const ua = Math.max(Math.min(u.x1, u.x2), xa), ub = Math.min(Math.max(u.x1, u.x2), xb);
     if (Math.abs(u.x2 - u.x1) < 1e-9) continue;   // (a sheer face: drawn with what it is the face of)
     const pa = X(ua), pb = X(ub); let ya = Y(at(u, ua)), yb = Y(at(u, ub));
-    if (['cliff', 'drop'].includes(pieceOf(u)) && u.y1 - lowest > 1e-6) { const what = sayOf(u); if (/\b(tree|branch|bough|table|desk|bench|worktop|counter|stand|stool|chair|shelf|shelves|bookcase|bookshelf|cupboard|wardrobe|fridge|bed|building|house|flats?|tower|roof|rooftop|office|hotel|school|skyscraper|balcony|window|storey|castle)\b/.test(what) && !/cliff/.test(shapeOf(u)?.is || '')) { if (!u.id?.endsWith('+')) { if (!stands.some((q) => q.y === u.y1)) stands.push({ what, x: X(Math.max(u.x1, u.x2)), y: u.y1, Y: ya }); else { const q = stands.find((z) => z.y === u.y1); q.x = Math.max(q.x, X(Math.min(Math.max(u.x1, u.x2), xb))); } } ya = yb = Y(lowest); } }
+    if (['cliff', 'drop'].includes(pieceOf(u)) && u.y1 - lowest > 1e-6) { const what = sayOf(u); if (vantageOf(shapeOf(u)?.is) || libraryStand(shapeOf(u)?.is) || /\b(tree|branch|bough|table|desk|bench|worktop|counter|stand|stool|chair|shelf|shelves|bookcase|bookshelf|cupboard|wardrobe|fridge|bed|building|house|flats?|tower|roof|rooftop|office|hotel|school|skyscraper|balcony|window|storey|castle)\b/.test(what) && !/cliff/.test(shapeOf(u)?.is || '')) { if (!u.id?.endsWith('+')) { if (!stands.some((q) => q.y === u.y1)) stands.push({ what, is: shapeOf(u)?.is, x: X(Math.max(u.x1, u.x2)), y: u.y1, Y: ya }); else { const q = stands.find((z) => z.y === u.y1); q.x = Math.max(q.x, X(Math.min(Math.max(u.x1, u.x2), xb))); } } ya = yb = Y(lowest); } }
     g.save(); g.beginPath(); g.moveTo(pa, ya); g.lineTo(pb, yb); g.lineTo(pb, h + 2); g.lineTo(pa, h + 2); g.closePath(); g.clip();
     const top = Math.min(ya, yb);
     const high = ['cliff', 'drop'].includes(pieceOf(u)) && top < Y(lowest) - 1;   // (a cliff's top, a tower's, a roof's: rock beneath it)
@@ -193,7 +228,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     else grass(g, 0, L, 0, 12, {});
     g.restore();
   }
-  for (const q of stands) standIn(g, q.what, Math.min(q.x, w + 40), q.Y, Y(lowest), k);
+  for (const q of stands) standIn(g, q.what, Math.min(q.x, w + 40), q.Y, Y(lowest), k, q.is);
   // the sheer faces: a cliff's rock, a wall's
   for (const u of vis) {
     if (stands.length) break;
@@ -211,7 +246,8 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   for (const s of res?.compiled?.shapes || []) {
     if (s.piece !== 'box' || !fin(s.height) || !fin(s.length)) continue;
     const x0 = s.from[0], y0 = s.from[1];
-    if (/\b(building|house|flats?|tower|office|hotel|school|skyscraper|castle)\b/i.test(s.is || '') && s.height * k > 40) { front(g, X(x0), Y(y0 + s.height), Math.max(X(x0 + s.length) - X(x0), Math.min(170, s.height * k * 0.7)), s.height * k, k); continue; }
+    if (obstacleOf(s.is).how === 'building' && s.height * k > 40) { front(g, X(x0), Y(y0 + s.height), Math.max(X(x0 + s.length) - X(x0), Math.min(170, s.height * k * 0.7)), s.height * k, k); continue; }
+    if (obstacle(g, String(s.is || ''), X(x0), Y(y0), s.length, s.height, k, P)) continue;
     // brick, course on course, never too small to see
     const bw = Math.max(12, X(x0 + s.length) - X(x0)), bh = Math.max(26, Y(y0) - Y(y0 + s.height)), bx = X(x0), by = Y(y0) - bh;
     g.save(); g.fillStyle = E.night ? '#7a4535' : '#a5573f'; g.fillRect(bx, by, bw, bh);

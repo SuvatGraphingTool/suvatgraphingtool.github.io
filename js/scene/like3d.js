@@ -36,6 +36,7 @@ import { roomKind } from '../render/homes3d.js';
 import { buildingOf } from '../render/buildings3d.js';
 import { PLACE, placeOf } from '../render/places3d.js';
 import { outside, vantageOf } from './vantage.js';
+import { libraryStand } from './obstacle.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -50,7 +51,7 @@ function standOf(is, h) {
   if (/\b(bridge|viaduct|footbridge|aqueduct|flyover)\b/.test(is)) return 'bridge';
   if (/\b(tower|steeple|spire|lighthouse|windmill|chimney|silo|castle|church|minaret|turret|mast|pylon|big ben|crane)\b/.test(is) && !/wall/.test(is)) return 'tower';
   if (/\b(building|house|flats?|block|skyscraper|office|school|hotel|hospital|roof|rooftop|balcony|fire escape|window|storey|story|floor|barn|garage|shed|bungalow|stadium|apartment)\b/.test(is) && !(h < 2.2)) return 'building';
-  if (objectOf(is) && !/\b(?:ice(?:berg)?|glacier|ledge|edge|bank|rocks?|boulders?|stones?|ground|moon|mars|crater)\b/.test(is)) return 'stand';   // (anything the library has can be stood on, at any height)
+  if (libraryStand(is)) return 'stand';   // (anything the library has can be stood on, at any height)
   if (h < 14 && (heightOf(is) !== undefined || INDOORS.test(is) || h < 3.5)) return 'stand';
   return h < 3.5 ? 'stand' : 'cliff';
 }
@@ -399,7 +400,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const pool = /\b(?:swimming )?pool\b/i.test(`${title} ${shapes.map((s) => s.is || '').join(' ')}`) && !/pool (?:ball|table|cue)/i.test(title) && bodies.every((b) => b.swims) && shapes.every((s) => s.piece === 'water' || s.piece === 'ground');   // (a swimming pool is not the open sea)
   const waterLow = !pool && shapes.some((s) => s.piece === 'water' && Math.abs(s.from[1]) < 1e-6) && !shapes.some((s) => s.piece === 'ground' && Math.abs(s.from[1]) < 1e-6 && s.to[0] - s.from[0] > 0.5);
   const iced = shapes.some((s) => /\b(?:ice|icy|bobsleigh|bobsled|luge|skeleton)\b.*\b(?:track|run|course|chute)\b/.test(String(s.is || '').toLowerCase())) || nouns.some((n) => /^(?:\w+ )?(bobsleigh|bobsled|luge)$/i.test(n));   // (a track of ice between walls: not a road, not a rink)
-  const snow = iced || nouns.some((n) => /^(skier|snowboarder|ski[ -]?jumper|sledge|sled|toboggan|bobsleigh)$/.test(n)) || shapes.some((s) => /snow|ice|\bski\b|piste/.test(String(s.is || ''))) || (/\b(snowball|snowman|avalanche|snowy|ski slope|in the snow)\b/i.test(title) && !/\b(summer|grass|roof|window|wall|playground)\b/i.test(title));
+  const snow = iced || nouns.some((n) => /^(skier|snowboarder|ski[ -]?jumper|sledge|sled|toboggan|bobsleigh)$/.test(n)) || shapes.some((s) => /\bsnow|\b(?:ice|icy|ski|piste)\b(?![ -]?(?:cream|hockey|rink))/.test(String(s.is || ''))) || (/\b(snowball|snowman|avalanche|snowy|ski slope|in the snow)\b/i.test(title) && !/\b(summer|grass|roof|window|wall|playground)\b/i.test(title));
   // what kind of road, where the question says: a motorway (a highway, a dual carriageway) is a carriageway of lanes with
   // a central barrier, a hard shoulder and crash barriers; a street is a town's; a road with nothing said, a country road
   const roadIs = String(shapes.find((s) => s.piece === 'ground' && s.is)?.is || '').toLowerCase();

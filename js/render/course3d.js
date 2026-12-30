@@ -32,6 +32,7 @@ import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
 import { makeHomes } from './homes3d.js';
 import { makeBuildings } from './buildings3d.js';
 import { ANIMALS, animal, animalFor } from './models3d/animals.js';
+import { fitObstacle, obstacleOf } from '../scene/obstacle.js';
 import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
 import { parachute } from './models3d/parachute.js';
@@ -696,7 +697,7 @@ export function buildCourse(c, plan) {
       the far verge, a pillar box and a fingerpost. A railway: the cess, mown strips, a post-and-wire fence each side,
       telegraph poles. A parked bus: a lay-by off a road behind it, its kerb, a footway and a bus-stop flag. */
   function verges(F) {
-    const bare = [], bus = (plan.shapes || []).find((q) => q.piece === 'box' && /bus|coach/.test(String(q.is || '')));
+    const bare = [], bus = (plan.shapes || []).find((q) => q.piece === 'box' && obstacleOf(q.is).how === 'bus');
     if (!plan.road && !plan.rails && !bus) return bare;
     const xa = Math.min(F.x0, plan.box.xLo) - 120, xb = Math.max(F.x1, plan.box.xHi) + 120, L = xb - xa, xm = (xa + xb) / 2;
     const mownT = painted('scene3d-mown', 256, 64, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#7fa458' : '#7a9f54'; g.fillRect((i * w) / 4, 0, w / 4, h); } for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${90 + Math.random() * 60},${30 + Math.random() * 30},0.35)`; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 2); } });
@@ -1215,15 +1216,25 @@ export function buildCourse(c, plan) {
     if (plan.net != null && /\bnet\b/.test(is)) return;   // (the court's: js/render/places3d.js)
     let o;
     // (a parked bus faces back along the course, its front and its door to whatever comes at it; its roof is the course's)
-    if (/bus|coach/.test(is)) { o = coach(THREE, { L, H, color: 0xc8302c, pod: false, doors: -1 }); o.o.rotation.y = Math.PI; }
-    else if (/lorry|truck|van/.test(is)) o = lorry(L, H);
-    else if (/fence|hedge/.test(is) || (/boundary/.test(is) && H < 4)) o = fenceAcross(Math.max(L, 0.08), H, /hedge/.test(is));
-    else if (/wall/.test(is)) o = wall(L, H);
-    else if (/table|desk|bench/.test(is)) o = table(L, H);
+    const ob = obstacleOf(is), put = (g, x) => { g.position.x += x; c.add(g); }, O = () => smalls();
+    // (a row of them, or as many as are said: each its own length, side by side along the course)
+    const line = (one, len) => { const n = ob.row === true ? Math.max(2, Math.round(L / len)) : ob.row || 1; for (let i = 0; i < n; i++) { const q = one(L / n, i), f = group(); f.add(q); f.position.set(0, y0, 0); put(f, x0 + (L * (i + 0.5)) / n); } };
+    if (ob.how === 'bus') return line((l) => { const q = coach(THREE, { L: l, H, color: 0xc8302c, pod: false, doors: -1 }).o; q.rotation.y = Math.PI; return q; }, 10);
+    if (ob.how === 'lorry') return line((l) => lorry(l, H).o, 8);
+    if (ob.how === 'car') return line((l, i) => { const q = P.car(/police/.test(is) ? 0xf2f4f6 : [0x2f6fb0, 0xb8322c, 0xd9d6cc, 0x3c6e4c, 0x2b2f36][i % 5]).o, f = group(q), B = new THREE.Box3().setFromObject(q), d = B.getSize(new THREE.Vector3()); f.scale.set(clamp(l / d.x, 0.7, 1.25), H / d.y, 1); return f; }, 4.6);
+    if (ob.how === 'water') { const w = mesh(new THREE.BoxGeometry(L, 0.05, 60), std({ color: 0x3f8fb0, roughness: 0.12, metalness: 0.1 }), false), m = mesh(new THREE.BoxGeometry(L + 0.8, 0.03, 60), matt(0x7a6a4c), false); m.position.set(x0 + L / 2, y0 + 0.005, 0); w.position.set(x0 + L / 2, y0 + 0.01, 0); c.add(m, w); return; }
+    if (ob.how === 'hollow') { const w = mesh(new THREE.BoxGeometry(L, 0.04, 14), matt(/bunker/.test(is) ? 0xe2cc94 : 0x4a3b2a), false); w.position.set(x0 + L / 2, y0 + 0.01, -2); c.add(w); return; }
+    if (ob.how === 'tree') { const n = ob.row === true ? Math.max(3, Math.round(L / 4)) : ob.row || 1; c.add(SC.broadleaf(Array.from({ length: n }, (_, i) => ({ x: x0 + (L * (i + 0.5)) / n, y: y0, z: -0.2 + (i % 2) * 0.3, h: H })))); return; }
+    if (ob.how === 'person') return line((l, i) => { const f = c.person(false, ob.who); f.scale.setScalar(H); f.rotation.y = Math.PI; return f; }, 0.7);
+    if (ob.how === 'creature') return line((l) => { const A = creatureOf(ob.who), q = animal(THREE, A.key).outer; q.scale.setScalar(H / A.top); q.rotation.y = Math.PI; return group(q); }, 2.4);
+    // (what has a side it is met on — a goal's mouth, a stand's front — faces what comes: its near edge where the course has it)
+    if (ob.how === 'vantage') { const k = H / ob.v.top, q = O().build({ parts: ob.v.parts }, {}), f = group(q), w = ob.v.rigid ? clamp(k, 0.85, 1.25) : k; f.scale.set(-w, k, w); f.position.set(x0, y0, 0); c.add(f); return; }
+    if (ob.how === 'object') { const one = ob.row === true ? L / Math.max(2, Math.round(L / Math.max(0.2, (ob.o.size[0] * H) / ob.o.size[1]))) : ob.row ? L / ob.row : L; return line(() => { const F = fitObstacle(ob.o.size, one, H), q = O().build(ob.o, {}), f = group(q); if (F.turn) q.rotation.y = Math.PI / 2; f.scale.set(F.k * F.stretch, F.k, F.k); return f; }, one); }
+    if (ob.how === 'hedge' || ob.how === 'fence') o = fenceAcross(Math.max(L, 0.08), H, ob.how === 'hedge');
+    else if (ob.how === 'wall') o = wall(L, H);
+    else if (ob.how === 'table') o = table(L, H);
     // (something thrown at a real building: a house, a block of flats, its near wall where the course has it)
-    else if (H > 4 && /building|house|flats?|tower|office|skyscraper|hotel|school|castle/.test(is) && L < 30) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build({ what: is, x: 0, h: H }); if (q) { const f = group(); f.add(q); f.scale.x = -1; f.position.set(x0, y0, 0); c.add(f); return; } o = building(L, H); }
-    else if (/roof|building|house|platform|shed|garage/.test(is)) o = building(L, H);
-    else if (/car/.test(is)) { const cc = P.car(0x2f6fb0); o = { o: cc.o }; }
+    else if (ob.how === 'building') { const q = L < 30 && (H > 4 || /barn|garage|shed|church|chimney|silo|windmill|lighthouse|tower/.test(is)) ? makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build({ what: is, x: 0, h: H }) : null; if (q) { const f = group(); f.add(q); f.scale.x = -1; f.position.set(x0, y0, 0); c.add(f); return; } o = building(L, H); }
     else o = container(L, H);
     o.o.position.set(x0 + L / 2, y0, 0); c.add(o.o);
   }
