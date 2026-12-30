@@ -138,6 +138,7 @@ node test/objects3d.test.mjs    # ordinary things, rooms and buildings: each sta
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
 node test/setups.test.mjs         # the standard arrangements (pulley, ladder, bend…): by hand-worked numbers, read from the words
 node test/sketch3d.test.mjs     # every solved sketch stood up in 3D, its arrows the engine's numbers
+node test/places3d.test.mjs     # where a scene happens, who rides what, and a camera that keeps up
 node test/explain.test.mjs      # Ask Suvat under an experiment: the reader's explain mode, models stood in for
 node test/experiments.test.mjs  # the experiments: each engine, each rig, each punchline
 node test/recap.test.mjs        # the going-over an experiment ends on

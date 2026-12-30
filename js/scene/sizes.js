@@ -5,6 +5,9 @@
 // first ("kitchen shelf" is a shelf), and each use is said to the student as an assumption they can change.
 // Metres throughout. Nothing here is worked out: these are everyday sizes, to the nearest sensible figure.
 
+/** the words for someone: whoever is called one of these is drawn as a person */
+export const WHO = /\b(person|people|man|woman|men|women|boy|girl|child|kid|student|teacher|skater|runner|sprinter|athlete|gymnast|acrobat|climber|worker|builder|passenger|driver|rider|astronaut|skydiver|parachutist|diver|jumper|father|mother|dad|mum|brother|sister|friend|player|cyclist|swimmer|dancer|baby|toddler|sack-?racer|wrestler|ballerina|sumo|footballer|goalkeeper|referee|policeman|policewoman|soldier|pirate|clown|farmer|painter|builder|walker|passenger|pilot|nurse|doctor|chef|waiter|caveman|knight|king|queen|prince|princess|tarzan|robin hood|superhero|batman|superman|spiderman|santa claus|santa|father christmas|jockey|teenager|adult|baker|butcher|plumber|electrician|gardener|firefighter|fireman|postman|surfer|stuntman|stuntwoman|bungee jumper|high jumper|long jumper|pole vaulter|weightlifter|juggler|magician|wizard|ninja|viking|cowboy|sailor|captain|explorer|hiker|walker|jogger|lady|gentleman|guy|bloke|human|elf|thief|burglar|spy|scientist|professor|lifeguard|trampolinist|tightrope walker|zookeeper)s?\b/i;
+
 /** how high the top (or the edge a thing leaves) of each is above what it stands on */
 export const HEIGHTS = {
   // indoors

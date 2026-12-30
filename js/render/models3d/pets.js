@@ -8,6 +8,7 @@ export const PETS = {
   dog: { L: 0.8, H: 0.55, coat: 0xb27a42, patch: 0xf1e6d2, ear: 'flop', tail: 0.4, muzzle: 0.75, collar: 0xc8302c },
   puppy: { L: 0.42, H: 0.28, coat: 0xe0bd86, patch: 0xf7efdf, ear: 'flop', tail: 0.32, muzzle: 0.55, collar: 0x2f6fb0 },
   fox: { L: 0.7, H: 0.4, coat: 0xc8602a, patch: 0xf6efe4, ear: 'cat', tail: 0.62, bush: 2.4, muzzle: 0.7 },
+  cow: { L: 2.1, H: 1.35, coat: 0xf3f0e9, patch: 0xeadfd6, blotch: 0x23211f, ear: 'flop', tail: 0.45, muzzle: 0.75 },
   cheetah: { L: 1.2, H: 0.78, coat: 0xdda850, patch: 0xf5e6c4, spots: 0x2a2018, ear: 'round', tail: 0.7, muzzle: 0.4 },
   lion: { L: 1.7, H: 1.05, coat: 0xcf9a4c, patch: 0xe9cf9a, ear: 'round', tail: 0.6, muzzle: 0.5, mane: 0x7d4a22 },
   tiger: { L: 1.7, H: 0.95, coat: 0xdd7e28, patch: 0xf7efe2, stripes: 0x231a14, ear: 'round', tail: 0.65, muzzle: 0.45 },
@@ -30,6 +31,8 @@ export function pet(THREE, C) {
   const tg = new THREE.LatheGeometry(prof, 26); tg.rotateZ(-PI / 2); const trunk = mesh(tg, coat); trunk.scale.z = 0.82; trunk.position.y = by; body.add(trunk);
   body.add(ball(L * 0.17, br * 0.8, br * 0.62, L * 0.3, by - br * 0.24, 0, pale));
   if (C.stripes) for (let i = 0; i < 6; i++) { const x = -L * 0.32 + i * L * 0.115, r = br * (0.93 - 0.1 * Math.sin(PI * (x / (L * 0.92) + 0.5) * 1.15)) * Math.sin(PI * (x / (L * 0.92) + 0.5)) ** 0.5, t = mesh(new THREE.TorusGeometry(r * 0.985, L * 0.013, 6, 26, PI * 0.95), m(C.stripes)); t.rotation.set(0, PI / 2, 0); t.scale.set(0.84, 1, 1); t.rotateZ(PI * 0.025); t.position.set(x, by, 0); body.add(t); }
+  // (a cow's black patches: broad flat ovals lying on its flanks, each side its own)
+  if (C.blotch) for (const [u, a, w, h] of [[0.2, 0.9, 0.15, 0.13], [0.46, 1.25, 0.2, 0.16], [0.74, 0.75, 0.16, 0.15], [0.3, 2.2, 0.17, 0.15], [0.62, 1.95, 0.2, 0.17], [0.86, 2.4, 0.1, 0.12]]) { const r = Math.sin(PI * u) ** 0.5 * br * 0.93, o = ball(L * w * 0.62, L * h * 0.6, r * 0.3, (u - 0.5) * L * 0.92, by + Math.sin(a) * r * 0.76, Math.cos(a) * r * 0.76 * 0.83, m(C.blotch)); o.rotation.x = -a; body.add(o); }
   if (C.spots) for (let i = 0; i < 46; i++) { const u = 0.12 + 0.76 * ((i * 0.618) % 1), a = 0.25 + (PI - 0.5) * ((i * 0.377) % 1), r = Math.sin(PI * u) ** 0.5 * br * 0.93; body.add(ball(L * 0.014, L * 0.014, L * 0.014, (u - 0.5) * L * 0.92, by + Math.sin(a) * r, Math.cos(a) * r * 0.83, m(C.spots))); }
   // the neck and the head
   const hr = Math.max(L * 0.13, H * 0.17), head = new THREE.Group(); head.position.set(L * 0.5, by + br * 0.95 + hr * 0.35, 0);

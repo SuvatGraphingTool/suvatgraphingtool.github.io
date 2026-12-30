@@ -56,7 +56,7 @@ export const REAL_SIZE = {
   floor: { train: 1.2, tram: 0.4, bus: 0.4, coach: 1.0, lorry: 1.2, truck: 1.2, van: 0.6, lift: 0, elevator: 0, boat: 0.5, ship: 0, skateboard: 0.1, board: 0.1, trolley: 0.3, cart: 0.3, default: 0 },
 };
 // (vehicles a thing let go inside comes back down onto, rather than out onto the road)
-const OPEN = /\b(drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
+const OPEN = /\b(magnet|electromagnet|drone|plane|aeroplane|airplane|jet|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
 const ABOARD = (is) => OPEN.test(is || '') || (FLIES.test(is || '') && !/\b(lift|elevator|cable ?car|gondola|submarine|spaceship|spacecraft|space ?ship|shuttle)\b/i.test(is || ''));   // (let go from a broomstick or a sleigh, it falls to the ground, not onto a floor)
 const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !ABOARD(is)) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
@@ -804,6 +804,13 @@ export function meant(S0) {
     const { height, ...rest } = c0, next = S.course[1];
     S.course = kindOf(next) === 'flat' && !/roof/i.test(c0.is || '') ? S.course.slice(1) : [{ ...rest, piece: 'ground' }, ...S.course.slice(kindOf(next) === 'flat' ? 2 : 1)];
   }
+  // let go by something moving along, not said to be in it: a car from a scrapyard's magnet, 20 m up — it goes on at its speed
+  for (const t of S.things) {
+    if (!t || t.start?.in || t.start?.at || !fin(t.start?.air) || t.launch || fin(t.moves?.speed) || !/^(release|let go|drop)$/.test(t.story?.[0]?.do || '')) continue;
+    const host = S.things.find((o) => o && o !== t && ABOARD(o.is) && fin(o.moves?.speed) && o.moves.speed > 0 && !/^(up|down)$/.test(o.moves.dir || '')); if (!host) continue;
+    if (!host.start?.at && !fin(host.start?.air)) host.start = { ...(host.start || {}), air: t.start.air };
+    t.start = { in: host.id, spot: 'hand' };
+  }
   for (const t of S.things) {
     const at = String(t?.start?.at || ''), [base, point] = at.split('.'), i = S.course.findIndex((p) => p && (p.id === base || (!p.id && p.piece === base)));
     if (i < 0) continue;
@@ -893,6 +900,13 @@ export function normalise(S0) {
     const accelOf = (o, dirOf = o) => {
       const F = fin(o.force) ? o.force : fin(o.thrust) ? o.thrust : 0, R = fin(o.resistance) ? Math.abs(o.resistance) : 0;
       const { force: _f, thrust: _t, resistance: _r, ...rest } = o;
+      // on the level, a pull at an angle: what goes along the ground, less friction on what is left of its weight
+      const floor = (S.course || [])[0], level = fin(o.force) && F > 0 && (S.course || []).every((p) => PIECES[p?.piece]?.kind === 'flat') && !fin(t.start?.air) && !t.start?.in && !/^(up|down)$/.test(dirOf.dir || '') && !/\b(plane|rocket|jet|helicopter|drone)\b/i.test(t.is || '');
+      const th = level && fin(dirOf.angle) && dirOf.angle > 0 && dirOf.angle < 90 ? (dirOf.angle * Math.PI) / 180 : 0, mu = level && fin(floor?.mu) ? floor.mu : 0, N = m * g - F * Math.sin(th);
+      if (level && (th || mu) && N > 0) {
+        const f = mu * N, said = Math.abs(R - f) < 0.02 * Math.max(f, 1e-9) ? 0 : R, { angle: _a, ...flat } = rest;
+        return { ...flat, accel: (F * Math.cos(th) - f - said) / m };
+      }
       // its weight along the way it goes: all of it straight up or down (a rocket, a lift, a helicopter), m g sin θ up a slope
       const d = heading(dirOf.dir, dirOf.angle), along = -g * d[1];
       return { ...rest, accel: (F - R) / m + along };
@@ -944,7 +958,9 @@ export function normalise(S0) {
     let story = t.story.slice();
     // a speed written on its first stage ("drives at 20 m/s") is the speed it has from the start
     if (story[0]?.do === 'drive' && fin(story[0].speed) && !fin(t.moves?.speed) && !fin(t.launch?.speed) && !t.start?.in) t = { ...t, moves: { ...(t.moves || {}), speed: story[0].speed } };
-    if (t.moves && !t.launch && !t.start?.in && story[0]?.do !== 'drive' && (fin(t.moves.until) || t.moves.until === 'stops')) {
+    // (its first stage in "moves", and the ones after it in the story, that drive too: 2.5 for 8 s, then steady, then braking)
+    const first = story[0]?.do === 'drive' && fin(t.moves?.accel) && t.moves.accel !== 0 && fin(t.moves.until) && story[0].accel !== t.moves.accel && !fin(story[0].speed);
+    if (t.moves && !t.launch && !t.start?.in && (story[0]?.do !== 'drive' || first) && (fin(t.moves.until) || t.moves.until === 'stops')) {
       story.unshift({ do: 'drive', accel: t.moves.accel, dir: t.moves.dir, ...(fin(t.moves.angle) ? { angle: t.moves.angle } : {}), until: fin(t.moves.until) ? { time: t.moves.until } : 'stops' });
     }
     const hit = (st) => st && ['hit', 'bounce', 'collide'].includes(st.do) && !(S.things || []).some((o) => o?.id === st.thing);

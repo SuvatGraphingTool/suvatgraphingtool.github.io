@@ -32,6 +32,8 @@ import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
 import { makeHomes } from './homes3d.js';
 import { makeBuildings } from './buildings3d.js';
 import { PETS, pet } from './models3d/pets.js';
+import { place, vessel } from './places3d.js';
+import { objectOf } from '../scene/objects.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -348,9 +350,16 @@ export function buildCourse(c, plan) {
   if (small.length) gantry(small);
   for (const l of big) crane(l);
 
+  if (plan.edgeKind === 'ship' || plan.edgeKind === 'ice') vessel(plan.edgeKind, { c, SC, std, mesh, plan });
+  if (plan.coaster) coaster(plan.coaster);
   /* ── the movers ────────────────────────────────────────────────────────────── */
-  for (const b of things) {
+  for (let b of things) {
     const f = b.family;
+    // (an animal on a skateboard: the board under it, made to its size, and it that much higher)
+    if (b.board && !b.rider) {
+      const spec = objectOf(b.board), L0 = b.obj ? b.obj.size[0] * (b.vscale || 1) : (CREATURE[b.noun] || PETS[b.noun] || {}).L || 0.5;
+      if (spec) { const k = Math.max(1, (L0 * 0.95) / spec.size[0]), g = group((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects.build(spec)), b0 = b, h = spec.size[1] * k; g.scale.setScalar(k); c.add(g); c.live((t) => { const p = b0.pos(t); g.position.set(p.x, p.y, p.z); turn(g, b0.face(t)); }); b = { ...b, pos: (t) => { const p = b0.pos(t); return { ...p, y: p.y + h }; } }; }
+    }
     if (f === 'car') carMover(b);
     else if (f === 'bus' || f === 'lorry') { const v = f === 'bus' ? coach(THREE, { L: 12, H: 3, color: 0xc8302c }) : lorry(10, 3.5, { flat: (plan.riders || []).some((r) => r.host === b.key && (r.spot === 'hand' || byKey[r.key]?.family === 'plank')) }); vehicle(b, v); }
     else if (f === 'train') train(b);
@@ -363,9 +372,12 @@ export function buildCourse(c, plan) {
     else if (f === 'block') blockMover(b);
     else if (f === 'parcel') parcelMover(b);
     else if (f === 'object') objectMover(b);
+    else if (f === 'swimmer') swimMover(b);
     else if (f === 'plank') plankMover(b);
     else if (f === 'bob') bobMover(b);
   }
+  // (a trampoline let into the floor under whoever is on it: its bed level with their feet, the pads round it)
+  { const b = /trampolin/.test(plan.words || '') && things.find((q) => q.family === 'person' || q.family === 'creature'), p = b && b.pos(b.t0); if (p) { const pad = P.paint(0x2563b8), bed = std({ color: 0x1b1d22, roughness: 0.9 }); c.add(at(rbox(2.6, 0.03, 2.6, 0.01, bed), p.x, p.y - 0.005, 0)); for (const [w, d, x, z] of [[3.5, 0.45, 0, -1.52], [3.5, 0.45, 0, 1.52], [0.45, 2.6, -1.52, 0], [0.45, 2.6, 1.52, 0]]) c.add(at(rbox(w, 0.07, d, 0.03, pad), p.x + x, p.y + 0.025, z)); } }
   for (const r of plan.riders || []) if (r.spot === 'hand') rider(r);
   if (plan.bridge) bridge(plan.bridge);
   trail(things[0]);
@@ -481,7 +493,7 @@ export function buildCourse(c, plan) {
       // pines along the run, just behind its net, in clumps: the run reads against them
       for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -56, z1: -21, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
       c.add(SC.conifers(trees));
-      fence(F);
+      if (plan.snow) fence(F);   // (a net and marker poles are a ski run's; a grassy hill has neither)
       // on the near side of the run, below its line: rocks through the snow, capped with it, and dwarf scrub
       const near = [], scrub = [];
       for (let i = 0; i < 70; i++) { const x = lerp(F.x0 - 30, F.x1 + 30, SC.rnd()), z = R(5, 22), y = landY(x, z), line = along(plan.land.pts, x); if (y > line - 0.6) continue; near.push({ x, y: y - 0.15, z, s: R(0.35, 1.3), sink: 0.35 }); }
@@ -527,6 +539,7 @@ export function buildCourse(c, plan) {
     const top = plan.hasWell ? plan.shapes.find((q) => q.piece === 'well').from[1] : cliff0 ? cliff0.edge[1] : 0;
     const zFront = (F.z1 || 1) + 2.2;
     const cam = plan.cam?.pos || [cx, top + 2, r], look = plan.cam?.look || [cx, top + 1, 0], camZ = cam[2], camY = cam[1], ty = Math.tan(((plan.cam?.fov || 40) * Math.PI) / 360);
+    if (plan.place) { place(plan.place, { c, SC, std, mesh, plan, cx, fw, cam }); return; }
     // the place a vehicle is in: a road's kerbs, footway, mown verges and hedge; a railway's cess, fences and poles;
     // a bus in its lay-by. Bands of it are kept clear of the wild undergrowth (it is mown)
     const bare = verges(F);
@@ -584,6 +597,7 @@ export function buildCourse(c, plan) {
     const nLow = clamp(Math.round((fw + 24) * 2 * Math.min(back + 6, 36) * 0.22), 140, 900);
     for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (onCliffRoad(x, z)) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
     if (things.some((b) => b.family === 'lift')) { low.length = 0; bush.length = 0; }   // (at the foot of an office block a paved forecourt, not a meadow)
+    if (plan.waterLow && !cliff0) { trees.length = 0; bush.length = 0; low.length = 0; }   // (open water: nothing grows on it)
     if (plan.bridge) { const dry = (q) => q.z < -34 || q.z > 36; trees.splice(0, trees.length, ...trees.filter(dry)); bush.splice(0, bush.length, ...bush.filter(dry)); low.length = 0; }   // (the river under a bridge is open water)
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
@@ -2110,7 +2124,7 @@ export function buildCourse(c, plan) {
     const [f0, f1] = b.flight || [Infinity, Infinity];
     c.live((t, done, now) => {
       const p = b.pos(t), v = b.vel(t), dir = b.face(t).dir;
-      outer.position.set(p.x, p.y, p.z); outer.rotation.y = dir < 0 ? Math.PI : 0;
+      outer.position.set(p.x, p.y, p.z); outer.rotation.y = dir < 0 ? Math.PI : 0; if (b.vscaleAt) outer.scale.setScalar(b.vscaleAt(t));
       const u = t <= f0 ? 0 : t >= f1 ? 1 : (t - f0) / Math.max(f1 - f0, 1e-6), air = t > f0 && t < f1;
       // pitched along its path in the air, level as it leaves and as it lands
       pivot.rotation.z = air ? Math.atan2(v.y, Math.abs(v.x)) * 0.28 * smooth(0, 0.08, u) * (1 - smooth(0.82, 1, u)) : 0;   // (a leap, not a rear: the body nearer level than its path)
@@ -2262,10 +2276,53 @@ export function buildCourse(c, plan) {
   /** An ordinary thing, built from its parts (js/render/objects3d.js), its bottom at the point. In the air it tumbles
       about its own middle, slowly, and comes down upright; a rocket points the way it goes. China and glass break
       where they land, fruit bursts, a balloon pops: the thing is gone and its pieces fly out and settle. */
+  /** Whoever rides it, on it: a cyclist in the saddle, their feet on the pedals; someone standing on a board. The joints
+      are found from where the hands and feet have to be (figure.js: lengths in body heights). */
+  function mount(b, g) {
+    const H = 1.76, f = c.person(), L = 0.245 * H, Lu = 0.165 * H, Lf = 0.15 * H; f.scale.setScalar(H); g.add(f);
+    const two = (dx, dy, a, q) => { const d = Math.min(Math.hypot(dx, dy), (a + q) * 0.995), h = Math.acos(clamp((a * a + d * d - q * q) / (2 * a * d), -1, 1)), k = Math.PI - Math.acos(clamp((a * a + q * q - d * d) / (2 * a * q), -1, 1)); return [Math.atan2(dx, -dy), h, k]; };
+    if (!/bicycle|bike/.test(b.board)) { f.position.y = b.obj.size[1]; c.live((t, done, now) => f.userData.animate?.({ act: 'stand', now, pose: { twist: -0.5, hN: 0.35, kN: 0.5, hF: -0.1, kF: 0.45, sN: 0.7, sF: -0.6, aN: 0.5, aF: 0.6, lean: -0.15 } })); return; }
+    const seat = [-0.2, 0.95], crank = [-0.05, 0.3], bar = [0.34, 1.02], lean = -0.62;
+    c.live((t, done, now) => {
+      const s = b.pos(t).x - b.pos(0).x, ph = -Math.abs(s) / 0.34 / 2.4, leg = (q) => { const x = crank[0] + 0.16 * Math.cos(q), y = crank[1] + 0.16 * Math.sin(q) + 0.09, [w, h, k] = two(x - seat[0], y - seat[1], L, L); return [w + h, k]; };
+      const [hN, kN] = leg(ph), [hF, kF] = leg(ph + Math.PI), sh = [seat[0] - 0.285 * H * Math.sin(lean), seat[1] + 0.285 * H * Math.cos(lean)], [w, h, e] = two(bar[0] - sh[0], bar[1] - sh[1], Lu, Lf), sN = w - h - lean;
+      f.userData.animate?.({ act: 'stand', now, pose: { lean, chest: 0, head: 0.45, twist: 0, hN, kN, hF, kF, fN: 0, fF: 0, sN, sF: sN, eN: e, eF: e, aN: 0.12, aF: 0.12, gN: 1.1, gF: 1.1 } });
+      // (the figure stands itself on its lower foot: put it back so that its hips are on the saddle)
+      const R = (p, k) => [L * (Math.sin(p) + Math.sin(p - k)), L * (Math.cos(p) + Math.cos(p - k))], A = R(hN, kN), B = R(hF, kF); f.position.set(seat[0] + (A[0] + B[0]) / 2, seat[1] - 0.045 * H - Math.max(A[1], B[1]), 0);
+    });
+  }
+
+  /** A roller coaster: two rails and their spine on the course's own line, ties between, and steel legs down to the ground. */
+  function coaster(pts) {
+    const red = paint(0xe9e6dd), leg = paint(0x3a5f8f), T3 = (x, y, z) => new THREE.Vector3(x, y, z), rails = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1e-3), lo = plan.box.xLo - 30, hi = plan.box.xHi + 30;
+    const P2 = rails.map(([x, y]) => [clamp(x, lo, hi), y + 0.02]);
+    const bar = (a, q, r, m) => { const d = q.clone().sub(a), l = d.length(); if (l < 1e-3) return; const o = mesh(new THREE.CylinderGeometry(r, r, l, 12), m); o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(T3(0, 1, 0), d.normalize()); c.add(o); };
+    for (let i = 1; i < P2.length; i++) {
+      const [x0, y0] = P2[i - 1], [x1, y1] = P2[i], l = Math.hypot(x1 - x0, y1 - y0); if (l < 0.01) continue;
+      for (const z of [-0.56, 0.56]) bar(T3(x0, y0 - 0.06, z), T3(x1, y1 - 0.06, z), 0.06, red);
+      bar(T3(x0, y0 - 0.55, 0), T3(x1, y1 - 0.55, 0), 0.16, red);
+      const n = Math.round(l / 1.2); for (let j = 0; j <= n; j++) { const u = j / Math.max(n, 1), x = lerp(x0, x1, u), y = lerp(y0, y1, u); bar(T3(x, y - 0.06, -0.56), T3(x, y - 0.5, 0), 0.035, red); bar(T3(x, y - 0.06, 0.56), T3(x, y - 0.5, 0), 0.035, red); }
+      const k = Math.max(1, Math.round(Math.abs(x1 - x0) / 7)); for (let j = 0; j <= k; j++) { const u = j / k, x = lerp(x0, x1, u), y = lerp(y0, y1, u) - 0.6; if (y < 0.4) continue; for (const s of [-1, 1]) bar(T3(x, y, 0), T3(x, 0, s * (0.8 + y * 0.12)), 0.11, leg); for (let h = 3; h < y - 1; h += 4) { const w = 0.8 + y * 0.12, q = w * (1 - h / y); bar(T3(x, h, -q), T3(x, h, q), 0.06, leg); } }
+    }
+  }
+
+  /** Someone swimming: front crawl, half out of the water, by how far they have gone. */
+  function swimMover(b) {
+    const H = 1.76, g = group(), f = c.person(); f.scale.setScalar(H); f.rotation.z = -Math.PI / 2 + 0.06; f.position.set(-0.85, 0.02, 0); g.add(f); c.add(g);
+    const wake = std({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false }); for (const s of [-1, 1]) { const m = mesh(new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2), wake, false); m.scale.set(1.9, 1, 0.22); m.position.set(-0.9, 0.03, s * 0.32); m.rotation.y = s * 0.16; g.add(m); }
+    c.live((t, done, now) => {
+      const p = b.pos(t), k = b.vscaleAt ? b.vscaleAt(t) : 1; g.position.set(p.x, p.y, p.z); g.scale.setScalar(k); turn(g, { dir: b.face(t).dir, rz: 0 });
+      const q = (Math.abs(p.x - b.pos(0).x) / 0.55) * 1.2, w = Math.sin(q * 3) * 0.22;
+      f.userData.animate?.({ act: 'stand', now, pose: { sN: Math.PI - q, sF: -q, eN: 0.25, eF: 0.25, aN: 0.12, aF: 0.12, head: 0.5, hN: w, hF: -w, kN: 0.12, kF: 0.12, fN: 0.9, fF: 0.9, lean: 0 } });
+      f.position.y = 0.02;
+    });
+  }
+
   function objectMover(b) {
     const O = (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects;
     const H = b.obj.size[1], g = group(), spin = group(), body = O.build(b.obj);
     body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
+    if (b.rider) mount(b, g);
     const k = b.vscale || 1; g.scale.setScalar(k);
     const [f0, f1] = b.flight || [0, 0], v0 = b.flight ? b.vel(f0 + 1e-3) : { x: 0 }, way = v0.x < 0 ? -1 : 1, fast = Math.min(1, Math.hypot(v0.x, v0.y || 0) / 3 + 0.25), T = f1 - f0;
     const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
@@ -2278,7 +2335,9 @@ export function buildCourse(c, plan) {
         const over = t >= hit.t - 1e-6 && (t > hit.t + 1e-6 || done); if (!over) t0 = null; else if (t0 == null) t0 = (now ?? 0) - Math.max(0, t - hit.t) * 1000;
         g.visible = !over; broken.o.visible = over; if (over) { broken.at(clamp(Math.max(t - hit.t, ((now ?? 0) - t0) / 1000) / 0.9, 0, 1)); return; }
       }
-      g.position.set(p.x, p.y, p.z);
+      g.position.set(p.x, p.y - (b.swims ? H * 0.45 * (b.vscaleAt ? b.vscaleAt(t) : k) : 0), p.z);   // (what swims is half in the water)
+      if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t));
+      if (!b.flight && b.face) turn(g, b.face(t));   // (on a slope it lies along it, and goes the way it faces)
       if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = Math.atan2(v.y, v.x) - Math.PI / 2; return; }
       // (breaking, it is still turning as it strikes; otherwise it is upright again by the time it is down)
       const a = u > 0 && u < 1 ? (broken ? -way * (0.5 + turns * TAU * 0.45) * u * u * fast * 1.4 : -way * turns * TAU * smooth(0, 1, u)) : 0;

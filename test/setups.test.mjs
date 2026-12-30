@@ -27,6 +27,13 @@ const Q = [
   ['hanging_spring', 'A load of mass 0.4 kg hangs at rest on a spring of stiffness 20 N/m. Find the extension.', { x: 0.196 }],
   ['seesaw', 'Two children balance on a seesaw. One weighs 250 N and sits 1.6 m from the pivot. The other weighs 400 N. How far from the pivot does the second child sit?', { d2: 1 }],
   ['climb', 'A crane lifts a load of mass 500 kg through 12 m in 20 s. Find its power.', { P: 2940 }],
+  ['pull', 'A 5 kg block is pulled along a rough horizontal floor by a 40 N force at 30° above the horizontal. The coefficient of friction is 0.2. Find its acceleration.', { a: 5.768 }],
+  ['slope_pull', 'A 10 kg box is pulled up a smooth slope at 25° to the horizontal at constant speed by a rope parallel to the slope. Find the tension in the rope.', { T: 41.42 }],
+  ['beam', 'A uniform plank AB of length 6 m and mass 20 kg rests horizontally on two supports, one at A and one at C where AC = 4 m. Find the reaction at each support.', { R1: 49, R2: 147 }],
+  ['vertical_circle', 'A stone on a light string of length 0.8 m is whirled in a vertical circle. Find the least speed it can have at the top if the string is to stay taut.', { v: 2.8 }],
+  ['floor_grip', 'A parcel rests on the flat floor of a lorry. The coefficient of friction is 0.35. What is the greatest deceleration the lorry can have without the parcel slipping?', { a: 3.43 }],
+  ['combine', 'A bullet of mass 0.02 kg travelling at 400 m/s embeds itself in a 1.98 kg block of wood at rest on a smooth table. Find their speed afterwards.', { v: 4 }],
+  ['two_forces', 'Two tugs pull a barge, each with a force of 5000 N. Their ropes are 20° either side of the way the barge moves. Find the resultant pull.', { R: 9397 }],
 ];
 for (const [name, text, want] of Q) {
   const s = setupFrom(text), r = s && solveSketch(s.sketch);
