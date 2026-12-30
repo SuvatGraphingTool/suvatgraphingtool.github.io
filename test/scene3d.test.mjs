@@ -8,7 +8,11 @@
 //   - the pieces stand where compile() put them: the bus's roof at its height, the goat's
 //     hooves on the rock and then on the roof, the car's wheels on the road, the spring
 //     squeezed as far as the engine squeezes it;
-//   - nothing in the build or in any frame throws or comes out NaN.
+//   - nothing in the build or in any frame throws or comes out NaN;
+//   - the framing rules the critic set: every actor in the picture at every moment, the launcher
+//     with it from the start; the subject never under 4% of the picture's height without a ring
+//     that makes it so; the velocity's arrows held inside the picture; the camera never inside
+//     the land, a cliff or the well's ground.
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { makeParts } from '../js/render/parts3d.js';
@@ -16,6 +20,8 @@ import { figure } from '../js/render/models3d/figure.js';
 import { DEMOS } from '../js/scene/demos.js';
 import { solve } from '../js/scene/ir.js';
 import { sceneLike, familyOf } from '../js/scene/like3d.js';
+import { holdArrows } from '../js/render/util.js';
+import { T, num } from '../js/notation.js';
 
 let pass = 0, failN = 0;
 const ok = (c, msg) => { if (c) pass++; else { failN++; console.log('  FAIL', msg); } };
@@ -72,7 +78,8 @@ for (const [key, d] of Object.entries(DEMOS)) {
   const m = like.moments;
   ok(m.every((t, i) => fin(t) && t > 0 && t < like.tMax && (i === 0 || t > m[i - 1])), `${key}: the moments are in order, inside the motion (${m.join(', ')})`);
   ok(m.every((t) => run.events.some((e) => Math.abs(e.t - t) < 1e-6)), `${key}: every moment is an event of the engine's`);
-  ok(fin(like.tMax) && Math.abs(like.tMax - run.end) < 1e-9, `${key}: it plays to the end of the run`);
+  const heard = (d.scene.given || []).map((q) => q.heard).find(fin);
+  ok(fin(like.tMax) && Math.abs(like.tMax - Math.max(run.end, heard > run.end ? heard : 0)) < 1e-9, `${key}: it plays to the end of the run (or until the splash is heard)`);
 
   // built whole, and played through
   let b0;
@@ -88,6 +95,71 @@ for (const [key, d] of Object.entries(DEMOS)) {
     if (p) for (let i = 0; i < p.array.length; i += 97) if (!fin(p.array[i])) { nan++; break; }
   });
   ok(nan === 0, `${key}: no geometry or placing is NaN`);
+  framing(key, like, b0);
+}
+
+/* ── the framing: the camera the scene places, as the stage places it (js/render/world3d.js aim()) ─ */
+function cameraAt(like, t, W = 960, H = 600) {
+  const c = like.scene.cam.place({ aspect: W / H, t }), cam = new THREE.PerspectiveCamera(c.fov, W / H, c.near || 0.2, c.far || 6000);
+  const pos = c.pos.slice(); if (c.floor) pos[1] = Math.max(pos[1], c.floor(pos[0], pos[2]));
+  cam.position.set(...pos); cam.lookAt(...c.look); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+  const project = (x, y, z = 0) => { const v = new THREE.Vector3(x, y, z).project(cam), d = cam.position.distanceTo(new THREE.Vector3(x, y, z)); return { x: (v.x + 1) * W / 2, y: (1 - v.y) * H / 2, seen: v.z < 1 && v.z > -1, s: H / (2 * d * Math.tan((c.fov * Math.PI) / 360)), ndc: v }; };
+  return { cam, project, W, H, c };
+}
+function framing(key, like, b0) {
+  const W = 960, H = 600, ts = [0, 0.25, 0.5, 0.75, 1].map((u) => like.tMax * u);
+  // every actor in the picture, every moment (a carrier, a plane, a crane's load as well as the subject)
+  let outside = [];
+  for (const t of ts) {
+    const { project } = cameraAt(like, t, W, H);
+    for (const b of like.bodies) { const p = b.pos(t), q = project(p.x, p.y + (b.size?.lift || 0), p.z); if (!q.seen || q.x < 0 || q.x > W || q.y < 0 || q.y > H) outside.push(`${b.key}@${t.toFixed(2)}`); }
+  }
+  ok(!outside.length, `${key}: every actor is in the picture at every moment${outside.length ? ` (out: ${outside.join(' ')})` : ''}`);
+  // what sets it going is in the picture from the start: a crane's apex, the plane, a well's head
+  {
+    const { project } = cameraAt(like, 0, W, H), plan = like.scene.plan, pts = [];
+    for (const cr of plan.cranes || []) pts.push(['the crane’s top', cr.xm, cr.yTop + 5.2, cr.zm], ['the crane’s foot', cr.xm, cr.yb, cr.zm], ['the jib’s tip', cr.pivot[0], cr.jibY, 0]);
+    for (const s of plan.shapes) if (s.piece === 'well') pts.push(['the well’s roof', s.from[0] + s.width / 2, s.from[1] + 2.6, 0], ['the well’s lip', s.from[0], s.from[1], 0]);
+    for (const r of plan.riders || []) { const h = like.bodies.find((q) => q.key === r.host); if (h) { const p = h.pos(0); pts.push([`the ${h.noun || h.key}`, p.x, p.y + 1, p.z]); } }
+    const miss = pts.filter(([, x, y, z]) => { const q = project(x, y, z); return !q.seen || q.x < 0 || q.x > W || q.y < 0 || q.y > H; }).map(([n]) => n);
+    ok(!miss.length, `${key}: what sets it going is in the picture from the start${miss.length ? ` (out: ${miss.join(', ')})` : ''}`);
+  }
+  // the subject: 4% of the height at least, or a ring drawn round it that is
+  let small = [];
+  for (const t of ts) {
+    const { project } = cameraAt(like, t, W, H), sb = like.bodies[0], p = sb.pos(t), sz = sb.size || { r: 0.3, lift: 0 }, c = project(p.x, p.y + (sz.lift || 0), p.z);
+    const thin = ['skier', 'person', 'creature'].includes(sb.family) ? 0.5 : 1, px = 2 * (sz.r || 0.3) * thin * c.s;
+    if (px >= 0.04 * H) continue;
+    const arcs = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'arc' ? (x, y, r) => arcs.push({ x, y, r }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    like.scene.over(g, t, { at: project, D: { w: W, h: H }, P: {}, L: { add() {} }, flown: true, done: false, T, num, ink: '#1f1a14' });
+    if (!arcs.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 2 && 2 * a.r >= 0.04 * H)) small.push(t.toFixed(2));
+  }
+  ok(!small.length, `${key}: the subject is never under 4% of the picture's height without its ring${small.length ? ` (at ${small.join(', ')})` : ''}`);
+  // the velocity's arrows: held to 16% of the height and kept inside the picture, however fast
+  let bad = 0;
+  for (const t of ts) {
+    const { project } = cameraAt(like, t, W, H);
+    for (const b of like.bodies) {
+      const p = b.pos(t), v = b.vel(t), c = project(p.x, p.y, p.z); if (!c.seen || c.x < 18 || c.x > W - 18 || c.y < 18 || c.y > H - 18) continue;
+      const vs = 50, [e1, e2] = holdArrows(c, project(p.x + v.x * vs, p.y, p.z + (v.z || 0) * vs), project(p.x, p.y + v.y * vs, p.z), { max: like.scene.arrows.max, w: W, h: H });
+      for (const e of [e1, e2]) if (e.x < 18 - 1e-6 || e.x > W - 18 + 1e-6 || e.y < 18 - 1e-6 || e.y > H - 18 + 1e-6 || Math.hypot(e.x - c.x, e.y - c.y) > like.scene.arrows.max * H + 1e-6) bad++;
+    }
+  }
+  ok(like.scene.arrows && bad === 0, `${key}: the velocity's arrows stay inside the picture, at most ${like.scene.arrows?.max * 100}% of its height`);
+  // the camera outside the ground: nothing solid over it, and nothing solid between it and what it looks at
+  const solid = [];
+  b0.scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent && !o.material.userData?.peek && !o.userData?.peek) { o.material.side = THREE.DoubleSide; solid.push(o); } });
+  const ray = new THREE.Raycaster(), inside = [];
+  for (const t of ts) {
+    b0.at(t);
+    const { cam, c } = cameraAt(like, t, W, H), look = new THREE.Vector3(...c.look), dist = cam.position.distanceTo(look);
+    ray.set(cam.position, new THREE.Vector3(0, 1, 0)); ray.far = 400;
+    const over = ray.intersectObjects(solid, false)[0];
+    ray.set(cam.position, look.clone().sub(cam.position).normalize()); ray.far = dist * 0.6;
+    const block = ray.intersectObjects(solid, false)[0];
+    if (over || block) inside.push(`${t.toFixed(2)}${over ? ' under something' : ''}${block ? ' blocked' : ''}`);
+  }
+  ok(!inside.length, `${key}: the camera is never inside or behind the ground${inside.length ? ` (${inside.join('; ')})` : ''}`);
 }
 
 // what each noun is drawn as
@@ -133,11 +205,15 @@ for (const [key, d] of Object.entries(DEMOS)) {
   const { like } = likes.well;
   ok(like.scene.backdrop === 'hill' && like.scene.plan.hasWell && !like.scene.plan.land, 'well: a well cut through, on level ground');
   ok(likes.well.res.solved && Object.values(likes.well.res.solved).some((v) => Math.abs(v - 40.69) < 0.01), 'well: its depth found from the sound (40.69 m)');
+  const w0 = cameraAt(like, 0), w1 = cameraAt(like, like.tMax);
+  ok(w1.c.r > w0.c.r * 3, `well: the camera starts on the well's head and draws back as the stone falls (${w0.c.r.toFixed(1)} m to ${w1.c.r.toFixed(1)} m)`);
+  ok((like.scene.plan.bars || []).some((q) => /40.7/.test(q.label)), 'well: its depth set beside it as a bar');
 }
 {
   const { like } = likes.skier, L = like.scene.plan.land;
   ok(L && L.snow && like.scene.ground, 'skier: snow on a mountainside');
-  ok(typeof like.scene.under === 'function' && like.scene.under(0) >= 148, 'skier: the camera is kept out of the mountain');
+  const low = [0, 0.5, 1].map((u) => cameraAt(like, like.tMax * u)).filter(({ cam }) => cam.position.y < like.scene.plan.groundY(cam.position.x) + 1);
+  ok(!low.length, 'skier: the camera is kept above the mountain');
 }
 {
   const { like } = likes.pendulum;
@@ -149,7 +225,11 @@ for (const [key, d] of Object.entries(DEMOS)) {
 }
 {
   const { like } = likes.crane;
-  ok(like.scene.set === 'coast' && like.scene.props.some((p) => p.kind === 'cliff' && p.h === 40), 'crane: on a cliff 40 m above the sea');
+  const b = built(like), face = b.scene.children.filter((o) => o.isMesh && o.geometry.attributes.color).map(boxOf).find((q) => Math.abs(q.max.y - 40) < 0.01 && q.min.y < 0.01);
+  ok(like.scene.backdrop === 'sea' && face, 'crane: on a cliff of layered rock 40 m above the sea');
+  const cr = like.scene.plan.cranes[0], car = like.bodies[0];
+  let near = Infinity; for (let i = 0; i <= 40; i++) near = Math.min(near, Math.abs(car.pos((like.tMax * i) / 40).x - cr.xm));
+  ok(near > 3, `crane: the mast stands clear of everything the car swings through (${near.toFixed(1)} m)`);
   ok(like.moments.length >= 1, 'crane: the film slows where it lets go');
 }
 

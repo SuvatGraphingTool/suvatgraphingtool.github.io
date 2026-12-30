@@ -18,6 +18,7 @@
 //   o.vy    for a jump, the vertical velocity now (m/s; its sign is what matters)
 //   o.look  where the eyes go, as an angle above the horizontal (radians), or undefined
 //   o.slow  1 on the Earth; larger stretches the act out (the Moon)
+//   o.pose  any joints (named as in POSE below) set outright, over what the act has them at
 //
 // No imports: THREE is handed in. Deterministic. Every mesh casts and receives shadow.
 
@@ -92,6 +93,8 @@ function poseOf(o, suit) {
       sN: -0.75 * c, sF: 0.75 * c, eN: 1.45, eF: 1.45, aN: 0.12, aF: 0.12 });
   } else p = idle(POSE.watch);
   if (o.look != null && (o.act !== 'jump' || (o.land ?? -1) > 0.6)) p = { ...p, head: clamp(o.look - p.lean - p.chest, -0.5, 0.75) };
+  // o.pose: joints set outright over the act's own (a lean over a well, both hands up for a catch)
+  if (o.pose) p = { ...p, ...o.pose };
   return p;
 }
 

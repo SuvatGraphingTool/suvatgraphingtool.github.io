@@ -25,6 +25,7 @@
 
 import { figureOf3 } from '../render/recipe3d.js';
 import { buildCourse, CREATURE } from '../render/course3d.js';
+import { T, num } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -208,13 +209,13 @@ export function sceneLike(result, { title = '' } = {}) {
     const noun = B.is || T.is || id;
     const swings = segs.some((s) => s.kind === 'swing');
     const fam = familyOf(noun, { swings });
-    const read = (t) => at(clamp(t, 0, tMax)) || at(segs[0]?.t0 ?? 0);
+    const read = (t) => at(clamp(t, 0, run.end > 1e-6 ? run.end : tMax)) || at(segs[0]?.t0 ?? 0);
     const pos = (t) => { const s = read(t); return { x: s.p[0], y: s.p[1], z: s.p[2] }; };
     const vel = (t) => { if (t < 0 || t > tMax + 1e-9) return { x: 0, y: 0, z: 0 }; const s = read(t); return { x: s.v[0], y: s.v[1], z: s.v[2] }; };
     const rel = run.events.find((e) => e.body === id && e.kind === 'released');
     const ends = run.events.filter((e) => e.body === id && fin(e.t)).map((e) => e.t);
     const fly = segs.find((s) => s.kind === 'fly');
-    const o = { noun: String(noun).toLowerCase(), s: fam.family === 'block' ? blockSide(T.mass ?? B.m) : fam.family === 'parcel' ? 0.5 : 0, r: 0.05 };
+    const o = { noun: String(noun).toLowerCase(), s: fam.family === 'block' ? blockSide(T.mass ?? B.m) : fam.family === 'parcel' ? 0.5 : 0, r: fin(T.radius) ? T.radius : 0.03 };
     const name = String(T.name || (id.length <= 2 ? id : id[0].toUpperCase() + id.slice(1)));
     const b = {
       key: id, name, noun, family: fam.family, sprite: fam.sprite, second: i > 0,
@@ -276,7 +277,6 @@ export function sceneLike(result, { title = '' } = {}) {
   const bw = box.xHi - box.xLo, bh = box.yHi - box.yLo;
   // (a rig on the floor of a room shows from the floor up: its stand is in the picture)
   if (!raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => b.family === 'bob')) box.yLo = 0;
-  for (const b of bodies) if (b.ballR) { const r = Math.max(bw, bh) < 60 ? b.ballR : clamp(Math.max(bw, bh) * 0.004, b.ballR, 0.2); b.size = { lift: r, r, top: 2 * r }; delete b.ballR; }
 
   // ── the setting: outdoors at the golden hour (low warm sun, long shadows), or a laboratory for a rig that fits on a bench
   const indoor = !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
@@ -337,7 +337,10 @@ export function sceneLike(result, { title = '' } = {}) {
 
   // ── staging the makers: where a crane's mast stands (on the high ground beside its pivot, back from the motion)
   const cranes = links.filter((l) => (l.kind === 'string' || l.kind === 'rod') && l.L > 5).map((l) => {
-    const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1, xm = P0[0] + side * 9, zm = -4.5, yb = groundY(xm);
+    const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1;
+    // (the mast stands clear of everything the load swings through, on the high side)
+    let reach = 0; for (const k of l.holds) { const b = bodies.find((q) => q.key === k); if (b) for (const sg of b.segs.filter((q) => q.kind === 'swing')) for (let j = 0; j <= 20; j++) reach = Math.max(reach, Math.abs(b.pos(sg.t0 + ((sg.t1 - sg.t0) * j) / 20).x - P0[0])); }
+    const xm = P0[0] + side * Math.max(9, reach + 4.5), zm = -4.5, yb = groundY(xm);
     return { link: l.id, pivot: P0, xm, zm, yb, jibY: P0[1] + 0.9, yTop: P0[1] + 2.4, counter: 8, side };
   });
 
@@ -367,28 +370,56 @@ export function sceneLike(result, { title = '' } = {}) {
   box.xLo = Math.min(box.xLo, F.x0); box.xHi = Math.max(box.xHi, F.x1); box.yHi = Math.max(box.yHi, F.y1); if (!indoor) box.yLo = Math.max(0, Math.min(box.yLo, F.y0));
 
   // ── how it is looked at
+  const carrier = riders.map((r) => bodies.find((b) => b.key === r.host)).find((b) => b && ['car', 'bus', 'lorry', 'train'].includes(b.family));
   const across = Math.max(...bodies.map((b) => { let lo = Infinity, hi = -Infinity; for (let j = 0; j <= 60; j++) { const z = b.pos((tMax * j) / 60).z; lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo; }));
   const inclines = shapes.filter((s) => s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill');
-  const train = bodies.find((b) => b.family === 'train');
-  const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : train ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
-  const look0 = { well: [0, 1, 52, 0.78, 0.86], air: [0, 2, 40, 0.8, 0.82], lab: [14, 9, 35, 0.72, 0.8], coast: [16, 1, 48, 0.75, 0.82], track: [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 26, 40, 0.75, 0.78], field: [10, 7, 40, 0.75, 0.8] }[kind];
+  const kind = hasWell ? 'well' : air ? 'air' : indoor ? 'lab' : cranes.length ? 'coast' : carrier ? 'track' : raised || inclines.length ? 'side' : across > 0.1 * Math.max(fw, 1) ? 'three-quarter' : 'field';
+  const sideways = carrier && across > 1;   // (thrown out of a side window: seen from a little ahead and above)
+  const look0 = { well: [0, 1, 50, 0.8, 0.84], air: [0, 2, 40, 0.8, 0.82], lab: [14, 9, 35, 0.72, 0.8], coast: [14, 3, 46, 0.75, 0.82], track: sideways ? [26, 16, 38, 0.8, 0.8] : [0, 5, 38, 0.8, 0.8], side: [0, 4, 40, 0.78, 0.8], 'three-quarter': [30, 26, 40, 0.75, 0.78], field: [10, 7, 40, 0.75, 0.8] }[kind];
   const [yaw, pitch, fov, fillW, fillH] = look0;
-  const floor = (x) => (plan.land ? groundY(x) + plan.land.rough * 0.5 + 1.6 : hasWell ? -Infinity : (waterLow ? 3 : 1.2));
+  if (kind === 'lab') { F.z0 = Math.max(F.z0, -0.3); F.z1 = Math.min(F.z1, 0.3); }   // (a rig on a bench is thin: framed by its own depth)
+  const floor = (x) => (raised && !hasWell && !(cranes.length && waterLow) ? groundY(x) + Math.min(14, span * 0.05) * 0.5 + 1.6 : hasWell ? -Infinity : (waterLow ? 3 : 1.2));
   const zMid = (F.z0 + F.z1) / 2;
-  const trackW = train ? Math.max(24, (train.size?.r || 7) * 3.2) : 0;
+  const trackW = carrier ? clamp((carrier.family === 'train' ? 7 : carrier.family === 'car' ? 2.2 : 6) * 2 * 1.7, 15, 30) : 0;
+  // a frame that grows with the motion: it starts on what sets it going (a crane and what it holds, the head of a well
+  // and the one leaning over it) and draws back as the thing goes, until all of it is in
+  const grow = kind === 'well' || kind === 'coast' || kind === 'air';
+  const startBox = (() => {
+    if (!grow) return null;
+    const q = [];
+    const add = (x0, x1, y0, y1, z0 = -1, z1 = 1) => q.push({ x0, x1, y0, y1, z0, z1 });
+    for (const s of shapes) if (s.piece === 'well') add(s.from[0] - 3.2, s.from[0] + s.width + 3.2, s.from[1] - 2.5, s.from[1] + 3.3);
+    for (const c of cranes) add(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
+    for (const b of bodies) { const p0 = b.pos(0), r = b.family === 'plane' ? 22 : b.size?.r || 0.3; add(p0.x - r, p0.x + r, p0.y - (b.family === 'plane' ? 6 : r), p0.y + (b.family === 'plane' ? 14 : b.size?.top || 0.6)); }
+    return q;
+  })();
+  const lead = 0.35;
+  const frameAt = (t) => {
+    if (!grow) return F;
+    const q = [...startBox];
+    for (const b of bodies) { const n = 24, t1 = Math.min(t + lead, b.tEnd), r = b.family === 'plane' ? 22 : 1; for (let j = 0; j <= n; j++) { const p = b.pos(b.t0 + ((t1 - b.t0) * j) / n); q.push({ x0: p.x - r, x1: p.x + r, y0: p.y - 1.5, y1: p.y + r, z0: -1, z1: 1 }); } }
+    for (const e of landing) if (e.t <= t + lead) q.push({ x0: e.p[0] - 3, x1: e.p[0] + 3, y0: e.p[1] - (hasWell ? 1.5 : 1), y1: e.p[1] + 1, z0: -1, z1: 1 });
+    const B = { x0: Math.min(...q.map((r) => r.x0)), x1: Math.max(...q.map((r) => r.x1)), y0: Math.min(...q.map((r) => r.y0)), y1: Math.max(...q.map((r) => r.y1)), z0: Math.min(...q.map((r) => r.z0)), z1: Math.max(...q.map((r) => r.z1)) };
+    const w = B.x1 - B.x0, h = B.y1 - B.y0;
+    return { ...B, x0: B.x0 - w * 0.075, x1: B.x1 + w * 0.075, y0: B.y0 - h * 0.075, y1: B.y1 + h * 0.075 };
+  };
   const place = ({ aspect = 1.6, t = 0 } = {}) => {
-    let B = F;
-    if (kind === 'track') { const cx = train.pos(t).x + 1.5; B = { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
+    let B = frameAt(clamp(t, 0, tMax));
+    if (kind === 'track') { const cx = carrier.pos(Math.min(t, run.end)).x + (carrier.family === 'train' ? 1.5 : 2); B = { ...F, x0: cx - trackW / 2, x1: cx + trackW / 2 }; }
     const c = fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
   };
-  const ref = place({ aspect: 1.6, t: 0 });
+  const ref = place({ aspect: 1.6, t: tMax });
   const frameH = 2 * ref.r * Math.tan((fov * RAD) / 2);
 
   // the subject never smaller than about 4% of the picture's height: a ball, a stone, a parcel drawn larger than
   // life up to a point, and a ring round it beyond that (scene.over)
+  const wellW = shapes.find((s) => s.piece === 'well')?.width;
   for (const b of bodies) if (b.ballR) {
-    const want = frameH * 0.02, r = clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
+    const want = frameH * 0.02;
+    let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
+    if (wellW) r = Math.min(r, wellW * 0.12);
+    if (kind === 'track') r = Math.min(r, 0.16);
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
   const sub = bodies[0];
@@ -402,14 +433,22 @@ export function sceneLike(result, { title = '' } = {}) {
     road: road ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200, z: -1.75 } : null,
     rails: rails ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200 } : null,
     snow, indoor, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air,
-    events: run.events, landings: landing,
+    events: run.events, landings: landing, carrier: carrier?.key,
     heard: heardAt, sound: S.given?.find((q) => fin(q.heard))?.c || 340,
   };
   const moments = [...new Set(run.events.filter((e) => MOMENT_KINDS.has(e.kind) && fin(e.t) && e.t > 1e-6 && e.t < tMax - 1e-6).map((e) => Math.round(e.t * 1e6) / 1e6))].sort((a, b) => a - b);
 
+  // heights worth a bar of their own: how high the plane is, how deep the well, how high the cliff
+  const bars = [];
+  const metres = (v) => T`${num(v, v < 10 ? 2 : v < 100 ? 1 : 0, { trim: true })} [m]`;
+  if (air) { const pl = bodies.find((b) => b.family === 'plane'), q = sub.pos(sub.t0); if (pl && q.y > 20) bars.push({ x: q.x - fw * 0.05, y0: 0, y1: q.y, z: 0, step: q.y > 250 ? 100 : 50, label: metres(q.y) }); }
+  for (const s of shapes) if (s.piece === 'well') bars.push({ x: s.from[0] - 1.1, y0: s.from[1] - s.depth, y1: s.from[1], z: 0.4, label: metres(s.depth) });
+  if (standsUp && (first.is || 'cliff') === 'cliff' && first.edge[1] > 5) bars.push({ x: first.edge[0] + 1.2, y0: 0, y1: first.edge[1], z: 3, label: metres(first.edge[1]) });
+  plan.bars = bars;
+
   // the scale on the ground in front of everything standing on it, where the ground is level under the motion
   const level0 = land.length ? land.every((p) => Math.abs(p[1]) < 1e-6 || p[0] < xLo - 1 || p[0] > xHi + 1) : true;
-  const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' ? 0 : false;
+  const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && kind !== 'side' && kind !== 'air' ? 0 : false;
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
 
   return {
@@ -419,6 +458,7 @@ export function sceneLike(result, { title = '' } = {}) {
       cam: { place, yaw, pitch, fov },
       fog: { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
       arrows: { max: 0.16, label: true },
+      ink: { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
       follow: [subject],
       ...(indoor ? { room: { x0: box.xLo - 2.2, x1: box.xHi + 2.2, h: Math.max(3.1, box.yHi + 0.6) } } : {}),
       plan,
@@ -458,9 +498,9 @@ const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l
 /* ── what a scene says about itself over the picture: its angles, its arcs, a height bar, a ring round a small subject,
    a pulse where something is let go and a ring where it lands. All of it the engine's numbers, placed. ── */
 function overScene(g, t, o, plan, bodies) {
-  const { at, D, P, L, flown, T, num } = o, h = D.h || 600, w = D.w || 960, ink = '#ffffff';
+  const { at, D, P, L, flown, T, num } = o, h = D.h || 600, w = D.w || 960, ink = o.ink || '#ffffff', glow = ink === '#ffffff' ? 'rgba(0,0,0,0.55)' : 'rgba(255,251,244,0.95)';
   const line = (pts, { color = ink, width = 2, dash = null, alpha = 1 } = {}) => { const q = pts.filter((p) => p.seen); if (q.length < 2) return; g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.lineCap = 'round'; g.beginPath(); g.moveTo(q[0].x, q[0].y); for (const p of q.slice(1)) g.lineTo(p.x, p.y); g.stroke(); g.restore(); };
-  const shadowed = (fn) => { g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 4; fn(); g.restore(); };
+  const shadowed = (fn) => { g.save(); g.shadowColor = glow; g.shadowBlur = 5; fn(); g.restore(); };
   // the angles of the slopes and ramps, as an arc from the level with the size in degrees
   for (const s of plan.shapes) {
     if (!(s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill') || !fin(s.angle)) continue;
@@ -504,8 +544,9 @@ function overScene(g, t, o, plan, bodies) {
   // the subject: a ring round it where it is small in the picture (never under 4% of the height, the ring included)
   const sb = bodies[0], p = sb.pos(t), sz = sb.size || { lift: 0, r: 0.3 }, c = at(p.x, p.y + (sz.lift || 0), p.z || 0);
   if (c.seen) {
-    const px = 2 * (sz.r || 0.3) * c.s, want = 0.04 * h;
-    if (px < want) { g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 5; g.beginPath(); g.arc(c.x, c.y, want / 2 + 3, 0, Math.PI * 2); g.stroke(); g.restore(); }
+    const thin = ['skier', 'person', 'creature'].includes(sb.family) ? 0.5 : 1;   // (a figure is mostly limbs: half its box is what is seen)
+    const px = 2 * (sz.r || 0.3) * thin * c.s, want = 0.04 * h;
+    if (px < want) { g.save(); g.strokeStyle = ink; g.lineWidth = 2.2; g.shadowColor = glow; g.shadowBlur = 5; g.beginPath(); g.arc(c.x, c.y, want / 2 + 3, 0, Math.PI * 2); g.stroke(); g.restore(); }
   }
   // a pulse where it is let go, a ring where it lands
   for (const e of plan.events) {
