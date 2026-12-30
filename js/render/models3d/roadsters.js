@@ -346,8 +346,17 @@ export function locomotive(THREE, { color = 0x1f5f4a, rail = 0.34 } = {}) {
   for (const zz of [-0.25, 0.25]) { const hn = mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.35, 10).rotateZ(Math.PI / 2), steel); hn.position.set(cx1 - 0.3, cy1 + 0.12, zz); g.add(hn); }
   for (const sz of [-1, 1]) {
     const z = sz * (W / 2 - 0.09);
-    g.add(at(mesh(new THREE.BoxGeometry(1.0, 0.85, 0.02), glass, false), (cx0 + cx1) / 2 + 0.35, F + 1.75, z));
-    g.add(at(mesh(new THREE.BoxGeometry(0.62, 1.7, 0.02), black, false), (cx0 + cx1) / 2 - 0.55, F + 1.05, z * 1.001));   // (the door)
+    // (the side window in a bright frame, a sliding pane's mullion down its middle)
+    const wx = (cx0 + cx1) / 2 + 0.35, wy = F + 1.75;
+    g.add(at(mesh(new THREE.BoxGeometry(1.0, 0.85, 0.02), glass, false), wx, wy, z));
+    for (const [dx, dy, w, h] of [[0, 0.44, 1.08, 0.06], [0, -0.44, 1.08, 0.06], [-0.52, 0, 0.06, 0.94], [0.52, 0, 0.06, 0.94], [0.05, 0, 0.04, 0.85]]) g.add(at(mesh(new THREE.BoxGeometry(w, h, 0.03), steel, false), wx + dx, wy + dy, z * 1.002));
+    // (the door: a panel in the body's colour, its shut lines dark, a drop-light in its top half, a handle, and grab
+    // rails either side of it)
+    const dx0 = (cx0 + cx1) / 2 - 0.55, dy0 = F + 1.05;
+    for (const [ddx, ddy, w, h] of [[0, 0.86, 0.66, 0.035], [0, -0.84, 0.66, 0.035], [-0.33, 0, 0.035, 1.72], [0.33, 0, 0.035, 1.72]]) g.add(at(mesh(new THREE.BoxGeometry(w, h, 0.025), black, false), dx0 + ddx, dy0 + ddy, z * 1.001));
+    g.add(at(mesh(new THREE.BoxGeometry(0.46, 0.55, 0.02), glass, false), dx0, dy0 + 0.45, z * 1.002));
+    g.add(at(mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), steel, false), dx0 + 0.2, dy0 - 0.05, z * 1.004));
+    for (const ex of [-0.42, 0.42]) g.add(at(mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.3, 8), steel, false), dx0 + ex, dy0, z * 1.012));
     g.add(at(mesh(new THREE.BoxGeometry(0.4, 0.5, 0.025), glass, false), (cx0 + cx1) / 2 - 0.55, F + 1.6, z * 1.002));
   }
   for (const [x, s] of [[cx1 + 0.005, 1], [cx0 - 0.005, -1]]) for (const zz of [-0.55, 0.55]) g.add(at(mesh(new THREE.BoxGeometry(0.02, 0.75, 0.85), glass, false), x, F + 1.85, zz * s));
