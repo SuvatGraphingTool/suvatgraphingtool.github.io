@@ -686,6 +686,7 @@ export function buildCourse(c, plan) {
       // the road's verges as the set has them: a kerb (or none), a footway on the near side (or none), mown grass or
       // gravel (or nothing) beyond each edge
       const R = plan.road, z = R.z, W = R.W ?? 7.2, n0 = z + W / 2, f0 = z - W / 2, kb = R.kerb !== false;
+      if (R.lane) return lane(R, n0, f0);
       const verge = (z0, z1) => { if (R.verge === 'none') return; if (R.verge === 'gravel') strip(z0, z1, std({ map: texOf('sand', L / 2, (z1 - z0) / 2), color: 0xa89a80, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); else mown(z0, z1); };
       let ne = n0 + (kb ? 0.16 : 0);
       if (kb) kerb(n0 + 0.08);
@@ -699,6 +700,30 @@ export function buildCourse(c, plan) {
       { const fp = group(), wh = matt(0xf2efe8), bk = matt(0x22252a); fp.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.6, 10), wh), 0, 1.3, 0)); fp.add(at(mesh(new THREE.SphereGeometry(0.09, 12, 8), bk), 0, 2.65, 0));
         for (const [a, y] of [[0.5, 2.25], [-2.3, 1.95]]) { const arm = group(at(rbox(0.9, 0.16, 0.04, 0.01, wh), 0.5, 0, 0)); for (let k = 0; k < 3; k++) arm.add(at(mesh(new THREE.BoxGeometry(0.16, 0.035, 0.045), bk, false), 0.3 + k * 0.22, 0, 0)); arm.position.y = y; arm.rotation.y = a; fp.add(arm); }
         fp.position.set(px + 22, 0, f0 - 1.6); c.add(fp); }
+      return bare;
+    }
+    /* a single-track country lane: a strip of grass and the hedge right at its far edge, a grass verge and a wire fence
+       on the near (low enough to see the car over), a passing place — the tarmac let out into the far verge, its
+       square white sign on a post — and a fingerpost at the junction of a farm track */
+    function lane(R, n0, f0) {
+      const verge = (z0, z1) => mown(z0, z1);
+      verge(n0, n0 + 2.2); wireFence(n0 + 2.3);
+      verge(f0 - 0.8, f0);
+      const F = plan.frame || { x0: plan.box.xLo, x1: plan.box.xHi }, pp0 = F.x0 + (F.x1 - F.x0) * 0.55, pp1 = pp0 + 18;   // (in the picture, ahead of the car)
+      hedge(f0 - 1.2, xa, pp0 - 3); hedge(f0 - 1.2, pp1 + 3, xb);   // (no hedge where the passing place is let into the verge)
+      hedge(f0 - 4.6, pp0 - 6, pp1 + 6);   // (behind the passing place, set back)
+      // the passing place: the tarmac widened into the far verge, ramped in and out
+      { const sh = new THREE.Shape(); sh.moveTo(pp0 - 4, 0); sh.lineTo(pp0, 2.6); sh.lineTo(pp1, 2.6); sh.lineTo(pp1 + 4, 0); sh.closePath();
+        const gg = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2); const tm = PT.tarmac?.(); if (tm) { tm.wrapS = tm.wrapT = THREE.RepeatWrapping; }
+        const uv = gg.attributes.position; const u = []; for (let i = 0; i < uv.count; i++) u.push(uv.getX(i) / 6, uv.getZ(i) / 6); gg.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+        const m = mesh(gg, tintPeek(std({ map: tm || texOf('tarmac', 1, 1), color: 0xffffff, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -1 }), [0.06, 0.065, 0.07]), false); m.position.set(0, 0.012, f0); m.receiveShadow = true; c.add(m); }
+      { const signT = painted('scene3d-passing', 128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b1d20'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#1b1d20'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('Passing', w / 2, h * 0.45); g.fillText('Place', w / 2, h * 0.75); });
+        const post = std({ color: 0x8d9296, metalness: 0.5, roughness: 0.5 }), sx = pp0 + 11;
+        c.add(at(mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.2, 8), post), sx, 1.1, f0 - 2.8));
+        c.add(at(mesh(new THREE.BoxGeometry(0.62, 0.62, 0.03), std({ map: signT, color: 0xffffff, roughness: 0.6 }), false), sx, 1.95, f0 - 2.76)); }
+      // a field gate in the far hedge, opening onto the field
+      { const gx = F.x0 + (F.x1 - F.x0) * 0.12, wd = planks(1, 0.2, 0xb59b75); for (const y of [0.35, 0.65, 0.95, 1.2]) c.add(at(rbox(3.4, 0.09, 0.05, 0.01, wd), gx, y, f0 - 1.2)); for (const x of [gx - 1.7, gx + 1.7]) c.add(at(rbox(0.16, 1.4, 0.16, 0.02, wd), x, 0.7, f0 - 1.2)); const br = at(rbox(3.6, 0.09, 0.05, 0.01, wd), gx, 0.78, f0 - 1.17); br.rotation.z = 0.28; c.add(br); }
+      bare.farm = f0 - 5.6;
       return bare;
     }
     // a railway: the cess beside the ballast, mown strips, a post-and-wire fence each side, telegraph poles on the far side

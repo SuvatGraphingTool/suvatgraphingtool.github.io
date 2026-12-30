@@ -285,7 +285,7 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
       far: true for trees seen from far off (from the air): fewer, larger clusters. */
   function broadleaf(list, { far = false } = {}) {
     const g = new THREE.Group(); if (!list.length) return g;
-    const lobesN = far ? 2 : 4, per = far ? 5 : 15;
+    const lobesN = far ? 2 : 4, per = far ? 5 : 24;   // (near, the crown is filled with leaves through to its middle — no solid core to show between them)
     const cards = inst(clusterGeo(), leafM, list.length * (lobesN + 1) * per), cores = inst(new THREE.IcosahedronGeometry(1, 1), coreM, list.length * (lobesN + 1), !far);
     const trunks = inst(trunkGeo(), barkM, list.length), boughs = inst(branchG, barkM, far ? 0 : list.length * 3);
     let k = 0, kc = 0, kb = 0;
@@ -298,12 +298,12 @@ export function makeScenery(c, { seed = 7, sun = [-0.16, 2, 0.62], snow = false 
       for (let j = 0; j < lobesN; j++) { const a = (j / lobesN) * TAU + R(-0.5, 0.5); lobes.push([Math.cos(a) * spread * R(0.6, 1), R(-0.12, 0.06) * H, Math.sin(a) * spread * R(0.5, 0.9), H * R(0.16, 0.22)]); }
       for (const [ox, oy, oz, rl] of lobes) {
         const lx = t.x + ox, ly = crownY + oy, lz = t.z + oz;
-        cores.setMatrixAt(kc++, M4.compose(V.set(lx, ly, lz), Q.identity(), SC.set(rl * 0.66, rl * 0.52, rl * 0.66)));
+        if (far) cores.setMatrixAt(kc++, M4.compose(V.set(lx, ly, lz), Q.identity(), SC.set(rl * 0.66, rl * 0.52, rl * 0.66)));
         if (!far && kb < list.length * 3 && oy < H * 0.1) { A.set(t.x, t.y + H * R(0.36, 0.48), t.z); B.set(lx, ly - rl * 0.3, lz); limb(boughs, kb++, A, B, tw * 0.55); }
         for (let q = 0; q < per; q++) {
-          const th = R(0, TAU), ph = Math.acos(R(-0.7, 1)), dd = 0.55 + 0.45 * Math.sqrt(rnd()), sy = Math.cos(ph), sx = Math.sin(ph) * Math.cos(th), sz = Math.sin(ph) * Math.sin(th);
+          const th = R(0, TAU), ph = Math.acos(R(-0.7, 1)), dd = far ? 0.55 + 0.45 * Math.sqrt(rnd()) : 0.2 + 0.8 * Math.sqrt(rnd()), sy = Math.cos(ph), sx = Math.sin(ph) * Math.cos(th), sz = Math.sin(ph) * Math.sin(th);
           V.set(lx + sx * dd * rl, ly + sy * dd * rl * 0.8, lz + sz * dd * rl);
-          const s = rl * R(0.85, 1.25) * (far ? 1.5 : 1), sh = Math.min(1, Math.max(0, 0.18 + 0.42 * (sy * 0.5 + 0.5) + 0.22 * Math.max(0, sx * S.x + sz * S.z) + 0.25 * rnd())), warm = rnd();
+          const s = rl * R(0.85, 1.25) * (far ? 1.5 : 1), sh = Math.min(1, Math.max(0, 0.18 + 0.42 * (sy * 0.5 + 0.5) + 0.22 * Math.max(0, sx * S.x + sz * S.z) + 0.25 * rnd())) * (far ? 1 : 0.45 + 0.55 * dd), warm = rnd();   // (darker inside)
           cards.setMatrixAt(k, M4.compose(V, Q.setFromEuler(E.set(R(-0.6, 0.6), R(0, TAU), R(-0.6, 0.6))), SC.set(s, s, s)));
           cards.setColorAt(k++, srgb(0.42 + 0.5 * sh + warm * 0.06, 0.55 + 0.45 * sh, 0.3 + 0.26 * sh - warm * 0.05));
         }
