@@ -2440,14 +2440,16 @@ export function buildCourse(c, plan) {
     const mz = new THREE.Vector3(p.x + way * mx * kk, p.y + lift + my * kk, p.z || 0), dir = new THREE.Vector3(way * Math.cos(a), Math.sin(a), 0);
     const flash = mesh(new THREE.SphereGeometry(0.35 * kk, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }), false); c.add(flash);
     const puffs = [...Array(9)].map((_, i) => { const m = mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 1, transparent: true, opacity: 0, depthWrite: false }), false); c.add(m); return { m, d: 0.6 + i * 0.55, up: 0.1 + (i % 3) * 0.12, z: ((i * 37) % 7 - 3) * 0.12, s: 0.55 + (i % 4) * 0.18 }; });
+    // (gone before what was fired is half-way: a clown inside a cloud is nobody to be seen)
+    const span = clamp(0.32 * ((b.tEnd ?? plan.tMax) - b.t0), 0.5, 3.2), sm = Math.min(1, 0.45 + span * 0.3);
     c.live((t) => {
       const u = t - b.t0;
       flash.visible = u >= 0 && u < 0.12; if (flash.visible) { flash.position.copy(mz).addScaledVector(dir, 0.3 * kk); flash.material.opacity = 0.9 * (1 - u / 0.12); flash.scale.setScalar(1 + u * 8); }
       for (const q of puffs) {
-        const on = u >= 0 && u < 3.2; q.m.visible = on; if (!on) continue;
-        const e = 1 - Math.exp(-u * 2.2), grow = (0.35 + e * 1.4) * q.s * kk;
-        q.m.position.copy(mz).addScaledVector(dir, q.d * e * kk).add(new THREE.Vector3(0, (q.up * e + u * 0.25) * kk, q.z * kk));
-        q.m.scale.setScalar(grow); q.m.material.opacity = 0.85 * Math.max(0, 1 - u / 3.2);
+        const on = u >= 0 && u < span; q.m.visible = on; if (!on) continue;
+        const e = 1 - Math.exp(-u * 2.2), grow = (0.3 + e * 1.1) * q.s * kk * sm;
+        q.m.position.copy(mz).addScaledVector(dir, q.d * e * kk * sm).add(new THREE.Vector3(0, (q.up * e + u * 0.25) * kk, q.z * kk));
+        q.m.scale.setScalar(grow); q.m.material.opacity = 0.6 * Math.max(0, 1 - u / span);
       }
     });
   }
@@ -2578,7 +2580,9 @@ export function buildCourse(c, plan) {
       top of a glazed steel shaft on the face of an office block, a landing with its doors at every floor. */
   function liftMover(b) {
     let top = 0; for (let i = 0; i <= 40; i++) top = Math.max(top, b.pos((plan.tMax * i) / 40).y);
-    const x = b.pos(0).x, z = b.pos(0).z || 0, fl = 3.5, nF = Math.max(4, Math.ceil((top + 2.4) / fl) + 2), Hs = nF * fl;
+    // (something let fall down the shaft on to it: the shaft is as high as that was, and the lift is met at its roof)
+    const above = things.filter((q) => q !== b && !q.rides && Math.abs(q.pos(0).x - b.pos(0).x) < 0.5 && q.pos(0).y > top + 3), onRoof = above.length > 0;
+    const x = b.pos(0).x, z = b.pos(0).z || 0, fl = 3.5, nF = onRoof ? Math.ceil((Math.max(...above.map((q) => q.pos(0).y)) + 1) / fl) : Math.max(4, Math.ceil((top + 2.4) / fl) + 2), Hs = nF * fl;
     const steelM = std({ color: 0x9aa1a8, metalness: 0.85, roughness: 0.3 }), dark = std({ color: 0x2c3036, roughness: 0.5, metalness: 0.4 }), glassS = new THREE.MeshPhysicalMaterial({ color: 0xbfd6e2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
     const W = 2.4, Dp = 2.2;
     // the office block behind: its face in bands of glass and spandrel, a floor slab at every level
@@ -2609,7 +2613,7 @@ export function buildCourse(c, plan) {
     car.add(at(mesh(new THREE.BoxGeometry(0.8, 0.03, 0.5), std({ color: 0xfff6e0, emissive: 0xfff1d0, emissiveIntensity: 0.8 }), false), 0, ch - 0.06, 0));
     { const person = c.person ? c.person() : null; if (person) { const pg = group(person.o || person); pg.position.set(0.3, 0.12, -0.1); car.add(pg); } }
     const ropes = []; for (const dx of [-0.12, 0, 0.12]) { const r = mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), dark, false); c.add(r); ropes.push([r, dx]); }
-    c.live((t) => { const p = b.pos(t); car.position.set(x, p.y, z); const y0 = p.y + ch + 0.05, y1 = Hs - 0.3; for (const [r, dx] of ropes) { r.position.set(x + dx, (y0 + y1) / 2, z); r.scale.y = Math.max(0.01, y1 - y0); } });
+    c.live((t) => { const p = b.pos(t), py = p.y - (onRoof ? ch + 0.05 : 0); car.position.set(x, py, z); const y0 = py + ch + 0.05, y1 = Hs - 0.3; for (const [r, dx] of ropes) { r.position.set(x + dx, (y0 + y1) / 2, z); r.scale.y = Math.max(0.01, y1 - y0); } });
   }
   /** A motorcycle and its rider: pitched along the way it is going, its wheels turning at its speed. */
   function bikeMover(b) {

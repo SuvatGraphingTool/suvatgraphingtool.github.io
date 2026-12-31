@@ -899,5 +899,15 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(S3.noVel && /8[.]85/.test(words) && !/T/.test(words), 'a swing of no given length: only the speed at the lowest point is written on it');
 }
 
+// the tension in a string that is turning: what turns it as well as what holds it up (3mg at the bottom, from level)
+{
+  const { solve: work } = await import('../js/scene/ir.js'), near = (x, y) => Math.abs(x - y) < 2e-3 * Math.abs(y);
+  const r = work({ course: [{ piece: 'ground' }], things: [{ id: 'a', is: 'acrobat', mass: 50, start: { hangs: 'rope' }, story: [{ do: 'swing', on: 'rope', until: 'bottom' }] }], links: [{ id: 'rope', is: 'string', length: 3, angle: 90, holds: 'a', above: 4 }], asks: [{ q: 'tension', thing: 'a', at: 'bottom' }] });
+  ok(r.ok && near(r.answers[0].value, 1470), `an acrobat at the bottom of a swing from level: 3mg (${r.answers?.[0]?.value})`);
+  // a mouse on the ground does not land: to be there as the nut does
+  const m = work({ course: [{ piece: 'cliff', height: 8, is: 'branch' }, { piece: 'ground' }], things: [{ id: 'nut', is: 'nut', start: { at: 'cliff.edge' } }, { id: 'mouse', is: 'mouse', start: { at: 'cliff.foot', along: -6 }, moves: { speed: '?', dir: 'forward' } }], given: [{ thing: 'mouse', at: 'lands', with: 'nut' }], asks: [{ q: 'speed', thing: 'mouse' }] });
+  ok(m.ok && near(m.answers[0].value, 6 / Math.sqrt(8 / 4.9)), `a mouse that has to be where the nut comes down, as it does (${m.answers?.[0]?.value})`);
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

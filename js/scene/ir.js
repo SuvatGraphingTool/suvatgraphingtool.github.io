@@ -752,6 +752,9 @@ export function answer(S, run, compiled) {
         const av = vec.sub(v1, v0).map((c) => c / (t1 - t0)), vv = vec.len(v1) > 1e-9 ? v1 : av;
         const L = vec.len(vv) || 1, u = vv.map((c) => c / L), m = massFor(thing);
         // (and what resists it, in the stage it is in then: the question's own newtons)
+        // (on a string or a rod about its pivot: what turns it as well as what holds it up, along the string)
+        const sw = a.q === 'tension' ? (b.segs || []).find((q) => q.kind === 'swing' && t0 >= q.t0 - 1e-9 && t0 <= q.t1 + 1e-9) : null;
+        if (sw) { const p = b.at(E.t)?.p || b.at(t0).p, n = vec.sub(sw.pivot, p), d = vec.len(n) || 1; value = (m * (av[0] * n[0] + (av[1] + (compiled.world.g ?? 9.8)) * n[1] + av[2] * n[2])) / d; unit = 'N'; break; }
         const T = (S.things || []).find((q) => q.id === thing) || {}, st = Array.isArray(T.story) && T.story.length === b.segs?.length ? T.story[b.segs.findIndex((q) => t0 >= q.t0 - 1e-9 && t0 < q.t1)] : null, against = [st?.resists, st?.resistance, T.moves?.resists, T.moves?.resistance].find(fin) ?? 0;
         const D = m * (av[0] * u[0] + av[1] * u[1] + av[2] * u[2]) + m * (compiled.world.g ?? 9.8) * u[1] + Math.abs(against); value = D;
         if (a.q === 'power') { value = D * vec.len(b.at(E.t)?.v || v1); unit = 'W'; break; }
@@ -837,7 +840,9 @@ function runOnce(S) {
 /** a "given" fact as a number to make zero */
 function residual(S, g0, r) {
   // ("both hit the ground together": the same thing happens to each at the same moment)
-  if (g0.same) { const [a, b] = [g0.thing || S.things?.[0]?.id, g0.same].map((id) => eventFor(r.run, id, g0.at || 'lands', g0.n)); return a && b ? a.t - b.t : null; }
+  if (g0.same) { const [a, b] = [g0.thing || S.things?.[0]?.id, g0.same].map((id) => eventFor(r.run, id, g0.at || 'lands', g0.n)); if (a && b) return a.t - b.t;
+    // (a mouse on the ground does not land: it is to be there as the nut does)
+    const e = a || b, me = g0.thing || S.things?.[0]?.id; if (!e || !['lands', 'land', 'hits', undefined].includes(g0.at)) return null; const [p, q] = [me, g0.same].map((id) => r.run.bodies[id]?.at(e.t)?.p); return p && q ? p[0] - q[0] : null; }
   // (a fact written with the ask's name as its key: {"max height": 10})
   const g = { ...g0 };
   for (const [k, q] of [['max height', 'max height'], ['maxHeight', 'max height'], ['range', 'range'], ['drop', 'drop']]) if (fin(g[k]) && !g.q) { g.q = q; g.value = g[k]; }

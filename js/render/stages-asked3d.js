@@ -9,7 +9,7 @@ const RAD = Math.PI / 180, PEOPLE = /\b(?:man|woman|boy|girl|child|person|gymnas
 
 export function askedCourse(res) {
   const v = get(res), is = res.things?.[0]?.is || 'car', id = is.replace(/ /g, '_');
-  if (res.setup === 'landed_there' && v('S') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'distance', thing: id, at: 'lands' }] };
+  if (['landed_there', 'high_and_far'].includes(res.setup) && v('S') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'distance', thing: id, at: 'lands' }] };
   if (res.setup === 'down_a_hill' && v('h') > 0 && !(v('u') > 0)) { const len = +(v('h') / Math.sin(14 * RAD)).toFixed(3); return { g: v('g') || 9.8, course: [{ piece: 'slope', id: 'hill', length: len, height: v('h'), is: 'hill' }, { piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'hill.top' }, story: [{ do: 'slide', on: 'hill', until: { distance: len } }] }], asks: [{ q: 'speed', thing: id, at: 'end' }] }; }
   if (res.setup !== 'within_limit') return null;
   return { g: 9.8, course: [{ piece: 'ground', is: 'road' }], things: [{ id: is, is, start: { at: 'ground.start' }, moves: { speed: v('v') }, story: [{ do: 'drive', accel: 0, until: { distance: v('s') } }] }], asks: [{ q: 'time', thing: is, at: 'end' }] };
@@ -359,6 +359,33 @@ export function carriedOn({ words, things, v, like, mover, arrowAt, figureOf, ma
     },
     forces: (t) => [arrowAt(x(t) + 0.1, top + 0.05, 1, 0, 0.75, said('F', F, 'N'), { z: 0.5 }), arrowAt(x(t) - 0.35, top + 1.0, 1, 0, 0.8, said('a', a, 'm s^-2'), { z: 0, hue: 'acc' })],
     marks: (t) => (m > 0 ? [{ x: x(t) - 0.42, y: top + 0.55, z: 0.3, label: only(m, 'kg'), small: true, bare: true }] : []),
+  });
+}
+
+/* ── a hammer and a nail: let fall on it, or swung at it; the wood cut away so that how far it goes in can be seen ── */
+export function hammerNail({ res, words, v, like, mover, arrowAt }) {
+  if (!/\b(?:hammer|mallet)\b/.test(words) || !/\bnail\b/.test(words)) return null; const fall = res.setup === 'sinks_in', d = v('d'), F = v('R'), sp = fall ? v('v') : v('u'), m = v('m'); if (![d, F, sp].every((q) => q > 0) || (!fall && v('v') > 0)) return null;
+  // (sizes are the picture's: how far it goes in is drawn big enough to see, and the numbers are its own)
+  const k = 0.55, dd = 0.42, len = 0.95, out0 = 0.62, T1 = fall ? 1.6 : 1.2, T2 = 1.6, tMax = T1 + T2 + 1, top = 0.84, O0 = fall ? { x: 0, y: top + 1.3 * k } : { x: -0.1, y: top + 0.75 * k }, drop = 1.45, big = Math.max(F, 1), W = m * (v('g') || 9.8);
+  const far = (t) => (t < T1 ? 0 : t < T1 + T2 ? 1 - (1 - (t - T1) / T2) ** 2 : 1), sunk = (t) => dd * far(t), up = (t) => (t < T1 ? 1 - (t / T1) ** 2 : 0), turn = (t) => (fall ? 0 : 1.15 * up(t));
+  const at = (x, y) => (fall ? { x: O0.x + k * x, y: O0.y + k * y } : { x: O0.x - k * y, y: O0.y + k * x }), face = (t) => out0 - sunk(t) + (fall ? drop * up(t) : 0), head = (t) => at(0, face(t) + 0.3);
+  return like('hammer-nail', tMax, [mover('A', '', tMax, head, () => ({ x: fall ? 0 : sp, y: fall ? -sp : 0 }), { noPath: true, size: { lift: 0.1, r: 0.2, top: 0.3 } })], {
+    backdrop: 'room', mood: 'evening', room: { x0: -4, x1: 4, back: -2.2, front: 3.6, h: 3.2 }, ruler: false, box: fall ? { xLo: -0.95, xHi: 1.35, yLo: 0.55, yHi: O0.y + k * (out0 + drop + 0.75) } : { xLo: -1.3, xHi: 1.05, yLo: 0.45, yHi: 2.2 }, cam: { fit: true, frame: 1.06, lean: 0, yaw: 16, pitch: 9, fov: 34, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, g = new THREE.Group(), wood = K.matt(0xd9b98a, { roughness: 0.85 }), dark = K.matt(0x9a7347, { roughness: 1 }), line = K.matt(0xc49f6c, { roughness: 1 }), steel = K.M.steel;
+      const tb = K.rounded(fall ? 2.6 : 1.5, 0.07, 1.1, 0.02, K.M.oak); tb.position.set(fall ? 0.1 : 0.58, top - 0.035, 0); c.add(tb); for (const x of fall ? [-1.05, 1.25] : [-0.08, 1.24]) for (const z of [-0.45, 0.45]) { const q = K.rounded(0.08, top - 0.07, 0.08, 0.01, K.M.oak); q.position.set(x, (top - 0.07) / 2, z); c.add(q); }
+      // the block, its near half cut away down the middle where the nail goes
+      const back = K.rounded(1.5, 1.3, 0.4, 0.02, wood); back.position.set(0, -0.65, -0.22); g.add(back); for (let i = 1; i < 7; i++) { const q = K.rounded(0.008, 1.27, 0.004, 0.001, line); q.position.set(-0.75 + i * 0.21, -0.65, -0.018); g.add(q); } const low = K.rounded(1.5, 0.22, 0.42, 0.02, wood); low.position.set(0, -1.19, 0.18); g.add(low);
+      const hole = K.rounded(0.1, len, 0.004, 0.001, dark); g.add(hole);
+      const nail = new THREE.Group(), sh = K.mesh(new THREE.CylinderGeometry(0.03, 0.03, len - 0.1, 20), steel), hd = K.mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.03, 26), steel), pt = K.mesh(new THREE.ConeGeometry(0.03, 0.1, 20), steel); sh.position.y = -(len - 0.1) / 2; hd.position.y = -0.015; pt.rotation.x = Math.PI; pt.position.y = -len + 0.05; nail.add(sh, hd, pt); nail.position.z = 0.03; g.add(nail);
+      const hs = fall ? 1 : -1, L = 1.75, piv = new THREE.Group(), ham = new THREE.Group(), iron = K.paint(0x3b4248), fc = K.mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 32), steel), nk = K.mesh(new THREE.CylinderGeometry(0.095, 0.13, 0.12, 28), iron), bd = K.rounded(0.24, 0.24, 0.24, 0.04, iron), claw = K.mesh(new THREE.CylinderGeometry(0.03, 0.1, 0.34, 20), iron), hn = K.mesh(new THREE.CylinderGeometry(0.055, 0.045, L, 24), K.paint(0xc98a45)), grip = K.mesh(new THREE.CylinderGeometry(0.072, 0.066, 0.62, 24), K.matt(0xb23a2e, { roughness: 0.9 })); claw.scale.z = 1.7;
+      fc.position.y = 0.06; nk.position.y = 0.18; bd.position.y = 0.34; claw.position.set(-hs * 0.05, 0.58, 0); claw.rotation.z = hs * 0.35; hn.rotation.z = grip.rotation.z = -hs * Math.PI / 2; hn.position.set(hs * L / 2, 0.34, 0); grip.position.set(hs * (L - 0.26), 0.34, 0); ham.add(fc, nk, bd, claw, hn, grip); ham.position.set(-hs * L, 0, 0.03); piv.add(ham); g.add(piv);
+      g.scale.setScalar(k); g.position.set(O0.x, O0.y, 0); if (!fall) g.rotation.z = Math.PI / 2; c.add(g);
+      c.live((t) => { const y = out0 - sunk(t); nail.position.y = y; const tip = y - len; hole.scale.y = Math.max(0.01, -tip / len); hole.position.set(0, tip / 2, -0.012); piv.position.set(hs * L, face(t), 0); piv.rotation.z = -hs * turn(t); });
+    },
+    forces: (t) => { const p = head(t), hit = t >= T1 && t < T1 + T2, z = 0.35, e = at(0.55, face(t) + 0.3); if (!hit) return t < T1 && t > T1 * 0.35 ? [fall ? arrowAt(p.x - 0.32, p.y, 0, -1, 0.42 * (t / T1), said('v', (sp * t) / T1, 'm s^-1'), { z, hue: 'vel' }) : arrowAt(p.x - 0.1, p.y + 0.38, 1, 0, 0.45, said('u', sp, 'm s^-1'), { z, hue: 'vel' })] : [];
+      return fall ? [arrowAt(p.x - 0.28, p.y - 0.1, 0, 1, 0.6, said('R', F, 'N'), { z }), arrowAt(p.x + 0.34, p.y - 0.1, 0, -1, Math.max(0.16, (0.6 * W) / big), only(+W.toPrecision(4), 'N'), { z })] : [arrowAt(e.x + 0.1, e.y + 0.1, -1, 0, 0.6, said('R', F, 'N'), { z })]; },
+    marks: (t) => { const a = at(-0.95, out0 / 2 - dd / 2 + 0.1), q = at(0, out0 + drop); return [...(fall && t < T1 ? [{ x: q.x + 0.5, y: q.y + 0.12, z: 0, label: `${only(v('H'), 'm')} up`, small: true, bare: true }] : []), ...(t >= T1 + T2 ? [{ ...(fall ? { x: a.x + 0.05, y: a.y } : { x: O0.x + 0.12, y: O0.y + 0.18 }), z: 0.2, label: `${d < 0.1 ? only(+(d * 100).toPrecision(6), 'cm') : only(d, 'm')} further in`, small: true, bare: true }] : [])]; },
   });
 }
 
