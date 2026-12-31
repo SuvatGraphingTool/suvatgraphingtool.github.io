@@ -12,7 +12,7 @@ const HALL = {   // material: [picture, tint, roughness, metalness, the picture'
 const YARD = {
   setts: ['setts', 0xffffff, 0.72, 0, 'setts_n', 0.9], brick: ['brick', 0xffffff, 0.9, 0], rubble: ['rubble', 0xffffff, 0.95, 0, 'rubble_n', 0.9], stone: ['plaster', 0xcec6b4, 0.85, 0], lime: ['plaster', 0xf4f0e6, 0.9, 0], door: ['paint', 0x2c6854, 0.5, 0], bluep: ['paint', 0x2c6096, 0.5, 0], redp: ['paint', 0xac3026, 0.5, 0], whitep: [null, 0xf0eee6, 0.5, 0],
   timber: ['oak', 0xceb08c, 0.7, 0], crate: ['boards', 0xdebe92, 0.8, 0], slate: ['paint', 0x5c6674, 0.65, 0], iron: [null, 0x282e34, 0.5, 0.3], glass: [null, 0x283c4a, 0.08, 0], grass: ['grass', 0xffffff, 0.95, 0], blade: [null, 0x70923a, 0.8, 0], leaf: [null, 0x4a7630, 0.75, 0], bark: [null, 0x624e3c, 0.9, 0],
-  water: [null, 0x22545f, 0.07, 0, 'ripple_n', 0.35], sign: ['sign', 0xffffff, 0.6, 0], sack: [null, 0xc8b082, 0.95, 0], ropec: [null, 0xc4a670, 0.95, 0], orange: [null, 0xe26022, 0.6, 0], sky: ['sky', 0xffffff, 1, 0],
+  water: [null, 0x22545f, 0.07, 0, 'ripple_n', 0.35], sack: [null, 0xc8b082, 0.95, 0], ropec: [null, 0xc4a670, 0.95, 0], orange: [null, 0xe26022, 0.6, 0], sky: ['sky', 0xffffff, 1, 0],
 };
 const BARE = /outside|sky/, side = (light, turn, sun) => ({ name: 'yard', pack: 'yard/yard.pack', light: `yard/${light}`, look: YARD, turn, shade: 0.66, sky: 1.12, exposure: 1.0, far: 150,
   // (its walls, and the quay's edge: how far each is from the middle, and which way)
