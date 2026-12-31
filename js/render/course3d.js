@@ -1684,9 +1684,19 @@ export function buildCourse(c, plan) {
     const reach = b.family === 'person' ? 2.13 : 0; c.live((t) => { const p = b.pos(t), n = Math.hypot(px - p.x, py - p.y) || 1, X = p.x + ((px - p.x) * reach) / n, Y = p.y + ((py - p.y) * reach) / n; [-0.32, 0.32].forEach((z, i) => cd[i].set({ x: px, y: py, z }, { x: X, y: Y, z })); bar.position.set(X, Y, 0); });
   }
 
+  /** A swing in a park: a painted frame, a seat on two chains, a soft mat under it. */
+  function playground(l) {
+    const [px, py] = l.pivot, gy = groundAt(px), red = P.paint(0xc8322c), top = py + 0.05, b = byKey[l.holds[0]], up = new THREE.Vector3(0, 1, 0);
+    const pole = (p, q, r = 0.045) => { const A = new THREE.Vector3(...p), D = new THREE.Vector3(...q).sub(A), m = mesh(new THREE.CylinderGeometry(r, r, D.length(), 18), red); m.position.copy(A).addScaledVector(D, 0.5); m.quaternion.setFromUnitVectors(up, D.normalize()); c.add(m); };
+    const foot = Math.max(0.7, (top - gy) * 0.3); for (const z of [-0.95, 0.95]) for (const s of [-1, 1]) pole([px, top, z], [px + s * foot, gy, z * 1.12]); pole([px, top, -1.08], [px, top, 1.08], 0.05);
+    const mat = P.rounded(Math.max(3.2, l.L * 1.7), 0.05, 2.2, 0.02, matt(0x8a5a44)); mat.position.set(px, gy + 0.012, 0); c.add(mat);
+    const seat = P.rounded(0.26, 0.045, 0.5, 0.014, matt(0x23262b)), chain = matt(0x8d949c), cd = [-0.23, 0.23].map(() => { const q = P.cord(0.011, chain); c.add(q.o); return q; }); c.add(seat); if (!b) return;
+    c.live((t) => { const p = b.pos(t); seat.position.set(p.x, p.y, 0); seat.rotation.z = Math.atan2(p.x - px, py - p.y); [-0.23, 0.23].forEach((z, i) => cd[i].set({ x: px, y: py, z }, { x: p.x, y: p.y, z })); });
+  }
+
   /** A great tree whose branch comes forward over the swing, and the vine (or the rope) from it to whoever is on it. */
   function vine(l) {
-    if (/\b(?:trapeze|circus|big top)\b/.test(plan.words || '')) return trapeze(l);
+    if (/\b(?:trapeze|circus|big top)\b/.test(plan.words || '')) return trapeze(l); if (l.seat) return playground(l);
     const [px, py] = l.pivot, gy = groundAt(px), bark = std({ color: 0x5d4630, roughness: 0.96, map: texOf('rock', 1, 5) }), zt = -3.4, b = byKey[l.holds[0]], green = !/rope|tyre/.test(plan.words || ''), T3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const limb = (pts, r0, r1, m = bark) => { const cv = new THREE.CatmullRomCurve3(pts), n = 40, geo = new THREE.TubeGeometry(cv, n, 1, 14, false), p = geo.attributes.position, q = T3(0, 0, 0); for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 15) / n, r = lerp(r0, r1, u) * (1 + 0.09 * noise2(u * 14, i % 15)); cv.getPointAt(Math.min(1, u), q); p.setXYZ(i, q.x + (p.getX(i) - q.x) * r, q.y + (p.getY(i) - q.y) * r, q.z + (p.getZ(i) - q.z) * r); } geo.computeVertexNormals(); c.add(mesh(geo, m)); };
     const R0 = clamp(l.L * 0.09, 0.32, 0.85);

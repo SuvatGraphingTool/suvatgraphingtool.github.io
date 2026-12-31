@@ -364,7 +364,10 @@ function mover(b) {
     const v = b.vel(t), act = fig.userData.animate; if (!act) return;
     // what the engine says it is doing is what it does: going up and down is a jump, along is a run
     // (hanging by the hands from a rope or a trapeze: along the line of it, the legs trailing)
-    if (b.swings && b.segs?.some((q) => q.kind === 'swing' && t >= q.t0 - 1e-6 && t <= q.t1 + 1e-6)) { const s = b.swings, u = Math.atan2(p.x - s.x, s.y - p.y), k = clamp(v.x * 0.05, -0.35, 0.35); fig.rotation.set(0, 0, u); act({ act: 'stand', now, pose: { sN: 3.05, sF: 3.05, eN: 0.08, eF: 0.08, aN: 0.12, aF: 0.12, gN: 1, gF: 1, lean: 0, hN: 0.12 - k, hF: 0.02 - k, kN: 0.28, kF: 0.2, head: 0.15 } }); return; }
+    if (b.swings && b.segs?.some((q) => q.kind === 'swing' && t >= q.t0 - 1e-6 && t <= q.t1 + 1e-6)) { const s = b.swings, u = Math.atan2(p.x - s.x, s.y - p.y), k = clamp(v.x * 0.05, -0.35, 0.35); fig.rotation.set(0, 0, u);
+      // (sat on the seat, hands on the chains, the legs out as it goes forward and tucked as it comes back)
+      if (s.seat) { const X = 0.29 * H, Y = -0.235 * H; fig.position.x += X * Math.cos(u) - Y * Math.sin(u); fig.position.y += X * Math.sin(u) + Y * Math.cos(u); act({ act: 'stand', now, pose: { hN: 1.5, hF: 1.5, kN: 1.15 - 2.2 * k, kF: 1.15 - 2.2 * k, sN: 0.75, sF: 0.75, eN: 1.75, eF: 1.75, aN: 0.12, aF: 0.12, gN: 1, gF: 1, lean: -0.12 - 0.4 * k } }); return; }
+      act({ act: 'stand', now, pose: { sN: 3.05, sF: 3.05, eN: 0.08, eF: 0.08, aN: 0.12, aF: 0.12, gN: 1, gF: 1, lean: 0, hN: 0.12 - k, hF: 0.02 - k, kN: 0.28, kF: 0.2, head: 0.15 } }); return; }
     if (b.towed) { act({ act: 'stand', now, pose: { lean: 0.22, chest: 0.05, head: -0.1, hN: 0.42, hF: 0.34, kN: 0.62, kF: 0.5, sN: 1.45, sF: 1.45, eN: 0.08, eF: 0.08, aN: 0.05, aF: 0.05, gN: 1.1, gF: 1.1 } }); return; }
     if (b.sits && !b.flight) { const u = b.sits; act({ act: 'sit', now }); fig.rotation.z = -u; fig.position.x += way * H * 0.2 * Math.cos(u); fig.position.y -= H * (0.2 * Math.sin(u) + 0.012); return; }
     if (b.ay) act({ act: 'jump', u: t - (b.t0 || 0), vy: v.y, land: isFinite(b.tEnd) && t >= b.tEnd ? t - b.tEnd : undefined, now, slow: Math.sqrt(9.81 / Math.max(Math.abs(b.ay), 0.5)) ** 0.5 });
