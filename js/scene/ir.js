@@ -373,6 +373,8 @@ export function compile(S0) {
     const launch = t.launch && fin(t.launch.angle) && TO_SURFACE.test(String(t.launch.to ?? t.launch.from ?? t.launch.relative ?? ''))
       ? { ...t.launch, angle: t.launch.angle + surfaceAngle(pos[t.id]) } : t.launch;
     const host = t.start?.in && byId[t.start.in];
+    // (told how it is thrown and, for a story, only to wait first: it sets off that much later, and does set off)
+    if (launch && !host && t.start && !t.start.hangs && Array.isArray(t.story) && t.story.length === 1 && t.story[0]?.do === 'wait' && !fin(t.start.when)) { const w = t.story[0].until?.time ?? t.story[0].time; if (fin(w) && w > 0) { t.start.when = w; t.story = null; } }
     if (Array.isArray(t.story) && t.story.length) {
       // (a piece of the course named by what it is — "the wall" — is the piece itself)
       const pieceOf = (w) => !w || byId[w] || shapes.some((q) => q.id === w) ? w : shapes.find((q) => q.is === w || q.piece === w)?.id ?? w;
