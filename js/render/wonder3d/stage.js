@@ -1,13 +1,14 @@
-// stage.js — the 3D picture of an experiment beyond SUVAT: a place, a person, the apparatus, a camera.
+// stage.js — the 3D picture of an experiment beyond SUVAT: a place, the apparatus, the string that sets it off, a camera.
 //
-// The place is lit in Blender (place.js); the person is one model posed by reach (person.js); what an experiment
+// The place is lit in Blender (place.js); where a scene needs a person, one model is posed by reach (person.js); what an experiment
 // adds is in scenes/<name>.js: build(K) → { group, update(f, t, o), camera(f, t, o) }. Every frame is a function of
 // the moment. Where things are comes from the engine (rule 4): a scene only puts them there.
 import * as THREE from '../../../vendor/three/three.module.min.js';
 import { unzip, readPack } from './pack.js';
 import { makePlace, pictures, PLACES } from './place.js';
 import { makePerson } from './person.js';
-import { SCENES, PROPS, PLACE } from './scenes/index.js';
+import { SCENES, PROPS, PLACE, PEOPLE } from './scenes/index.js';
+import { cord } from './scenes/cord.js';
 
 const DIR = 'assets/3d/wonders/', RAD = Math.PI / 180;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -28,7 +29,7 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
   const open = async (p) => readPack(THREE, await unzip(await io.bytes(DIR + p)));
   const aniso = Math.min(8, R.capabilities.getMaxAnisotropy?.() || 1), shots = {};
   const shot = (p, plain = false) => (shots[p] ||= io.picture(DIR + p).then((t) => { t.colorSpace = plain ? THREE.NoColorSpace : THREE.SRGBColorSpace; if (!/outside|sky|chalk|sign|lm\./.test(p)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = plain && /lm\./.test(p) ? 1 : aniso; t.needsUpdate = true; return t; }));
-  const [personPack, oak] = await Promise.all([open('person.pack'), shot('hall/oak.webp')]);
+  const oak = await shot('hall/oak.webp'); let personPack = null, somebody = null;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a1a10);
   // the light on what moves: the sun, or the skylight overhead (it throws the shadow), a light from behind, a little back from the floor
@@ -69,10 +70,18 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
   K.prop = (name) => { const o = new THREE.Group(); for (const p of packs[name].parts) o.add(mesh(p.geometry, PM[p.material] || PM.white)); return o; }; K.PM = PM;
   /** The blackboard with this experiment's drawing on it, stood at (x, z) and turned by yaw. */
   const chalks = {}; K.chalk = (name, x, z, yaw = 0) => { const b = K.prop('board'), g = new THREE.PlaneGeometry(3.0, 1.25), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); const m = new THREE.Mesh(g, std({ map: chalks[name], roughness: 0.92 })); m.receiveShadow = true; m.position.set(0, 1.62, 0.0315); b.add(m); b.position.set(x, 0, z); b.rotation.y = yaw; return b; };
-  const wants = (id) => PROPS[id] || [], placeOf = (id) => PLACE[id] || 'hall';
-  const has = (id) => wants(id).every((n) => packs[n]) && !!places[placeOf(id)] && (!wants(id).includes('board') || !!chalks[id]);
-  const ready = (id) => (opening[id] ||= Promise.all([goTo(placeOf(id)), ...(wants(id).includes('board') ? [shot(`hall/chalk_${id}.webp`).then((t) => { chalks[id] = t; })] : []), ...wants(id).filter((n) => !packs[n]).map(async (n) => { packs[n] = await open(`props/${n}.pack`); })]));
+  const wants = (id) => [...(PROPS[id] || []), 'toggle'], placeOf = (id) => PLACE[id] || 'hall';
+  const has = (id) => wants(id).every((n) => packs[n]) && !!places[placeOf(id)] && (!wants(id).includes('board') || !!chalks[id]) && (!PEOPLE.includes(id) || !!personPack);
+  const ready = (id) => (opening[id] ||= Promise.all([goTo(placeOf(id)), ...(PEOPLE.includes(id) ? [(somebody ||= open('person.pack')).then((q) => { personPack = q; })] : []), ...(wants(id).includes('board') ? [shot(`hall/chalk_${id}.webp`).then((t) => { chalks[id] = t; })] : []), ...wants(id).filter((n) => !packs[n]).map(async (n) => { packs[n] = await open(`props/${n}.pack`); })]));
   const made = {}; let size = '', last = null;
+  // the string: its cord in pieces, so that it can shiver, and the wooden handle on the end of it (js/render/pullcord.js)
+  let string = null;
+  const pullString = (c, w) => {
+    if (!string) { if (!c) return; const group = new THREE.Group(), rope = cord(K, group, 0.0052), segs = Array.from({ length: 14 }, rope.seg), handle = K.prop('toggle'); for (const q of segs) q.material.color.setRGB(1.5, 1.6, 1.75); group.add(handle); scene.add(group); string = { group, rope, segs, handle }; }
+    string.group.visible = !!c; if (!c) return; const { rope, segs, handle } = string, P = c.pts, n = P.length - 1, each = Math.floor(segs.length / n), up = new THREE.Vector3(0, -1, 0); let k = 0;
+    for (let i = 0; i < n; i++) for (let j = 0, m = i === n - 1 ? segs.length - k : each; j < m; j++, k++) { const q = (u) => P[i].map((v, d) => v + (P[i + 1][d] - v) * u + (d === 2 || d === 0 ? (i === n - 1 ? w * 0.035 * Math.sin(Math.PI * u) : 0) : 0)); const a = q(j / m), b = q((j + 1) / m), far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1e-4; segs[k].visible = far; if (far) rope.put(segs[k], a, b); }
+    handle.position.set(...P[n]); handle.scale.setScalar(c.size || 1); handle.quaternion.setFromUnitVectors(up, new THREE.Vector3(...c.hang).normalize());
+  };
   const get = (id) => { if (!made[id]) { const s = SCENES[id](K); scene.add(s.group); made[id] = s; } for (const [k, s] of Object.entries(made)) s.group.visible = k === id; return made[id]; };
 
   return {
@@ -81,7 +90,7 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
     draw(o) {
       const s = get(o.f.wonder), place = stand(placeOf(o.f.wonder)), { P } = place, { w, h } = o, dpr = pixelRatio || Math.min(globalThis.devicePixelRatio || 1, 1.6), k = `${w}x${h}@${dpr}`;
       if (k !== size) { size = k; R.setPixelRatio(dpr); R.setSize(w, h, false); rt.setSize(Math.max(8, Math.round(w * dpr * 0.5)), Math.max(8, Math.round(h * dpr * 0.5))); mirror.px.value.set(Math.floor(w * dpr), Math.floor(h * dpr)); }
-      s.update(o.f, o.t, o);
+      s.update(o.f, o.t, o); pullString(o.cord, o.twang || 0);
       const C = s.camera(o.f, o.t, { ...o, aspect: w / h }), at = new THREE.Vector3(...C.at), off = new THREE.Vector3(...C.pos).sub(at), sp = new THREE.Spherical().setFromVector3(off), u = o.cam || {};
       sp.theta -= clamp(u.yaw || 0, -75, 75) * RAD; sp.phi = clamp(sp.phi - (u.pitch || 0) * RAD, 0.35, 1.62); sp.radius /= clamp(u.zoom || 1, 0.5, 2.5);
       cam.position.setFromSpherical(sp).add(at); for (const [nx, nz, d] of P.walls) { const over = cam.position.x * nx + cam.position.z * nz - d; if (over > 0) { cam.position.x -= nx * over; cam.position.z -= nz * over; } } cam.position.y = Math.max(cam.position.y, 0.35);

@@ -1,15 +1,18 @@
-import { TAU, yard, person2d } from './parts.js';
+import { TAU, clamp, smooth, yard } from './parts.js';
 
 /* ── the race down a ramp ──────────────────────────────────────────────── */
 export const box = () => ({ x0: -4.6, x1: 1.35, y0: -0.05, y1: 2.5 });
 const LIFT = 0.10, LANE = { marble: 0.57, ball: 0.19, log: -0.19, hoop: -0.57 };
 const place = (f, d, n = 0) => { const th = (f.th * Math.PI) / 180, c = Math.cos(th), s = Math.sin(th); return d <= f.L ? [-(f.L - d) * c + n * s, LIFT + (f.L - d) * s + n * c] : [d - f.L, LIFT + n]; };
+/** The gate: how far down the ramp it stands, how far it has gone up, and the string that lifts it (one for the 3D and the flat view). */
+export const GATE = { d: 0.200, top: 0.18, ring: 0.94 };
+export const gateUp = (f, t, armed, p) => (armed ? 0.045 * p : 0.045 + 0.52 * smooth(t / (f.wait * 0.8)));
+export function cord(f, p, t, armed) { const n = (h) => [...place(f, GATE.d, h), 0], th = (f.th * Math.PI) / 180, up = [Math.sin(th), Math.cos(th), 0]; return { pts: [n(0.006 + GATE.top + gateUp(f, t, armed, p)), n(GATE.ring - 0.03), n(GATE.ring + 0.005 + 0.34 * clamp(p, 0, 1.1))], hang: up, dir: up, travel: 0.34, size: 1.75 }; }
 export function flat(g, f, t, S) {
-  yard(g, S, 'stores'); const { X, Y, k, armed } = S, go = armed ? 0 : t, P = (d, n) => { const p = place(f, d, n); return [X(p[0]), Y(p[1])]; }, top = place(f, 0.185, 0.25), op = f.gate(go);
-  person2d(g, S, { hip: [top[0] - 0.40, 0.90], neck: [top[0] - 0.36, 1.46], head: [top[0] - 0.31, 1.64], handN: [top[0] - 0.02, top[1] + 0.10 * op], handF: [top[0] - 0.05, top[1] + 0.04 + 0.10 * op], footN: [top[0] - 0.26, 0], footF: [top[0] - 0.54, 0] }, { top: '#c9553f', hair: '#33231a' });
+  yard(g, S, 'stores'); const { X, Y, k, armed } = S, go = armed ? 0 : t, P = (d, n) => { const p = place(f, d, n); return [X(p[0]), Y(p[1])]; }, op = gateUp(f, t, armed, S.tug || 0);
   g.strokeStyle = '#8a5a30'; g.lineWidth = Math.max(4, 0.045 * k); for (const d of [0.3, 1.95]) { const p = place(f, d, -0.08); g.beginPath(); g.moveTo(X(p[0] - 0.18), Y(0)); g.lineTo(X(p[0]), Y(p[1])); g.lineTo(X(p[0] + 0.18), Y(0)); g.stroke(); }
   g.lineWidth = Math.max(5, 0.07 * k); g.lineCap = 'butt'; g.strokeStyle = '#2f6b4a'; g.beginPath(); g.moveTo(...P(-0.12, -0.035)); g.lineTo(...P(f.L, -0.035)); g.lineTo(X(1.05), Y(LIFT - 0.035)); g.stroke(); g.fillStyle = '#b92e22'; g.fillRect(X(1.0), Y(0.30), 0.10 * k, 0.24 * k); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(X(0), Y(LIFT)); g.lineTo(X(0), Y(LIFT + 0.42)); g.stroke(); g.setLineDash([]);
-  { const a = 2.75 * op, u = P(0.185, 0.25); g.save(); g.translate(...u); g.rotate((f.th * Math.PI) / 180 - a); g.fillStyle = '#c23a2c'; g.fillRect(-0.018 * k, 0, 0.036 * k, 0.25 * k); g.restore(); }
+  { const post = (n0, n1, W, c) => { g.strokeStyle = c; g.lineWidth = Math.max(3, W * k); g.beginPath(); g.moveTo(...P(GATE.d, n0)); g.lineTo(...P(GATE.d, n1)); g.stroke(); }; post(0, 0.80, 0.05, '#9a6a3c'); post(0.79, 0.86, 0.12, '#7a5230'); post(0.006 + op, 0.15 + op, 0.045, '#c23a2c'); g.strokeStyle = '#d7a44c'; g.lineWidth = 3; g.beginPath(); g.arc(...P(GATE.d, 0.895), 0.034 * k, 0, TAU); g.stroke(); }
   for (const b of [...f.lanes].reverse()) { const d = b.s(go), [x, y] = P(d, b.R), R = Math.max(b.R * k, 5), a = d / b.R; g.save(); g.translate(x, y); g.rotate(a); if (b.key === 'hoop') { g.strokeStyle = '#d5dade'; g.lineWidth = Math.max(3, 0.018 * k); g.beginPath(); g.arc(0, 0, R - 2, 0, TAU); g.stroke(); g.strokeStyle = '#c23a2c'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, 0, R - 2, (i * TAU) / 3, (i * TAU) / 3 + 0.36); g.stroke(); } } else { g.fillStyle = b.key === 'ball' ? '#1546b4' : b.key === 'log' ? '#b98550' : '#e0218a'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.strokeStyle = b.key === 'log' ? '#c23a2c' : '#ffffff'; g.lineWidth = Math.max(1.5, R * 0.14); g.beginPath(); g.moveTo(-R * 0.8, 0); g.lineTo(R * 0.8, 0); g.stroke(); } g.restore(); }
 }
 export function over(g, f, t, S) {

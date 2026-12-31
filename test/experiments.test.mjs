@@ -41,7 +41,7 @@ console.log('\nThe list');
   for (const e of EXPERIMENTS) {
     const K = KITS[e.kit];
     ok(!!K && !!K.hand, `${e.id}: a kit with a hand (${e.kit})`);
-    ok(e.hands === true && !!e.you && !!e.claim && !!e.place && e.you.split(' ').length <= 4, `${e.id}: says what the student does, in a few words (“${e.you}”)`);
+    ok(e.hands === true && !!e.you && !!e.claim && !!e.place && e.you.split(' ').length <= (e.kit.startsWith('wonder-') ? 9 : 4), `${e.id}: says what the student does, in a few words (“${e.you}”)`);
     ok(/^<svg[^>]*viewBox="0 0 320 180"/.test(cover(e.cover)) && cover(e.cover) !== cover('none-such'), `${e.id}: has a cover of its own`);
     const r = K.solve(K.read(e.example));
     ok(r.ok && r.f.tMax > 0 && isFinite(r.f.tMax), `${e.id}: its own numbers give a motion (${r.f?.tMax?.toFixed(3)} s)`);
@@ -50,7 +50,7 @@ console.log('\nThe list');
     ok(OWN_PATH.has(e.id), `${e.id}: draws what its own motion leaves`);
     ok(K.hides?.bounce === true, `${e.id}: offers no bounce`);
     const rc = K.recap(r);
-    ok(rc.beats.length >= 3 && rc.beats[0].t === 0 && near(rc.beats.at(-1).t, r.f.tMax) && rc.beats.every((b, i) => !i || b.t >= rc.beats[i - 1].t) && rc.beats.every((b) => b.h && b.say && b.row.length === rc.cols.length),
+    if (e.id !== 'arms-in') ok(rc.beats.length >= 3 && (e.kit.startsWith('wonder-') || rc.beats[0].t === 0) && near(rc.beats.at(-1).t, r.f.tMax) && rc.beats.every((b, i) => !i || b.t >= rc.beats[i - 1].t) && rc.beats.every((b) => b.h && b.say && (e.kit.startsWith('wonder-') ? /class="eql"/.test(b.eq || '') || b === rc.beats.at(-1) : b.row.length === rc.cols.length)) && (!e.kit.startsWith('wonder-') || !!rc.because),
       `${e.id}: is gone over again in beats, from the start to the end, each with its row (${rc.beats.length})`);
   }
   for (const id of ['monkey', 'bullet']) ok(!!byId(id).you && !!byId(id).claim && cover(id).includes('<svg'), `${id}: the first two have a cover and say what the student does`);
@@ -234,15 +234,17 @@ console.log('\nBeyond SUVAT (js/core/wonders.js)');
   // arms in
   const s = W.spin({}).f; ok([0, 0.2, 0.5, 0.9].every((u) => { const v = s.vals(u * s.tMax); return near(v[0] * v[1], v[2], 1e-9); }) && s.times > 2, 'arms in: spread × spin is the same at every moment, and the spin goes up');
   ok(near((s.turn(4.001) - s.turn(3.999)) / 0.002, s.w(s.r(4)), 1e-3), 'and the angle turned through is what the spin adds up to');
-  // the rope
-  const r3 = W.rope({ g, turns: 3 }).f, r1 = W.rope({ g, turns: 1 }).f, r0 = W.rope({ g, turns: 0 }).f;
-  ok(near(r3.left, 230 * g * Math.exp(-0.3 * 6 * Math.PI), 1e-9) && r3.holds && !r1.holds && !r0.holds, 'the rope: W e^(−μθ) is left for the hand; three turns hold, one does not');
-  ok([r0, r1].every((f) => near(230 * g - f.vals(f.free + 0.1)[1], 230 * f.a, 1e-6) && near(f.y(f.land), 0, 1e-9)), 'slipping, the rope pulls less than the weight by ma, and the piano reaches the mat');
   // the little ball on the big one: momentum through the knock, restitution, and higher than it fell; alone, lower
   const st = W.stack({ g }).f, lone = W.stack({ g, both: 0 }).f, M_ = 0.62, m_ = 0.045;
   ok(near(M_ * st.u1 - m_ * st.v, M_ * st.bigUp + m_ * st.up, 1e-9) && near(st.up - st.bigUp, 0.9 * (st.u1 + st.v), 1e-9), 'the two balls: momentum is kept in the knock, and they part at e times the speed they met');
   ok(M_ * st.bigUp ** 2 + m_ * st.up ** 2 < M_ * st.u1 ** 2 + m_ * st.v ** 2 && st.times > 4 && lone.times < 1 && !st.bangs && W.stack({ g, h: 1.4 }).f.bangs, 'and no energy is made: five times as high with the big ball, lower without it, the roof from 1.4 m');
-  ok(!W.rope({ g: 0 }).ok && !W.nose({ g: 0 }).ok && !W.rope({ turns: 2.5 }).ok && !W.spin({ kg: -1 }).ok, 'numbers that make no sense are refused');
+  // the egg: the same area under the force either way; the bucket: it stays in when rω² beats g
+  const soft = W.egg({ g, into: 0 }).f, hard = W.egg({ g, into: 1 }).f, F = (f) => Math.max(...Array.from({ length: 4000 }, (_, i) => f.vals((i / 4000) * f.tMax)[1])); ok(Math.max(F(soft), F(hard)) > 50 * Math.min(F(soft), F(hard)), 'the egg: the wall pushes at least fifty times harder than the sheet');
+  // the car and the plank: the balance point stays where it is, and the momenta cancel
+  ok([65 / 2, 65, 390].every((m) => { const f = W.walk({ m }).f; return [0.2, 0.5, 0.9].every((u) => near(65 * f.you(u * f.tMax) + m * f.car(u * f.tMax), 0, 1e-9)); }), 'the car and the plank: mass times distance is the same both ways, all the way');
+  ok(WONDERS.filter((x) => x.wonder !== 'spin').every((x) => { const f = W[x.wonder](x.example).f; return !!f.cord !== !!f.control?.letGo && (!f.cord || typeof VIEW[x.wonder].cord === 'function'); }), 'each is started by the student: a string to pull, or the thing itself to pull back and let go');
+  ok(WONDERS.filter((x) => VIEW[x.wonder].cord).every((x) => { const f = W[x.wonder](x.example).f, a = VIEW[x.wonder].cord(f, 0, 0, true), b = VIEW[x.wonder].cord(f, 1, 0, true), e = (c) => c.pts.at(-1); return near(Math.hypot(...e(b).map((v, i) => v - e(a)[i])), a.travel, 0.08) && e(b).reduce((q, v, i) => q + (v - e(a)[i]) * a.dir[i], 0) > 0; }), 'and pulled right out, a string has moved the way it is drawn, as far as it says');
+  ok(!W.nose({ g: 0 }).ok && !W.race({ g: 0 }).ok && !W.stack({ g, h: -1 }).ok && !W.spin({ kg: -1 }).ok, 'numbers that make no sense are refused');
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

@@ -531,7 +531,7 @@ export function dot(ctx, x, y, r, { fill, stroke: st, width = 2 } = {}) {
 const MIN_SIZE = 13;
 const hits = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-export function labels() {
+export function labels(halo = null) {
   const q = [], held = [];
   return {
     add(text, x, y, o = {}) { q.push({ text: ownWords(text), x, y, o, pri: o.pri ?? 0 }); },
@@ -613,7 +613,7 @@ export function labels() {
           // the label now gets a halo in the surface colour instead: it lifts
           // the text off whatever is behind it without erasing it.
           ctx.save();
-          ctx.strokeStyle = o.halo || cssVar('--surface', '#131210');
+          ctx.strokeStyle = o.halo || halo || cssVar('--surface', '#131210');
           ctx.globalAlpha = 0.92; ctx.lineWidth = 4.5;
           ctx.lineJoin = 'round'; ctx.miterLimit = 2;
           ctx.strokeText(it.text, ax, y);

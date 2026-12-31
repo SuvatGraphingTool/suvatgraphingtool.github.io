@@ -6,51 +6,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
 argv = sys.argv[sys.argv.index('--') + 1:]; OUT, want = argv[0], argv[1:]
 
-def piano():
-    """An upright piano, 1.48 m wide, its keys towards −y, standing on z = 0, its back at y = +.30."""
-    o = []; W = .74
-    for s in (-1, 1):
-        x0, x1 = (s * W, s * (W - .045)) if s < 0 else (s * (W - .045), s * W)
-        o.append(prism([(.30, .06), (.30, 1.18), (.02, 1.18), (.02, .80), (-.02, .765), (-.27, .735), (-.30, .70), (-.30, .60), (-.02, .585), (-.02, .06)], x0, x1, 'black', .008, 3))
-        lx = s * (W - .055); o.append(lathe((lx, -.235, .05), [(.030, 0), (.026, .02), (.020, .05), (.024, .16), (.034, .32), (.030, .44), (.022, .47), (.036, .50), (.036, .55)], 'black', 28))
-        o.append(box(lx - .05, lx + .05, -.29, .30, .035, .095, 'black', .012, 3))
-        for y in (-.24, .24): o.append(lathe((lx - .012, y, .022), [(.0, 0), (.022, 0), (.022, .024), (0, .024)], 'brass', 20, 'x'))
-    o.append(box(-W - .015, W + .015, -.005, .315, 1.18, 1.212, 'black', .009, 3)); o.append(box(-W + .045, W - .045, .27, .30, .06, 1.18, 'black'))
-    o.append(box(-W + .045, W - .045, .035, .060, .815, 1.18, 'black', .006)); o.append(box(-W + .13, W - .13, .020, .040, .875, 1.125, 'black', .010, 3)); o.append(box(-W + .045, W - .045, .0, .025, .10, .60, 'black', .008)); o.append(box(-W + .045, W - .045, -.03, .03, .06, .10, 'black', .006))
-    o.append(box(-W + .045, W - .045, -.275, .03, .60, .655, 'black', .008)); o.append(box(-W + .045, W - .045, -.292, -.262, .60, .678, 'black', .006))
-    # the lid over the keys, open, and its felt line; the music desk
-    o.append(prism([(.022, .765), (.034, .765), (.034, .885), (.022, .900), (.010, .885)], -W + .05, W - .05, 'black', .004)); o.append(box(-.36, .36, .004, .016, .905, 1.10, 'black', .004)); o.append(box(-.38, .38, -.030, .014, .895, .907, 'black', .003)); o.append(box(-W + .06, W - .06, .002, .012, .702, .708, 'red'))
-    n = 52; k = (2 * W - .13) / n
-    for i in range(n):
-        x = -W + .065 + i * k; o.append(box(x + .0007, x + k - .0007, -.258, .005, .668, .692, 'ivory', .0018, 1))
-        if i < n - 1 and (i % 7) not in (1, 4): o.append(box(x + k - .0062, x + k + .0062, -.155, .005, .692, .7035, 'ebony', .0022, 1))
-    for x in (-.075, 0, .075): o.append(prism([(-.105, .030), (-.105, .040), (-.085, .046), (.0, .046), (.0, .034)], x - .017, x + .017, 'brass', .003))
-    o.append(box(-.13, .13, -.012, .004, .02, .075, 'black', .004))
-    # two webbing slings under it, up to a steel ring
-    for x in (-.42, .42):
-        a, b = -.315, .325; P = [(x, a, .60), (x, a, .055), (x, a + .02, .030), (x, b - .02, .030), (x, b, .055), (x, b, 1.20)]
-        for (p, q) in zip(P, P[1:]):
-            d = np.array(q) - np.array(p); L = np.linalg.norm(d); d = d / L; nn = np.cross((1, 0, 0), d); V = [np.array(e) + np.array((s * .026, 0, 0)) + nn * t for e in (p, q) for s in (-1, 1) for t in (-.0022, .0022)]; o.append(obj(V, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], 'web'))
-        for y0, z0 in ((a, .60), (b, 1.20)):
-            top = np.array((0, .005, 1.98)); p = np.array((x, y0, z0)); d = top - p; L = np.linalg.norm(d); d /= L; sd = np.cross(d, (0, 1, 0)); sd /= np.linalg.norm(sd); nn = np.cross(sd, d); V = [e + sd * s * .026 * w + nn * t for e, w in ((p, 1), (top, .55)) for s in (-1, 1) for t in (-.0022, .0022)]; o.append(obj(V, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], 'web'))
-    o.append(tube([(.055 * math.cos(a), .005, 2.02 + .055 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)[:-1]], .011, 'steel', 12, True)); return o
 
-def post():
-    """What the rope goes round: a fixed iron bollard, its axis y, sticking out of a concrete pier. Its middle is the origin, the floor 1.45 m below. It cannot turn."""
-    o = [lathe((0, .22, 0), [(0, 0), (.150, 0), (.172, .010), (.178, .026), (.172, .042), (.150, .054), (.1415, .070), (.139, .22), (.1415, .38), (.150, .40), (.150, .440), (0, .440)], 'iron', 64, 'y')]
-    o.append(lathe((0, .262, 0), [(0, 0), (.245, 0), (.250, .006), (.250, .030), (.245, .036), (0, .036)], 'iron', 64, 'y'))
-    for i in range(8): a = (i + .5) * math.pi / 4; o.append(lathe((.205 * math.cos(a), .226, .205 * math.sin(a)), [(0, 0), (.017, 0), (.019, .004), (.019, .020), (0, .020)], 'steel', 6, 'y'))
-    o.append(box(-.31, .31, .262, .62, -1.39, .33, 'concrete', .022, 3)); o.append(box(-.42, .42, .20, .70, -1.45, -1.35, 'concrete', .014, 3))
-    for i in range(6): x = -.31 + i * .1033; o.append(obj([(x + dx, .2595, z) for dx, z in ((0, .255), (.0517, .255), (.0817, .315), (.030, .315))], [(0, 1, 2, 3)], 'ebony' if i % 2 else 'hazard'))
-    return o
 
-def lever():
-    """A cast-iron floor lever's stand, its pivot .34 m up, the lever itself apart (its foot at the origin of 'arm')."""
-    o = [box(-.13, .13, -.10, .10, 0, .022, 'iron', .006), prism([(-.055, .02), (-.030, .34), (.030, .34), (.055, .02)], -.035, -.018, 'iron', .004), prism([(-.055, .02), (-.030, .34), (.030, .34), (.055, .02)], .018, .035, 'iron', .004), lathe((-.045, 0, .32), [(0, 0), (.022, 0), (.022, .09), (0, .09)], 'steel', 20, 'x')]
-    q = [(.30 * math.sin(a), .32 + .30 * math.cos(a)) for a in np.linspace(-.9, .9, 19)]; return o
 
-def lever_arm():
-    return [tube([(0, 0, -.03), (0, 0, .30), (0, 0, .62)], .0125, 'steel', 14), lathe((0, 0, .60), [(.0125, 0), (.019, .015), (.022, .06), (.022, .15), (.018, .175), (0, .18)], 'red', 24), lathe((-.014, 0, 0), [(0, 0), (.030, 0), (.030, .028), (0, .028)], 'iron', 24, 'x')]
 
 def trolley():
     """A long flat trolley, 4.2 m by .84, its deck .235 m up; its wheels are apart."""
@@ -70,29 +28,7 @@ def wheel():
     o = [lathe((0, .027, 0), [(.066, 0), (.088, .003), (.095, .012), (.095, .042), (.088, .051), (.066, .054), (.066, 0)], 'rubber', 48, 'y'), lathe((0, .024, 0), [(.052, .0), (.068, .0), (.068, .048), (.052, .048), (.052, 0)], 'red', 48, 'y'), lathe((0, .034, 0), [(0, 0), (.020, 0), (.022, .005), (.022, .063), (.020, .068), (0, .068)], 'steel', 24, 'y')]
     for i in range(5): a = 2 * math.pi * i / 5; o.append(tube([(.018 * math.cos(a), 0, .018 * math.sin(a)), (.056 * math.cos(a), 0, .056 * math.sin(a))], .0085, 'red', 10))
     return o
-def bell():
-    """A brass bell on a stand with an arm: the bell hangs at the origin's 1.62 m, the foot in front of it at y = −.86, clear of the trolley."""
-    o = [lathe((0, -.86, 0), [(0, 0), (.17, 0), (.17, .012), (.15, .024), (.04, .034), (.022, .05), (.018, 1.88), (0, 1.88)], 'iron', 32), tube([(0, -.86, 1.80), (0, -.82, 1.88), (0, -.72, 1.90), (0, -.02, 1.90), (0, .03, 1.885)], .013, 'iron', 12), lathe((0, 0, 1.80), [(.010, 0), (.010, .09), (0, .09)], 'iron', 12)]
-    p = [(.112, 0), (.116, .006), (.104, .022), (.086, .05), (.074, .09), (.068, .125), (.054, .150), (.030, .164), (.018, .168), (.018, .185), (0, .188)]; q = [(r - .007, z) for r, z in reversed(p[:-3])]
-    o.append(lathe((0, 0, 1.62), p, 'brass', 48)); o.append(lathe((0, 0, 1.618), [(.0, .15), (.103, .001), (.109, .0)], 'brass', 48)); o.append(lathe((0, 0, 1.60), [(0, 0), (.016, .006), (.018, .018), (.012, .032), (.005, .04), (.005, .15), (0, .15)], 'iron', 16)); o.append(tube([(0, 0, 1.60), (0, 0, 1.44)], .005, 'red', 8)); o.append(lathe((0, 0, 1.40), [(0, 0), (.014, .005), (.017, .018), (.012, .034), (0, .04)], 'red', 16)); return o
 
-def drum():
-    """A wooden cable drum's two ends, its axle along x, its middle at the origin: boards cut round, a steel tyre, a red batten."""
-    o = []
-    for s in (-1, 1):
-        # (the near end is a rim and spokes, so that the rope on the middle, and where it leaves it, can be seen)
-        if s < 0:
-            o.append(lathe((-.205, 0, 0), [(.405, 0), (.484, 0), (.484, .034), (.405, .034), (.405, 0)], 'oak', 96, 'x'))
-            for a in (60, 120): c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); o.append(prism([(-c * .44 - d * .034, -d * .44 + c * .034), (c * .44 - d * .034, d * .44 + c * .034), (c * .44 + d * .034, d * .44 - c * .034), (-c * .44 + d * .034, -d * .44 - c * .034)], -.203, -.175, 'oak', .005))
-        for i in range(8 if s > 0 else 0):
-            y0, y1 = -.484 + i * .121 + .001, -.484 + (i + 1) * .121 - .001; ys = np.linspace(y0, y1, 9); h = lambda y: math.sqrt(max(.485 ** 2 - y * y, .0006)); o.append(prism([(y, h(y)) for y in ys] + [(y, -h(y)) for y in ys[::-1]], *sorted((s * .172, s * .206)), 'oak', .003))
-        o.append(lathe((min(s * .168, s * .210), 0, 0), [(.482, 0), (.500, 0), (.500, .042), (.482, .042), (.482, 0)], 'iron', 96, 'x'))
-        o.append(box(*sorted((s * .206, s * .230)), -.052, .052, -.445, .445, 'red', .006))
-        o.append(lathe((min(s * .230, s * .240), 0, 0), [(.045, 0), (.092, 0), (.092, .010), (.045, .010), (.045, 0)], 'iron', 40, 'x')); o.append(lathe((min(s * .15, s * .238), 0, 0), [(0, 0), (.044, 0), (.044, .088), (0, .088)], 'ebony', 32, 'x'))
-        for a in range(6 if s > 0 else 0): t = math.pi / 6 + a * math.pi / 3; o.append(lathe((min(s * .206, s * .218), .27 * math.cos(t), .27 * math.sin(t)), [(0, 0), (.020, 0), (.020, .012), (0, .012)], 'steel', 6, 'x'))
-        for z in (-.39, -.27, .27, .39):
-            for y in (-.026, .026): o.append(lathe((min(s * .229, s * .235), y, z), [(0, 0), (.009, 0), (.009, .006), (0, .006)], 'steel', 14, 'x'))
-    return o
 
 def bucket():
     """A galvanised bucket hanging from its handle: the hand is at the origin, the rim .20 m below it, the bottom at −.47 m."""
@@ -120,41 +56,8 @@ def board():
     for u, m in ((-.3, 'white'), (-.16, 'white'), (.05, 'cream')): o.append(box(u, u + .08, -.09, -.078, z - h / 2 - .065, z - h / 2 - .053, m))
     return o
 
-def bike():
-    """A bicycle wheel weighted at its rim, .30 m to the tyre, its axle along x, its middle at the origin."""
-    o = [lathe((-.022, 0, 0), [(.268, .006), (.284, .001), (.297, .010), (.301, .022), (.297, .034), (.284, .043), (.268, .038), (.268, .006)], 'rubber', 96, 'x'), lathe((-.014, 0, 0), [(.246, .002), (.270, 0), (.270, .028), (.246, .026), (.240, .014), (.246, .002)], 'steel', 96, 'x')]
-    o.append(lathe((-.045, 0, 0), [(.0, 0), (.016, 0), (.034, .004), (.034, .010), (.018, .014), (.018, .076), (.034, .080), (.034, .086), (.016, .090), (0, .090)], 'brass', 40, 'x'))
-    for i in range(28):
-        a = 2 * math.pi * i / 28; s = 1 if i % 2 else -1; b = a + (.42 if (i // 2) % 2 else -.42); o.append(tube([(s * .038, .030 * math.cos(b), .030 * math.sin(b)), (s * .004, .244 * math.cos(a), .244 * math.sin(a))], .0013, 'steel', 6))
-        o.append(tube([(s * .0045, .236 * math.cos(a), .236 * math.sin(a)), (s * .004, .246 * math.cos(a), .246 * math.sin(a))], .003, 'brass', 8))
-    for a in (0, 2 * math.pi / 3, 4 * math.pi / 3):
-        for x0, x1 in ((-.0228, -.0205), (.0205, .0228)): o.append(prism([(r * math.cos(a + d), r * math.sin(a + d)) for r, d in [(.2735, u) for u in np.linspace(-.20, .20, 9)] + [(.2925, u) for u in np.linspace(.20, -.20, 9)]], x0, x1, 'red', 0))
-    return o
 
-def axle():
-    """The bicycle wheel's axle, which does not turn: an eye for the rope at the origin, a red grip at the free end, .30 m along x."""
-    o = [tube([(.012, 0, 0), (.29, 0, 0)], .0075, 'steel', 16), tube([(-.002 + .016 * math.cos(a), 0, .016 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]], .0042, 'steel', 10, True)]
-    o.append(lathe((.216, 0, 0), [(.0, 0), (.015, 0), (.0185, .004), (.0175, .020), (.0185, .034), (.0175, .050), (.0185, .066), (.0185, .092), (.015, .098), (0, .098)], 'red', 28, 'x')); return o
 
-def racket():
-    """A tennis racket .68 m long, strung, one side of it red and the other blue. The handle lies along −x, the middle of mass is the origin."""
-    E = lambda a, r=1.: (.175 + .168 * r * math.cos(a), .128 * r * math.sin(a)); A = np.linspace(0, 2 * math.pi, 97)[:-1]; o = []
-    # the hoop, in two halves: the red side's and the blue side's, a white line between
-    for s, m in ((1, 'red'), (-1, 'blue')): o.append(tube([(*E(a), s * .0062) for a in A], .0092, m, 16, True))
-    o.append(tube([(*E(a, 1.052), 0) for a in A], .0050, 'white', 10, True))
-    for s in (-1, 1):
-        for z, m in ((.0062, 'red'), (-.0062, 'blue')): o.append(tube([(.060, s * .098, z), (.018, s * .066, z), (-.040, s * .026, z), (-.10, s * .010, z)], .0085, m, 14))
-    for z, m in ((.0062, 'red'), (-.0062, 'blue')): o.append(tube([(.034 + .012 * math.cos(q * math.pi), .080 * q, z) for q in np.linspace(-1, 1, 15)], .0072, m, 12))
-    # its bed, painted each side its colour, and the strings standing out of the paint: sixteen by nineteen
-    for z0, z1, m in ((.0002, .0014, 'red'), (-.0014, -.0002, 'blue')): V = [(*E(a, .97), z) for z in (z0, z1) for a in A]; k = len(A); o.append(obj(V, [tuple(range(k))[::-1], tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], m))
-    for z in (.0018, -.0018):
-        for i in range(16):
-            y = (i - 7.5) * .0148; q = math.sqrt(max(0, 1 - (y / .128) ** 2)); o.append(tube([(.175 - .168 * q, y, z), (.175 + .168 * q, y, z)], .0012, 'white', 4))
-        for i in range(19):
-            x = (i - 9) * .0168; q = math.sqrt(max(0, 1 - (x / .168) ** 2)); o.append(tube([(.175 + x, -.128 * q, z), (.175 + x, .128 * q, z)], .0012, 'white', 4))
-    o.append(lathe((-.345, 0, 0), [(0, 0), (.019, 0), (.0205, .006), (.0180, .016), (.0165, .03), (.0160, .20), (.0145, .215), (.0115, .235), (.0100, .30), (0, .30)], 'ebony', 28, 'x'))
-    for i in range(11): x = -.322 + i * .0165; o.append(lathe((x, 0, 0), [(.0150, 0), (.0172, .002), (.0172, .013), (.0150, .015)], 'rubber', 28, 'x'))
-    return o
 
 def ramp():
     """The race's ramp: four lanes, 3.72 m of oak from the line (x = 0) up to x = −3.72; z = 0 is what the things roll on."""
@@ -176,34 +79,134 @@ def runout():
     for x in (.12, .92): o.append(box(x - .035, x + .035, -W, W, -.060, -.030, 'oak', .005))
     return o
 
-def airgun():
-    """An air gun bolted upright to the floor: a chamber, a steel barrel, and a shelf at its mouth (z = .90) for a block to lie on. The shelf is marked off in centimetres."""
-    o = [box(-.20, .20, -.17, .17, 0, .026, 'iron', .006, 3)]
-    for x in (-.165, .165):
-        for y in (-.135, .135): o.append(lathe((x, y, .026), [(0, 0), (.016, 0), (.016, .012), (.010, .017), (0, .017)], 'steel', 6))
-    o.append(lathe((0, 0, .026), [(0, 0), (.082, 0), (.086, .010), (.086, .030), (.066, .042), (.066, .240), (.086, .252), (.086, .272), (.074, .286), (.046, .310), (.038, .330), (0, .330)], 'red', 48))
-    for z in (.085, .235): o.append(lathe((0, 0, z), [(.0665, 0), (.0715, .002), (.0715, .020), (.0665, .022)], 'brass', 48))
-    o.append(lathe((0, 0, .34), [(0, 0), (.027, 0), (.027, .50), (.034, .51), (.034, .53), (0, .53)], 'steel', 40)); o.append(lathe((0, 0, .56), [(.0275, 0), (.036, .003), (.036, .035), (.0275, .038)], 'brass', 40))
-    for a in (math.pi / 4 + k * math.pi / 2 for k in range(4)): c, s = math.cos(a), math.sin(a); o.append(tube([(c * .19, s * .19 * .8, .02), (c * .034, s * .034, .575)], .0085, 'iron', 12))
-    o.append(box(-.21, .21, -.085, .085, .872, .900, 'oak', .006, 3)); o.append(box(-.21, .21, -.089, -.084, .876, .896, 'white', .001))
-    for i in range(-16, 17): o.append(box(i * .01 - .0009, i * .01 + .0009, -.0905, -.0885, .880 if i % 5 else .877, .8955, 'red' if i == 0 else 'ebony', 0))
-    o.append(lathe((0, 0, .8995), [(.0155, 0), (.0155, .0012), (.024, .0012), (.024, 0)], 'steel', 32)); o.append(lathe((-.115, 0, .15), [(0, 0), (.016, 0), (.016, .055), (0, .055)], 'brass', 20, 'x'))
+def toggle():
+    """What a string ends in, to take hold of: a turned wooden handle, red at both ends, hanging from the origin."""
+    return [lathe((0, 0, -.150), [(0, 0), (.016, .002), (.024, .012), (.027, .028), (.0255, .040)], 'red', 36), lathe((0, 0, -.150), [(.0245, .040), (.019, .060), (.018, .075), (.019, .090), (.0245, .108)], 'white', 36), lathe((0, 0, -.150), [(.0255, .108), (.026, .120), (.020, .134), (.010, .142), (.006, .152), (0, .152)], 'red', 36)]
+
+def gateposts():
+    """The race's gate, but for the gate: two posts astride the lanes, a beam over them, and a brass ring in its middle for the string."""
+    o = []
+    for s in (-1, 1):
+        y = s * .845; o.append(box(-.035, .035, y - .032, y + .032, -.16, .800, 'oak', .006, 3)); o.append(box(-.042, .042, y - .040, y + .040, -.10, -.02, 'iron', .004)); o.append(box(-.008, .008, y - s * .032 - .006, y - s * .032 + .006, .0, .78, 'steel', .001))
+        o.append(prism([(y - s * .03, .62), (y - s * .19, .79), (y - s * .15, .79), (y - s * .03, .67)], -.012, .012, 'iron', .003))
+        for z in (-.08, -.04): o.append(lathe((.042, y, z), [(0, 0), (.008, 0), (.006, .004), (0, .005)], 'steel', 10, 'x'))
+    o.append(box(-.040, .040, -.900, .900, .790, .860, 'oak', .008, 3)); o.append(box(-.043, .043, -.13, .13, .785, .865, 'iron', .005))
+    o.append(tube([(.0, .034 * math.cos(a), .895 + .034 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 41)[:-1]], .0075, 'brass', 12, True)); o.append(lathe((0, 0, .858), [(0, 0), (.022, 0), (.022, .006), (.010, .012), (0, .012)], 'brass', 24)); return o
+
+def gatebar():
+    """The gate itself: a red board across the four lanes, striped, a steel rail along its top. Its foot is z = 0."""
+    o = [box(-.012, .012, -.795, .795, .0, .130, 'red', .004, 3), box(-.018, .018, -.805, .805, .126, .144, 'steel', .003)]
+    for i in range(-7, 8, 2):
+        y = i * .1; o.append(prism([(y - .035, .012), (y + .015, .012), (y + .055, .118), (y + .005, .118)], -.0132, .0132, 'white', 0))
+    for s in (-1, 1): o.append(box(-.020, .020, s * .800 - .012, s * .800 + .012, .0, .150, 'iron', .003))
+    o.append(tube([(.0, .024 * math.cos(a), .160 + .024 * math.sin(a)) for a in np.linspace(0, math.pi, 17)], .006, 'brass', 10)); return o
+
+def crane():
+    """What the spring hangs from: an oak post on an iron foot at x = −.62, an arm out over the origin at z = 2.74, braced."""
+    X = -.62; o = [box(X - .30, X + .30, -.045, .045, .0, .060, 'iron', .010, 3), box(X - .045, X + .045, -.30, .30, .0, .058, 'iron', .010, 3)]
+    for x, y in ((-.27, 0), (.27, 0), (0, -.27), (0, .27)): o.append(lathe((X + x, y, .058), [(0, 0), (.016, 0), (.016, .010), (.009, .016), (0, .016)], 'steel', 6))
+    o.append(box(X - .038, X + .038, -.038, .038, .05, 2.84, 'oak', .007, 3)); o.append(box(X - .044, X + .044, -.044, .044, .05, .20, 'iron', .004)); o.append(box(X - .044, X + .044, -.044, .044, 2.66, 2.82, 'iron', .004))
+    o.append(box(X - .10, .11, -.030, .030, 2.715, 2.775, 'oak', .007, 3)); o.append(tube([(X + .03, 0, 2.26), (X + .36, 0, 2.72)], .014, 'iron', 14)); o.append(lathe((X, 0, 2.84), [(.046, 0), (.050, .010), (.030, .030), (.014, .040), (.026, .060), (.026, .078), (0, .095)], 'brass', 32))
+    o.append(box(-.035, .035, -.036, .036, 2.706, 2.784, 'iron', .004)); o.append(lathe((0, 0, 2.66), [(0, 0), (.016, 0), (.016, .05), (0, .05)], 'brass', 24)); return o
+
+def catch():
+    """The hook's body, its foot at z = .055 over the coil it holds: a brass block, the pin its two fingers turn on, and a steel arm out to x = .40 for the string."""
+    o = [box(-.030, .030, -.022, .022, .085, .165, 'brass', .006, 3), lathe((0, .030, .108), [(0, 0), (.009, 0), (.009, .060), (0, .060)], 'steel', 20, 'y'), lathe((0, 0, .165), [(.013, 0), (.013, .012), (.007, .018), (0, .018)], 'steel', 24)]; return o
+
+def catcharm():
+    """The arm the string pulls down: it turns on the origin, its end at x = .40."""
+    return [tube([(-.05, 0, .0), (.05, 0, .0), (.20, 0, .018), (.36, 0, .010), (.40, 0, .0)], .0085, 'steel', 14), lathe((0, .016, 0), [(0, 0), (.016, 0), (.016, .032), (0, .032)], 'iron', 24, 'y'), tube([(.40 + .013 * math.cos(a), 0, -.013 + .013 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]], .0040, 'brass', 10, True)]
+
+def finger():
+    """One of the hook's two fingers, turning on the origin: out, down past the coil (radius .086) and in under it."""
+    P = [(0, 0, 0), (.040, 0, .004), (.078, 0, -.012), (.104, 0, -.050), (.108, 0, -.092), (.098, 0, -.118), (.078, 0, -.124), (.064, 0, -.118)]
+    o = [tube(P, .0085, 'iron', 14), lathe((.064, 0, -.118), [(0, -.009), (.0085, -.004), (.0085, .004), (0, .009)], 'red', 16), lathe((0, .012, 0), [(0, 0), (.017, 0), (.017, .024), (0, .024)], 'iron', 24, 'y')]
     return o
 
-def billet():
-    """A pine block .24 x .12 x .12 m, its middle at the origin: a painted roundel at its middle and a red end, so that its turning is seen."""
-    o = [box(-.12, .12, -.06, .06, -.06, .06, 'oak', .006, 3)]
-    for s in (-1, 1): o.append(box(*sorted((s * .1205, s * .088)), -.0607, .0607, -.0607, .0607, 'red' if s > 0 else 'white', .006, 3))
-    for r, m, d in ((.034, 'white', .0012), (.027, 'ebony', .0020), (.010, 'white', .0028)): o.append(lathe((0, -.060 - d, 0), [(0, 0), (r, 0), (r, d), (0, d)], m, 40, 'y'))
+def pillar():
+    """The stand the balls are dropped from: a steel pole at x = −.42 on a cast foot, notched every ten centimetres."""
+    X = -.42; o = [lathe((X, 0, 0), [(0, 0), (.200, 0), (.205, .010), (.200, .026), (.120, .040), (.050, .052), (.034, .075), (.030, .11), (0, .11)], 'iron', 64), lathe((X, 0, .10), [(0, 0), (.0165, 0), (.0165, 1.86), (.010, 1.87), (0, 1.87)], 'steel', 32), lathe((X, 0, 1.96), [(.012, 0), (.026, .012), (.030, .032), (.022, .052), (0, .060)], 'red', 32)]
+    for i in range(3, 19): o.append(lathe((X, 0, i * .1 - .002), [(.0165, 0), (.0178, .0006), (.0178, .0040), (.0165, .0046), (.0165, 0)], 'red' if i % 5 == 0 else 'ebony', 28))
     return o
 
-def airtank():
-    """The air that drives them: a green cylinder lying on two feet, a brass valve and a dial at one end."""
-    o = [lathe((-.36, 0, .25), [(0, 0), (.06, .004), (.12, .025), (.148, .07), (.150, .10), (.150, .62), (.148, .65), (.12, .695), (.06, .716), (0, .72)], 'green', 56, 'x')]
-    for x in (-.22, .22): o.append(lathe((x - .012, 0, .25), [(.1505, 0), (.156, .002), (.156, .022), (.1505, .024)], 'iron', 56, 'x')); o.append(box(x - .03, x + .03, -.15, .15, 0, .12, 'iron', .008))
-    o.append(lathe((0, 0, .395), [(0, 0), (.020, 0), (.020, .05), (.012, .055), (.012, .10), (0, .10)], 'brass', 24)); o.append(lathe((0, .012, .535), [(0, 0), (.055, 0), (.058, .004), (.058, .022), (0, .022)], 'brass', 40, 'y')); o.append(lathe((0, .0105, .535), [(0, 0), (.050, 0), (.050, .0018), (0, .0018)], 'white', 40, 'y')); o.append(box(-.0022, .0022, .0085, .0105, .535, .575, 'red', 0))
+def sleeve():
+    """What slides on the pole (at the origin here): a red collar with a brass screw, an arm out to the jaws' pin at x = .265, and one back to x = −.20 for the string."""
+    o = [lathe((0, 0, -.045), [(.0170, 0), (.034, 0), (.037, .005), (.037, .085), (.034, .090), (.0170, .090), (.0170, 0)], 'red', 40), lathe((0, -.075, 0), [(0, 0), (.022, .0), (.024, .004), (.024, .014), (.010, .020), (.010, .045), (0, .045)], 'brass', 24, 'y')]
+    o.append(box(.030, .255, -.013, .013, -.014, .014, 'iron', .004, 3)); o.append(lathe((.265, 0, -.024), [(0, 0), (.017, 0), (.017, .048), (0, .048)], 'brass', 28)); o.append(tube([(-.03, 0, 0), (-.12, 0, .012), (-.20, 0, 0)], .0080, 'steel', 14)); o.append(tube([(-.20 + .013 * math.cos(a), 0, -.013 + .013 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]], .0040, 'brass', 10, True)); return o
+
+def jaw(r=.111, far=.155):
+    """One of the two jaws that hold the ball from under its middle: it turns on the pin (the origin), half of a ring of radius r whose middle is `far` ahead."""
+    a0 = .10; P = [(0, .006, 0), ((far - r) * .55, .010, 0)] + [(far - r * math.cos(a), r * math.sin(a), 0) for a in np.linspace(a0, math.pi - .05, 26)]
+    return [tube(P, .0068, 'steel', 14), tube(P[3:-2], .0092, 'rubber', 14), lathe((0, 0, -.010), [(0, 0), (.013, 0), (.013, .020), (0, .020)], 'iron', 24)]
+def jawlet():
+    """The same for the little ball by itself."""
+    return jaw(.031)
+
+def fork():
+    """The catapult, but for its bands: a forked oak post on a heavy foot, its two brass horns at y = ±.17, z = 1.86."""
+    o = [box(-.34, .30, -.22, .22, .0, .055, 'oak', .010, 3), box(-.30, -.24, -.26, .26, .050, .085, 'iron', .006), box(.20, .26, -.26, .26, .050, .085, 'iron', .006)]
+    o.append(box(-.042, .042, -.042, .042, .05, 1.42, 'oak', .012, 4)); o.append(tube([(-.26, 0, .07), (-.04, 0, .62)], .016, 'iron', 14)); o.append(tube([(.23, 0, .07), (.04, 0, .48)], .016, 'iron', 14))
+    for z in (.30, 1.26): o.append(box(-.047, .047, -.047, .047, z, z + .055, 'iron', .004))
+    for s in (-1, 1):
+        P = [(0, s * (.018 + .152 * smooth), 1.37 + .46 * t) for t in np.linspace(0, 1, 12) for smooth in [t * t * (3 - 2 * t)]]; o.append(tube(P, .027, 'oak', 20)); o.append(lathe((0, s * .17, 1.815), [(.029, 0), (.032, .006), (.030, .012), (.014, .018), (.014, .050), (.024, .058), (.026, .070), (.018, .082), (0, .086)], 'brass', 32))
     return o
 
-for n in want or [k for k, v in list(globals().items()) if k in ('piano', 'post', 'lever', 'lever_arm', 'trolley', 'wheel', 'bell', 'drum', 'bucket', 'ball', 'board', 'bike', 'axle', 'racket', 'ramp', 'runout', 'airgun', 'billet', 'airtank')]:
-    bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); ob = finish(n, globals()[n]()); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
+def racer():
+    """A child's racing car with nobody in it, .78 m long, its wheels apart: its middle is x = 0, it faces +x, its wheels touch z = 0. A steel pin on its nose ends at x = .52."""
+    o = []; W = .125; Z = .075
+    # the body: a tapered boat, wide at the seat, round at the nose
+    X = np.linspace(-.40, .36, 27); n = 20; V, F = [], []
+    for x in X:
+        u = (x + .40) / .76; w = W * (.42 + .58 * math.sin(math.pi * min(1, u * 1.25 + .10) ** .8) if u < .55 else 1 - .42 * ((u - .55) / .45) ** 2.2); top = Z + .150 + .055 * math.sin(math.pi * min(1, u * 1.15)) - .035 * max(0, (u - .6) / .4) ** 2; bot = Z + .028 * (abs(u - .5) * 2) ** 3
+        for k in range(n):
+            a = 2 * math.pi * k / n; c, q = math.cos(a), math.sin(a); e = .62; V.append((x, w * math.copysign(abs(c) ** e, c), (top + bot) / 2 + (top - bot) / 2 * math.copysign(abs(q) ** e, q)))
+    for i in range(len(X) - 1):
+        for k in range(n): a, b = i * n + k, i * n + (k + 1) % n; F.append((a, a + n, b + n, b))
+    F += [tuple(range(n)), tuple(reversed([(len(X) - 1) * n + k for k in range(n)]))]; o.append(obj(V, F, 'red', True))
+    # its grille, bonnet strap, stripe, seat, screen and wheel
+    o.append(lathe((.358, 0, Z + .092), [(0, 0), (.068, 0), (.074, .004), (.070, .012), (0, .012)], 'steel', 40, 'x'))
+    for y in np.linspace(-.05, .05, 7): o.append(box(.369, .374, y - .003, y + .003, Z + .092 - math.sqrt(max(0, .062 ** 2 - y * y)), Z + .092 + math.sqrt(max(0, .062 ** 2 - y * y)), 'iron'))
+    o.append(lathe((-.105, 0, Z + .176), [(.0, .0), (.084, .0), (.094, .016), (.092, .032), (.080, .036), (.078, .012), (0, .010)], 'rubber', 40)); o.append(prism([(-.075, Z + .20), (.075, Z + .20), (.060, Z + .315), (-.060, Z + .315)], -.210, -.188, 'rubber', .010, 3))
+    o.append(tube([(.045, 0, Z + .185), (-.020, 0, Z + .255)], .007, 'steel', 10)); o.append(tube([(-.022 + .022 * math.sin(a) , .052 * math.cos(a), Z + .258 + .047 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)[:-1]], .0065, 'ebony', 10, True))
+    o.append(tube([(.065, y, Z + .195 + .070 * math.sqrt(max(0, 1 - (y / .085) ** 2))) for y in np.linspace(-.085, .085, 17)], .0045, 'steel', 8))
+    for s in (-1, 1):
+        o.append(lathe((.285, s * .118, Z + .135), [(0, 0), (.022, .0), (.032, .018), (.034, .048), (.028, .052), (0, .052)], 'steel', 28, 'x')); o.append(lathe((.335, s * .118, Z + .135), [(0, 0), (.027, 0), (.024, .006), (0, .009)], 'white', 28, 'x')); o.append(tube([(.30, s * .085, Z + .110), (.30, s * .118, Z + .120)], .007, 'steel', 8))
+        o.append(lathe((-.250, s * .1195, Z + .105), [(0, -.004), (.045, -.004), (.045, .002 if s < 0 else .004), (0, .004)], 'white', 40, 'y')); o.append(box(-.256, -.244, s * .1240 - .0012, s * .1240 + .0012, Z + .080, Z + .130, 'ebony'))
+        o.append(tube([(-.30, s * .105, Z + .045), (-.12, s * .137, Z + .040), (.12, s * .137, Z + .040)], .010, 'steel', 12))
+    for x in (-.25, .22): o.append(lathe((x, .19, .095), [(0, 0), (.009, 0), (.009, .38), (0, .38)], 'steel', 16, 'y'))
+    # the pin on its nose
+    o.append(lathe((.368, 0, Z + .092), [(0, 0), (.018, 0), (.018, .012), (.009, .020), (.0065, .085), (.0005, .152), (0, .152)], 'steel', 20, 'x')); return o
+
+def racewheel():
+    """One of its wheels, .095 m to the tread, its axle along y, its middle at the origin."""
+    o = [lathe((0, .024, 0), [(.066, 0), (.086, .002), (.095, .012), (.095, .036), (.086, .046), (.066, .048), (.066, 0)], 'rubber', 48, 'y'), lathe((0, .020, 0), [(.056, 0), (.067, 0), (.067, .040), (.056, .040), (.056, 0)], 'steel', 48, 'y'), lathe((0, .028, 0), [(0, 0), (.016, 0), (.019, .008), (.019, .048), (.016, .056), (0, .056)], 'brass', 24, 'y')]
+    for i in range(12):
+        for s in (-1, 1): a = 2 * math.pi * (i + (s > 0) * .5) / 12; b = a + .5 * s; o.append(tube([(.016 * math.cos(b), s * .016, .016 * math.sin(b)), (.058 * math.cos(a), 0, .058 * math.sin(a))], .0016, 'steel', 6))
+    return o
+
+def balloonpost():
+    """What holds the balloon over the plank: a foot behind it (y = .92), and an arm at z = .402 that comes in to a brass cup for its neck at y = .19."""
+    o = [lathe((0, .92, 0), [(0, 0), (.17, 0), (.175, .008), (.165, .022), (.05, .034), (.022, .05), (.016, .08), (0, .08)], 'iron', 48), tube([(0, .92, .06), (0, .92, .36), (0, .91, .388), (0, .88, .402), (0, .24, .402)], .011, 'iron', 14)]
+    o.append(lathe((0, .25, .402), [(0, 0), (.014, 0), (.018, .012), (.024, .040), (.030, .060), (.027, .061), (.018, .034), (0, .030)], 'brass', 28, 'y')); return o
+
+def mast():
+    """The bucket's stand: an iron post on a wide foot, and at z = 1.42 the drum of the spring that swings it, its shaft out to y = −.40."""
+    o = [box(-.42, .42, -.040, .040, .0, .055, 'iron', .010, 3), box(-.040, .040, -.10, .50, .0, .053, 'iron', .010, 3)]
+    for x, y in ((-.38, 0), (.38, 0), (0, .46)): o.append(lathe((x, y, .053), [(0, 0), (.017, 0), (.017, .010), (.010, .017), (0, .017)], 'steel', 6))
+    o.append(box(-.045, .045, -.040, .040, .05, 1.38, 'green', .010, 3)); o.append(tube([(-.33, 0, .05), (-.04, 0, .62)], .016, 'iron', 14)); o.append(tube([(.33, 0, .05), (.04, 0, .62)], .016, 'iron', 14)); o.append(tube([(0, .42, .05), (0, .03, .74)], .016, 'iron', 14))
+    o.append(lathe((0, .055, 1.42), [(0, 0), (.120, 0), (.132, .008), (.132, .160), (.120, .168), (0, .168)], 'red', 64, 'y')); o.append(lathe((0, -.108, 1.42), [(.092, 0), (.126, 0), (.126, .010), (.092, .010), (.092, 0)], 'brass', 64, 'y')); o.append(lathe((0, -.108, 1.42), [(0, 0), (.040, .0), (.040, .020), (.026, .028), (0, .028)], 'brass', 40, 'y'))
+    for i in range(8): a = 2 * math.pi * i / 8; o.append(lathe((.109 * math.cos(a), -.116, 1.42 + .109 * math.sin(a)), [(0, 0), (.008, 0), (.006, .005), (0, .006)], 'steel', 10, 'y'))
+    # (the spring itself, wound flat, seen through the drum's face)
+    o.append(tube([(((.045 + .0042 * a) * math.cos(a)), -.112, 1.42 + (.045 + .0042 * a) * math.sin(a)) for a in np.linspace(0, 3.4 * math.pi, 120)], .0032, 'steel', 8)); o.append(lathe((0, -.10, 1.42), [(0, 0), (.016, 0), (.016, .24), (0, .24)], 'steel', 24, 'y')); return o
+
+def swingarm():
+    """The arm the bucket hangs from, turning on the origin, in the plane y = −.30: hanging down .52 m to a pin through the bucket's handle, a round weight on its other end."""
+    o = [box(-.024, .024, -.316, -.284, -.545, .215, 'oak', .008, 3), lathe((0, -.268, 0), [(0, 0), (.044, 0), (.048, .006), (.048, .058), (.044, .064), (0, .064)], 'iron', 40, 'y'), lathe((0, -.330, 0), [(0, 0), (.020, 0), (.020, .010), (0, .014)], 'brass', 28, 'y')]
+    o.append(lathe((0, -.258, .245), [(0, 0), (.082, 0), (.088, .008), (.088, .076), (.082, .084), (0, .084)], 'iron', 48, 'y')); o.append(lathe((0, -.342, .245), [(0, 0), (.060, 0), (.060, .002), (0, .002)], 'red', 48, 'y'))
+    o.append(box(-.029, .029, -.320, -.280, -.555, -.490, 'iron', .005)); o.append(lathe((0, -.29, -.52), [(0, 0), (.0085, 0), (.0085, .165), (.013, .166), (.013, .175), (0, .176)], 'steel', 24, 'y')); return o
+
+# (a big plain face has corners only, and they are where it meets something: shaded in full it would go dark all over)
+PALE = ('gatebar', 'racer', 'swingarm', 'mast', 'crane', 'fork', 'toggle')
+for n in want or [k for k, v in list(globals().items()) if k in ('trolley', 'wheel', 'bucket', 'ball', 'board', 'ramp', 'runout', 'toggle', 'gateposts', 'gatebar', 'crane', 'catch', 'catcharm', 'finger', 'pillar', 'sleeve', 'jaw', 'jawlet', 'fork', 'racer', 'racewheel', 'balloonpost', 'mast', 'swingarm')]:
+    bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); ob = finish(n, globals()[n](), floor=.62 if n in PALE else .25); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{n}.glb', export_format='GLB', use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_animations=False, export_texcoords=False); print('PROP', n, len(ob.data.vertices), 'v')
