@@ -50,8 +50,10 @@ export function partWayBack({ res, words, things, v, like, mover, arrowAt, figur
 
 /* ── two forces at right angles on a thing on a smooth table, from above: they add up along the diagonal, and it goes that way ── */
 /* ── the same one stood on two worlds: its mass the same on both, its weight not ── */
-export function twoWorlds({ res, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+const WORLDS = { moon: ['Moon', 0xb9b6ae, 0x8f8c85], mars: ['Mars', 0xc2643a, 0x8f4527], earth: ['Earth', 0x2f7fc4, 0x4f9a52], jupiter: ['Jupiter', 0xd2a679, 0xa8714a], venus: ['Venus', 0xd9b56b, 0xb58b45], mercury: ['Mercury', 0x9b948a, 0x746e66], saturn: ['Saturn', 0xdcc48f, 0xb79a63], neptune: ['Neptune', 0x3f66d0, 0x2c4aa3], uranus: ['Uranus', 0x8fd0d6, 0x6ab0b8], titan: ['Titan', 0xd9a441, 0xa87a2a], pluto: ['Pluto', 0xcbb59b, 0x9d8468] };
+export function twoWorlds({ res, words = '', things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const [W, X, m, g, G] = ['W', 'X', 'm', 'g', 'G'].map((q) => v(q)); if (![W, X, m, g, G].every((q) => fin(q) && q > 0)) return null;
+  const said2 = [...String(words).toLowerCase().matchAll(/\b(moon|mars|earth|jupiter|venus|mercury|saturn|neptune|uranus|titan|pluto)\b/g)].map((q) => q[1]).filter((q, i, all) => all.indexOf(q) === i), one = WORLDS[res.setup === 'weight_two' ? said2[0] : said2.find((q) => q !== 'earth')] || ['there', 0x8a5fa8, 0x6b4688], two = res.setup === 'weight_two' ? WORLDS[said2[1]] || ['there', 0x4f9a52, 0x2f7fc4] : WORLDS.earth, on = (w) => (w[0] === 'there' ? 'there' : `on ${w[0] === 'Moon' ? 'the ' : ''}${w[0]}`);
   const big = 1.5 / Math.max(W, X), D = 1.75, tMax = 5, show = showing(res), who = things[0]?.is || 'person';
   return like('two-worlds', tMax, [mover('A', '', tMax, () => ({ x: -D, y: 1.9 }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0.4, r: 0.4, top: 1 } })], {
     backdrop: 'hill', mood: 'moon', ruler: false, ink: { text: '#f3efe6', halo: 'rgba(8,11,20,0.85)' }, box: { xLo: -3.6, xHi: 3.6, yLo: -0.3, yHi: 4 }, cam: { fit: true, frame: 1.05, lean: 0, yaw: 0, pitch: 6, fov: 38, lookY: 0.5, lim: 60 },
@@ -59,12 +61,12 @@ export function twoWorlds({ res, things, v, like, mover, arrowAt, figureOf, make
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), r = K.rng(41), st = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), 380), M4 = new THREE.Matrix4();
       for (let i = 0; i < 380; i++) { const k = 0.012 + 0.03 * r() ** 3; M4.makeScale(k, k, k).setPosition((r() - 0.5) * 34, (r() - 0.42) * 20, -7 - r() * 7); st.setMatrixAt(i, M4); } st.castShadow = false; c.add(st);
       const R0 = 1.5, top = 1.9, ball = (x, color, spots, spotR) => { const o = new THREE.Group(); o.position.set(x, top - R0 + 0.02, 0); o.add(K.mesh(new THREE.SphereGeometry(R0, 56, 40), K.matt(color, { roughness: 0.95 }))); for (const [a, b, s] of spots) { const q = K.mesh(new THREE.SphereGeometry(s, 24, 16), K.matt(spotR, { roughness: 0.95 }), false), L = R0 + 0.02 - s * 0.24, n = new THREE.Vector3(Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)); q.scale.set(1, 1, 0.24); q.position.copy(n).multiplyScalar(L); q.lookAt(n.clone().multiplyScalar(9)); o.add(q); } c.add(o); };
-      ball(-D, 0x8a5fa8, [[-0.7, 0.1, 0.3], [0.5, 0.35, 0.22], [0.1, -0.35, 0.36], [0.95, -0.2, 0.2], [-0.3, 0.6, 0.16], [-1.1, -0.45, 0.25]], 0x6b4688);
-      ball(D, 0x2f7fc4, [[-0.6, 0.35, 0.52], [-0.35, 0.05, 0.36], [0.55, -0.15, 0.5], [0.75, 0.42, 0.34], [-0.2, -0.65, 0.34], [-1.15, -0.2, 0.3]], 0x4f9a52);
+      ball(-D, one[1], [[-0.7, 0.1, 0.3], [0.5, 0.35, 0.22], [0.1, -0.35, 0.36], [0.95, -0.2, 0.2], [-0.3, 0.6, 0.16], [-1.1, -0.45, 0.25]], one[2]);
+      ball(D, two[1], [[-0.6, 0.35, 0.52], [-0.35, 0.05, 0.36], [0.55, -0.15, 0.5], [0.75, 0.42, 0.34], [-0.2, -0.65, 0.34], [-1.15, -0.2, 0.3]], two[2]);
       for (const x of [-D, D]) { const f = figureOf(c, O, who), q = 0.95 / Math.max(f.h, 1e-4); f.o.scale.multiplyScalar(q); f.o.position.set(x, top, 0); f.o.rotation.y = -1.1; c.add(f.o); }
     },
     forces: (t) => [arrowAt(-D + 0.42, 2.45, 0, -1, W * big, said('W', W, 'N'), { z: 0.5 }), arrowAt(D + 0.42, 2.45, 0, -1, X * big, show('X') || t > 1 ? said('X', X, 'N') : 'X', { z: 0.5 })],
-    marks: () => [{ x: -D - 1.05, y: 3.35, z: 0, label: `there: ${said('g', g, 'm s^-2')}`, bare: true, small: true }, { x: D - 1.15, y: 3.35, z: 0, label: `on Earth: ${said('g', G, 'm s^-2')}`, bare: true, small: true }, { x: -D - 1.7, y: 2.3, z: 0, label: said('m', m, 'kg'), bare: true, small: true }, { x: D - 1.7, y: 2.3, z: 0, label: said('m', m, 'kg'), bare: true, small: true }],
+    marks: () => [{ x: -D - 1.05, y: 3.35, z: 0, label: `${on(one)}: ${said('g', g, 'm s^-2')}`, bare: true, small: true }, { x: D - 1.15, y: 3.8, z: 0, label: `${on(two)}: ${said('g', G, 'm s^-2')}`, bare: true, small: true }, { x: -D - 1.7, y: 2.3, z: 0, label: said('m', m, 'kg'), bare: true, small: true }, { x: D - 1.7, y: 2.3, z: 0, label: said('m', m, 'kg'), bare: true, small: true }],
   });
 }
 

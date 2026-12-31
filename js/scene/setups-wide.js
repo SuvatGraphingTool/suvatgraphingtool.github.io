@@ -98,6 +98,22 @@ spring_gun: { what: 'a spring of stiffness k squashed by x sends off a mass m al
     return { given: { u, theta: th, h }, asks: [/how far|distance|range/.test(ask) && 'x', /how long|\btime\b/.test(ask) && 't'].filter(Boolean), things: [['A', /golf/.test(t) ? 'golf ball' : bodyIn(t, 'ball'), 'air']], arrows: [F('A', 'u', th, 'velocity')] }; } },
 };
 
+/** two of them towards each other on one line, both braking to a stop: what is left between them */
+export function bothBrake(raw, taker) {
+  const t = raw.toLowerCase(), ask = asked(t); if (!/\btowards (?:each other|one another)\b|head-?on/.test(t) || !/\b(?:brak\w*|decelerat\w*|slows?)\b/.test(t) || !/how far apart|distance between|\bgap\b/.test(ask) || /reaction|think|mass|force|friction|°|slope|collid/.test(t)) return null;
+  const q = taker(raw), u1 = q.take('speed'), u2 = q.take('speed'), a1 = q.take('acc'), a2 = q.take('acc') ?? a1, D = q.take('length'); if (![u1, u2, a1, a2, D].every((x) => x > 0) || q.left() || D - (u1 * u1) / (2 * a1) - (u2 * u2) / (2 * a2) <= 0) return null;
+  const pair = /\btwo ([a-z]+?)s\b/.exec(t)?.[1], ones = pair ? null : [...t.matchAll(/\b(car|van|lorry|bus|train|tram|cyclist|motorbike|truck|taxi|skater)\b/g)].map((m) => m[1]).filter((w, i, all) => all.indexOf(w) === i), is = pair ? [pair, pair] : ones.length === 2 ? ones : ['car', 'car'], ids = is[0] === is[1] ? [`${is[0]} A`, `${is[0]} B`] : is, stop = (a) => [{ do: 'drive', accel: -a, until: 'stops', name: 'braking' }];
+  return { setup: 'both_brake', scene: { course: [{ piece: 'ground', is: /train|tram|railway/.test(t) ? 'railway' : 'road' }], things: [{ id: ids[0], is: is[0], start: { at: 'ground.start' }, moves: { speed: u1 }, story: stop(a1) }, { id: ids[1], is: is[1], start: { at: 'ground.start', along: D }, moves: { speed: u2, dir: 'left' }, story: stop(a2) }], asks: [{ q: 'distance', thing: ids[0], with: ids[1], at: 'stops' }, { q: 'distance', thing: ids[0], at: 'stops' }, { q: 'distance', thing: ids[1], at: 'stops' }] } };
+}
+
+/** sent off at an angle from a height above the ground: how high it is when it has gone so far along */
+export function slantHeight(raw, taker) {
+  const t = raw.toLowerCase(), ask = asked(t); if (!/how high|\bheight\b/.test(ask) || !/°/.test(t) || /below the horizontal|slope|cliff|tower|building|force|energy|bounc|resist|two |another|how fast|speed|clears?\b|greatest|maximum/.test(ask) || !/\b(?:served|hit|thrown|throws?|fired|kicked|kicks|struck|projected|launched|shot|hits?)\b/.test(t) || !/\babove the (?:ground|floor|pitch|field|court)\b/.test(t)) return null;
+  const q = taker(raw), u = q.take('speed'), th = q.take('angle'), h = q.take('length', /\b(?:height of|from|point|released|leaves? (?:the|his|her) (?:boy's |girl's |player's )?(?:hands?|racket|foot)|hands?) $/) ?? q.take('length', /^m?(?:etres?)? above/, 'post'), d = q.take('length'); q.take('mass'); if (!(u > 0) || !(th > 0 && th < 90) || !(h > 0) || !(d > 0) || q.left()) return null;
+  const T = d / (u * cos(th)), y = h + u * sin(th) * T - 4.9 * T * T; if (y <= 0.05 || h > 3 || !/\b(?:away|travelled|gone|moved|along|horizontally)\b/.test(t)) return null; const who = bodyIn(t, 'ball'), id = who.replace(/ /g, '_'), over = /\bover (?:a|an|the) (tree|wall|fence|hedge|net|bar|goal)\b/.exec(t)?.[1];
+  return { setup: 'slant_height', scene: { playTo: 'asked', course: [{ piece: 'ground', is: /tennis|\bnet\b/.test(t) ? 'court' : 'grass' }], things: [{ id, is: who, start: { at: 'ground.start', height: h }, launch: { speed: u, angle: th } }, ...(over === 'tree' ? [{ id: 'tree', is: 'tree', start: { at: 'ground.start', along: d } }] : [])], asks: [{ q: 'height', thing: id, at: { distance: d }, from: 'ground' }] } };
+}
+
 /** does it stop in time? the braking distance, and what is left of the road in front of what it must not hit */
 export function shortOf(raw, taker) {
   const t = raw.toLowerCase(); if (!/\b(?:brak\w*|decelerat\w*|slows?)\b/.test(t) || !/\b(?:ahead|in front|away|runs out|steps out)\b/.test(t) || !/will (?:he|she|it|they|the \w+)|\bin time\b|does (?:he|she|it|the \w+)|stopping distance|how (?:far|close)|before/.test(t) || /mass|force|friction|°|slope|hill|two |another/.test(t) || (/think|reaction/.test(t) && !/\d ?s\b/.test(t))) return null;

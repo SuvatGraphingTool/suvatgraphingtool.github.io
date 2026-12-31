@@ -1,0 +1,311 @@
+[
+ {
+  "kind": "weird",
+  "text": "A pancake is tossed straight up out of a pan at 4.2 m/s and lands back in the pan at the same height. How long is it in the air?",
+  "want": [
+   0.85714
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A yeti pushes a 40 kg snowball along level snow with a horizontal force of 90 N. The friction is 50 N. How far does it move in the first 4 s, starting from rest?",
+  "want": [
+   8.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A ghost train of mass 900 kg rolls from rest down a track, dropping 6 m vertically. It is going at 9 m/s at the bottom. How much energy was lost to friction?",
+  "want": [
+   16470.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A penguin slides on its belly across level ice at 3 m/s and comes to rest after 12 m. What is the coefficient of friction between the penguin and the ice?",
+  "want": [
+   0.03827
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A wrecking ball of mass 1200 kg hangs at rest on a cable. A horizontal rope pulls it aside until the cable makes 25° with the vertical. Find the tension in the horizontal rope.",
+  "want": [
+   5483.77806
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A clown is fired out of a cannon at 14 m/s at 50° above the horizontal and lands in a net at the same height. How far away is the net?",
+  "want": [
+   19.69616
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A 3 kg cat and a 5 kg dog sit on opposite ends of a skateboard plank balanced on a log. The cat is 1.5 m from the log. How far from the log must the dog sit for it to balance?",
+  "want": [
+   0.9
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A witch drops a 2 kg cauldron from her broomstick while hovering 30 m above a lake. How long before it hits the water?",
+  "want": [
+   2.47436
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A robot arm swings a 0.5 kg sock ball in a horizontal circle of radius 0.8 m at 3 revolutions per second. What force does the arm need to exert towards the centre?",
+  "want": [
+   142.1223
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An astronaut on the Moon, where g = 1.6 m/s^2, jumps straight up at 2.4 m/s. How high does she get?",
+  "want": [
+   1.8
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A 600 g pigeon lands on a 200 g branch swinging gently... just kidding, it flies at 11 m/s into a stationary 1.4 kg cushion and gets stuck in it. How fast do they move off together?",
+  "want": [
+   3.3
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "Two snails start 1.2 m apart and crawl towards each other, one at 2 mm/s and the other at 3 mm/s. How long before they meet?",
+  "want": [
+   240
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A cyclist and her bike have a total mass of 75 kg. She brakes from 8 m/s to 2 m/s. How much kinetic energy is transferred by the brakes?",
+  "want": [
+   2250.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A force of 24 N stretches a spring by 8 cm. How much energy is stored in the spring?",
+  "want": [
+   0.96
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A motor lifts a load of 250 N through a height of 6 m in 5 s. The motor is supplied with 400 W. What is its efficiency?",
+  "want": [
+   75
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A train takes 40 minutes to travel 60 km. What is its average speed in km/h?",
+  "want": [
+   90
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A car travelling at 15 m/s has a thinking distance of 10 m. What was the driver's reaction time?",
+  "want": [
+   0.66667
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "An object weighs 48 N on Earth, where g is 9.8 N/kg. What would it weigh on Mars, where g is 3.7 N/kg?",
+  "want": [
+   18.12245
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A resultant force of 1.8 kN acts on a van and it speeds up at 0.75 m/s^2. What is the mass of the van?",
+  "want": [
+   2400
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A ball of mass 0.16 kg is caught by a cricketer. It was moving at 25 m/s and stops in 0.08 s. What is the average force on the cricketer's hands?",
+  "want": [
+   50
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle moves in a straight line with constant acceleration. It covers 14 m in the first 2 s and 26 m in the next 2 s. Find its acceleration and its initial speed.",
+  "want": [
+   3,
+   4
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block of mass 4 kg rests on a rough horizontal table with coefficient of friction 0.25. It is connected by a light string over a smooth pulley at the edge to a hanging mass of 3 kg. The system is released from rest. Find the acceleration.",
+  "want": [
+   2.8
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected from the top of a 25 m cliff at 16 m/s at 40° above the horizontal. Find its speed when it hits the sea.",
+  "want": [
+   27.313
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform ladder of length 6 m and mass 18 kg leans against a smooth vertical wall with its foot on rough ground, making 65° with the ground. Find the least coefficient of friction for the ladder not to slip.",
+  "want": [
+   0.23315
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 1400 kg moves along a straight level road against a constant resistance of 600 N. Its engine works at 27 kW. Find its acceleration when its speed is 18 m/s.",
+  "want": [
+   0.64286
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "The velocity of a particle at time t seconds is v = 6t - t^2 m/s. Find the distance it travels between t = 0 and t = 6.",
+  "want": [
+   36
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Particles A and B, of mass 2 kg and 3 kg, move towards each other on a smooth table at 5 m/s and 4 m/s. After they collide, A moves back the way it came at 4 m/s. Find the velocity of B after the collision.",
+  "want": [
+   2.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle of mass 0.4 kg is attached to one end of a light string of length 1.2 m and moves in a vertical circle. Its speed at the lowest point is 9 m/s. Find the tension in the string at the lowest point.",
+  "want": [
+   30.92
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two forces of 7 N and 11 N act at a point. The angle between them is 75°. Find the magnitude of their resultant.",
+  "want": [
+   14.48648
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is thrown from a point 2 m above the ground at 15 m/s at 35° above the horizontal. Find the horizontal distance it travels before landing.",
+  "want": [
+   24.12854
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A lorry of mass 7000 kg tows a car of mass 1100 kg along a straight horizontal road using a light rigid bar. The driving force of the lorry is 9000 N. The resistances to motion of the lorry and the car are 1500 N and 300 N. Find the tension in the bar.",
+  "want": [
+   1277.77778
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A small stone is projected vertically upwards from a point O with speed 19.6 m/s. Find the length of time for which the stone is more than 14.7 m above O.",
+  "want": [
+   2
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A boy throws a ball at 21 m/s at an angle alpha above the horizontal, where sin alpha = 3/5. The ball passes over a tree 24 m away at a height y. Find how high the ball is as it passes over the tree if it left the boy's hand 1.5 m above the ground.",
+  "want": [
+   9.5
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A particle P of mass 5 kg is held at rest on a rough plane inclined at 30° to the horizontal by a force acting up the line of greatest slope. The coefficient of friction is 0.2. Find the smallest value of the force.",
+  "want": [
+   16.01295
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A plank AB of mass 12 kg and length 4 m is supported at A and at C, where AC = 3 m. A child of mass 30 kg stands at the midpoint of the plank. Find the reaction at C.",
+  "want": [
+   274.4
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "Two trains, 400 m apart on the same track, are travelling towards each other at 20 m/s and 25 m/s. Both drivers brake at the same moment, and each train slows at 2 m/s^2. How far apart are the trains when both have stopped?",
+  "want": [
+   143.75
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A balloon is rising at a steady 6 m/s when a sandbag falls from it. The sandbag reaches the ground 5 s later. How high was the balloon when the sandbag fell?",
+  "want": [
+   92.5
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A jet of water leaves a hose horizontally at 12 m/s and strikes a wall 6 m away. How far below the level of the hose does it hit the wall?",
+  "want": [
+   1.225
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "Water is pumped from a well 15 m deep at a rate of 8 kg every second and comes out with negligible speed. Find the power of the pump.",
+  "want": [
+   1176.0
+  ]
+ },
+ {
+  "kind": "slang",
+  "text": "yo so theres this kid on a sled going 5 m/s and he slides 10m before stopping. whats the deceleration",
+  "want": [
+   1.25
+  ]
+ },
+ {
+  "kind": "slang",
+  "text": "if u drop ur phone off a 12m balcony how fast is it going when it smashes",
+  "want": [
+   15.33623
+  ]
+ },
+ {
+  "kind": "slang",
+  "text": "my mate reckons he can throw a tennis ball at 60 mph straight up. how high would it go",
+  "want": [
+   36.70618
+  ]
+ },
+ {
+  "kind": "slang",
+  "text": "car does 0-100 km/h in 8 seconds whats the acceleration in m/s^2",
+  "want": [
+   3.47222
+  ]
+ },
+ {
+  "kind": "slang",
+  "text": "2 kids on a seesaw one is 30kg 2m from middle other is 40 kg where do they sit to balance",
+  "want": [
+   1.5
+  ]
+ }
+]
