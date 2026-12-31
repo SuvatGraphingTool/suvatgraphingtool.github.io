@@ -5,7 +5,7 @@ import { quantityText } from './sketch2d.js';
 import { T, num } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), RAD = Math.PI / 180;
-const n3 = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u), INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
+const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u), INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
 
 /* ── let go from a height, into something soft that stops it ── */
 export function sinksIn({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {

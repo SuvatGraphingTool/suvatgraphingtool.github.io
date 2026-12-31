@@ -11,7 +11,7 @@ import { parachute } from './models3d/parachute.js';
 import { T } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, TAU = Math.PI * 2;
-const n3 = (x) => +Number(x).toPrecision(3);
+const n3 = (x) => +Number(x).toPrecision(4);
 
 /** the course scene of a sketch that is one: its own numbers, found or given; or null */
 export function courseOf(res, words) {
@@ -117,7 +117,7 @@ export function chain({ words, v, like, mover, arrowAt }) {
 /* ── something under the sea, the pressure on it from every side ── */
 export function underSea({ rise = false, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const h = rise ? 30 : v('h'), p = v('p'); if (!(h > 0) || (!rise && !fin(p))) return null;
-  const what = things[0]?.is || 'load', who = /diver|swimmer|person/.test(what) || what === 'load' && !/window|fish|submarine|whale/.test(words), k = Math.min(1, 6.2 / h), d = Math.max(1.6, h * k), base = 1.5, top = base + d, tMax = 6, up = (t) => (rise ? (d - 1.7) * (clamp(t, 0, tMax) / tMax) ** (v('a') ? 2 : 1) : 0), y = (t) => base + up(t) + 0.05 * Math.sin(1.1 * t), xq = 0;
+  const what = /^(?:load|block|particle|object)$/.test(things[0]?.is || 'load') ? /\b(submarine|whale|turtle|dolphin|seal|diver)\b/.exec(words)?.[1] || things[0]?.is || 'load' : things[0].is, sinks = rise && /\b(?:descends?|sinks?|dives|goes down)\b/.test(words) && !/surface\b.*\bfrom|rises|ascends/.test(words), who = /diver|swimmer|person/.test(what) || what === 'load' && !/window|fish|submarine|whale/.test(words), k = Math.min(1, 6.2 / h), d = Math.max(1.6, h * k), base = 1.5, top = base + d, tMax = 6, up = (t) => { const u = clamp(t, 0, tMax) / tMax; return rise ? (d - (v('v') && !v('a') ? 0.75 : 1.7)) * (sinks ? 1 - u : u ** (v('a') ? 2 : 1)) : 0; }, y = (t) => base + up(t) + 0.05 * Math.sin(1.1 * t), xq = 0;
   return like('under_sea', tMax, [mover('A', '', tMax, (t) => ({ x: xq, y: y(t) }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.9, top: 0.5 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.6, xHi: 4.6, yLo: 0, yHi: top + 1.5 }, cam: { fit: true, frame: 1.02, yaw: 10, pitch: 4, fov: 38, lookY: 0.5, lim: 26 },
     build(c) {
@@ -136,8 +136,8 @@ export function underSea({ rise = false, words, things, v, like, mover, arrowAt,
       const bub = Array.from({ length: 14 }, (_, i) => { const q = K.mesh(new THREE.SphereGeometry(0.03 + 0.012 * (i % 4), 14, 10), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.55 }), false); c.add(q); return q; });
       c.live((t, done, now) => { const s = (now || 0) / 1000; body.position.set(xq, base + up(t) + 0.05 * Math.sin(1.1 * s), 0); if (who) f.live({ act: 'stand', now, pose: { sN: 2.7, sF: 2.5, eN: 0.1, eF: 0.1, hN: 0.22 * Math.sin(s * 3), hF: -0.22 * Math.sin(s * 3), kN: 0.25, kF: 0.25, head: 0.4 } }); for (const q of fish) { const u = q.userData, xx = ((u.x + s * u.s + 9) % 18) - 9; q.position.set(xx, u.y + 0.05 * Math.sin(s * 2 + u.x), u.z); q.rotation.y = 0.12 * Math.sin(s * 6 + u.x); } bub.forEach((q, i) => { const u = (s * 0.35 + i / 14) % 1; q.position.set(xq + 0.85 + 0.12 * Math.sin(i * 2 + s * 2), base + 0.1 + u * (d - 0.1), 0.12 * Math.cos(i * 3)); }); weeds.forEach((q, i) => { q.rotation.z = 0.12 * Math.sin(s * 0.9 + i); }); });
     },
-    forces: (t) => (rise ? [...(fin(v('P')) ? [arrowAt(xq, y(t) + 0.55, 0, 1, 1.1, quantityText('F', v('P'), 'N'), { z: 0.3 })] : []), ...(v('W') ? [arrowAt(xq, y(t) - 0.5, 0, -1, 0.9, quantityText('W', v('W'), 'N'), { z: 0.3 })] : []), ...(v('a') ? [arrowAt(xq + 2.4, y(t), 0, 1, 0.8, quantityText('a', v('a'), 'm s^-2'), { z: 0.2, hue: 'acc' })] : [])] : [[0, 1.05, 0, -1, true], [0, -0.95, 0, 1], [1.95, 0, -1, 0], [-1.75, 0, 1, 0]].map(([x, yy, dx, dy, tag]) => arrowAt(xq + x, base + yy, dx, dy, 0.62, tag ? quantityText('p', p, 'Pa') : '', { z: 0.2 }))),
-    marks: () => [{ x: -3.5, y: top, z: 0.6, label: 'surface', small: true }, ...(rise ? [] : [{ x: -3.5, y: base + d / 2, z: 0.6, label: T`${n3(h)} [m]` }])],
+    forces: (t) => (rise ? [...(fin(v('P')) ? [arrowAt(xq, y(t) + 0.55, 0, 1, 1.1, quantityText('F', v('P'), 'N'), { z: 0.3 })] : []), ...(v('W') ? [arrowAt(xq, y(t) - 0.5, 0, -1, 0.9, quantityText('W', v('W'), 'N'), { z: 0.3 })] : []), ...(v('v') > 0 && !v('a') && t < tMax ? [arrowAt(xq + 0.2, y(t) + (sinks ? -0.6 : 0.6), 0, sinks ? -1 : 1, 1, quantityText('v', v('v'), 'm s^-1'), { z: 0.4, hue: 'vel' })] : []), ...(v('a') ? [arrowAt(xq + 2.4, y(t), 0, 1, 0.8, quantityText('a', v('a'), 'm s^-2'), { z: 0.2, hue: 'acc' })] : [])] : [[0, 1.05, 0, -1, true], [0, -0.95, 0, 1], [1.95, 0, -1, 0], [-1.75, 0, 1, 0]].map(([x, yy, dx, dy, tag]) => arrowAt(xq + x, base + yy, dx, dy, 0.62, tag ? quantityText('p', p, 'Pa') : '', { z: 0.2 }))),
+    marks: () => [{ x: -3.5, y: top, z: 0.6, label: 'surface', small: true }, ...(rise ? (v('s') > 0 && v('v') > 0 ? [{ x: -3.5, y: base + d / 2, z: 0.6, label: T`${n3(v('s'))} [m]` }] : []) : [{ x: -3.5, y: base + d / 2, z: 0.6, label: T`${n3(h)} [m]` }])],
   });
 }
 
@@ -287,7 +287,7 @@ export function liftShaft({ res, words, things, v, like, mover, arrowAt, figureO
 
 /* ── straight across a river with the current: seen from above, the heading held square to the bank, the drift under it ── */
 export function onRiver({ res, things, words, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const steer = res?.setup === 'river_steer', phi = steer ? (v('phi') || 0) * Math.PI / 180 : 0, w = v('w') || (steer ? 40 : 0), u = v('u'), cc = v('c'), tt = v('t') || (steer ? w / (u * Math.cos(phi)) : 0), s = steer ? 0 : v('s'); if (![w, u, cc, tt].every((x) => x > 0) || !(steer || s > 0)) return null;
+  const untold = !!(res?.values || []).find((q) => q.sym === 'w')?.assumed, steer = res?.setup === 'river_steer', phi = steer ? (v('phi') || 0) * Math.PI / 180 : 0, w = v('w') || (steer ? 40 : 0), u = v('u'), cc = v('c'), tt = v('t') || (steer ? w / (u * Math.cos(phi)) : 0), s = steer ? 0 : v('s'); if (![w, u, cc, tt].every((x) => x > 0) || !(steer || s > 0)) return null;
   const k = Math.min(10 / w, 20 / (s || 1e-9)), flow = cc * tt * k, B = w * k, S = s * k, tMax = 6, n = (t) => clamp(t, 0, tMax) / tMax, x = (t) => -S / 2 + S * n(t), z = (t) => B / 2 - 0.35 - (B - 0.7) * n(t), is = things[0]?.is || 'boat', swims = /swim|man|woman|boy|girl|person|dog/.test(is), big = Math.hypot(u, cc), len = (q) => 1 + (3 * q) / big, hw = Math.max(S / 2 + 4, B * 0.95);
   return like('river', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y: 0.1 }), () => ({ x: steer ? 0 : cc, y: 0 }), { zAt: z, size: { lift: 0.5, r: 1, top: 1 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -hw, xHi: hw, yLo: -1, yHi: B * 0.72 }, cam: { fit: true, frame: 1.02, yaw: 0, pitch: 46, fov: 38, lookY: 0.32, lim: 60 },
@@ -306,7 +306,7 @@ export function onRiver({ res, things, words, v, like, mover, arrowAt, figureOf,
       c.live((t, done, now) => { const q = n(t); g.position.set(x(t), swims ? 0.02 : 0.03 * Math.sin((now || 0) / 500), z(t)); for (const d of dots) d.visible = d.userData.u <= q; for (const e of streaks) { const X = e.userData.x + flow * q; e.position.x = ((((X + hw * 1.5) % (hw * 3)) + hw * 3) % (hw * 3)) - hw * 1.5; } if (legs) { const a = q * 40; f.live({ act: 'stand', now, pose: { sN: Math.PI - a, sF: -a, eN: 0.25, eF: 0.25, aN: 0.12, aF: 0.12, head: 0.5, hN: 0.2 * Math.sin(a * 2), hF: -0.2 * Math.sin(a * 2), kN: 0.12, kF: 0.12, fN: 0.9, fF: 0.9, lean: 0 } }); } else f?.step?.(q * 8); });
     },
     forces: (t) => { const X = x(t), Z = z(t); return [{ ...arrowAt(X - 1.2 * Math.sin(phi), 0.6, -Math.sin(phi), 0, len(u), quantityText('', u, 'm s^-1').replace(/^[^\d]*/, ''), { z: Z - 1.2 * Math.cos(phi), dz: -Math.cos(phi), hue: 'vel' }), solid: true }, arrowAt(X + 0.6, 0.6, 1, 0, len(cc), quantityText('', cc, 'm s^-1').replace(/^[^\d]*/, ''), { z: Z, hue: 'vel' })]; },
-    marks: (t) => [...(v('w') > 0 ? [{ x: steer ? hw * 0.62 : -S / 2 - 1.1, y: 0.1, z: steer ? B * 0.3 : 0, label: T`${n3(w)} [m]`, small: true }] : []), ...(steer && v('phi') > 0 ? [{ x: x(t) - 2.6, y: 0.5, z: z(t) + 0.6, label: `${T`${n3(v('phi'))}°`} upstream`, small: true }] : []), ...(!steer && t >= tMax - 1e-6 ? [{ x: 0, y: 0.5, z: -B / 2 - 0.9, label: T`${n3(s)} [m] ${'downstream'}` }] : [])],
+    marks: (t) => [...(v('w') > 0 && !untold ? [{ x: steer ? hw * 0.62 : -S / 2 - 1.1, y: 0.1, z: steer ? B * 0.3 : 0, label: T`${n3(w)} [m]`, small: true }] : []), ...(steer && v('phi') > 0 ? [{ x: x(t) - 2.6, y: 0.5, z: z(t) + 0.6, label: `${T`${n3(v('phi'))}°`} upstream`, small: true }] : []), ...(!steer && !untold && t >= tMax - 1e-6 ? [{ x: 0, y: 0.5, z: -B / 2 - 0.9, label: T`${n3(s)} [m] ${'downstream'}` }] : [])],
   });
 }
 

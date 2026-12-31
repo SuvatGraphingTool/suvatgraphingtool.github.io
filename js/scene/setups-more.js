@@ -8,12 +8,13 @@
 
 import { THIRD } from './setups-third.js';
 import { FOURTH } from './setups-fourth.js';
-import { LINES, flightFrom } from './setups-line.js';
+import { LINES, bodyIn, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
 import { BOOK, chaseFrom, letGoFrom } from './setups-book.js';
-import { COMMON, clearsFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
+import { SEVENTH, meetsFrom } from './setups-seventh.js';
+import { COMMON, clearsFrom, landsBack, levelFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
@@ -44,7 +45,7 @@ function cubic(c0, c1, c2, c3) {
   for (let i = 1; i <= S * 5; i++) { const b = (i * T) / (S * 5); if (f(a) === 0) out.push(a); else if (f(a) * f(b) < 0) { let l = a, h = b; for (let k = 0; k < 80; k++) { const m = (l + h) / 2; if (f(l) * f(m) <= 0) h = m; else l = m; } out.push((l + h) / 2); } a = b; }
   return [...new Set(out.map((x) => +Math.max(0, x).toPrecision(9)))];
 }
-const FORCES = /\bforces?\b/, thing = (t, list, d) => list.find((w) => new RegExp(`\\b${w}s?\\b`).test(t)) || d;
+const FORCES = /\bforces?\b/, thing = (t, list, d) => list.find((w) => new RegExp(`\\b${w}s?\\b`).test(t)) || (/^(?:block|particle)$/.test(d) ? bodyIn(t, d) : d);
 
 export const MORE = {
   pulley_lands: { what: 'two loads over a smooth pulley, the heavier m2 let go a height h above the ground: speed v as it lands, then the lighter coasts up a further s', letters: { m1: ['kg'], m2: ['kg'], g: ['m s^-2'], a: ['m s^-2', 'acceleration'], T: ['N', 'tension'], h: ['m', 'height it falls'], v: ['m s^-1', 'speed as it lands'], s: ['m', 'further rise'], t: ['s', 'time to land'] }, eqs: [
@@ -139,8 +140,8 @@ export const MORE = {
 
   chain: { what: 'n trucks of mass m each in a line on the level, pulled by D: acceleration a, tension T in the coupling behind the first', letters: { n: ['', 'how many'], m: ['kg', 'mass of each'], D: ['N', 'pulling force'], a: ['m s^-2', 'acceleration'], T: ['N', 'tension behind the first'], S: ['N', 'tension in front of the last'] }, eqs: [
     E('D = nma', ['D', 'n', 'm', 'a'], (q) => q.D - q.n * q.m * q.a, 'all of them together'), E('T = (n - 1)ma', ['T', 'n', 'm', 'a'], (q) => q.T - (q.n - 1) * q.m * q.a, 'the ones behind the coupling'), E('S = ma', ['S', 'm', 'a'], (q) => q.S - q.m * q.a, 'the last one alone')],
-  has: /\b(?:trucks?|carriages?|wagons?|trolleys?|sledges?|blocks?)\b/, not: /engine|locomotive|resist|friction|slope|incline|hill|rough|pulley/, read: ({ raw, take }) => { const N = { three: 3, four: 4, five: 5, six: 6 }, w = /\b(three|four|five|six|3|4|5|6)\s+(?:\w+\s+)?(?:trucks|carriages|wagons|trolleys|sledges|blocks)\b/i.exec(raw); if (!w || !/\beach\b/i.test(raw) || !/smooth|\bno (?:friction|resistance)/i.test(raw)) return null; const n = N[w[1].toLowerCase()] || +w[1], q = take(raw.replace(w[1], ' ')), t = raw.toLowerCase(), m = q.take('mass'), D = q.take('force');
-    const asks = [/first(?:[^.]|[.](?=[0-9]))*second|front/.test(t) && /tension|force/.test(t) && 'T', /last|second(?:[^.]|[.](?=[0-9]))*third/.test(t) && n === 3 && 'S', /accelerat/.test(t) && 'a'].filter(Boolean); return { q, given: { n, m, D }, asks, things: Array.from({ length: n }, (_, i) => ['ABCDEF'[n - 1 - i], 'truck', 'track']), arrows: [F('A', 'D', 'right'), F('A', 'T', 'left'), F('B', 'T', 'right')] }; } },
+  has: /\b(?:trucks?|carriages?|wagons?|trolleys?|sledges?|blocks?)\b/, not: /(?:engine|locomotive)(?=(?:[^.]|[.](?=[0-9]))*(?:mass|\bkg\b|tonne))|resist|friction|slope|incline|hill|rough|pulley/, read: ({ raw, take }) => { const N = { three: 3, four: 4, five: 5, six: 6 }, w = /\b(three|four|five|six|3|4|5|6)\s+(?:\w+\s+)?(?:trucks|carriages|wagons|trolleys|sledges|blocks)\b/i.exec(raw); if (!w || !/\beach\b/i.test(raw) || !/smooth|\bno (?:friction|resistance)|\bpulled by (?:an? )?(?:engine|locomotive|tractor|horse) with a force/i.test(raw)) return null; const n = N[w[1].toLowerCase()] || +w[1], q = take(raw.replace(w[1], ' ')), t = raw.toLowerCase(), m = q.take('mass'), D = q.take('force');
+    const asks = [/first(?:[^.]|[.](?=[0-9]))*second|front|(?:behind|after) the (?:first|leading)/.test(t) && /tension|force/.test(t) && 'T', /last|second(?:[^.]|[.](?=[0-9]))*third/.test(t) && n === 3 && 'S', /accelerat/.test(t) && 'a'].filter(Boolean); return { q, given: { n, m, D }, asks, things: Array.from({ length: n }, (_, i) => ['ABCDEF'[n - 1 - i], 'truck', 'track']), arrows: [F('A', 'D', 'right'), F('A', 'T', 'left'), F('B', 'T', 'right')] }; } },
 
   average_force: { what: 'a mass m going from speed u to v (the other way: negative) in a time t: change of momentum I, average force F', letters: { m: ['kg', 'mass'], u: ['m s^-1', 'speed before'], v: ['m s^-1', 'speed after'], t: ['s', 'time it takes'], I: ['N s', 'change of momentum'], F: ['N', 'average force'] }, eqs: [
     E('I = m(u - v)', ['I', 'm', 'u', 'v'], (q) => q.I - q.m * (q.u - q.v), 'the momentum it loses'), E('F = I/t', ['F', 'I', 't'], (q) => q.F * q.t - q.I, 'spread over the time it takes')],
@@ -211,11 +212,11 @@ export const MORE = {
     const k = t.slice(Math.max(0, t.search(/\b(?:how|find|calculate|work out|what|which|in what)\b/))), asks = [/\btime\b|how long|long does/.test(k) && fin(w) && 't', /resultant|actual speed|speed relative to the bank|speed over the ground|how fast does (?:he|she|it|the \w+) (?:actually )?(?:move|go|cross)/.test(k) && 'V', /\bangle\b|direction|steer|head|point|aim/.test(k) && 'phi'].filter(Boolean); if (!asks.length) return null;
     return { given: { ...(fin(w) ? { w } : {}), c, u }, asks, things: [['A', thing(t, ['boat', 'canoe', 'kayak', 'ferry', 'raft', 'swimmer', 'dog'], /swim/.test(t) ? 'swimmer' : 'boat'), 'water']], arrows: [F('A', 'u', 'up', 'velocity'), F('A', 'c', 'right', 'velocity')] }; } },
 
-  river_across: { what: 'heading straight across a river w wide at speed u, the current c along it: time t, carried s downstream, resultant V at phi to the way it heads', letters: { w: ['m', 'width of the river'], u: ['m s^-1', 'speed through the water'], c: ['m s^-1', 'speed of the current'], t: ['s', 'time to cross'], s: ['m', 'carried downstream'], V: ['m s^-1', 'speed over the ground'], phi: ['°', 'angle downstream'] }, eqs: [
-    E('w = ut', ['w', 'u', 't'], (q) => q.w - q.u * q.t, 'across, only its own speed counts'), E('s = ct', ['s', 'c', 't'], (q) => q.s - q.c * q.t, 'along, only the current does'), E('V = sqrt(u^2 + c^2)', ['V', 'u', 'c'], (q) => q.V - Math.hypot(q.u, q.c), 'Pythagoras'), E('tan(phi) = c/u', ['phi', 'c', 'u'], (q) => q.u * Math.sin(q.phi * RAD) - q.c * Math.cos(q.phi * RAD), 'the way it goes', { phi: (q) => [Math.atan2(q.c, q.u) / RAD] })],
-  has: /\b(?:river|stream|channel|canal)\b/, not: /bank directly|directly opposite|point opposite|upstream|to reach|must (?:he|she|it|they) (?:head|steer|aim|point)|downstream at|there and back|bearing|shortest/, read: ({ q, t }) => { if (!/straight across|perpendicular|right angles|directly across|at 90/.test(t)) return null; const w = q.take('length', null), c = q.take('speed', /(?:flow(?:s|ing)?|runs|running|current)\b[^.\d]{0,30}$/) ?? q.take('speed', /^\S+\s*(?:\S+\s+)?(?:current|flow)/, 'post'), u = q.take('speed'); if (![w, c, u].every(fin)) return null;
-    const k = t.slice(Math.max(0, t.search(/\b(?:how|find|calculate|work out|what)\b/))), asks = [/\btime\b|how long|long does/.test(k) && 't', /downstream|carried|drift/.test(k) && 's', /resultant|actual speed|speed relative to the bank/.test(k) && 'V', /\bangle\b|direction/.test(k) && 'phi'].filter(Boolean);
-    return { given: { w, c, u }, asks, things: [['A', thing(t, ['boat', 'canoe', 'kayak', 'ferry', 'raft', 'swimmer', 'dog'], /swim/.test(t) ? 'swimmer' : 'boat'), 'water']], arrows: [F('A', 'u', 'up', 'velocity'), F('A', 'c', 'right', 'velocity')] }; } },
+  river_across: { what: 'heading straight across a river w wide at speed u, the current c along it: time t, carried s downstream, resultant V at phi to the way it heads', letters: { w: ['m', 'width of the river'], u: ['m s^-1', 'speed through the water'], c: ['m s^-1', 'speed of the current'], t: ['s', 'time to cross'], s: ['m', 'carried downstream'], V: ['m s^-1', 'speed over the ground'], phi: ['°', 'angle downstream'], psi: ['°', 'angle to the bank'] }, eqs: [
+    E('w = ut', ['w', 'u', 't'], (q) => q.w - q.u * q.t, 'across, only its own speed counts'), E('s = ct', ['s', 'c', 't'], (q) => q.s - q.c * q.t, 'along, only the current does'), E('V = sqrt(u^2 + c^2)', ['V', 'u', 'c'], (q) => q.V - Math.hypot(q.u, q.c), 'Pythagoras'), E('tan(phi) = c/u', ['phi', 'c', 'u'], (q) => q.u * Math.sin(q.phi * RAD) - q.c * Math.cos(q.phi * RAD), 'the way it goes', { phi: (q) => [Math.atan2(q.c, q.u) / RAD] }), E('psi = 90 - phi', ['psi', 'phi'], (q) => q.psi - 90 + q.phi, 'the bank is at right angles to the way it heads')],
+  has: /\b(?:river|stream|channel|canal)\b/, not: /bank directly|directly opposite|point opposite|upstream|to reach|must (?:he|she|it|they) (?:head|steer|aim|point)|downstream at|there and back|bearing|shortest/, read: ({ q, t }) => { if (!/straight across|perpendicular|right angles|directly across|at 90/.test(t)) return null; const w = q.take('length', null), c = q.take('speed', /(?:flow(?:s|ing)?|runs|running|current)\b[^.\d]{0,30}$/) ?? q.take('speed', /^\S+\s*(?:\S+\s+)?(?:current|flow)/, 'post'), u = q.take('speed'); if (![c, u].every(fin)) return null;
+    const k = t.slice(Math.max(0, t.search(/\b(?:how|find|calculate|work out|what)\b/))), asks = [/\btime\b|how long|long does/.test(k) && 't', /downstream|carried|drift/.test(k) && 's', /resultant|actual speed|speed relative to the bank/.test(k) && 'V', /\bangle\b|direction/.test(k) && (/\bbank/.test(k) ? 'psi' : 'phi')].filter(Boolean); if (!fin(w) && (asks.includes('t') || asks.includes('s'))) return null;
+    return { given: { ...(fin(w) ? { w } : {}), c, u }, ...(fin(w) ? {} : { spare: { w: 30 }, spareSay: { w: 'the width changes neither' } }), asks, things: [['A', thing(t, ['boat', 'canoe', 'kayak', 'ferry', 'raft', 'swimmer', 'dog'], /swim/.test(t) ? 'swimmer' : 'boat'), 'water']], arrows: [F('A', 'u', 'up', 'velocity'), F('A', 'c', 'right', 'velocity')] }; } },
 
   rim_speed: { what: 'something turning N times a minute: angular speed omega; at r from the axis, speed v and acceleration a to the axis', letters: { N: ['rev min^-1', 'turns each minute'], omega: ['rad s^-1', 'angular speed'], r: ['m', 'distance from the axis'], v: ['m s^-1', 'speed there'], a: ['m s^-2', 'acceleration to the axis'] }, eqs: [
     E('omega = (2 pi N)/60', ['omega', 'N'], (q) => 60 * q.omega - 2 * Math.PI * q.N, 'a turn is 2π radians, a minute 60 s'), E('v = omega r', ['v', 'omega', 'r'], (q) => q.v - q.omega * q.r, 'round the circle'), E('a = omega^2 r', ['a', 'omega', 'r'], (q) => q.a - q.omega * q.omega * q.r, 'to the middle')],
@@ -228,7 +229,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON,
+  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -246,8 +247,8 @@ export function raceFrom(raw, taker) {
 /** legs each at its own steady speed, with rests between, and the average speed over them all: a scene */
 export function legsFrom(raw, taker) {
   const t = raw.toLowerCase(); if (!/average speed|mean speed/.test(t) || /accelerat|decelerat|from rest|to rest|uniformly|force|height|\bkm\b.*\breturn|return|north|south|east|west/.test(t)) return null;
-  const back = /\bback\b/.test(t); if (back && !/\b(?:walks?|runs?|swims?|cycles?|jogs?|rides?|drives?|rows?|sails?|goes|comes|flies|crawls?)\s+(?:straight\s+)?back\b/.test(t)) return null;
-  const who = thing(t, ['swimmer', 'cyclist', 'runner', 'car', 'bus', 'train', 'lorry', 'van', 'walker', 'hiker', 'boy', 'girl', 'man', 'woman', 'dog', 'horse', 'boat', 'snail', 'tortoise'], null), legs = []; if (!who) return null;
+  const back = /\bback\b/.test(t); if (back && !/\b(?:walks?|runs?|swims?|cycles?|jogs?|rides?|drives?|rows?|sails?|goes|comes|flies|crawls?|trots?|gallops?) [\d.]+ ?k?m (?:straight )?back\b/.test(t) && !/\b(?:walks?|runs?|swims?|cycles?|jogs?|rides?|drives?|rows?|sails?|goes|comes|flies|crawls?)\s+(?:straight\s+)?back\b/.test(t)) return null;
+  const who = thing(t, ['swimmer', 'cyclist', 'runner', 'car', 'bus', 'train', 'lorry', 'van', 'walker', 'hiker', 'boy', 'girl', 'man', 'woman', 'sheepdog', 'dog', 'horse', 'boat', 'snail', 'tortoise', 'rabbit', 'hare', 'fox', 'cat', 'jogger', 'sprinter', 'athlete', 'skier', 'child', 'postman', 'robot', 'tram', 'taxi', 'person', 'student'], null), legs = []; if (!who) return null;
   for (const c of raw.split(/,\s|;|\.\s|\.$|\bthen\b|\band (?=(?:then|finally|(?:rests?|stops?|waits?|runs?|walks?|cycles?|drives?|travels?|goes)\b))/i)) {
     const q = taker(c); if (!q.left()) continue; const home = /\bback\b/i.test(c), T = q.take('time'), v = q.take('speed'), d = q.take('length') ?? (home && legs.length === 1 ? legs[0].until.distance : undefined); if (q.left()) return null;
     if (!fin(d) && !fin(v) && fin(T) && /rest|stop|wait|pause|break|still/i.test(c)) legs.push({ do: 'wait', until: { time: T } });
@@ -276,7 +277,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, chaseFrom, letGoFrom, clearsFrom, passesFrom, rangeFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, clearsFrom, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;

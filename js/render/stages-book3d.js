@@ -1,6 +1,7 @@
 // stages-book3d.js — the stages of js/scene/setups-book.js: two legs on their bearings seen from above, and a tall thing
 // tilted on a board until it goes over. Every number shown is the sketch's; what is left out is chosen and not written.
 
+import { objectOf } from '../scene/objects.js';
 import { quantityText } from './sketch2d.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, said = (s, x, u) => quantityText(s, x, u);
@@ -65,8 +66,8 @@ export function upWall({ words, v, like, mover, arrowAt, figureOf, makeObjects }
       const line = K.mesh(new THREE.BoxGeometry(0.012, 1.2, 0.012), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); line.position.set(-0.62, y0 + 0.6, 0); c.add(line); for (const Y of [y0, y0 + 1.2]) { const q = K.mesh(new THREE.BoxGeometry(0.6, 0.01, 0.01), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); q.position.set(-0.36, Y, 0); c.add(q); }
       c.live((t, d, now) => { g.position.set(x, y(t) + (t > 0 && t < tMax ? 0.004 * Math.sin(t * 22) : 0), 0); f.step?.(clamp(t, 0, tMax)); f.live?.({ now, act: 'run' }); });
     },
-    forces: (t) => (fin(W) ? [arrowAt(x - 0.16, y(t), 0, -1, 0.36, `Weight${load ? ` of the ${load}` : ''}`)] : []),
-    marks: (t) => [{ x: -0.7, y: y0 + 0.6, z: 0, label: said('h', h, 'm'), small: true, bare: true }, ...(t >= tMax - 1e-6 && fin(P) ? [{ x: -0.5, y: y0 + 1.42, z: 0, label: said('P', P, 'W'), bare: true }] : [])],
+    forces: (t) => (fin(W) ? [arrowAt(x - 0.16, y(t), 0, -1, 0.36, `Weight${load ? ` of the ${load}` : ''}`)] : fin(v('v')) ? [arrowAt(x - 0.2, y(t), 0, 1, 0.34, said('v', v('v'), 'm s^-1'), { hue: 'vel' })] : []),
+    marks: (t) => [{ x: -0.7, y: y0 + 0.6, z: 0, label: said('h', h, 'm'), small: true, bare: true }, ...(t >= tMax - 1e-6 && fin(P) ? [{ x: -0.5, y: y0 + 1.42, z: 0, label: said('P', P, 'W'), bare: true }] : []), ...(t >= tMax - 1e-6 && !fin(P) && fin(v('t')) ? [{ x: -0.5, y: y0 + 1.42, z: 0, label: said('t', v('t'), 's'), bare: true }] : [])],
   });
 }
 
@@ -211,19 +212,20 @@ export function onThread({ words, things, v, like, mover, arrowAt, figureOf, mak
 }
 
 /* ── one of several goes off a raft, or a sheet of ice: the rest and what they are on go the other way ── */
-export function oneOff({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+export function oneOff({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }, { hull = null, names = ['u', 'V'] } = {}) {
   const [n, u, V] = ['n', 'u', 'V'].map((s) => v(s)); if (![n, u, V].every((x) => x > 0)) return null; const noun = things[0]?.is || 'person', ice = /\bice\b|iceberg|floe/.test(words), t0 = 1.4, tMax = 4.4, k = 1.7 / u, H = 0.95, N = Math.min(n, 8), wide = Math.max(2.4, N * 0.72 + 0.4), deck = 0.3, xr = (t) => -V * k * Math.max(0, Math.min(t, tMax) - t0), g0 = 6, lift = 1.5, xj = (t) => wide / 2 - 0.4 + u * k * Math.max(0, Math.min(t, tMax) - t0), yj = (t) => { const q = Math.max(0, Math.min(t, tMax) - t0); return Math.max(-0.25, deck + lift * q - 0.5 * g0 * q * q); };
   return like('one-off', tMax, [mover('A', '', tMax, (t) => ({ x: xj(t), y: yj(t) + H / 2 }), (t) => ({ x: t > t0 ? u : 0, y: 0 }), { size: { lift: 0, r: 0.4, top: 0.5 } })], {
-    backdrop: 'sea', mood: 'day', ruler: false, ink: INK, box: { xLo: -wide / 2 - 2.1, xHi: xj(tMax) + 1.1, yLo: -0.3, yHi: 2.3 }, cam: { fit: true, frame: 1.05, yaw: 12, pitch: 14, fov: 36, lookY: 0.45, lim: 60, lean: 0 },
+    backdrop: 'sea', mood: 'day', ruler: false, ink: INK, box: { xLo: Math.min(-wide / 2 - 2.1, xr(tMax) - wide / 2 - 1.1), xHi: xj(tMax) + 1.1, yLo: -0.3, yHi: 2.3 }, cam: { fit: true, frame: 1.05, yaw: 12, pitch: 14, fov: 36, lookY: 0.45, lim: 60, lean: 0 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), sea = K.mesh(new THREE.CircleGeometry(120, 64).rotateX(-Math.PI / 2), K.matt(0x3a86a6, { roughness: 0.3 }), false); sea.position.y = 0.0; c.add(sea); const raft = new THREE.Group(); c.add(raft);
       if (ice) { const s = new THREE.Shape(), R = K.rng(3); for (let i = 0; i <= 18; i++) { const a = (i / 18) * 2 * Math.PI, q = 0.9 + 0.12 * ((i % 18 * 7) % 5) / 5, X = (wide / 2 + 0.12) * q * Math.cos(a), Z = 1.0 * q * Math.sin(a); i ? s.lineTo(X, Z) : s.moveTo(X, Z); } void R; const m = K.mesh(new THREE.ExtrudeGeometry(s, { depth: 0.42, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 }).rotateX(-Math.PI / 2), K.matt(0xeef7fb, { roughness: 0.4 })); m.position.y = deck - 0.46; raft.add(m); for (let i = 0; i < 5; i++) { const b = K.mesh(new THREE.IcosahedronGeometry(0.5 + 0.4 * (i % 3), 1), K.matt(0xe4f1f7, { roughness: 0.5, flatShading: true })); b.position.set(-9 + i * 5, 0.05, -7 - 2 * (i % 2)); b.scale.set(1.6, 0.8, 1); c.add(b); } }
+      else if (hull) { const q = objectOf(hull), o = O.build(q), s = (wide + 0.6) / q.size[0]; o.scale.multiplyScalar(s); o.position.y = -0.06; raft.add(o); }
       else { for (let i = 0; i < 7; i++) { const l = K.mesh(new THREE.CylinderGeometry(0.13, 0.13, wide, 20).rotateZ(Math.PI / 2), K.matt(i % 2 ? 0x8a6238 : 0x7a5530, { roughness: 0.95 })); l.position.set(0, deck - 0.13, -0.78 + i * 0.26); raft.add(l); } for (const x of [-0.36, 0.36]) { const b = K.rounded(0.12, 0.05, 1.9, 0.01, K.M.oak || K.matt(0xb98a55)); b.position.set(x * wide, deck + 0.02, 0); raft.add(b); } }
       const one = (i) => { const f = figureOf(c, O, noun, {}), g = new THREE.Group(); f.o.scale.multiplyScalar(H / Math.max(f.h, f.L * 0.9, 1e-4)); g.add(f.o); return { f, g, i }; }, stay = Array.from({ length: N - 1 }, (_, i) => one(i)), go = one(N); stay.forEach((s) => { s.g.position.set(-wide / 2 + 0.45 + s.i * ((wide - 1.1) / Math.max(1, N - 1)), deck, (s.i % 2 ? -1 : 1) * 0.28); raft.add(s.g); }); c.add(go.g);
       const spray = Array.from({ length: 14 }, (_, i) => { const m = K.mesh(new THREE.SphereGeometry(0.045, 12, 8), K.matt(0xe8f6fb)); m.userData.a = (i / 14) * 2 * Math.PI; c.add(m); return m; }), tw = t0 + (lift + Math.sqrt(lift * lift + 2 * g0 * (deck + 0.2))) / g0;
       c.live((t, d, now) => { raft.position.x = xr(t); raft.position.y = 0.012 * Math.sin(t * 2.4); go.g.position.set(xj(t), yj(t), 0); for (const s of [...stay, go]) { s.f.live?.({ act: 'stand', now: now + s.i * 400 }); } go.g.rotation.z = t > t0 ? -Math.min(0.9, (t - t0) * 0.9) : 0; const q = t - tw; for (const m of spray) { m.visible = q > 0 && q < 0.8; m.position.set(xj(tw) + Math.cos(m.userData.a) * q * 1.1, Math.max(0, 1.7 * q - 2.4 * q * q), Math.sin(m.userData.a) * q * 1.1); } });
     },
-    forces: (t) => (t > t0 + 0.05 ? [arrowAt(xj(t) + 0.35, yj(t) + H * 0.6, 1, 0, 0.85, said('u', u, 'm s^-1'), { z: 0.2, hue: 'vel' }), arrowAt(xr(t) - wide / 2 - 0.02, 0.62, -1, 0, clamp((0.85 * V) / u, 0.35, 0.85), said('V', V, 'm s^-1'), { z: 0.5, hue: 'vel' })] : []),
+    forces: (t) => (t > t0 + 0.05 ? [arrowAt(xj(t) + 0.35, yj(t) + H * 0.6, 1, 0, 0.85, said(names[0], u, 'm s^-1'), { z: 0.2, hue: 'vel' }), arrowAt(xr(t) - wide / 2 - 0.02, 0.62, -1, 0, clamp((0.85 * V) / u, 0.35, 0.85), said(names[1], V, 'm s^-1'), { z: 0.5, hue: 'vel' })] : []),
     marks: () => [],
   });
 }
