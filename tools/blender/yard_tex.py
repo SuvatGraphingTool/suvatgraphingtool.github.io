@@ -2,7 +2,7 @@
 import sys, os, math, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 out, hall = sys.argv[1:3]; os.makedirs(out, exist_ok=True)
-def save(d, n, a, q=84): Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f'{d}/{n}.jpg', quality=q, optimize=True)
+def save(d, n, a, q=84): Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f'{d}/{n}.webp', quality=q, optimize=True)
 def noise(n, cells, oct=4, seed=0):
     r = np.random.default_rng(seed); o = np.zeros((n, n)); a = 1; t = 0
     for i in range(oct):
@@ -57,7 +57,7 @@ W, H = 1536, 640; base = np.array([34, 48, 44])[None, None] * (.92 + .30 * np.ar
 FT = '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf'; f = lambda s: ImageFont.truetype(FT, s * 2); P = lambda *a: [v * 2 for v in a]
 def chalk(name, draw):
     ink = Image.new('L', (W * 2, H * 2), 0); d = ImageDraw.Draw(ink); draw(d); a = np.array(ink.filter(ImageFilter.GaussianBlur(1.6)).resize((W, H), Image.LANCZOS)) / 255. * np.clip(.35 + 1.1 * dust, 0, 1); im = base * (1 - a[..., None]) + np.array([236, 238, 230]) * a[..., None]
-    Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).resize((1024, 427), Image.LANCZOS).save(f'{hall}/chalk_{name}.jpg', quality=84, optimize=True)
+    Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).resize((1024, 427), Image.LANCZOS).save(f'{hall}/chalk_{name}.webp', quality=84, optimize=True)
 line = lambda d, *p, w=6, c=230: d.line(P(*p), fill=c, width=w * 2, joint='curve')
 def arrow(d, x0, y0, x1, y1, w=6, c=235):
     line(d, x0, y0, x1, y1, w=w, c=c); a = math.atan2(y1 - y0, x1 - x0)
