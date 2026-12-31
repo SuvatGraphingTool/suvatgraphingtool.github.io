@@ -118,6 +118,21 @@ export const otherwise = (s) => s
   .replace(/\bWhat (?:driving |pulling |pushing )?force (?:is|would be) needed if there (?:is|are) ([\d.]+ ?k?N) of (friction|resistance|drag|air resistance)\?/i, 'There is a resistance of $1. Find the driving force.')
   .replace(/^Two [a-z]+ (?:pull|tug|push) (?:on |at )?(an?) ([a-z]+(?: [a-z]+)?)\. One (?:pulls|tugs|pushes)(?: it)? (?:to the )?(left|right) with (?:a force of )?([\d.]+ ?N),? (?:and )?the other(?: pulls| tugs| pushes)?(?: it)? (?:to the )?(left|right) with (?:a force of )?([\d.]+ ?N)\. The \2 (?:has a mass of|has mass|is of mass) ([\d.]+ ?k?g)\. /i, '$1 $2 of mass $7 is pulled $3 with $4 and $5 with $6. ')
   .replace(/^(?=[^]*\bleaves the (?:ground|water|board)\b|[^]*\btakes off\b)([^]*)\bHow long is (?:its|the|her|his|their) (?:jump|leap)\?/i, '$1How far does it jump?')
+  // (a puck hit at so much, on the ice, is a puck moving at so much)
+  .replace(/\b(puck|curling stone|croquet ball|snooker ball|pool ball) (?:is|was) (?:hit|struck|sent|pushed)(?: off)? at (?=[\d.]+ ?m\/s\b[^]*\b(?:slows|decelerat|retard))/i, '$1 moves at ')
+  // (down a slope so long, from rest, in so long: said top first, or length first)
+  .replace(/\bstarts from rest at the top of an? ([\d.]+ ?m)(?: long)? (slope|hill|slide|ramp|track|run) and reaches the (?:bottom|foot|end)(?: of it)? (in|after) (?=[\d.]+ ?s)/gi, 'starts from rest and slides $1 down a $2 $3 ')
+  .replace(/\b(slides?|rolls?|runs?|skis|goes) from rest down an? ([\d.]+ ?m)(?: long)? (slope|hill|slide|ramp|track|run) (?=in [\d.]+ ?s)/gi, 'starts from rest and $1 $2 down a $3 ')
+  // (down a hill so long, from rest, and at the bottom at such a speed)
+  .replace(/\b(freewheels|coasts|rolls|slides|skis|runs|cycles|glides|goes|sledges) (?:from rest )?down an? ([\d.]+ ?m)(?: long)? (slope|hill|slide|ramp|track|run)(?: from rest)?,? (?:and |and it |to )?reach(?:es|ing)? the (?:bottom|foot|end)(?: of it)? (?:at|with a speed of|travelling at|going at|moving at) (?=[\d.]+ ?(?:m\/s|km\/h))/gi, (m, go, L, on) => (/from rest/i.test(m) ? `starts from rest and ${go.toLowerCase()} ${L} down a ${on}, reaching ` : m))
+  // (two out of one station, the second later: the first goes through, and the second after it)
+  .replace(/^\s*two (trains|cars|buses|coaches|ships|cyclists|runners|lorries) leave the same (station|town|place|point|port|start|garage|depot|line)\. one (?:travels|goes|moves|drives|runs|cycles|sails) at ([\d.]+ ?(?:m\/s|km\/h)),? and the other leaves ([\d.]+ ?(?:s|minutes?|hours?)) later at ([\d.]+ ?(?:m\/s|km\/h))\./i, (m, w, p, u, T, v) => { const one = { buses: 'bus', coaches: 'coach', lorries: 'lorry' }[w.toLowerCase()] || w.toLowerCase().replace(/s$/, ''); return `A ${one} passes a ${p} at ${u}. ${T} later another ${one} passes the ${p} at ${v} in the same direction.`; })
+  .replace(/^\s*(?:one|a) (train|car|bus|ship|cyclist|runner|lorry) leaves a (station|town|port|garage|depot) at ([\d.]+ ?(?:m\/s|km\/h))\. (?:a second|another) (?:train|car|bus|ship|cyclist|runner|lorry) leaves (?:it )?([\d.]+ ?(?:s|minutes?|hours?)) later at ([\d.]+ ?(?:m\/s|km\/h))\./i, 'A $1 passes a $2 at $3. $4 later another $1 passes the $2 at $5 in the same direction.')
+  .replace(/\bdoes the second (?:train |car |bus |ship |one )?catch(?: up with)? the first\b/gi, 'does it catch the first')
+  // (between two stops: from rest and to rest)
+  .replace(/^\s*(?:an?|the) (bus|train|tram|car|lift|underground train|tube train) travels ([\d.]+ ?k?m) between two (?:stops|stations|sets of traffic lights|traffic lights|floors)\. it accelerates at ([\d.]+ ?m\/s\^?2|[\d.]+ ?m\/s²) to ([\d.]+ ?m\/s),? (?:then )?travels at (?:a )?constant speed,? (?:and )?then decelerates at ([\d.]+ ?m\/s\^?2|[\d.]+ ?m\/s²)\./i, 'A $1 accelerates from rest at $3 to $4, travels at constant speed, then decelerates at $5 to rest. The total distance is $2.')
+  // (a monkey lets go as something is thrown up at it: one dropped, one thrown, at the same time)
+  .replace(/^\s*(?:an?|the) ([a-z]+(?: [a-z]+)?) hangs from an? (?:branch|tree|beam|ledge|rope) ([\d.]+ ?m) (?:up|high|above the ground)\. (?:it|he|she) lets go (?:at the (?:same )?(?:moment|instant|time)|just|as|when)(?: (?:that|when|as))? an? ([a-z]+(?: [a-z]+)?) is thrown (?:straight|vertically) up(?:wards)? at ([\d.]+ ?m\/s) from the ground (?:directly )?below(?: it| him| her)?\./i, 'A $1 is dropped from $2 at the same time as a $3 is thrown upwards at $4 from the ground directly below.')
   // (a putt is the golf ball rolling)
   .replace(/^(\s*)(?:an?|the) golfer (?:putts|taps|rolls) (?:an?|the|his|her|their) (?:golf )?ball (?=at |with )/i, '$1A golf ball rolls across a green ')
   // (how far it rolls against friction: until it stops)
@@ -281,6 +296,30 @@ export function outOfWindow(raw, taker) {
   const who = bodyIn(t.replace(new RegExp(`\\b${of}\\b|\\bwindow\\b|\\bpassenger\\b`, 'g'), ' '), 'ball'), id = who.replace(/[ -]/g, '_');
   const asks = [/how far|distance|\bwhere\b/.test(ask) && { q: 'distance', along: 'ground' }, /how long|\btime\b/.test(ask) && { q: 'time' }, /speed|velocity|how fast/.test(ask.replace(/moving at[^.]*/g, '')) && { q: 'speed' }].filter(Boolean); if (!asks.length) return null;
   return { setup: 'out_of_window', scene: { course: [{ piece: 'ground', is: /train|tram/.test(of) ? 'track' : 'road' }], things: [{ id: of, is: of, moves: { speed: u } }, { id, is: who, start: { in: of, spot: 'window', height: h } }], asks: asks.map((x) => ({ ...x, thing: id, at: 'lands' })) } };
+}
+
+/** a gap so wide between two ramps as high as each other, both at so many degrees: the least speed that clears it */
+export function gapSpeed(raw, taker, g = 9.8) {
+  const t = raw.toLowerCase().replace(/\s+/g, ' '), ask = asked(t); if (!/\bramps?\b/.test(t) || !/\b(?:gap|river|canyon|ravine|gorge|ditch|stream|creek)\b/.test(t) || !/speed|velocity|how fast/.test(ask) || !/same (?:height|level)|\blevel\b|two ramps|identical/.test(t) || /lower|below|higher|mass|force|resist|energy|lands? at|speed of|m\/s|km\/h/.test(t)) return null;
+  const q = taker(raw), th = q.take('angle'), w = q.take('length'); if (!(th > 0 && th < 80) || !(w > 0) || q.left()) return null; const who = /motorbike|motorcycl|stunt rider/.test(t) ? 'motorbike' : /skateboard/.test(t) ? 'skateboarder' : /\bbmx|cyclist|bicycle|\bbike\b/.test(t) ? 'cyclist' : bodyIn(t.replace(/stunt driver/g, 'car'), 'car'), u = Math.sqrt((w * g) / Math.sin(2 * th * RAD)), is = /\b(river|canyon|ravine|gorge)\b/.exec(t)?.[1];
+  return { setup: 'gap_speed', scene: { course: [{ piece: 'ramp', angle: th }, { piece: 'gap', length: w * (1 - 1e-6), ...(is ? { is } : {}) }, { piece: 'ground' }], things: [{ id: who, is: who, start: { at: 'ramp.lip' }, launch: { speed: u, angle: th } }], asks: [{ q: 'speed', thing: who, at: 'start' }] } };
+}
+
+/** off a cliff level at so much, with rocks so far out from its foot: how far out it lands, clear of them or not */
+export function pastTheRocks(raw, taker) {
+  const t = raw.toLowerCase().replace(/\s+/g, ' '), ask = asked(t); if (!/\bcliff\b/.test(t) || !/\brocks?\b/.test(ask) || !/clear|miss|hit|avoid|safe/.test(ask) || !/horizontal/.test(t) || !/\brocks? (?:that )?(?:extends?|stretch(?:es)?|reach(?:es)?|stick(?:s)? out|jut(?:s)? out)\b/.test(t) || /°|mass|force/.test(t)) return null;
+  const q = taker(raw), u = q.take('speed'), h = q.take('length', /high|tall|height/), out = q.take('length'); if (!(u > 0) || !(h > 1) || !(out > 0) || out > 60 || q.left()) return null;
+  const who = bodyIn(t.replace(/\brocks?\b/g, ' '), 'swimmer'), id = who.replace(/[ -]/g, '_');
+  return { setup: 'past_rocks', scene: { course: [{ piece: 'cliff', height: h }, { piece: 'ground', is: 'rocks', length: out }, { piece: 'water' }], things: [{ id, is: who, start: { at: 'cliff.edge' }, launch: { speed: u, angle: 0 } }], asks: [{ q: 'distance', thing: id, at: 'lands' }] } };
+}
+
+/** let fall from the top of the mast of a ship under way: it keeps the ship's speed, and lands at the mast's foot */
+export function downTheMast(raw, taker) {
+  const t = raw.toLowerCase().replace(/\s+/g, ' '), ask = asked(t); if (!/\bmast\b/.test(t) || !/\b(?:dropped|drops?|falls?|let go|lets? go|released|releases)\b/.test(t) || /°|force|resist|accelerat|thrown|throws|two |another|at rest|stationary|anchored/.test(t)) return null;
+  const q = taker(raw), u = q.take('speed'), h = q.take('length'); q.take('mass'); if (!(u > 0) || !(h > 1 && h < 80) || q.left()) return null; const of = /\b(yacht|sailing boat|boat|ship)\b/.exec(t)?.[1]; if (!of) return null;
+  const who = bodyIn(t.replace(/\b(?:ship|boat|yacht|sailing|mast|sailor)\b/g, ' '), 'spanner'), id = who.replace(/[ -]/g, '_');
+  const asks = [/how long|\btime\b/.test(ask) && { q: 'time' }, /how fast|speed/.test(ask.replace(/moving at[^.]*/g, '')) && { q: 'speed' }, (/\bwhere\b/.test(ask) || (/how far|distance/.test(ask) && /mast|deck|foot|relative/.test(ask))) && { q: 'distance', from: of, along: 'ground' }, /how far|distance/.test(ask) && /\b(?:ship|boat|yacht) (?:moves?|travels?|goes?|sails?)|has the (?:ship|boat|yacht)/.test(ask) && { q: 'distance', along: 'ground' }].filter(Boolean); if (!asks.length) return null;
+  return { setup: 'down_the_mast', scene: { course: [{ piece: 'water' }], things: [{ id: of, is: 'sailing boat', start: { at: 'water.start' }, moves: { speed: u } }, { id, is: who, start: { in: of, spot: 'mast', height: h } }], asks: asks.map((x) => ({ ...x, thing: id, at: 'lands' })) } };
 }
 
 /** driven straight up from rest for so long (or so far), and then left to gravity: how high it gets, and when it is back */

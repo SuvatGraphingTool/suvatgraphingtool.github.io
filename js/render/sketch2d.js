@@ -22,7 +22,7 @@ export function valueSrc(x) {
     const e = Math.floor(Math.log10(a)), m = +(x / 10 ** e).toPrecision(3);
     return `${m} * 10^${e}`;
   }
-  return String(+x.toPrecision(4));
+  return String(+(x * (1 + 1e-13)).toPrecision(4));   // (a half that came out a hair under: 1.5625 is 1.563, not 1.562)
 }
 const GREEK = new Set(['mu', 'theta', 'omega', 'lambda', 'rho', 'alpha', 'beta', 'phi']);
 /** a symbol as maths source, if it is one a student writes ("F", "m_1", "mu"); else null (said in words) */
