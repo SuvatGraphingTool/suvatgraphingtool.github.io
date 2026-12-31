@@ -1,0 +1,315 @@
+[
+ {
+  "kind": "weird",
+  "text": "A giraffe sneezes a leaf horizontally from its mouth, 5 m above the savannah, at 4 m/s. Ignoring air resistance, where does the leaf land?",
+  "want": [
+   4.04061
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A clown on stilts drops a custard pie from 3.2 m on to the head of a ringmaster who is 1.8 m tall. How fast is the pie moving when it hits the ringmaster?",
+  "want": [
+   5.23832
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "Two snails set off towards each other from opposite ends of a 1.2 m garden wall. One crawls at 2 mm/s and the other at 3 mm/s. After how long do they meet?",
+  "want": [
+   240
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A knight of total mass 110 kg gallops at 9 m/s and spears a stationary straw dummy of mass 40 kg, which stays on the lance. If the horse is ignored, what is their speed just afterwards?",
+  "want": [
+   6.6
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A wizard fires a pumpkin from a cannon at 28 m/s at 45° from the top of a tower 30 m high. How far from the foot of the tower does it splatter?",
+  "want": [
+   103.24555
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A mole tunnels upwards at a constant 0.5 cm/s from 90 cm below the lawn. How many minutes until it surfaces?",
+  "want": [
+   3
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A sumo wrestler of mass 150 kg moving at 2 m/s runs into another of mass 180 kg who is moving towards him at 1.5 m/s. They hold on to each other. Find their velocity after the collision.",
+  "want": [
+   0.09091
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A hamster of mass 40 g runs up a 60 cm vertical ladder in 1.5 s. What is its average power?",
+  "want": [
+   0.1568
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A drone hovering 45 m above a stadium lets go of a T-shirt parcel. At the same instant a mascot 18 m from the point below starts to run at constant speed. What speed does the mascot need to catch it at ground level?",
+  "want": [
+   5.9397
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An ice cream van chimes past a boy at a steady 6 m/s. The boy waits 4 s and then runs after it at 8 m/s. How long does he run before he catches it?",
+  "want": [
+   12
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A sleeping bag of mass 2 kg is pulled across a tent floor by a 9 N horizontal force and moves with an acceleration of 1.5 m/s^2. Find the frictional force on it.",
+  "want": [
+   6
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A catapult throws a gnome straight up. The gnome is in the air for 5 s. How high does the gnome go?",
+  "want": [
+   30.625
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A cyclist speeds up from 4 m/s to 10 m/s in 12 s. Calculate the acceleration.",
+  "want": [
+   0.5
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A 1.2 kg kite is pulled by the wind with a force that gives it an acceleration of 3.5 m/s^2. Calculate the resultant force on the kite.",
+  "want": [
+   4.2
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A swimmer completes 8 lengths of a 25 m pool in 160 s. What is her average speed? What is her displacement at the end?",
+  "want": [
+   1.25,
+   0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A van has 180 000 J of kinetic energy and a mass of 1600 kg. How fast is it moving?",
+  "want": [
+   15
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A motor lifts a 25 kg load through 6 m in 10 s. Taking g = 10 N/kg, calculate its useful power.",
+  "want": [
+   150
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A car travels at 15 m/s for 20 s and then slows to rest in 6 s. How far does it travel altogether?",
+  "want": [
+   345
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A spring is 12 cm long. When a 4 N weight hangs from it, it is 20 cm long. What is the spring constant?",
+  "want": [
+   50
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A parachutist of weight 800 N falls at a constant velocity. What is the size of the air resistance?",
+  "want": [
+   800
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A tennis ball of mass 58 g moving at 20 m/s is hit straight back at 30 m/s. The racket is in contact with it for 4 ms. Find the average force on the ball.",
+  "want": [
+   725.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected from horizontal ground with speed 24 m/s at an angle of 35° to the horizontal. Find the length of time for which its speed is less than 21 m/s.",
+  "want": [
+   1.50659
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two particles of masses 3 kg and 5 kg are connected by a light inextensible string over a smooth fixed pulley. The system is released from rest with the 5 kg mass 1.6 m above the floor. Find the speed with which it hits the floor.",
+  "want": [
+   2.8
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block of mass 4 kg rests on a rough plane inclined at 20° to the horizontal. The coefficient of friction is 0.5. Find the least force parallel to the plane needed to move the block up the plane.",
+  "want": [
+   31.82516
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform ladder of mass 16 kg and length 5 m rests with its foot on rough ground and its top against a smooth wall. It makes 65° with the ground. Find the friction force at the foot.",
+  "want": [
+   36.55852
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 1100 kg tows a trailer of mass 400 kg along a level road. The resistances are 300 N on the car and 200 N on the trailer. The driving force is 2000 N. Find the acceleration and the tension in the tow bar.",
+  "want": [
+   1,
+   600
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A force F = (6i - 8j) N acts on a particle of mass 2 kg which is initially at rest at the origin. Find the distance of the particle from the origin after 3 s.",
+  "want": [
+   22.5
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle moves so that v = 12t - 3t^2 for t ≥ 0. Find its greatest speed in the interval 0 ≤ t ≤ 4 and the distance it travels in that interval.",
+  "want": [
+   12,
+   32
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A golf ball is hit from the top of a hill at 32 m/s at 25° above the horizontal. It lands on the fairway 14 m below. Find its speed as it lands.",
+  "want": [
+   36.03332
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A ball is dropped on to a horizontal floor from 2.5 m. The coefficient of restitution is 0.7. Find the time between the first and second bounces.",
+  "want": [
+   1.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is projected vertically upwards from a point 2 m above the ground with speed 11 m/s. Find the total time for which it is more than 5 m above the ground.",
+  "want": [
+   1.60953
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A bead of mass 0.3 kg slides from rest down a straight smooth wire inclined at 40° to the horizontal. How long does it take to slide 2 m?",
+  "want": [
+   0.79686
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A non-uniform rod AB of length 4 m and weight 90 N rests horizontally on supports at A and B. The reaction at A is 54 N. Find the distance of the centre of mass from A.",
+  "want": [
+   1.6
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A sprinter runs a 100 m race. She accelerates uniformly from rest to 9.5 m/s in 3 s, and keeps this speed until the finish. Find the time she takes to finish the race.",
+  "want": [
+   12.02632
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A train of length 180 m travelling at 25 m/s enters a tunnel of length 1.4 km. How long is it before the whole train is out of the tunnel?",
+  "want": [
+   63.2
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A parcel slides down a smooth chute 3 m long inclined at 30° to the horizontal and then along a rough horizontal floor with coefficient of friction 0.4. How far along the floor does it travel before it stops?",
+  "want": [
+   3.75
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A lift of mass 500 kg carries a woman of mass 60 kg. The lift accelerates upwards at 0.6 m/s^2. Find the tension in the cable and the force between the woman and the floor.",
+  "want": [
+   5824.0,
+   624.0
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A bus leaves a stop and accelerates at 1.2 m/s^2 for 10 s, travels at constant speed for 40 s and then decelerates at 2 m/s^2 until it stops. Find the total distance travelled.",
+  "want": [
+   576
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "Three forces of 8 N due north, 5 N due east and 3 N due south act on a particle. Find the magnitude and bearing of the resultant.",
+  "want": [
+   7.07107,
+   45
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A sledge of mass 30 kg is pulled up a slope of 12° by a rope parallel to the slope at a constant speed of 1.5 m/s. The friction force is 45 N. Find the power needed.",
+  "want": [
+   159.18906
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "so theres this ball right and i chuck it straight up at like 13 m/s, how long til it comes back down to my hand",
+  "want": [
+   2.65306
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "my mate drops his phone off a bridge its 19.6 metres down how fast is it going when it hits the water",
+  "want": [
+   19.6
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "car doing 72 km/h slams the brakes stops in 50 m whats the deceleration",
+  "want": [
+   4
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "if i kick a football at 20 m/s and 30 degrees how far does it go before it bounces",
+  "want": [
+   35.34798
+  ]
+ }
+]

@@ -12,6 +12,10 @@ export function askedCourse(res) {
   const v = get(res), is = res.things?.[0]?.is || 'car', id = is.replace(/ /g, '_');
   if (['landed_there', 'high_and_far'].includes(res.setup) && v('S') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'distance', thing: id, at: 'lands' }] };
   if (res.setup === 'down_a_hill' && v('h') > 0 && !(v('u') > 0)) { const len = +(v('h') / Math.sin(14 * RAD)).toFixed(3); return { g: v('g') || 9.8, course: [{ piece: 'slope', id: 'hill', length: len, height: v('h'), is: 'hill' }, { piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'hill.top' }, story: [{ do: 'slide', on: 'hill', until: { distance: len } }] }], asks: [{ q: 'speed', thing: id, at: 'end' }] }; }
+  if (res.setup === 'up_for' && v('u') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('u'), dir: 'up' } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
+  if (res.setup === 'above_from' && v('u') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start', height: v('k') }, launch: { speed: v('u'), dir: 'up' } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
+  if (res.setup === 'slower_than' && v('S') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
+  if (res.setup === 'between_bounces' && v('e') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'floor', e: v('e') }], things: [{ id, is, start: { at: 'ground.start', height: v('H') }, launch: { speed: 0, dir: 'down' } }], asks: [{ q: 'speed', thing: id, at: 'bounce' }] };
   if (res.setup === 'jump_time' && v('u') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('u'), dir: 'up' } }], asks: [{ q: 'time', thing: id, at: 'lands' }] };
   if (res.setup === 'past_the_top' || res.setup === 'above_at_angle') return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: res.setup === 'past_the_top' ? { speed: v('u'), dir: 'up' } : { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
   if (res.setup !== 'within_limit') return null;
@@ -375,6 +379,27 @@ export function endOfBoard({ words, things, v, like, mover, arrowAt, figureOf, m
     },
     forces: (t) => [arrowAt(x0 + L - 0.12, y - 0.1 + dip(x0 + L, t), 0, -1, 1.05, said('W', W, 'N'), { z: 0.35 })],
     marks: () => [{ x: x0, y: y + 0.05, z: 0.3, label: said('M', M, 'N m') }, { x: x0 + L * 0.45, y: y + 0.32, z: 0.3, label: only(d, 'm'), small: true, bare: true }],
+  });
+}
+
+/* ── up through the ground: the earth cut away in front, the tunnel left behind, grass at the top ── */
+export function burrowUp({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const d = v('d'), sp = v('v'), T0 = v('t'); if (![d, sp, T0].every((q) => fin(q) && q > 0)) return null; const D = 3.2, base = 0.9, top = base + D, tMax = clamp(T0, 4, 7), who = things[0]?.is || 'mole', at = (t) => ({ x: 0.16 * Math.sin((clamp(t, 0, tMax) / tMax) * 5), y: base + (D * clamp(t, 0, tMax)) / tMax });
+  return like('burrow', tMax, [mover('A', '', tMax, at, () => ({ x: 0, y: D / tMax }), { noPath: true, size: { lift: 0, r: 0.3, top: 0.3 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -2.6, xHi: 2.6, yLo: 0.1, yHi: top + 1.1 }, cam: { fit: true, frame: 1.02, yaw: 8, pitch: 5, fov: 36, lookY: 0.5, lim: 26 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), rnd = K.rng(83), R = (a, b) => a + rnd() * (b - a), W = 44, soil = K.matt(0x8a6242, { roughness: 1 }), deep = K.matt(0x6f4d33, { roughness: 1 }), dark = K.matt(0x3f2a1c, { roughness: 1 }), stone = K.matt(0xb6aa98, { roughness: 1 }), turf = K.matt(0x8cc152, { roughness: 1 });
+      const block = K.mesh(new THREE.BoxGeometry(W, top + 6, 6), soil); block.position.set(0, (top - 6) / 2, -3.35); const low = K.mesh(new THREE.BoxGeometry(W, 7, 0.02), deep); low.position.set(0, base - 0.35 - 3.5, -0.34); const grass = K.rounded(W, 0.16, 6.1, 0.04, turf); grass.position.set(0, top + 0.03, -3.32); c.add(block, low, grass);
+      const land = K.country(0, 30, { back: 12, trees: 34, seed: 37 }); land.position.y = top + 0.02; c.add(land);
+      for (let i = 0; i < 60; i++) { const x = R(-9, 9), y = R(-1.5, top - 0.35); if (Math.abs(x) < 0.75) continue; const q = K.mesh(new THREE.IcosahedronGeometry(R(0.05, 0.17), 0), i % 4 ? stone : deep); q.scale.set(1, R(0.6, 0.9), 0.5); q.rotation.z = R(0, 3); q.position.set(x, y, -0.33); c.add(q); }
+      for (let i = 0; i < 90; i++) { const q = K.mesh(new THREE.ConeGeometry(0.025, R(0.14, 0.28), 5), turf); q.position.set(R(-8, 8), top + 0.16, R(-1.2, -0.3)); q.rotation.z = R(-0.3, 0.3); if (Math.abs(q.position.x) > 0.5) c.add(q); }
+      const n = 44, holes = Array.from({ length: n }, (_, i) => { const p = at((i / (n - 1)) * tMax), q = K.mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 28).rotateX(Math.PI / 2), dark); q.position.set(p.x, p.y, -0.325 + i * 0.0002); q.userData.t = (i / (n - 1)) * tMax; c.add(q); return q; });
+      const f = figureOf(c, O, who), s = 0.72 / Math.max(f.L, f.h, 1e-4), g = new THREE.Group(); f.o.scale.multiplyScalar(s); f.o.position.y = (-f.h * s) / 2; g.add(f.o); g.rotation.z = Math.PI / 2.6; c.add(g);
+      const crumbs = Array.from({ length: 12 }, () => { const q = K.mesh(new THREE.IcosahedronGeometry(0.04, 0), deep); c.add(q); return q; });
+      c.live((t) => { const p = at(t); g.position.set(p.x, p.y - 0.02, -0.12); g.rotation.z = Math.PI / 2.6 + 0.12 * Math.sin(t * 9); for (const q of holes) q.visible = q.userData.t <= t + 0.05; crumbs.forEach((q, i) => { const u = (t * 1.4 + i / 12) % 1; q.visible = t > 0.05 && t < tMax; q.position.set(p.x + 0.26 * Math.sin(i * 2.4) * (0.4 + u), p.y + 0.22 - 0.7 * u * u, 0.02); }); });
+    },
+    forces: (t) => { const p = at(t); return [arrowAt(p.x + 0.55, p.y - 0.1, 0, 1, 0.75, said('v', sp, 'm s^-1'), { z: 0.05, hue: 'vel' })]; },
+    marks: () => [{ x: -1.1, y: base + D / 2, z: 0, label: only(d, 'm') + ' down', small: true, bare: true }, { x: 1.2, y: top + 0.3, z: 0, label: 'the surface', small: true, bare: true }],
   });
 }
 

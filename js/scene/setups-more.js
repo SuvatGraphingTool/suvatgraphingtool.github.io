@@ -22,7 +22,7 @@ import { TRAPS } from './setups-traps.js';
 import { PASSING } from './setups-passing.js';
 import { CLASSIC } from './setups-classic.js';
 import { refuses } from './traps.js';
-import { ASKED, ontoHead, levelHeight, widestGap, dropMeetsThrow, downSmooth, partFall, lowerRoof, dropMeetsRiser, underItInTime, fallsOnto } from './setups-asked.js';
+import { ASKED, ontoHead, levelHeight, widestGap, dropMeetsThrow, downSmooth, partFall, lowerRoof, dropMeetsRiser, underItInTime, fallsOnto, slopeThenRough } from './setups-asked.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
@@ -165,7 +165,7 @@ export const MORE = {
 
   hold_on_slope: { what: 'a mass m kept from sliding down a rough slope at theta by a force P up it, on the point of slipping down: friction F helps, up the slope', letters: { m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'slope'], mu: ['', 'coefficient of friction'], R: ['N', 'normal reaction'], F: ['N', 'friction'], P: ['N', 'force up the slope'] }, eqs: [
     E('R = mg cos(theta)', ['R', 'm', 'g', 'theta'], (q) => q.R - q.m * q.g * cos(q.theta), 'across the slope'), E('P + F = mg sin(theta)', ['P', 'F', 'm', 'g', 'theta'], (q) => q.P + q.F - q.m * q.g * sin(q.theta), 'up the slope, both holding it'), E('F = mu R', ['F', 'mu', 'R'], (q) => q.F - q.mu * q.R, 'friction at its limit')],
-  has: /\b(?:slope|incline|inclined|plane|ramp|hill)\b/, not: /horizontal force|horizontally|pulley|m\/s|accelerat|up the (?:slope|plane) at|angle of .* (?:to|with) the (?:plane|slope)|begin|then/, read: ({ q, t }) => { if (!/(?:about|point|verge) (?:to|of) (?:slid|slip|mov)\w*(?: down)?|(?:least|minimum|smallest) (?:force|tension|pull|push)|(?:prevent|stop|keep)s? it (?:from )?slid/.test(t) || /(?:slid|slip|mov)\w* up/.test(t) || !/up the|parallel to|along the/.test(t) || !/down|prevent|stop|least|minimum|smallest/.test(t)) return null; const m = q.take('mass'), th = q.take('angle'), P = q.take('force'), mu = q.take(null, /coefficient of friction (?:is|of|between .{0,60} is)\s*$/); if (!fin(m) || !fin(th) || fin(P) === fin(mu)) return null;
+  has: /\b(?:slope|incline|inclined|plane|ramp|hill)\b/, not: /horizontal force|horizontally|pulley|m\/s|accelerat|up the (?:slope|plane) at|angle of .* (?:to|with) the (?:plane|slope)|begin|then/, read: ({ q, t }) => { if (!/(?:about|point|verge) (?:to|of) (?:slid|slip|mov)\w*(?: down)?|(?:least|minimum|smallest) (?:force|tension|pull|push)|(?:prevent|stop|keep)s? it (?:from )?slid/.test(t) || /(?:slid|slip|mov|drag|push|pull|start)\w*(?: (?:it|the [a-z]+|moving|moving it))* up\b/.test(t) || !/up the|parallel to|along the/.test(t) || !/down|prevent|stop|least|minimum|smallest/.test(t)) return null; const m = q.take('mass'), th = q.take('angle'), P = q.take('force'), mu = q.take(null, /coefficient of friction (?:is|of|between .{0,60} is)\s*$/); if (!fin(m) || !fin(th) || fin(P) === fin(mu)) return null;
     return { given: { m, theta: th, P, mu }, asks: [...(fin(P) ? ['mu'] : ['P']), 'R', 'F'], of: { m: 'A' }, things: [['A', thing(t, ['crate', 'box', 'sledge', 'block', 'parcel', 'barrel', 'piano'], 'particle'), 'slope', th]], arrows: [F('A', 'P', th), F('A', 'F', th), F('A', 'R', 90 + th)] }; } },
 
   friction_on_slope: { what: 'a mass m going d down a rough slope at theta from speed u to v: work done against friction W, friction F, coefficient mu', letters: { m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'slope'], d: ['m', 'distance down the slope'], u: ['m s^-1', 'speed at the top'], v: ['m s^-1', 'speed at the bottom'], W: ['J', 'work done against friction'], F: ['N', 'friction'], R: ['N', 'normal reaction'], mu: ['', 'coefficient of friction'] }, eqs: [
@@ -273,7 +273,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [ontoHead, levelHeight, (r0, tk) => widestGap(r0, tk, g), dropMeetsThrow, dropMeetsRiser, underItInTime, fallsOnto, downSmooth, partFall, lowerRoof, raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [ontoHead, levelHeight, (r0, tk) => widestGap(r0, tk, g), dropMeetsThrow, dropMeetsRiser, underItInTime, fallsOnto, slopeThenRough, downSmooth, partFall, lowerRoof, raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || refuses(S.not, t)) continue;
