@@ -20,6 +20,7 @@ export function askedCourse(res, words = String(res.text || '')) {
   if (res.setup === 'angle_over' && v('S') > 0) { const high = res.answers?.length ? res.answers.at(-1)?.ask?.sym === 'B' : fin(v('B')), way = /\b(net|tree|hedge|fence|building|wall|bar|crossbar)\b/i.exec(words)?.[1]?.toLowerCase() || 'wall'; return { g: v('g') || 9.8, course: [{ piece: 'ground', length: v('x') }, { piece: 'box', id: 'way', is: way, height: v('y'), length: 0.3, gap: 0 }, { piece: 'ground' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: high ? v('B') : v('A') } }], asks: [{ q: 'height', thing: id, at: { distance: v('x') } }] }; }
   if (res.setup === 'jump_time' && v('u') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('u'), dir: 'up' } }], asks: [{ q: 'time', thing: id, at: 'lands' }] };
   if (res.setup === 'past_the_top' || res.setup === 'above_at_angle') return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: res.setup === 'past_the_top' ? { speed: v('u'), dir: 'up' } : { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
+  if (res.setup === 'between_marks' && v('v') > 0 && v('d') > 0) return { g: 9.8, course: [{ piece: 'ground', is: /\b(?:ruler|metre rule|tape|cm)\b/i.test(words) ? 'table' : /\btrain\b/i.test(words) ? 'railway' : 'road' }], things: [{ id, is, start: { at: 'ground.start' }, moves: { speed: v('v') }, story: [{ do: 'drive', accel: 0, until: { distance: v('d') } }] }], asks: [{ q: 'time', thing: id, at: 'end' }] };
   if (res.setup !== 'within_limit') return null;
   return { g: 9.8, course: [{ piece: 'ground', is: 'road' }], things: [{ id: is, is, start: { at: 'ground.start' }, moves: { speed: v('v') }, story: [{ do: 'drive', accel: 0, until: { distance: v('s') } }] }], asks: [{ q: 'time', thing: is, at: 'end' }] };
 }
@@ -578,3 +579,47 @@ export function knockedAside({ v, like, mover, arrowAt }) {
     marks: () => [{ x: W / 2 - 0.08, y: top + 0.01, z: D / 2 - 0.07, label: 'i', small: true, bare: true }, { x: -W / 2 + 0.08, y: top + 0.01, z: -D / 2 + 0.08, label: 'j', small: true, bare: true }, ...(m > 0 ? [{ x: W / 2 - 0.22, y: top + 0.01, z: -D / 2 + 0.1, label: only(m, 'kg'), small: true, bare: true }] : [])],
   });
 }
+
+/** a ramp, a row of cars side by side, a ramp to come down on, and the rider over them all: it lands where the engine says, on the ramp or short of it */
+export function overTheRow({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [S, th, R, L, over] = ['S', 'theta', 'R', 'L', 'c'].map((q) => v(q)), g = v('g') || 9.8; if (![S, th, R, L, over].every(fin) || !(R > 0) || !(L > 0) || L > 120) return null;
+  const a = th * RAD, ux = S * Math.cos(a), uy = S * Math.sin(a), T0 = R / ux, h = 1.75, tMax = T0, top = h + (uy * uy) / (2 * g), at = (t) => { const q = clamp(t, 0, tMax); return { x: ux * q, y: h + uy * q - 0.5 * g * q * q }; }, vel = (t) => ({ x: ux, y: uy - g * clamp(t, 0, tMax) }), kind = /\b(buses|lorries|trucks|vans)\b/.exec(words)?.[1], one = kind === 'vans' ? 2.3 : kind ? 2.9 : 2.1, n = Math.max(1, Math.floor(L / one)), step = L / n, name = { buses: 'bus', lorries: 'lorry', trucks: 'lorry', vans: 'van' }[kind] || 'car', far = Math.max(R, L);
+  return like('over-the-row', tMax, [mover('A', '', tMax, at, vel, { size: { lift: 0.8, r: 1, top: 1.9 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.5, xHi: far + 4.5, yLo: 0, yHi: top + 2.4 }, cam: { fit: true, frame: 1.02, yaw: 16, pitch: 9, fov: 38, lookY: 0.45, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), mid = far / 2; c.add(K.country(mid, far + 60, { back: 26, trees: 60, seed: 23 })); const lot = K.rounded(far + 44, 0.06, 13, 0.02, K.matt(0x8d9095, { roughness: 1 })); lot.position.set(mid, 0.0, 0); lot.castShadow = false; c.add(lot);
+      const ramp = (x, dir) => { const len = h / Math.tan(a), sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(-Math.min(len, 9) * dir, 0); if (len > 9) sh.lineTo(-9 * dir, h - 9 * Math.tan(a)); sh.lineTo(0, h); sh.closePath(); const m = K.mesh(new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false }), K.M.oak); m.position.set(x, 0.03, -1.5); c.add(m); for (const z of [-1.45, 1.45]) c.add(stick(c, [x, 0.03, z], [x, h, z], 0.06, K.paint(0xc8322c))); };
+      ramp(-0.05, 1); ramp(L + 0.05, -1);
+      const hues = [0xb8322c, 0x2f62b0, 0xe0a52e, 0x3f7d58, 0xf0ede4, 0x5a5f66];
+      for (let i = 0; i < n; i++) { const f = figureOf(c, O, name, {}), q = new THREE.Group(); q.add(f.o); q.rotation.y = -Math.PI / 2; q.position.set((i + 0.5) * step, 0.03, 0); c.add(q); f.o.traverse((m) => { if (m.isMesh && m.material?.color && name === 'car' && !m.material.transparent && m.material.color.getHSL({}).s > 0.45) { m.material = m.material.clone(); m.material.color.setHex(hues[i % 6]); } }); }
+      const f = figureOf(c, O, things[0]?.is || 'motorbike'), g0 = new THREE.Group(); g0.add(f.o); c.add(g0);
+      c.live((t, d, now) => { const p = at(t), w = vel(t); g0.position.set(p.x, p.y, 0); g0.rotation.z = Math.atan2(w.y, w.x) * 0.85; f.spin?.(p.x); });
+    },
+    forces: (t) => { const p = at(t), w = vel(t), k = 3.2 / S; return [arrowAt(p.x + 0.6, p.y + 0.9, 1, 0, Math.abs(w.x) * k, said('', w.x, 'm s^-1').replace(/^[^\d−-]*/, ''), { z: 0.4, hue: 'vel' }), arrowAt(p.x, p.y + 0.2, 0, Math.sign(w.y) || 1, Math.abs(w.y) * k, '', { z: 0.4, hue: 'vel' })]; },
+    marks: (t) => [{ x: L / 2, y: 0.35, z: 2.9, label: `row ${only(L, 'm')}`, bare: true }, ...(t >= tMax - 1e-6 ? [{ x: R, y: h + 2.6, z: 0.3, label: over >= 0 ? `clear by ${only(over, 'm')}` : `${only(-over, 'm')} short`, bare: true }] : [])],
+  });
+}
+
+/** a moving walkway in an airport: its belt runs on, the walker walks along it, and the two speeds add nose to tail */
+export function movingWalkway({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [u, w, V, L0, T0] = ['u', 'w', 'V', 'L', 't'].map((q) => v(q)); if (![u, w, V].every((q) => fin(q) && q > 0)) return null;
+  const tMax = 6, L = clamp(L0 > 0 ? L0 : 14, 7, 14), k = (L - 1) / (V * tMax), at = (t) => ({ x: 0.5 + V * k * clamp(t, 0, tMax), y: 0.1 }), who = things[0]?.is || 'person', a = 1.9 / V;
+  return like('walkway', tMax, [mover('A', '', tMax, at, () => ({ x: V, y: 0 }), { noPath: true, size: { lift: 0.9, r: 0.3, top: 1.8 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -1, xHi: L + 1, yLo: 0, yHi: 3.9 }, cam: { fit: true, frame: 1.02, yaw: 18, pitch: 9, fov: 38, lookY: 0.45, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), put = (W, h, d, x, y, z, m, r = 0.01) => { const b = K.rounded(W, h, d, r, m); b.position.set(x, y, z); c.add(b); return b; }, mid = L / 2, W = L + 50, zb = -5;
+      const tile = K.matt(0xdfe2e4, { roughness: 0.45 }), wall = K.matt(0xeef0f0, { roughness: 1 }), steel = K.M.steel, black = K.M.black, glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ea, roughness: 0.05, transparent: true, opacity: 0.3, side: THREE.DoubleSide }), sky = new THREE.MeshBasicMaterial({ color: 0xbfe0f2 });
+      put(W, 0.1, 30, mid, -0.02, 8, tile); put(W, 9, 0.3, mid, 4.5, zb - 0.4, wall);
+      // the windows along the back, their posts, and an aeroplane stood outside
+      put(W, 3.6, 0.04, mid, 2.7, zb - 0.22, sky, 0.002); put(W, 0.5, 0.05, mid, 1.1, zb - 0.2, K.matt(0x9aa3a8), 0.002); const plane = figureOf(c, O, 'airliner'), s = 9 / Math.max(plane.L || 30, 1); plane.o.scale.multiplyScalar(s); plane.o.scale.z *= 0.02; plane.o.position.set(mid + 1, 1.3, zb - 0.1); c.add(plane.o); for (let i = -8; i <= 8; i++) put(0.12, 3.9, 0.14, mid + i * 3, 2.75, zb, steel);
+      // the walkway: a dark belt of ribs that runs on, glass sides, a black handrail
+      put(L + 1.6, 0.09, 1.7, mid, 0.045, 0, steel); const belt = put(L + 1.2, 0.02, 1.1, mid, 0.095, 0, K.M.iron || black), rib = 0.35, n = Math.ceil((L + 1.1) / rib), ribs = Array.from({ length: n }, () => put(0.05, 0.012, 1.08, 0, 0.108, 0, K.paint(0x9aa0a6), 0.003)); belt.castShadow = false;
+      for (const z of [-0.72, 0.72]) { const p = K.mesh(new THREE.BoxGeometry(L + 1, 0.8, 0.02), glass, false); p.position.set(mid, 0.52, z); c.add(p); put(L + 1.2, 0.07, 0.1, mid, 0.95, z, black, 0.03); for (const x of [-0.6, L + 0.6]) { const q = K.mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 32).rotateX(Math.PI / 2), black); q.position.set(x, 0.56, z); c.add(q); } }
+      const f = figureOf(c, O, who), bag = figureOf(c, O, 'suitcase', {}); c.add(f.o, bag.o); bag.o.scale.multiplyScalar(0.55 / Math.max(bag.h, 1e-3));
+      c.live((t, d, now) => { const p = at(t), run = u * k * clamp(t, 0, tMax); ribs.forEach((q, i) => { q.position.x = -0.55 + ((((i * rib + run) % (n * rib)) + n * rib) % (n * rib)); }); f.o.position.set(p.x, p.y, 0.12); bag.o.position.set(p.x - 0.42, p.y, -0.24); f.live({ act: 'walk', now, s: w * k * clamp(t, 0, tMax) }); });
+    },
+    forces: (t) => { const p = at(t); return [arrowAt(p.x + 0.3, 2.1, 1, 0, u * a, said('u', u, 'm s^-1'), { z: 0.3, hue: 'vel' }), arrowAt(p.x + 0.3 + u * a, 2.75, 1, 0, w * a, said('w', w, 'm s^-1'), { z: 0.3, hue: 'vel' }), arrowAt(p.x + 0.3, 3.4, 1, 0, V * a, said('V', V, 'm s^-1'), { z: 0.3, hue: 'vel' })]; },
+    marks: () => [{ x: mid0(L), y: 0.05, z: 1.4, label: [L0 > 0 ? only(L0, 'm') : '', T0 > 0 ? `in ${only(T0, 's')}` : ''].filter(Boolean).join(' '), bare: true }].filter((q) => q.label),
+  });
+}
+const mid0 = (L) => L / 2;

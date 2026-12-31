@@ -99,7 +99,7 @@ export function elasticDrop({ words, things, v, like, mover, arrowAt, figureOf, 
 }
 
 /* ── wagons, trolleys or sledges in a line, pulled by the first ── */
-export function chain({ words, v, like, mover, arrowAt }) {
+export function chain({ words, v, like, mover, arrowAt, tens, asked }) {
   const [n, m, D, a, F] = ['n', 'm', 'D', 'a', 'T'].map((q) => v(q)); if (![n, m, D, a, F].every(fin) || n > 6) return null;
   const S = 4.6, G = 1.5, P = S + G, tMax = 5, k = 7 / (0.5 * a * tMax * tMax || 1), run = (t) => 0.5 * a * clamp(t, 0, tMax) ** 2 * k, x = (i, t) => -i * P + run(t), name = (words.match(/\b(truck|carriage|wagon|trolley|sledge)/) || ['truck'])[0], cols = [0xb8402f, 0x2f62b0, 0x3f7d58, 0xc98a2b, 0x6a5a9a, 0x3f7f8f];
   return like('chain', tMax, Array.from({ length: n }, (_, i) => mover('ABCDEF'[i], i ? '' : `${name[0].toUpperCase()}${name.slice(1)}s · ${quantityText('', m, 'kg').replace(/^[^\d]*/, '')} each`, tMax, (t) => ({ x: x(i, t), y: 0 }), (t) => ({ x: a * t * k, y: 0 }), { second: i > 0, size: { lift: 1, r: S / 2, top: 2.1 } })), {
@@ -116,7 +116,7 @@ export function chain({ words, v, like, mover, arrowAt }) {
       const links = Array.from({ length: n - 1 }, () => { const q = new THREE.Group(); for (let j = 0; j < 7; j++) { const r = K.mesh(new THREE.TorusGeometry(0.085, 0.025, 8, 16), K.M.steel); r.scale.x = 1.5; r.position.x = (j - 3) * 0.2; r.rotation.x = j % 2 ? Math.PI / 2 : 0; q.add(r); } c.add(q); return q; }), rope = K.mesh(new THREE.CylinderGeometry(0.035, 0.035, 60, 10).rotateZ(Math.PI / 2), K.M.steel); c.add(rope);
       c.live((t) => { all.forEach((w, i) => { w.g.position.x = x(i, t); for (const q of w.ws) q.rotation.z = -run(t) / 0.42; }); links.forEach((q, i) => q.position.set(x(i, t) - S / 2 - G / 2, 0.94, 0)); rope.position.set(x(0, t) + S / 2 + 30, 0.94, 0); });
     },
-    forces: (t) => { const big = Math.max(D, F), l = (f) => 0.8 + (1.9 * f) / big; return [arrowAt(x(0, t) + S / 2 + 0.5, 0.95, 1, 0, l(D), quantityText('', D, 'N').replace(/^[^\d]*/, ''), { z: 1.1 }), arrowAt(x(0, t) - S / 2 + 0.1, 0.72, -1, 0, l(F) * 0.55, quantityText('T', F, 'N'), { z: 1.5 }), arrowAt(x(1, t) + S / 2 - 0.1, 1.2, 1, 0, l(F) * 0.55, '', { z: 1.5 })]; },
+    forces: (t) => { const big = Math.max(D, F), l = (f) => 0.8 + (1.9 * f) / big; if (tens) { const one = asked?.filter((q) => /^T\d$/.test(q)) || []; return [arrowAt(x(0, t) + S / 2 + 0.5, 0.95, 1, 0, l(D), quantityText('', D, 'N').replace(/^[^\d]*/, ''), { z: 1.1 }), ...tens.flatMap((f, i) => (!one.length || one.includes(`T${i + 1}`) ? [arrowAt(x(i, t) - S / 2 + 0.1, 0.72, -1, 0, l(f) * 0.55, quantityText(tens.length > 1 ? `T_${i + 1}` : 'T', f, 'N'), { z: 1.5 }), arrowAt(x(i + 1, t) + S / 2 - 0.1, 1.2, 1, 0, l(f) * 0.55, '', { z: 1.5 })] : []))]; } return [arrowAt(x(0, t) + S / 2 + 0.5, 0.95, 1, 0, l(D), quantityText('', D, 'N').replace(/^[^\d]*/, ''), { z: 1.1 }), arrowAt(x(0, t) - S / 2 + 0.1, 0.72, -1, 0, l(F) * 0.55, quantityText('T', F, 'N'), { z: 1.5 }), arrowAt(x(1, t) + S / 2 - 0.1, 1.2, 1, 0, l(F) * 0.55, '', { z: 1.5 })]; },
   });
 }
 
@@ -278,7 +278,7 @@ export function onAirTable({ res, words, v: v0, like, mover, arrowAt }) {
 
 /* ── a lift: its car on a cable in a glazed shaft on the face of a building, someone or something standing in it ── */
 export function liftShaft({ res, words, things, v, like, mover, arrowAt, figureOf, makeObjects, sizeOf }) {
-  const a = v('a'), T = v('T'), stood = res.setup === 'lift_stood', man = res.setup === 'lift_man' || stood, m = v('m'), g = v('g') || 9.8, R = man ? v('R') : null; if (![a, m].every(fin) || (!stood && !fin(T)) || (!man && !/\b(?:lift|elevator)\b/.test(words))) return null;
+  const a = v('a'), T = v('T'), stood = res.setup === 'lift_stood', man = res.setup === 'lift_man' || stood, m = v('m'), g = v('g') || 9.8, R = man ? v('R') : null; if (![a, m].every(fin) || (!stood && !fin(T)) || (!man && !/\belevators?\b|\b(?:an?|the|in|its|this|passenger|goods|service|empty) lift\b|\blift (?:is|cable|shaft|car|cage|of|moves|starts|accelerates|which|that|and|has|goes|rises|descends|ascends)\b/.test(words))) return null;
   const down = a < 0 ? !/upward|\bup\b|ascend|rising/.test(words) : /down|descend/.test(words), sg = down ? -1 : 1, slow = sg * a < 0, tMax = 4, go = 5.5, u = (t) => { const q = clamp(t, 0, tMax) / tMax; return a === 0 ? q : slow ? 1 - (1 - q) ** 2 : q * q; }, y0 = down ? go + 0.6 : 0.6, y = (t) => y0 + sg * go * u(t), who0 = man ? things[1]?.is || 'person' : 'person', [Lw, hw] = sizeOf(who0, m), W = clamp(Lw * 1.15, 2.3, 9), D = clamp(Lw * 0.62, 2.1, 5), H = clamp(hw * 1.16, 2.45, 7), top = go + H + 2.95;
   const hang = stood && Lw < 1.2 && /\bhangs?\b|hanging|spring balance|newton-?meter/.test(words), who = man ? things[1]?.is || 'person' : (words.match(/\b(man|woman|person|boy|girl|passenger|student)\b/) || [])[0], rel = Math.max(T || 0, m * g, 1), len = (f) => 0.55 + (1.15 * Math.abs(f)) / rel, N = (s, f) => quantityText(s, f, 'N'), k2 = man ? Math.max(R, m * g) : 1;
   return like('lift', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: sg }), { size: { lift: 1.2, r: 1.2, top: 2.5 } })], {

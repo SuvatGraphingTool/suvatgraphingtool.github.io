@@ -34,8 +34,8 @@ export function escalator({ words, things, v, like, mover, arrowAt, figureOf, ma
       const f = figureOf(c, O, who), bag = figureOf(c, O, 'shopping bag', {}); c.add(f.o); bag.o.scale.multiplyScalar(0.42 / Math.max(bag.h, 1e-3)); c.add(bag.o);
       c.live((t, d, now) => { const p = at(t), s0 = p.x - 0.02; steps.forEach((g, i) => { const k = Math.floor(s0 / go), x = s0 + (i - k) * go, y = ((x - 0.25) * H) / (L - 0.3); g.visible = x > -0.1 && x < L + 0.05; g.position.set(x, clamp(y, 0, H), 0); }); f.o.position.set(p.x, p.y, 0.05); bag.o.position.set(p.x + 0.12, p.y + 0.28, 0.36); f.live({ act: 'stand', now, pose: { sN: 0.05, eN: 0.1, sF: 1.0, eF: 0.5, aN: 0.06, aF: 0.12, hN: 0.04, hF: -0.04, kN: 0.03, kF: 0.03, lean: 0 } }); });
     },
-    forces: (t) => { const p = at(t); return m > 0 ? [arrowAt(p.x, p.y + 0.95, 0, -1, 1.2, T`${n3(m * (v('g') || 9.8))} [N]`, { z: 0.75 })] : []; },
-    marks: (t) => [{ x: L + 1.25, y: H * 0.5, z: 0.6, label: T`${n3(h)} [m] ${'up'}`, bare: true }, ...(T0 > 0 ? [{ x: L + 1.25, y: H * 0.5 - 0.45, z: 0.6, label: said('t', T0, 's'), bare: true }] : []), ...(fin(Pw) && t >= tMax - 1e-6 ? [{ x: at(t).x - 1.3, y: H + 1.9, z: 0.2, label: said('P', Pw, 'W'), bare: true }] : [])],
+    forces: (t) => { const p = at(t); if (v('V') > 0) { const c0 = Math.cos(th), s0 = Math.sin(th), k = 1.5 / v('V'); return [arrowAt(p.x + 0.35, p.y + 1.25, c0, s0, v('u') * k, said('u', v('u'), 'm s^-1'), { z: 0.75, hue: 'vel' }), arrowAt(p.x + 0.35 + v('u') * k * c0, p.y + 1.25 + v('u') * k * s0, c0, s0, v('w') * k, said('w', v('w'), 'm s^-1'), { z: 0.75, hue: 'vel' })]; } return m > 0 ? [arrowAt(p.x, p.y + 0.95, 0, -1, 1.2, T`${n3(m * (v('g') || 9.8))} [N]`, { z: 0.75 })] : []; },
+    marks: (t) => [{ x: L + 1.25, y: H * 0.5, z: 0.6, label: fin(v('L')) ? T`${n3(v('L'))} [m] ${'long'}` : T`${n3(h)} [m] ${'up'}`, bare: true }, ...(T0 > 0 ? [{ x: L + 1.25, y: H * 0.5 - 0.45, z: 0.6, label: said('t', T0, 's'), bare: true }] : []), ...(fin(Pw) && t >= tMax - 1e-6 ? [{ x: at(t).x - 1.3, y: H + 1.9, z: 0.2, label: said('P', Pw, 'W'), bare: true }] : [])],
   });
 }
 
