@@ -74,7 +74,7 @@ const ALL = [
       ['The drum', 'is taken as a solid cylinder. A real one, with heavy ends, would set off a little more slowly, but the same way.'],
     ],
     caveat: 'The engine takes moments about the point where the drum touches the floor, where the floor’s own forces have none.' },
-  { id: 'bucket-overhead', wonder: 'pail', held: true, about: 'Circular motion', name: 'A bucket over your head', sub: 'full of water, swung right round', you: 'Swing the bucket',
+  { id: 'bucket-overhead', wonder: 'pail', about: 'Circular motion', name: 'A bucket over your head', sub: 'full of water, swung right round', you: 'Swing the bucket',
     claim: 'Upside down, and the water stays in.',
     note: 'You swing an open bucket of water in a circle, right over your own head. At the top it is upside down, and nothing comes out. Gravity is pulling the water down as hard as ever, but going round this fast takes an even bigger pull towards the middle, so the bucket has to push it down as well. Swing too slowly and you find out what gravity can do alone.',
     place: 'A farmyard, a bucket of water, and a brave arm',
