@@ -106,7 +106,7 @@ export function landsHard({ res, words, things, v, like, mover, arrowAt, figureO
 
 /** snow all round, firs standing in it */
 export function snowField(c, { back = 7, n = 60, seed = 19 } = {}) {
-  const { P: K, THREE } = c, fl = K.mesh(new THREE.PlaneGeometry(400, 300).rotateX(-Math.PI / 2), K.matt(0xf3f7fb, { roughness: 1 }), false), r = K.rng(seed), M = new THREE.Matrix4(); fl.position.y = 0.006; fl.receiveShadow = true; c.add(fl);
+  const { P: K, THREE } = c, fl = K.mesh(new THREE.PlaneGeometry(400, 300).rotateX(-Math.PI / 2), K.matt(0xf1f5f8, { roughness: 1 }), false), r = K.rng(seed), M = new THREE.Matrix4(); fl.position.y = 0.006; fl.receiveShadow = true; c.add(fl);
   const at = Array.from({ length: n }, () => [-32 + r() * 64, -back - r() * 24, 1 + r() * 1.3]), put = (geo, mat, y) => { const q = new THREE.InstancedMesh(geo, mat, n); at.forEach(([x, z, k], i) => { M.makeScale(k, k, k); M.setPosition(x, y * k, z); q.setMatrixAt(i, M); }); q.castShadow = true; c.add(q); };
   put(new THREE.CylinderGeometry(0.09, 0.12, 0.7, 8), K.matt(0x5a4330), 0.3); [[1.05, 1.3, 1.1], [0.82, 1.15, 1.85], [0.55, 1, 2.55]].forEach(([w, h, y], j) => { put(new THREE.ConeGeometry(w, h, 9), K.matt(0x2f5a4c, { roughness: 1, flatShading: true }), y); put(new THREE.ConeGeometry(w * 0.62, h * 0.55, 9), K.matt(0xfbfdff, { roughness: 1, flatShading: true }), y + h * 0.27 + 0.01 * j); });
 }

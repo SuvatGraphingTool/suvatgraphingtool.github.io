@@ -97,7 +97,7 @@ export const otherwise = (s) => s
   .replace(/\b(?:is |are )?(?:pulled|pushed) (?:to the )?(left|right|forwards?|backwards?|east|west)(?:wards)? (?:with|by) (?:a force of )?([\d.]+) ?N and (?:pulled |pushed )?(?:to the )?(left|right|forwards?|backwards?|east|west)(?:wards)? (?:with|by) (?:a force of )?([\d.]+) ?N\b/gi, (m, d1, f1, d2, f2) => (d1.toLowerCase() === d2.toLowerCase() || f1 === f2 ? m : `is pushed with a force of ${Math.max(+f1, +f2)} N against a resistance of ${Math.min(+f1, +f2)} N`))
   .replace(/^(?:two )?forces of ([\d.]+) ?N and ([\d.]+) ?N act in opposite directions on (an? [^.]*?)\./i, (m, f1, f2, on) => (f1 === f2 ? m : `${on[0].toUpperCase()}${on.slice(1)} is pushed with a force of ${Math.max(+f1, +f2)} N against a resistance of ${Math.min(+f1, +f2)} N.`))
   // (who pushes, and how heavy they are, is nothing to do with how what they push speeds up)
-  .replace(/^(an? [a-z]+(?: [a-z]+)?) of mass [\d.]+ ?kg (?=(?:pushes|pulls|drags|shoves) an? ([a-z]+)[^.]*\bof mass\b[^]*\bacceleration of the \2\b)/i, '$1 ')
+  .replace(/^((?:(?:on|along|across|over) (?:an?|the) [a-z ]+,? )?an? [a-z]+(?: [a-z]+)?) of mass [\d.]+ ?kg (?=(?:pushes|pulls|drags|shoves) an? ([a-z]+)[^.]*\bof mass\b[^]*\bacceleration of the \2\b)/i, '$1 ')
   .replace(/(?=[^]*\b(?:horizontal|vertical) components? of the (?:tension|pull|force)\b)(?![^]*\b(?:weight|accelerat|friction|reaction|speed)\b)^[^]*$/i, (all) => all.replace(/ of mass [\d.]+ ?kg\b/i, ''))
   // (off something moving and on to ice: what matters is how fast they are sliding)
   .replace(/\b(?:jumps?|falls?|steps?|slips?) (?:out of|off|from) an? (?:moving )?[a-z]+(?: [a-z]+)? at ([\d.]+ ?m ?\/ ?s) and lands on (?:the )?ice\b/i, 'slides on ice at $1')
@@ -285,6 +285,8 @@ export function partFall(raw, taker) {
 /** two things touching, P pushing the back one: which mass is which, however they are named */
 const touching = ({ q, t, ask }, rough) => {
   if (!/\bin contact\b|\btouching\b|\bpushes (?:an?|another|the) (?:second |other )?(?:box|block|crate)\b|\bnext to each other\b/.test(t) || /\bthree\b|\bstring\b|\brope\b|collid/.test(t)) return null;
+  // (somebody who pushes a crate with a force: the force is on the crate alone)
+  if (!/\bin contact\b|\btouching\b|\bnext to each other\b/.test(t) && !/\b(?:box|block|crate|parcel|truck|trolley|carton|suitcase|brick|book|particle)\b(?:[^.]|[.](?=[0-9]))*\bpushes\b/.test(t)) return null;
   const a1 = q.next('mass'), a2 = q.next('mass'), a3 = q.next('mass'); if (!a1 || !a2 || a1.v === a2.v || (a3 && a3.v !== a1.v && a3.v !== a2.v)) { if (!a1 || !a2 || a3) return null; } if (q.count('mass')) return null;
   const P = q.take('force'), a = P == null ? q.take('acc') : undefined, mu = rough ? q.take(null) : undefined; if (!(P > 0 || a > 0) || (rough && !(mu > 0 && mu < 2)) || q.count('force')) return null;
   const n = (v) => String(v).replace('.', '[.]'), on = a3 ? a3.v : null, toSecond = on != null ? on === a2.v && a1.v !== a2.v : /(?:pushes|push|(?:applied|acts?|exerted) (?:horizontally )?(?:to|on)) (?:the )?(?:block |box |crate )?b\b/.test(t) || new RegExp(`(?:to|on|pushes) the (?:${a2.v > a1.v ? 'heavier|larger|bigger' : 'lighter|smaller'})`).test(t) || new RegExp(`(?:to|on|pushes) the ${n(a2.v)}`).test(t), [m1, m2] = toSecond ? [a2.v, a1.v] : [a1.v, a2.v];

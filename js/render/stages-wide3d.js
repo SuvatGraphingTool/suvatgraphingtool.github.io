@@ -25,6 +25,14 @@ export function inLine({ v, like, mover, arrowAt }) {
   });
 }
 
+/** a snooker table, the end cushion's face at x1, its cloth at top */
+function snookerTable(c, { x1, top }) {
+  const { P: K, THREE } = c, cloth = K.matt(0x1f8a4a, { roughness: 1 }), rail = K.matt(0x2a9c56, { roughness: 1 }), wood = K.matt(0x6d3a20, { roughness: 0.45 }), W = 1.78, L = 2.6, box = (a, b, d, xx, yy, z, m, e = 0.006) => { const q = K.rounded(a, b, d, e, m); q.position.set(xx, yy, z); c.add(q); return q; };
+  box(L, 0.1, W, x1 - L / 2 + 0.05, top - 0.05, 0, cloth); box(0.05, 0.036, W - 0.2, x1 + 0.025, top + 0.02, 0, rail, 0.012); box(0.13, 0.07, W + 0.3, x1 + 0.115, top + 0.01, 0, wood, 0.02); for (const s of [-1, 1]) { box(L, 0.036, 0.05, x1 - L / 2 - 0.08, top + 0.02, s * (W / 2 + 0.025), rail, 0.012); box(L + 0.05, 0.07, 0.13, x1 - L / 2 + 0.1, top + 0.01, s * (W / 2 + 0.115), wood, 0.02); }
+  box(L - 0.1, 0.16, W + 0.1, x1 - L / 2 + 0.05, top - 0.17, 0, wood); for (const lx of [x1 - 0.12, x1 - L + 0.5]) for (const lz of [-W / 2 + 0.05, W / 2 - 0.05]) { const q = K.mesh(new THREE.CylinderGeometry(0.07, 0.045, top - 0.24, 20), wood); q.position.set(lx, (top - 0.24) / 2, lz); c.add(q); }
+  for (const s of [-1, 1]) { const q = K.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 28), new THREE.MeshBasicMaterial({ color: 0x0f1612 }), false); q.position.set(x1 + 0.01, top + 0.042, s * (W / 2 - 0.0)); c.add(q); }
+}
+
 /* ── a ball on the cloth of a snooker table, into the cushion and back out ── */
 export function offCushion({ words, things, v, like, mover, arrowAt }) {
   const u = v('u'), w = v('v'), f = v('F'), I = v('I'); if (!(u > 0) || !(w >= 0)) return null;
@@ -32,13 +40,31 @@ export function offCushion({ words, things, v, like, mover, arrowAt }) {
   return like('cushion', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y }), (t) => ({ x: t < tc ? u : -w, y: 0 }), { size: { lift: 0, r, top: r } })], {
     backdrop: 'room', mood: 'evening', ruler: false, ink: INK, room: { home: 'living', x0: -2.6, x1: 2.4, back: -2.6, front: 3, h: 2.7, stand: null }, box: { xLo: -0.66, xHi: 0.2, yLo: top - 0.06, yHi: top + 0.3 }, cam: { fit: true, frame: 1.08, yaw: 16, pitch: 19, fov: 34, lookY: 0.5, lim: 60 },
     build(c) {
-      const { P: K, THREE } = c, cloth = K.matt(0x1f8a4a, { roughness: 1 }), rail = K.matt(0x2a9c56, { roughness: 1 }), wood = K.matt(0x6d3a20, { roughness: 0.45 }), W = 1.78, L = 2.6, box = (a, b, d, xx, yy, z, m, e = 0.006) => { const q = K.rounded(a, b, d, e, m); q.position.set(xx, yy, z); c.add(q); return q; }, x1 = r;
-      box(L, 0.1, W, x1 - L / 2 + 0.05, top - 0.05, 0, cloth); box(0.05, 0.036, W - 0.2, x1 + 0.025, top + 0.02, 0, rail, 0.012); box(0.13, 0.07, W + 0.3, x1 + 0.115, top + 0.01, 0, wood, 0.02); for (const s of [-1, 1]) { box(L, 0.036, 0.05, x1 - L / 2 - 0.08, top + 0.02, s * (W / 2 + 0.025), rail, 0.012); box(L + 0.05, 0.07, 0.13, x1 - L / 2 + 0.1, top + 0.01, s * (W / 2 + 0.115), wood, 0.02); }
-      box(L - 0.1, 0.16, W + 0.1, x1 - L / 2 + 0.05, top - 0.17, 0, wood); for (const lx of [x1 - 0.12, x1 - L + 0.5]) for (const lz of [-W / 2 + 0.05, W / 2 - 0.05]) { const q = K.mesh(new THREE.CylinderGeometry(0.07, 0.045, top - 0.24, 20), wood); q.position.set(lx, (top - 0.24) / 2, lz); c.add(q); }
-      for (const s of [-1, 1]) { const q = K.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 28), new THREE.MeshBasicMaterial({ color: 0x0f1612 }), false); q.position.set(x1 + 0.01, top + 0.042, s * (W / 2 - 0.0)); c.add(q); }
+      const { P: K, THREE } = c; snookerTable(c, { x1: r, top });
       const orb = (col, xx, z) => { const q = K.mesh(new THREE.SphereGeometry(r, 36, 26), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, clearcoat: 1 })); q.position.set(xx, y, z); c.add(q); return q; }; orb(0x1b1c20, -0.5, -0.42); orb(0xe06a8c, -0.16, -0.55); orb(0x2458a8, -0.85, -0.3); orb(0xe3b52c, -0.34, -0.68); const b = orb(cue ? 0xf4efe2 : 0xb3202a, 0, 0); b.add(K.mesh(new THREE.SphereGeometry(r * 0.3, 16, 12).translate(0, r * 0.74, 0), K.matt(cue ? 0xb3202a : 0xf4efe2), false)); c.live((t) => { b.position.x = x(t); b.rotation.z = -x(t) / r; });
     },
     forces: (t) => [t < tc ? arrowAt(x(t) + r + 0.01, y, 1, 0, 0.06 + (0.1 * u) / big, said('u', u, 'm s^-1'), { z: 0.03, hue: 'vel' }) : arrowAt(x(t) - r - 0.01, y, -1, 0, 0.06 + (0.1 * w) / big, said('v', w, 'm s^-1'), { z: 0.03, hue: 'vel' }), ...(t >= tc - 0.02 && (fin(f) || fin(I)) ? [arrowAt(-0.02, y + 0.09, -1, 0, 0.17, fin(f) ? said('F', f, 'N') : said('I', I, 'N s'), { z: 0.03 })] : [])], marks: () => [],
+  });
+}
+
+/* ── the cue drawn back and through: a ball at rest on the cloth, struck, away down the table ── */
+export function cueShot({ words, v, like, mover, arrowAt }) {
+  const m = v('m'), w = v('v'), F = v('F'), I = v('I'), tt = v('t'); if (![m, w].every(fin) || !/\b(?:snooker|billiard|pool (?:ball|table|cue)|cue)\b/.test(words)) return null;
+  const r = 0.0262, top = 0.86, tc = 1.6, tMax = 3.2, y = top + r, X0 = -0.62, x = (t) => X0 + (t < tc ? 0 : 0.42 * (t - tc)), white = /cue ball|white/.test(words);
+  // (the cue: back an inch at a time, through the ball, and it stops just past where the ball was)
+  const tip = (t) => { const a = clamp(t / 1.1, 0, 1), b = clamp((t - 1.3) / (tc - 1.3), 0, 1), e = a * a * (3 - 2 * a); return X0 - r - 0.03 - 0.13 * e + 0.16 * b * b + (t > tc ? 0.05 * clamp((t - tc) / 0.25, 0, 1) : 0); };
+  return like('cue-shot', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y }), (t) => ({ x: t < tc ? 0 : w, y: 0 }), { size: { lift: 0, r, top: r }, line: true })], {
+    backdrop: 'room', mood: 'evening', ruler: false, ink: INK, room: { home: 'living', x0: -2.9, x1: 2.4, back: -2.6, front: 3, h: 2.7, stand: null }, box: { xLo: X0 - 0.36, xHi: X0 + 0.72, yLo: top - 0.06, yHi: top + 0.34 }, cam: { fit: true, frame: 1.06, yaw: 16, pitch: 19, fov: 34, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c; snookerTable(c, { x1: 0.62, top });
+      const orb = (col, xx, z) => { const q = K.mesh(new THREE.SphereGeometry(r, 36, 26), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, clearcoat: 1 })); q.position.set(xx, y, z); c.add(q); return q; }; orb(0x1b1c20, 0.34, -0.42); orb(0xe06a8c, -0.12, -0.5); orb(0x2458a8, -0.7, -0.4); orb(0xe3b52c, 0.12, -0.66);
+      const b = orb(white ? 0xf4efe2 : 0xb3202a, X0, 0); b.add(K.mesh(new THREE.SphereGeometry(r * 0.3, 16, 12).translate(0, r * 0.74, 0), K.matt(white ? 0xb3202a : 0xf4efe2), false));
+      // the cue: its chalked tip, the brass ferrule, the ash shaft, the dark butt; tilted a little, to clear the rail behind
+      const cue = new THREE.Group(), part = (r0, r1, from, len, mat) => { const q = K.mesh(new THREE.CylinderGeometry(r0, r1, len, 20).rotateZ(-Math.PI / 2), mat); q.position.x = -from - len / 2; cue.add(q); }; part(0.0048, 0.0052, 0, 0.007, K.matt(0x3f6fa8)); part(0.0052, 0.0054, 0.007, 0.018, K.paint(0xd9b24a)); part(0.0054, 0.0105, 0.025, 0.8, K.matt(0xdcb583, { roughness: 0.5 })); part(0.0105, 0.0145, 0.825, 0.62, K.paint(0x3a1f18)); cue.rotation.z = -0.075; c.add(cue);
+      c.live((t) => { b.position.x = x(t); b.rotation.z = -(x(t) - X0) / r; cue.position.set(tip(t), y + 0.002, 0); });
+    },
+    forces: (t) => [...(t > tc - 0.1 && t < tc + 0.7 && (fin(F) || fin(I)) ? [arrowAt(X0 - 0.02, y + 0.085, 1, 0, 0.2, fin(F) ? said('F', F, 'N') : said('I', I, 'N s'), { z: 0.03 })] : []), ...(t >= tc ? [arrowAt(x(t) + r + 0.01, y, 1, 0, 0.16, said('v', w, 'm s^-1'), { z: 0.03, hue: 'vel' })] : [])],
+    marks: (t) => (t < tc - 0.1 ? [{ x: X0, y: y + 0.07, label: T`${n3(m)} [kg]`, small: true }] : fin(tt) && t < tc + 0.8 ? [{ x: X0 + 0.1, y: y + 0.17, z: 0.03, label: `in contact ${said('t', tt, 's')}`, small: true, bare: true }] : []),
   });
 }
 

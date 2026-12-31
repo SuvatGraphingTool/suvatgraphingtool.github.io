@@ -18,6 +18,7 @@ import { inPlain, relaxed, isRoped } from './setups-paper.js';
 import { looser, stillOne } from './setups-wide.js';
 import { inUnits } from './units.js';
 import { tidied, oneUnit } from './tidy.js';
+import { standIns, named, ownName } from './standin.js';
 import { solveSketch } from './sketch.js';
 import { spelt, plainly } from './plainly.js';
 import { MORE_SETUPS, moreFrom } from './setups-more.js';
@@ -255,8 +256,8 @@ const massless = (t) => (/\b(?:force|weigh\w*|energy|work|power|momentum|impulse
 
 /* where it happens, when the words say: a dolphin leaps out of the sea and not out of a field; a crane's load hangs from its hook before it falls */
 const SWIMS = /\b(?:dolphin|whale|orca|porpoise|salmon|shark|fish|seal|marlin|manta ray|penguin)s?\b/i;
-function placed(s, words) {
-  const S = s?.scene; if (!S?.course || !S.things?.length) return s; const floor = S.course.length === 1 && S.course[0].piece === 'ground' ? S.course[0] : null;
+function placed(s0, words) {
+  const s = ownName(s0, words), S = s?.scene; if (!S?.course || !S.things?.length) return s; const floor = S.course.length === 1 && S.course[0].piece === 'ground' ? S.course[0] : null;
   if (floor && SWIMS.test(words) && /\b(?:leaps?|jumps?|breach\w*|shoots?|bursts?|launch\w*)\b/i.test(words) && /\b(?:water|sea|ocean|surface|river|lake|pool)\b/i.test(words)) { S.course[0] = { piece: 'water' }; for (const t of S.things) if (/^ground/.test(t.start?.at || '')) t.start = { ...t.start, at: t.start.at.replace('ground', 'water') }; }
   for (const t of S.things) if (floor && /\bcrane\b(?:[^.]|[.](?=[0-9]))*\b(?:drops?|releases?|lets?|loses?|slips?)\b|\b(?:slips?|falls?|drops?) (?:off|from) (?:a|the) crane\b/i.test(words) && t.start?.at === 'ground.start' && t.start.height > 0 && !(t.launch?.speed > 0)) { t.start = { air: t.start.height }; delete t.launch; }
   return s;
@@ -266,7 +267,10 @@ export function setupFrom(words) {
   const { text: said, g } = tidied(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' '))), one = madeFrom(said, g); if (one && !one.bad) return placed(one, said);
   // (typed in a hurry: "2 cars", "doesnt", "whats". Tried only when the words as they stand come to nothing)
   const neat = hurried(said), units = (x) => inUnits(spelt(x)), two = neat === said ? null : madeFrom(units(neat), g);
-  if (!two || two.bad) { const si = oneUnit(units(neat), true), three = si === neat ? null : madeFrom(si, g); return three && !three.bad ? placed(three, si) : placed(one, said); }
+  if (!two || two.bad) { const si = oneUnit(units(neat), true), three = si === neat ? null : madeFrom(si, g); if (three && !three.bad) return placed(three, si);
+    // (one word in it that no rule knows: read with an everyday word of its kind, and its own name put back)
+    if (!one && !two) for (const s of standIns(units(neat))) { const r = madeFrom(s.text, g); if (r && !r.bad) return placed(named(r, s), said); }
+    return placed(one, said); }
   if (two.sketch) restSaid(two, said, neat); return placed(two, neat);
 }
 function madeFrom(words, g0 = null) {

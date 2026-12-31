@@ -433,7 +433,7 @@ function build(o, envFor, sets) {
   // (a scene may move the sun and the exposure for itself: on the snow a lower sun from the side, so its shadows are long and blue and the white is not burnt out)
   const K = f.scene.light?.dir || f.scene.light?.exp ? { ...K0, ...(f.scene.light.dir ? { dir: f.scene.light.dir } : {}), ...(f.scene.light.exp ? { exp: f.scene.light.exp } : {}) } : K0;
   const scene = new THREE.Scene(); scene.environment = envFor(indoor ? 'room' : mood);
-  const far = new THREE.Color(o.ground || f.scene.ground || (kind === 'sea' ? '#2f6f9f' : '#6f9a55'));
+  const far = new THREE.Color(o.ground || f.scene.ground || (kind === 'sea' ? '#2f6f9f' : kind === 'snow' ? '#f1f5f8' : '#6f9a55'));
   const open = kind !== 'lab' && kind !== 'earthmoon' && kind !== 'range' && !indoor, split = kind === 'earthmoon';
   const airless = mood === 'moon';   // (no air: no haze, the black sky comes down to the ground)
   const haze = airless ? new THREE.Color(K.low) : new THREE.Color(K.low).lerp(far, f.scene.hazeMix ?? 0.35);   // (a scene may say how much of its ground is in its haze: little, and the far land melts into the sky)
@@ -492,8 +492,8 @@ function build(o, envFor, sets) {
     lie(new THREE.PlaneGeometry(GW, GD), water, camX, lvl, gz);
   } else {
     const dry = mood === 'desert';
-    const bare = mood === 'moon' || mood === 'mars' || !!f.scene.ground;   // (the Moon, Mars, sand, snow: no grass, no trees)
-    const turfAt = lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : f.scene.meadow ? tiled(TEX.meadow(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz); if (!bare && !dry && turfAt?.material) turfAt.material.userData.peekTint = [0.42, 0.55, 0.3];   // (tools/peek3d.mjs has no painted grass)
+    const bare = mood === 'moon' || mood === 'mars' || kind === 'snow' || !!f.scene.ground;   // (the Moon, Mars, sand, snow: no grass, no trees)
+    const turfAt = lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: kind === 'snow' ? null : mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : f.scene.meadow ? tiled(TEX.meadow(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz); if (!bare && !dry && turfAt?.material) turfAt.material.userData.peekTint = [0.42, 0.55, 0.3];   // (tools/peek3d.mjs has no painted grass)
     if (kind === 'road') {
       lie(new THREE.PlaneGeometry(GW, 7.4), std({ map: tiled(TEX.tarmac(), GW / 4, 2), roughness: 0.88 }), camX, 0.012, 0);
       const paint = std({ color: 0xf1efe4, roughness: 0.7 });
@@ -789,7 +789,7 @@ function build(o, envFor, sets) {
   if (dresser) { try { tick = dresser({ THREE, scene, f, camX, wide, D: wide * 1.25, eye: (h / k) * 0.12, px: 0.08, rnd: rng(101), far, light: { sun: K.sun, dir: K.dir }, level, tex }) || null; } catch (e) { console.error('sets3d', f.id, e); } }
   // ── a setting built from the kit of parts (js/render/kits3d.js): it adds its things and says what moves
   if (f.scene.build) {
-    const P = parts();
+    const P0 = parts(), P = kind === 'snow' ? { ...P0, country: (cx, span, q) => P0.country(cx, span, { ...q, winter: true }) } : P0;   // (snow lies on its trees as well)
     // (the grass the course lays is grass, by the sea as well: the sea's own blue is its water's, never its turf's)
     const turf = kind === 'sea' && !o.ground && !f.scene.ground ? new THREE.Color('#6f9a55') : far;
     try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: (suit, who, second) => person(!!suit, who, second), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
