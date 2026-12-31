@@ -177,3 +177,115 @@ export function bandPulled({ words, v, like, mover, arrowAt }) {
     marks: (t) => (q(t) > 0.9 ? [{ x: fx - 0.12 - D / 2, y: y + 0.17, z: 0.1, label: said('x', x, 'm'), small: true, bare: true }, ...(fin(k) ? [{ x: fx + 0.2, y: y + 0.2, z: 0, label: said('k', k, 'N m^-1'), small: true, bare: true }] : []), ...(fin(U) ? [{ x: fx - 0.4, y: y + 0.36, z: 0, label: said('E', U, 'J'), bare: true }] : [])] : []),
   });
 }
+
+/* ── two balls on a light rod, balanced at their centre of mass ── */
+export function rodBalanced({ v, like, mover, arrowAt }) {
+  const [m1, m2, L, d] = [v('m', 'A') ?? v('m1'), v('m', 'B') ?? v('m2'), v('L'), v('d')]; if (![m1, m2, L, d].every((x) => x > 0)) return null; const k = 1.9 / L, xa = -d * k, xb = (L - d) * k, top = 0.9, y = top + 0.5, r = (m) => 0.17 * Math.cbrt(m / Math.max(m1, m2)), big = Math.max(m1, m2), ln = (m) => 0.18 + (0.34 * m) / big, rock = (t) => 0.05 * Math.exp(-t * 0.7) * Math.sin(t * 3.2);
+  const at = (x, t) => [x * Math.cos(rock(t)), y - x * Math.sin(rock(t))];
+  return like('rod-balanced', 6, [mover('A', '', 6, () => ({ x: 0, y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.2, top: 0.2 } })], {
+    backdrop: 'room', mood: 'evening', ruler: false, room: { x0: -2.4, x1: 2.4 }, ink: INK, box: { xLo: xa - 0.4, xHi: xb + 0.4, yLo: top - 0.12, yHi: y + 0.55 }, cam: { fit: true, frame: 1.1, yaw: 12, pitch: 9, fov: 34, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c; c.add(K.bench(-1.9, 1.9, top, 0.8)); const wedge = K.mesh(new THREE.CylinderGeometry(0.012, 0.17, 0.49, 4, 1).rotateY(Math.PI / 4), K.M.darkWood); wedge.position.set(0, top + 0.245, 0); c.add(wedge);
+      const g = new THREE.Group(), rod = K.mesh(new THREE.CylinderGeometry(0.013, 0.013, xb - xa, 18).rotateZ(Math.PI / 2), K.M.steel || K.paint(0x9aa4ab)); rod.position.x = (xa + xb) / 2; g.add(rod); for (const [x, m, h] of [[xa, m1, 0xc8322c], [xb, m2, 0x2f5d8a]]) { const b = K.mesh(new THREE.SphereGeometry(r(m), 40, 28), K.paint(h)); b.position.x = x; g.add(b); } g.position.y = y; c.add(g); c.live((t) => { g.rotation.z = -rock(t); });
+      const ink = new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), line = K.mesh(new THREE.BoxGeometry(-xa, 0.008, 0.008), ink, false); line.position.set(xa / 2, y + 0.3, 0.02); c.add(line); for (const x of [xa, 0]) { const q = K.mesh(new THREE.BoxGeometry(0.008, 0.12, 0.008), ink, false); q.position.set(x, y + 0.3, 0.02); c.add(q); }
+    },
+    forces: (t) => [[xa, m1], [xb, m2]].map(([x, m]) => { const [X, Y] = at(x, t); return arrowAt(X, Y, 0, -1, ln(m), said('', m * (v('g') || 9.8), 'N').replace(/^[^\d]*/, ''), { z: 0.2 }); }),
+    marks: () => [{ x: xa / 2, y: y + 0.4, z: 0, label: said('d', d, 'm'), bare: true }, { x: xa, y: y + 0.24, z: 0, label: `A · ${said('', m1, 'kg').replace(/^[^\d]*/, '')}`, small: true, bare: true }, { x: xb, y: y + 0.24, z: 0, label: `B · ${said('', m2, 'kg').replace(/^[^\d]*/, '')}`, small: true, bare: true }],
+  });
+}
+
+/* ── hanging still on a thread ── */
+export function onThread({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const W = v('W'), T0 = v('T'); if (![W, T0].every(fin)) return null; const noun = things[0]?.is || 'ball', out = /\b(branch|tree|spider|monkey|vine|web|sloth|caterpillar|crane)\b/.test(words), top = 2.55, y = 1.35, sw = (t) => 0.035 * Math.sin(t * 1.7), S = 0.62; let hh = S;
+  return like('on-thread', 6, [mover('A', '', 6, (t) => ({ x: sw(t), y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.3, top: 0.3 } })], {
+    backdrop: out ? 'field' : 'room', mood: out ? 'day' : 'evening', ruler: false, ...(out ? {} : { room: { x0: -2.4, x1: 2.4 } }), ink: INK, box: { xLo: -1.15, xHi: 1.15, yLo: 0.25, yHi: top + 0.15 }, cam: { fit: true, frame: 1.04, yaw: 12, pitch: 4, fov: 36, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), rope = /\b(rope|cable|chain|vine)\b/.test(words);
+      if (out) { const bark = K.matt(0x6a5138, { roughness: 1 }), leaf = [0x4d8a3c, 0x5f9a45, 0x3f7a3a].map((h) => K.matt(h, { roughness: 0.95, flatShading: true })), tr = K.mesh(new THREE.CylinderGeometry(0.2, 0.32, 4.4, 20), bark); tr.position.set(-1.7, 2.2, -0.25); c.add(tr); const br = K.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-1.7, 2.3, -0.25], [-0.8, 2.62, -0.1], [0, top + 0.05, 0], [1.0, 2.75, 0.05]].map((p) => new THREE.Vector3(...p))), 40, 0.055, 12), bark); c.add(br); for (let i = 0; i < 13; i++) { const m = K.mesh(new THREE.IcosahedronGeometry(0.17 + 0.05 * (i % 3), 1), leaf[i % 3]); m.position.set(-1.35 + i * 0.2, 2.86 + 0.12 * Math.sin(i * 2.3), -0.1 + 0.2 * Math.cos(i * 1.9)); c.add(m); } c.add(K.country(0, 20, { back: 12, trees: 24, seed: 23 })); }
+      else { const bar = K.rounded(2.0, 0.08, 0.1, 0.012, K.M.darkWood); bar.position.set(0, top + 0.04, 0); c.add(bar); for (const x of [-1, 1]) { const p = K.rounded(0.08, top + 0.08, 0.1, 0.012, K.M.darkWood), f = K.rounded(0.12, 0.05, 0.8, 0.012, K.M.darkWood); p.position.set(x, (top + 0.08) / 2, 0); f.position.set(x, 0.025, 0); c.add(p, f); } }
+      const f = figureOf(c, O, noun, { kg: v('m') }), g = new THREE.Group(); f.o.scale.multiplyScalar(S / Math.max(f.L, f.h, 1e-4)); const bx = new THREE.Box3().setFromObject(f.o), ctr = bx.getCenter(new THREE.Vector3()); hh = bx.max.y - bx.min.y; f.o.position.sub(ctr); g.add(f.o); c.add(g); const cd = K.cord(rope ? 0.016 : 0.006); c.add(cd.o); c.live((t, d, now) => { g.position.set(sw(t), y, 0); g.rotation.z = -sw(t) * 0.4; cd.set({ x: 0, y: top, z: 0 }, { x: sw(t), y: y + hh / 2, z: 0 }); f.live?.({ act: 'stand', now }); });
+    },
+    forces: (t) => [arrowAt(sw(t), y + hh / 2, 0, 1, 0.55, said('T', T0, 'N'), { z: 0.06 }), arrowAt(sw(t), y - hh * 0.35, 0, -1, 0.55, said('W', W, 'N'), { z: 0.3 })],
+    marks: () => (fin(v('m')) ? [{ x: 0.5, y, z: 0.1, label: said('m', v('m'), 'kg'), small: true, bare: true }] : []),
+  });
+}
+
+/* ── one of several goes off a raft, or a sheet of ice: the rest and what they are on go the other way ── */
+export function oneOff({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [n, u, V] = ['n', 'u', 'V'].map((s) => v(s)); if (![n, u, V].every((x) => x > 0)) return null; const noun = things[0]?.is || 'person', ice = /\bice\b|iceberg|floe/.test(words), t0 = 1.4, tMax = 4.4, k = 1.7 / u, H = 0.95, N = Math.min(n, 8), wide = Math.max(2.4, N * 0.72 + 0.4), deck = 0.3, xr = (t) => -V * k * Math.max(0, Math.min(t, tMax) - t0), g0 = 6, lift = 1.5, xj = (t) => wide / 2 - 0.4 + u * k * Math.max(0, Math.min(t, tMax) - t0), yj = (t) => { const q = Math.max(0, Math.min(t, tMax) - t0); return Math.max(-0.25, deck + lift * q - 0.5 * g0 * q * q); };
+  return like('one-off', tMax, [mover('A', '', tMax, (t) => ({ x: xj(t), y: yj(t) + H / 2 }), (t) => ({ x: t > t0 ? u : 0, y: 0 }), { size: { lift: 0, r: 0.4, top: 0.5 } })], {
+    backdrop: 'sea', mood: 'day', ruler: false, ink: INK, box: { xLo: -wide / 2 - 2.1, xHi: xj(tMax) + 1.1, yLo: -0.3, yHi: 2.3 }, cam: { fit: true, frame: 1.05, yaw: 12, pitch: 14, fov: 36, lookY: 0.45, lim: 60, lean: 0 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), sea = K.mesh(new THREE.CircleGeometry(120, 64).rotateX(-Math.PI / 2), K.matt(0x3a86a6, { roughness: 0.3 }), false); sea.position.y = 0.0; c.add(sea); const raft = new THREE.Group(); c.add(raft);
+      if (ice) { const s = new THREE.Shape(), R = K.rng(3); for (let i = 0; i <= 18; i++) { const a = (i / 18) * 2 * Math.PI, q = 0.9 + 0.12 * ((i % 18 * 7) % 5) / 5, X = (wide / 2 + 0.12) * q * Math.cos(a), Z = 1.0 * q * Math.sin(a); i ? s.lineTo(X, Z) : s.moveTo(X, Z); } void R; const m = K.mesh(new THREE.ExtrudeGeometry(s, { depth: 0.42, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 }).rotateX(-Math.PI / 2), K.matt(0xeef7fb, { roughness: 0.4 })); m.position.y = deck - 0.46; raft.add(m); for (let i = 0; i < 5; i++) { const b = K.mesh(new THREE.IcosahedronGeometry(0.5 + 0.4 * (i % 3), 1), K.matt(0xe4f1f7, { roughness: 0.5, flatShading: true })); b.position.set(-9 + i * 5, 0.05, -7 - 2 * (i % 2)); b.scale.set(1.6, 0.8, 1); c.add(b); } }
+      else { for (let i = 0; i < 7; i++) { const l = K.mesh(new THREE.CylinderGeometry(0.13, 0.13, wide, 20).rotateZ(Math.PI / 2), K.matt(i % 2 ? 0x8a6238 : 0x7a5530, { roughness: 0.95 })); l.position.set(0, deck - 0.13, -0.78 + i * 0.26); raft.add(l); } for (const x of [-0.36, 0.36]) { const b = K.rounded(0.12, 0.05, 1.9, 0.01, K.M.oak || K.matt(0xb98a55)); b.position.set(x * wide, deck + 0.02, 0); raft.add(b); } }
+      const one = (i) => { const f = figureOf(c, O, noun, {}), g = new THREE.Group(); f.o.scale.multiplyScalar(H / Math.max(f.h, f.L * 0.9, 1e-4)); g.add(f.o); return { f, g, i }; }, stay = Array.from({ length: N - 1 }, (_, i) => one(i)), go = one(N); stay.forEach((s) => { s.g.position.set(-wide / 2 + 0.45 + s.i * ((wide - 1.1) / Math.max(1, N - 1)), deck, (s.i % 2 ? -1 : 1) * 0.28); raft.add(s.g); }); c.add(go.g);
+      const spray = Array.from({ length: 14 }, (_, i) => { const m = K.mesh(new THREE.SphereGeometry(0.045, 12, 8), K.matt(0xe8f6fb)); m.userData.a = (i / 14) * 2 * Math.PI; c.add(m); return m; }), tw = t0 + (lift + Math.sqrt(lift * lift + 2 * g0 * (deck + 0.2))) / g0;
+      c.live((t, d, now) => { raft.position.x = xr(t); raft.position.y = 0.012 * Math.sin(t * 2.4); go.g.position.set(xj(t), yj(t), 0); for (const s of [...stay, go]) { s.f.live?.({ act: 'stand', now: now + s.i * 400 }); } go.g.rotation.z = t > t0 ? -Math.min(0.9, (t - t0) * 0.9) : 0; const q = t - tw; for (const m of spray) { m.visible = q > 0 && q < 0.8; m.position.set(xj(tw) + Math.cos(m.userData.a) * q * 1.1, Math.max(0, 1.7 * q - 2.4 * q * q), Math.sin(m.userData.a) * q * 1.1); } });
+    },
+    forces: (t) => (t > t0 + 0.05 ? [arrowAt(xj(t) + 0.35, yj(t) + H * 0.6, 1, 0, 0.85, said('u', u, 'm s^-1'), { z: 0.2, hue: 'vel' }), arrowAt(xr(t) - wide / 2 - 0.02, 0.62, -1, 0, clamp((0.85 * V) / u, 0.35, 0.85), said('V', V, 'm s^-1'), { z: 0.5, hue: 'vel' })] : []),
+    marks: () => [],
+  });
+}
+
+/* ── down a slant line through the air, faster and faster ── */
+export function swoop({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [a, u, s, th, T0] = ['a', 'u', 's', 'theta', 't'].map((q) => v(q)); if (![a, u, s, th].every(fin) || !(s > 0) || !(th > 0 && th < 90)) return null; const e = th * RAD, k = Math.min(5 / (s * Math.cos(e)), 3.6 / (s * Math.sin(e))), T = T0 > 0 ? T0 : (Math.sqrt(u * u + 2 * a * s) - u) / a, tMax = clamp(T, 2.4, 6), y0 = 0.9 + s * Math.sin(e) * k, x0 = (-s * Math.cos(e) * k) / 2, d = (t) => { const q = (clamp(t, 0, tMax) / tMax) * T; return (u * q + 0.5 * a * q * q) * k; }, P = (t) => ({ x: x0 + d(t) * Math.cos(e), y: y0 - d(t) * Math.sin(e) }), w = (t) => u + a * (clamp(t, 0, tMax) / tMax) * T, noun = things[0]?.is || 'eagle';
+  return like('swoop', tMax, [mover('A', '', tMax, P, () => ({ x: 1, y: -1 }), { size: { lift: 0, r: 0.3, top: 0.3 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: x0 - 0.9, xHi: -x0 + 1.4, yLo: 0, yHi: y0 + 0.7 }, cam: { fit: true, frame: 1.05, yaw: 12, pitch: 7, fov: 36, lookY: 0.5, lim: 60, lean: 0 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, noun, {}), g = new THREE.Group(); f.o.scale.multiplyScalar(0.8 / Math.max(f.L, f.h, 1e-4)); const bx = new THREE.Box3().setFromObject(f.o); f.o.position.sub(bx.getCenter(new THREE.Vector3())); g.add(f.o); g.rotation.z = -e; c.add(g, K.country(0, 22, { back: 12, trees: 26, seed: 31 }));
+      const dots = Array.from({ length: 26 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshBasicMaterial({ color: 0x2f8f9d, toneMapped: false })), q = (i / 25) * s * k; m.position.set(x0 + q * Math.cos(e), y0 - q * Math.sin(e), 0); m.userData.q = q; c.add(m); return m; }), lev = K.mesh(new THREE.BoxGeometry(1.5, 0.012, 0.012), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); lev.position.set(x0 + 0.75, y0, 0); c.add(lev);
+      c.live((t, dn, now) => { const p = P(t); g.position.set(p.x, p.y, 0); for (const m of dots) m.visible = m.userData.q <= d(t); f.live?.({ now, act: 'fly', t }); f.step?.(t); });
+    },
+    forces: (t) => { const p = P(t), c = Math.cos(e), q = Math.sin(e), W = Math.max(...[w(tMax), 1e-9]); return [...(w(t) > 0.02 * W ? [arrowAt(p.x + 0.4 * c, p.y - 0.4 * q, c, -q, 0.2 + (0.8 * w(t)) / W, said('v', w(t), 'm s^-1'), { hue: 'vel' })] : []), arrowAt(p.x - 0.3 * q, p.y - 0.42 * c - 0.1, c, -q, 0.6, said('a', a, 'm s^-2'), { hue: 'acc' })]; },
+    marks: (t) => [{ x: x0 + 0.85 * Math.cos(e / 2), y: y0 - 0.85 * Math.sin(e / 2), z: 0, label: said('', th, '°').replace(/^[^\d]*/, ''), small: true, bare: true }, ...(t >= tMax - 1e-6 ? [{ x: 0.35 * Math.sin(e), y: (y0 + 0.9) / 2 + 0.35 * Math.cos(e) + 0.15, z: 0, label: said('s', s, 'm'), bare: true }] : [])],
+  });
+}
+
+/* ── a hammer brought down on a post, and stopped by it ── */
+export function hammered({ words, v, like, mover, arrowAt }) {
+  const [u, F0, tt] = ['u', 'F', 't'].map((q) => v(q)); if (![u, F0].every(fin) || !/hammer|\bmallet/.test(words)) return null; const nail = /\bnail\b/.test(words), t1 = 1.5, tMax = 3.2, py = nail ? 0.95 : 0.92, R = 0.95, up = 1.25, ang = (t) => (t < 0.5 ? up : t < t1 ? up * (1 - ((t - 0.5) / (t1 - 0.5)) ** 2) : 0), sink = (t) => (t < t1 ? 0 : 0.05 * Math.min(1, (t - t1) / 0.12)), hx = -R, tip = (t) => ({ x: hx + R * Math.cos(ang(t)), y: py + 0.09 + R * Math.sin(ang(t)) - sink(t) });
+  return like('hammered', tMax, [mover('A', '', tMax, tip, (t) => ({ x: 0, y: t < t1 ? -u : 0 }), { size: { lift: 0, r: 0.15, top: 0.15 } })], {
+    backdrop: nail ? 'room' : 'field', mood: 'day', ruler: false, ink: INK, ...(nail ? { room: { x0: -2.4, x1: 2.4 } } : {}), box: { xLo: -1.75, xHi: 1.15, yLo: 0, yHi: 2.2 }, cam: { fit: true, frame: 1.05, yaw: 14, pitch: 8, fov: 36, lookY: 0.5, lim: 60, lean: 0 },
+    build(c) {
+      const { P: K, THREE } = c, wood = K.M.oak || K.matt(0xb98a55), steel = K.M.steel || K.paint(0x6a7480), g = new THREE.Group(), post = new THREE.Group();
+      if (nail) { c.add(K.bench(-1.0, 1.0, 0.8, 0.7)); const n = K.mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.15, 14), steel), h = K.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 20), steel); n.position.y = py - 0.075; h.position.y = py; post.add(n, h); } else { const p = K.mesh(new THREE.CylinderGeometry(0.075, 0.08, 1.2, 28), wood); p.position.y = py - 0.6; post.add(p); c.add(K.country(0, 18, { back: 11, trees: 22, seed: 27 })); for (const X of [1.6, 3.2]) { const q = p.clone(); q.position.set(X, py - 0.6, 0); c.add(q); } for (const Y of [0.4, 0.75]) { const r = K.rounded(1.6, 0.09, 0.035, 0.01, wood); r.position.set(2.4, Y, 0.08); c.add(r); } }
+      const sh = K.mesh(new THREE.CylinderGeometry(0.018, 0.022, R + 0.1, 16).rotateZ(Math.PI / 2), wood), hd = K.mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 28), steel); sh.position.x = R / 2; hd.position.x = R; hd.position.y = 0; g.add(sh, hd); c.add(post, g); const man = c.person(false, 'person'); man.scale.setScalar(1.74); man.position.set(hx - 0.42, 0, -0.03); c.add(man);
+      c.live((t, d, now) => { post.position.y = -sink(t); const q = ang(t); g.position.set(hx, py + 0.12 - sink(t), 0); g.rotation.z = q; man.userData.animate?.({ act: 'stand', now, pose: { sN: 0.75 + 0.55 * q, sF: 0.85 + 0.55 * q, eN: 0.35, eF: 0.3, aN: 0.05, aF: -0.12, lean: -0.22 + 0.16 * q } }); });
+    },
+    forces: (t) => { const p = tip(t); return t < t1 ? (t > 0.5 ? [arrowAt(p.x + 0.16, p.y, Math.sin(ang(t)) * 0.99, -Math.cos(ang(t)), 0.25 + (0.45 * (t - 0.5)) / (t1 - 0.5), t > t1 - 0.35 ? said('u', u, 'm s^-1') : '', { z: 0.1, hue: 'vel' })] : []) : [arrowAt(0.0, py + 0.16, 0, 1, 0.85, said('F', F0, 'N'), { z: 0.1 })]; },
+    marks: (t) => (t >= t1 && fin(tt) ? [{ x: 0.5, y: py + 0.1, z: 0, label: said('t', tt, 's'), small: true, bare: true }] : []),
+  });
+}
+
+/* ── all its speed turned to height: over a bar on a pole, or up a smooth curve ── */
+export function toHeight({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const sp = v('v'), h = v('h'), g = v('g') || 9.8; if (!(sp > 0) || !(h > 0)) return null; const noun = things[0]?.is || 'ball', vault = /\bvault/.test(words);
+  if (vault) {
+    const k = Math.min(1, 4.6 / h), H = h * k, run = 3.4, t1 = 1.7, t2 = 3.5, tMax = 4.6, base = 0.05, L = Math.max(H * 0.92, 1.6), P = (t) => { if (t < t1) return { x: -run - L * 0.9 + (run * t) / t1, y: base, q: 0 }; const q = clamp((t - t1) / (t2 - t1), 0, 1), e = 1 - (1 - q) ** 1.8; if (t < t2) return { x: -L * 0.9 + L * 0.9 * q, y: base + H * e, q }; const f = t - t2; return { x: 0.75 * f, y: Math.max(0.55, base + H - 4.2 * f * f), q: 1 }; };
+    return like('vault', tMax, [mover('A', '', tMax, (t) => P(t), (t) => ({ x: t < t1 ? sp : 0, y: 0 }), { size: { lift: 0.4, r: 0.6, top: 0.9 } })], {
+      backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -run - L * 0.9 - 0.4, xHi: 2.2, yLo: 0, yHi: H + 1.2 }, cam: { fit: true, frame: 1.05, yaw: 14, pitch: 6, fov: 36, lookY: 0.48, lim: 70, lean: 0 },
+      build(c) {
+        const { P: K, THREE } = c, tr = K.mesh(new THREE.PlaneGeometry(30, 1.4).rotateX(-Math.PI / 2), K.matt(0xb5523b, { roughness: 0.95 }), false); tr.position.set(-15.4, 0.014, 0); c.add(tr, K.country(0, 24, { back: 13, trees: 28, seed: 37 })); const mat = K.rounded(2.4, 0.55, 2.6, 0.08, K.matt(0x2f62a8, { roughness: 0.85 })); mat.position.set(1.35, 0.28, 0); c.add(mat);
+        for (const z of [-1.15, 1.15]) { const p = K.mesh(new THREE.CylinderGeometry(0.03, 0.035, H + 0.5, 20), K.paint(0xf1efe6)); p.position.set(0.1, (H + 0.5) / 2, z); c.add(p); } const bar = K.mesh(new THREE.CylinderGeometry(0.016, 0.016, 2.36, 16).rotateX(Math.PI / 2), K.paint(0xe0a02c)); bar.position.set(0.1, base + H - 0.06, 0); c.add(bar);
+        const man = c.person(false, 'person'); man.scale.setScalar(1.72); const w = new THREE.Group(); w.add(man); c.add(w); const pole = K.cord(0.02, K.paint(0xd9c08a)); c.add(pole.o); const rule = K.mesh(new THREE.BoxGeometry(0.014, H, 0.014), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); rule.position.set(1.95, base + H / 2, 1.35); c.add(rule);
+        c.live((t, d, now) => { const p = P(t); w.position.set(p.x, p.y, 0); if (t < t1) { w.rotation.z = 0; man.userData.animate?.({ act: 'run', dist: p.x * 0.6, now }); pole.set({ x: p.x - 0.9, y: 1.0, z: 0.16 }, { x: p.x + L * 0.75, y: 1.0 + (1 - t / t1) * 0.9, z: 0.16 }); } else { const q = p.q; w.rotation.z = t < t2 ? -1.35 * q : -1.45; man.userData.animate?.({ act: 'stand', now, pose: { sN: 2.5 - 1.1 * q, sF: 2.4 - 1.1 * q, eN: 0.25, eF: 0.3, aN: 0.05, aF: 0.05, hN: 0.35, hF: 0.15, kN: -0.3, kF: -0.2 } }); if (t < t2) pole.set({ x: -0.12, y: 0.03, z: 0.1 }, { x: p.x + 0.12, y: p.y + 1.15 - 0.95 * q, z: 0.1 }); else { const f = Math.min(1, (t - t2) / 0.8); pole.set({ x: -0.12, y: 0.03, z: 0.1 }, { x: -0.12 - L * Math.sin(f * 1.5), y: 0.05 + L * Math.cos(f * 1.5), z: 0.1 }); } } });
+      },
+      forces: (t) => (t < t1 ? [arrowAt(P(t).x + 0.35, 1.05, 1, 0, 0.9, said('v', sp, 'm s^-1'), { z: 0.3, hue: 'vel' })] : []),
+      marks: (t) => (t >= t2 - 0.05 ? [{ x: 2.05, y: base + H / 2, z: 1.35, label: said('h', h, 'm'), bare: true }] : []),
+    });
+  }
+  // up a smooth curve: level ground, then a quarter-pipe swept up to a little over the height
+  const H = 2.1, k = H / h, flat = 2.6, Rr = H * 1.25, pt = (s) => { if (s < flat) return { x: -flat + s, y: 0, q: 0 }; const a = Math.min((s - flat) / Rr, 1.5); return { x: Rr * Math.sin(a), y: Rr * (1 - Math.cos(a)), q: a }; }, G = 3.2, V0 = Math.sqrt(2 * G * H), path = [0]; { let s = 0, dt = 0.004; for (let i = 0; i < 6000; i++) { const y = pt(s).y, w2 = V0 * V0 - 2 * G * y; if (w2 <= 1e-3) break; s += Math.sqrt(w2) * dt; path.push(s); } } const tMax = path.length * 0.004 + 0.6, sAt = (t) => path[Math.min(path.length - 1, Math.max(0, Math.round(t / 0.004)))], p = (t) => pt(sAt(t)), w = (t) => sp * Math.sqrt(Math.max(0, 1 - p(t).y / H)); void k;
+  return like('to-height', tMax, [mover('A', '', tMax, p, (t) => ({ x: w(t), y: 0 }), { size: { lift: 0.2, r: 0.3, top: 0.5 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -flat - 0.6, xHi: Rr + 0.9, yLo: -0.1, yHi: H + 0.9 }, cam: { fit: true, frame: 1.06, yaw: 14, pitch: 8, fov: 36, lookY: 0.48, lim: 60, lean: 0 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), prof = []; for (let i = 0; i <= 60; i++) { const q = pt(flat + (i / 60) * Rr * 1.42); prof.push([q.x, q.y]); } const s = new THREE.Shape(); s.moveTo(-0.01, -0.2); for (const [x, y] of prof) s.lineTo(x, y); s.lineTo(Rr + 0.35, prof.at(-1)[1]); s.lineTo(Rr + 0.35, -0.2); s.closePath(); const hill = K.mesh(new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false, curveSegments: 60 }), K.matt(/snow|ice|ski/.test(words) ? 0xf3f7fa : 0xc9b48a, { roughness: 0.6 })); hill.position.z = -0.75; hill.receiveShadow = true; c.add(hill); const lane = K.rounded(flat + 1.6, 0.03, 1.5, 0.01, K.matt(/snow|ice|ski/.test(words) ? 0xf3f7fa : 0xc9b48a, { roughness: 0.6 })); lane.position.set(-(flat + 1.6) / 2, -0.015, 0); c.add(lane, K.country(0, 20, { back: 12, trees: 24, seed: 29 }));
+      const f = figureOf(c, O, noun, {}), g0 = new THREE.Group(); if (!f.person) f.o.scale.multiplyScalar(clamp(0.45 / Math.max(f.L, f.h, 1e-4), 0.05, 6)); g0.add(f.o); c.add(g0); const rule = K.mesh(new THREE.BoxGeometry(0.014, H, 0.014), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); rule.position.set(-0.35, H / 2, 0.8); c.add(rule); const lv = K.mesh(new THREE.BoxGeometry(Rr * 0.9 + 0.35, 0.01, 0.01), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); lv.position.set((Rr * 0.9 - 0.35) / 2, H, 0.8); c.add(lv);
+      c.live((t, d, now) => { const q = p(t); g0.position.set(q.x, q.y, 0); g0.rotation.z = q.q; f.spin ? f.spin(sAt(t)) : f.roll?.(sAt(t)); f.step?.(sAt(t)); f.live?.({ now, act: 'stand' }); });
+    },
+    forces: (t) => { const q = p(t), W = w(t) / sp; return W > 0.03 ? [arrowAt(q.x + 0.3 * Math.cos(q.q) - 0.25 * Math.sin(q.q), q.y + 0.3 * Math.sin(q.q) + 0.25 * Math.cos(q.q), Math.cos(q.q), Math.sin(q.q), 0.2 + 0.8 * W, W > 0.98 ? said('v', sp, 'm s^-1') : 'v', { z: 0.3, hue: 'vel' })] : []; },
+    marks: (t) => (t > tMax - 0.65 ? [{ x: -0.45, y: H / 2, z: 0.8, label: said('h', h, 'm'), bare: true }] : []),
+  });
+}

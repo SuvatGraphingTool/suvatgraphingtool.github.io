@@ -902,7 +902,7 @@ export async function make(opts = {}) {
     // (a rig on a bench is framed whole, always: the follow shot is only a little closer, and leans towards what moves)
     if (S.frame) { const tanH = Math.tan((S.fov * RAD) / 2), fitD = Math.max(bh / (2 * tanH), (bw * Math.cos(yaw * 0.6)) / (2 * tanH * (vw / vh))) * S.frame + 0.25; farFit = fitD; nearFit = fitD * 0.88; }
     const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, cy = box.yLo + bh * (S.lookY ?? 0.5);
-    const Fx = S.frame ? lerp(lerp(cx, mx, 0.35), cx, w) : lerp(mx, cx, w), Fy = S.frame ? lerp(lerp(cy, my, 0.35), cy, w) : S.fit ? lerp(my, cy, w) : lerp(my + 0.5, Math.max(bh * (S.lookY || 0.36), 1), w), d = lerp(nearFit, farFit, w) / zoom;
+    const Fx = S.frame ? lerp(lerp(cx, mx, S.lean ?? 0.35), cx, w) : lerp(mx, cx, w), Fy = S.frame ? lerp(lerp(cy, my, S.lean ?? 0.35), cy, w) : S.fit ? lerp(my, cy, w) : lerp(my + 0.5, Math.max(bh * (S.lookY || 0.36), 1), w), d = lerp(nearFit, farFit, w) / zoom;
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)

@@ -364,6 +364,21 @@ const ASKED = [
   ["A uniform beam AB of length 6 m and mass 10 kg rests on supports at A and C, where AC = 4 m. A load of mass 5 kg is placed 2 m from A. Find the reaction at each support.", 'beam', [49, 98]],
   ["A uniform rod AB, of length 3 m and mass 6 kg, is supported at A and B. A particle of mass 2 kg is attached to the rod at a distance 1 m from A. Find the reactions.", 'beam', [42.4667, 35.9333]],
   ["A uniform shelf AB of mass 4 kg and length 2 m rests on supports at A and B. A vase of mass 3 kg stands 0.5 m from A. Find the reaction at each support.", 'beam', [41.65, 26.95]],
+  ["A stone is thrown vertically upwards from ground level at 21 m/s. For how long is it more than 10 m above the ground?", 'above_for', 3.1944],
+  ["A light rod AB of length 1.5 m has masses 2 kg at A and 3 kg at B. Where is the centre of mass from A?", 'com_two', 0.9],
+  ["A pole vaulter runs at 9 m/s. If all her kinetic energy becomes potential energy, how high can she get?", 'speed_to_height', 4.1327],
+  ["A crane lifts a 500 kg beam at a steady 0.4 m/s. What power does it need?", 'climb_steady', 1960],
+  ["A sledgehammer of mass 5 kg hits a post at 6 m/s and stops in 0.01 s. What is the average force?", 'average_force', 3000],
+  ["A 70 kg astronaut on Mars where g = 3.7 m/s² drops a hammer from 1.5 m. How long does it take to fall?", 'let_fall', 0.90045],
+  ["A spider hangs from a thread. Its mass is 2 g. What is the tension in the thread?", 'hangs_still', 0.0196],
+  ["A dragon flies 40 m/s horizontally at a height of 80 m and drops a sheep. How far ahead does the sheep land?", 'dropped_flying', 161.624],
+  ["A 1 kg bag of sugar on a table. What is the normal reaction from the table?", 'rests_on', 9.8],
+  ["A marble rolls off a table 0.8 m high and lands 1.2 m from the edge. How fast was it rolling?", 'sent_off_level', 2.96985],
+  ["Three penguins of mass 30 kg each stand on a 200 kg ice raft at rest. One jumps off at 4 m/s. How fast does the raft move?", 'one_jumps_off', 0.461538],
+  ["A vampire bat of mass 40 g dives from rest at 60° below the horizontal with acceleration 5 m/s² for 2 s. How far does it go?", 'swoops', 10],
+  ["A non-uniform plank AB of length 6 m and mass 30 kg rests on supports at A and B. The reaction at A is 100 N. Find the distance of its centre of mass from A.", 'beam_centre', 3.95918],
+  ["A ball of mass 1 kg moving at 9 m/s rolls up a smooth hill. How high does it get?", 'speed_to_height', 4.1327],
+  ["A marble rolls off a table 0.8 m high and lands 1.2 m from the foot of the table. Find its speed as it left the table.", 'sent_off_level', 2.96985],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
