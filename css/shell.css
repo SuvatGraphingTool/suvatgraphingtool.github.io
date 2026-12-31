@@ -107,6 +107,9 @@ kbd.kbd {
 .nav-count { font-size: var(--fs-xs); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 
 .side-sec { margin-top: var(--sp-6); }
+
+/* a drawn question has no steps of its own to track */
+.app[data-step="drawn"] .side-sec { display: none; }
 .side-label {
   margin: 0 0 var(--sp-2); padding: 0 8px; font-size: var(--fs-xs); font-weight: 500;
   color: var(--ink-faint); letter-spacing: 0;

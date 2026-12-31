@@ -59,7 +59,7 @@ export function meet(f, who, { like, mover, space: space0 = false }) {
         if (fg?.step) { const bx = new THREE.Box3().setFromObject(b); b.position.x -= (bx.min.x + bx.max.x) / 2; }   // (an animal is as long as its nose)
         const u0 = v[n](0), dir = Math.abs(u0) > 1e-9 ? Math.sign(u0) : f.apart ? (f.shot || i === 0 || fg?.step ? 1 : -1) : ROAD.test(o.noun || '') || i === 0 ? 1 : -1, live = !!(fg?.person || fg?.step);
         if (!fg?.person) b.rotation.y = dir < 0 ? Math.PI : 0;
-        const round = fg?.ball || /\b(ball|marble|coconut|melon|watermelon|orange|apple|pumpkin|cabbage|grapefruit|snowball|bead|conker)\b/.test(o.noun || ''); if (round) { b.position.y = -o.h / 2; g.position.y = o.h / 2; }
+        const round = fg?.ball || /\b(ball|marble|coconut|melon|watermelon|orange|apple|pumpkin|cabbage|grapefruit|snowball|bead|conker)\b/.test(o.noun || ''); if (round) { const bx = new THREE.Box3().setFromObject(b); b.position.y -= (bx.min.y + bx.max.y) / 2; o.h = Math.max(o.h, bx.max.y - bx.min.y); g.position.y = o.h / 2; }   // (rolled about its own middle, stood on what is under it)
         c.live((t, done, now) => {
           const p = x[n](t), moved = p - x[n](0), w = v[n](t), going = t > 0 && t < tMax && Math.abs(w) > 1e-9; g.position.set(p, top + yOf(n) + (round ? o.h / 2 : 0), 0); if (f.shot && i) g.visible = t > f.tc;
           if (round) g.rotation.z = -moved / (o.h / 2); else if (fg?.spin) fg.spin(moved * dir); else fg?.roll?.(moved * dir);

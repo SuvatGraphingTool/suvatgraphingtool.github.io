@@ -6,7 +6,7 @@ import { quantityText } from './sketch2d.js';
 import { T, num } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
-const n3 = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u), INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
+const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u), INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
 
 /* ── two hanging one below the other: the upper rope carries them both ── */
 export function twoHung({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
@@ -67,6 +67,41 @@ export function gripsSlope({ words, things, v, like, mover, arrowAt, figureOf, m
     },
     forces: (t) => { const p = at(s(t)), P = (u, w) => ({ x: p.x + u * Math.cos(a) - w * Math.sin(a), y: p.y + u * Math.sin(a) + w * Math.cos(a) }), q = P(0, lift), f = P(0.42, 0.1), n = P(0, 0.62); return [arrowAt(q.x, q.y, 0, -1, len(W), T`${n3(W)} [N]`, { z: 0.5 }), arrowAt(n.x, n.y, -Math.sin(a), Math.cos(a), len(N) * 0.7, said('N', N, 'N'), { z: 0.3 }), arrowAt(f.x, f.y, Math.cos(a), Math.sin(a), len(R), said('F', R, 'N'), { z: 0.5 })]; },
     marks: () => [{ x: x0 + 0.95, y: y0 + 0.36 * Math.tan(a), z: 0.5, label: `${n3(th)}°`, small: true }],
+  });
+}
+
+/* ── a tower crane in balance: the load on its long arm, the counterweight on its short one ── */
+export function craneBalance({ v, like, mover, arrowAt, makeObjects }) {
+  const [m1, d1, m2, d2] = ['m1', 'd1', 'm2', 'd2'].map((q) => v(q)); if (![m1, d1, m2, d2].every((x) => x > 0)) return null; const k = 9 / (d1 + d2), a = Math.max(d1 * k, 1.1), b = Math.max(d2 * k, 1.1), H = 6.2, tMax = 5, sw = (t) => 0.03 * Math.sin(1.4 * t), yL = 3.1, big = Math.max(m1, m2), len = (m) => 0.5 + (0.9 * m) / big, C = (a - b) / 2;
+  return like('crane-balance', tMax, [mover('A', '', tMax, (t) => ({ x: a + sw(t), y: yL }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.5, top: 0.5 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -b - 1.0, xHi: a + 1.1, yLo: 0, yHi: H + 1.7 }, cam: { fit: true, frame: 1.06, yaw: 14, pitch: 4, fov: 36, lookY: 0.5, lim: 90, lean: 0 },
+    build(c) {
+      const { P: K, THREE } = c, yel = K.paint(0xe9b824), up = new THREE.Vector3(0, 1, 0), bar = (p, q, r = 0.035, mt = yel) => { const A = new THREE.Vector3(...p), B = new THREE.Vector3(...q), m = K.mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 8), mt); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(up, B.sub(A).normalize()); c.add(m); }; void makeObjects;
+      c.add(K.country(C, 34, { back: 14, trees: 34, seed: 77 })); const pad = K.rounded(2.4, 0.3, 2.4, 0.06, K.matt(0xb9b6ad, { roughness: 1 })); pad.position.y = 0.15; c.add(pad);
+      const w = 0.32, y0 = 0.3; for (const x of [-w, w]) for (const z of [-w, w]) bar([x, y0, z], [x, H, z], 0.05); for (let i = 0; i < 9; i++) { const ya = y0 + ((H - y0) * i) / 9, yb = y0 + ((H - y0) * (i + 1)) / 9, s = i % 2 ? 1 : -1; for (const z of [-w, w]) bar([-w * s, ya, z], [w * s, yb, z], 0.025); for (const x of [-w, w]) bar([x, ya, -w * s], [x, yb, w * s], 0.025); }
+      const jib = (x0, x1) => { const n = Math.max(3, Math.round(Math.abs(x1 - x0) / 0.62)); for (const z of [-0.28, 0.28]) bar([x0, H, z], [x1, H, z], 0.045); bar([x0, H + 0.5, 0], [x1, H + 0.5, 0], 0.045); for (let i = 0; i < n; i++) { const p = x0 + ((x1 - x0) * i) / n, q = x0 + ((x1 - x0) * (i + 1)) / n, m = (p + q) / 2; for (const z of [-0.28, 0.28]) { bar([p, H, z], [m, H + 0.5, 0], 0.02); bar([m, H + 0.5, 0], [q, H, z], 0.02); } bar([q, H, -0.28], [q, H, 0.28], 0.02); } }; jib(0, a + 0.5); jib(0, -b - 0.45);
+      bar([0, H, 0], [0, H + 1.45, 0], 0.07); bar([0, H + 1.42, 0], [a * 0.7, H + 0.5, 0], 0.018, K.M.steel); bar([0, H + 1.42, 0], [-b, H + 0.5, 0], 0.018, K.M.steel); const cab = K.rounded(0.62, 0.62, 0.6, 0.06, K.paint(0xf1eee4)), win = K.rounded(0.05, 0.36, 0.46, 0.02, K.matt(0x35505f, { roughness: 0.2 })); cab.position.set(0.48, H - 0.36, 0.42); win.position.set(0.79, H - 0.32, 0.42); c.add(cab, win);
+      for (let i = 0; i < 3; i++) { const q = K.rounded(0.24, 0.9, 0.62, 0.03, K.matt(0x9a978f, { roughness: 1 })); q.position.set(-b + (i - 1) * 0.27, H - 0.42, 0); c.add(q); } const trolley = K.rounded(0.42, 0.12, 0.62, 0.03, K.M.iron); trolley.position.set(a, H - 0.08, 0); c.add(trolley);
+      const cd = K.cord(0.02), g = new THREE.Group(); c.add(cd.o, g); for (let i = 0; i < 5; i++) { const q = K.rounded(1.15, 0.13, 0.5, 0.02, K.matt(i % 2 ? 0xb98a55 : 0xc89a64, { roughness: 1 })); q.position.y = -0.3 + i * 0.14; g.add(q); } for (const x of [-0.42, 0.42]) { const s = K.rounded(0.05, 0.76, 0.54, 0.01, K.M.iron); s.position.set(x, -0.02, 0); g.add(s); } for (const s of [-1, 1]) { const q = K.mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.66, 8), K.M.steel); q.position.set(s * 0.21, 0.58, 0); q.rotation.z = s * 0.69; g.add(q); }
+      c.live((t) => { g.position.set(a + sw(t), yL, 0); cd.set({ x: a, y: H - 0.1, z: 0 }, { x: a + sw(t), y: yL + 0.82, z: 0 }); });
+    },
+    forces: (t) => [arrowAt(a + sw(t), yL - 0.36, 0, -1, len(m1), T`${n3(m1 * (v('g') || 9.8))} [N]`, { z: 0.4 }), arrowAt(-b, H - 0.9, 0, -1, len(m2), T`${n3(m2 * (v('g') || 9.8))} [N]`, { z: 0.4 })],
+    marks: () => [{ x: a * 0.55, y: H - 0.35, z: 0.4, label: T`${n3(d1)} [m]`, small: true }, { x: -b * 0.62, y: H - 0.35, z: 0.4, label: T`${n3(d2)} [m]`, small: true }],
+  });
+}
+
+/* ── barges in a line behind a tug, a rope between each and the next ── */
+export function bargeLine({ v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [n, m, D, a, F, R] = ['n', 'm', 'D', 'a', 'T', 'R'].map((q) => v(q)); if (![n, m, D, a, F, R].every(fin) || n > 5) return null; const S = 5.2, P = 7.6, tMax = 5, far = 5, run = (t) => far * (clamp(t, 0, tMax) / tMax) ** 2, x = (i, t) => -i * P + run(t), big = Math.max(D, F), l = (f) => 0.6 + (1.5 * f) / big;
+  return like('barge-line', tMax, Array.from({ length: n }, (_, i) => mover('ABCDE'[i], i ? '' : T`${n3(m)} [kg]`, tMax, (t) => ({ x: x(i, t), y: 0 }), (t) => ({ x: (2 * far * t) / tMax ** 2, y: 0 }), { second: i > 0, size: { lift: 0.8, r: S / 2, top: 1.3 } })), {
+    backdrop: 'sea', mood: 'day', ruler: false, ink: INK, box: { xLo: -(n - 1) * P - S / 2 - 1, xHi: far + S / 2 + 5.4, yLo: -0.4, yHi: 4.2 }, cam: { fit: true, frame: 1.02, yaw: 16, pitch: 12, fov: 36, lookY: 0.4, lim: 90, lean: 0 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), sea = K.mesh(new THREE.CircleGeometry(160, 64).rotateX(-Math.PI / 2), K.matt(0x3a86a6, { roughness: 0.3 }), false); sea.position.y = 0; c.add(sea); void O;
+      const cols = [0x8a4b32, 0x3b5c74, 0x4d6b45, 0x7a6a35, 0x5a4a72], hull = (i) => { const g = new THREE.Group(), s = new THREE.Shape(), w = 1.05; s.moveTo(-S / 2, -w); s.lineTo(S / 2 - 0.7, -w); s.quadraticCurveTo(S / 2 + 0.1, -w * 0.6, S / 2 + 0.1, 0); s.quadraticCurveTo(S / 2 + 0.1, w * 0.6, S / 2 - 0.7, w); s.lineTo(-S / 2, w); s.closePath(); const h = K.mesh(new THREE.ExtrudeGeometry(s, { depth: 0.9, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }).rotateX(-Math.PI / 2), K.paint(cols[i])); h.position.y = -0.3; g.add(h); const rim = K.rounded(S - 1.3, 0.16, 1.7, 0.04, K.M.iron); rim.position.set(-0.2, 0.68, 0); g.add(rim); for (let j = 0; j < 4; j++) { const q = K.rounded(0.88, 0.42 + 0.1 * (j % 2), 1.4, 0.05, K.matt([0xc98a2b, 0xb8a07a][j % 2], { roughness: 1 })); q.position.set(-1.65 + j * 0.97, 0.94, 0); g.add(q); } const post = K.mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 10), K.M.iron); for (const e of [-S / 2 + 0.25, S / 2 - 0.3]) { const p = post.clone(); p.position.set(e, 0.78, 0); g.add(p); } c.add(g); return g; };
+      const all = Array.from({ length: n }, (_, i) => hull(i)), tug = figureOf(c, O, 'boat', {}), tg = new THREE.Group(); tug.o.scale.multiplyScalar(4.6 / tug.L); tg.add(tug.o); c.add(tg); const cds = Array.from({ length: n }, () => { const q = K.cord(0.035); c.add(q.o); return q; });
+      c.live((t) => { all.forEach((g, i) => { g.position.set(x(i, t), 0.03 * Math.sin(1.7 * t + i), 0); }); tg.position.x = x(0, t) + S / 2 + 4.6; cds.forEach((q, i) => (i ? q.set({ x: x(i - 1, t) - S / 2 + 0.25, y: 0.86, z: 0 }, { x: x(i, t) + S / 2 - 0.3, y: 0.86, z: 0 }) : q.set({ x: x(0, t) + S / 2 - 0.3, y: 0.86, z: 0 }, { x: tg.position.x - 2.2, y: 0.9, z: 0 }))); });
+    },
+    forces: (t) => [arrowAt(x(0, t) + S / 2 + 0.1, 1.25, 1, 0, l(D), said('D', D, 'N'), { z: 0.6 }), arrowAt(x(0, t) - S / 2 - 0.05, 1.25, -1, 0, l(F) * 0.5, said('T', F, 'N'), { z: 0.6 }), arrowAt(x(1, t) + S / 2 + 0.05, 1.05, 1, 0, l(F) * 0.5, '', { z: 0.6 }), ...Array.from({ length: n }, (_, i) => arrowAt(x(i, t) - S / 2 + 0.1, 0.12, -1, 0, l(R) * 0.6, i ? '' : said('R', R, 'N'), { z: 1.25 }))],
   });
 }
 const objectWheels = (noun) => /\b(?:car|van|lorry|truck|bus|motorbike|bicycle|taxi|tractor)\b/.test(noun);

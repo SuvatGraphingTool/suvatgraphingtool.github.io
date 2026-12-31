@@ -11,7 +11,7 @@ import { T, num } from '../notation.js';
 import { objectOf } from '../scene/objects.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2, RAD = Math.PI / 180;
-const n3 = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u);
+const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u);
 const INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
 const VEHICLE = /\b(car|van|lorry|truck|bus|coach|taxi|motorbike|motorcycle|cyclist|bicycle|tractor|ambulance|scooter|vehicle)\b/, RAIL = /\b(train|tram|locomotive|railway)\b/, AFLOAT = /\b(\w*boat|ship|submarine|ferry|yacht|barge|canoe|kayak|dinghy|raft|jet ?ski|swimmer)\b/;
 
@@ -47,6 +47,10 @@ export function asLine(res, words, name) {
 /** the course a sketch's one body runs along, on the sketch's own numbers: { scene, bare: true when its speeds were chosen here } or null */
 export function lineCourse(res, words) {
   const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, is0 = res.things?.[0]?.is || 'block', is = is0 === 'ship' ? 'cargo ship' : is0, g = v('g') || 9.8, m = v('m'), given = (s) => (res.values || []).some((q) => q.sym === s && fin(q.value) && !q.assumed && (s !== 'm' || q.given !== false)), thing = { id: is, is, ...(given('m') ? { mass: m } : {}) };
+  // (a toy car is a toy; a boy on a scooter is the boy)
+  if (is === 'car' && /\btoy car\b/.test(words)) return lineCourse({ ...res, things: [{ ...res.things[0], is: 'toy car' }] }, words); { const kid = /\b(boy|girl|child) on (?:a|an|his|her|the) (?:push |kick )?scooter\b/.exec(words); if (kid && (is === 'scooter' || is === kid[1])) return lineCourse({ ...res, things: [{ ...res.things[0], is: `${kid[1]} on a scooter` }] }, words); };
+  // (down a slope whose angle nobody said: one steep enough for the speed it gains, with no angle written on it)
+  if (res.setup === 'steady_run' && v('a') > 0 && v('a') < 7 && v('s') > 0 && v('s') < 400 && /\bdown (?:an?|the|his|her|its) (?:[a-z]+ )?(?:ramp|slope|hill|track|slide|plank)\b/.test(words)) { const way = lineCourse({ ...res, setup: 'slope_down', values: [...res.values, { sym: 'theta', value: Math.asin(v('a') / g) / RAD }] }, words); if (way) return { ...way, noAngle: true, long: false, told: undefined }; }
   if (res.setup === 'steady_run') return lineCourse({ ...res, setup: 'level' }, words);
   if (res.setup === 'lowest_point') { const L = v('L'), c = 1 - v('v') ** 2 / (2 * g * L); if (!(c >= 0 && c < 0.9994)) return null; return lineCourse({ ...res, setup: 'swing_down', values: [...res.values, { sym: 'theta', value: Math.acos(c) / RAD }] }, words); }
   if (res.setup === 'rolls_down') { const h = v('h'), th = 20, way = lineCourse({ ...res, setup: 'slope_down', values: [...res.values.filter((q) => q.sym !== 'v'), { sym: 'theta', value: th }, { sym: 'a', value: (g * Math.sin(th * RAD)) / (1 + v('c')) }, { sym: 's', value: h / Math.sin(th * RAD) }, { sym: 'u', value: 0 }] }, words); if (way) { way.tall = h; way.long = false; } return way; }
@@ -55,7 +59,7 @@ export function lineCourse(res, words) {
   // how it goes: the speeds and the time the question fixes; else ones that can be watched
   const big = /plane|aircraft|\bjet\b|airliner/.test(is) || VEHICLE.test(is) || RAIL.test(is) || AFLOAT.test(is), room = res.setup === 'upward' || res.setup === 'downward' ? (Math.max(...(objectOf(is)?.size || [2])) < 0.8 ? 2.4 : 6) : /cycl|scooter|bike/.test(is) && !/motor/.test(is) ? 11 : big ? 32 : 4; let u = v('u'), t = v('t'), bare = false; const w = v('v'), s0 = v('s');
   if (res.setup !== 'tilt_slip' && !fin(a)) return null;
-  if (fin(a) && Math.abs(a) < 1e-9) { if (!(u > 0)) { u = /\bhover/.test(words) || res.still ? 0.02 : big ? 9 : 1.6; bare = true; } if (!(t > 0)) t = s0 > 0 ? s0 / u : clamp(room / u, 3, 6); }
+  if (fin(a) && Math.abs(a) < 1e-9) { if (!(u > 0)) { u = /\bhover|\bnot move\b|n['’]t (?:move|budge)/.test(words) || res.still ? 0.02 : big ? 9 : 1.6; bare = true; } if (!(t > 0)) t = s0 > 0 ? s0 / u : clamp(room / u, 3, 6); }
   else if (fin(a) && a < 0) { if (!(u > 0)) { bare = true; u = Math.min(3 * -a, Math.sqrt(2 * -a * room)); } if (!(t > 0)) t = u / -a; }
   else if (fin(a)) { if (!fin(u)) { bare = !fin(w); u = 0; } if (!(t > 0)) t = s0 > 0 ? (Math.sqrt(u * u + 2 * a * s0) - u) / a : fin(w) && w > u ? (w - u) / a : (bare = bare || !given('u') && !/rest|released/.test(words), Math.min(5, (Math.sqrt(u * u + 2 * a * room) - u) / a)); }
   const s = fin(a) ? u * t + 0.5 * a * t * t : 0, stops = fin(a) && a < 0 && Math.abs(u + a * t) < 1e-6 * Math.max(1, u);
@@ -96,7 +100,7 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
     if (B) B.xHi += 1.8;
   }
   // whoever pushes it, behind it with their hands on it
-  if ((set === 'level' || set === 'slope_up') && !res.flat && P > 0 && /\bpush/.test(words) && !VEHICLE.test(b.noun) && !AFLOAT.test(b.noun) && b.family !== 'person' && !((b.size?.top || 1) < 0.25) && out.scene.build) {
+  if ((set === 'level' || set === 'slope_up') && !res.flat && P > 0 && /\bpush/.test(words) && (!VEHICLE.test(b.noun) || /\b(?:person|man|men|woman|people|driver|mechanic|girl|boy|friends?|student)\b(?:[^.]|[.](?=[0-9])){0,20}\bpush(?:es|ing)?\b/.test(words)) && !AFLOAT.test(b.noun) && b.family !== 'person' && !((b.size?.top || 1) < 0.25) && out.scene.build) {
     const build0 = out.scene.build, who = /\b(girl|boy|child|woman|nurse|farmer|student|shopper|robot|elephant|gorilla)\b(?=[^.]{0,30}push(?:es|ing))/.exec(words)?.[1] || 'person';
     out.scene.build = (c) => { build0(c); const f = figureOf(c, makeObjects(c.THREE, c.TEX), who), g = new c.THREE.Group(); g.add(f.o); c.add(g); g.rotation.z = th * 0.0; c.live((t, d, now) => { const p = b.pos(t), back = (b.size?.r || 0.4) + (f.person ? 0.5 : f.L / 2), s = p.x - b.pos(0).x; g.position.set(p.x - along[0] * back, p.y - along[1] * back, p.z || 0); if (f.person) f.live({ act: t > 0 && t < out.tMax ? 'run' : 'stand', dist: (s / f.h) * 0.55, now, pose: { sN: 1.3, sF: 1.3, eN: 0.12, eF: 0.12, aN: 0.04, aF: 0.04, lean: 0.24 } }); else { f.step?.(s); f.live?.({ now }); } }); };
     if (B) B.xLo -= 0.9;
@@ -116,7 +120,7 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
       if (known('P') && res.flat) at(-along[0] * k - len(P) - 0.05, -along[1] * k * 0.4, 1, 0, len(P), word('P', P)); else if (known('P')) at(along[0] * k, along[1] * k, along[0], along[1], len(P), word('P', P)); const back = (f, s, dy) => at(-along[0] * k + out1[0] * dy, -along[1] * k + out1[1] * dy, -along[0], -along[1], len(f), word(s, f));
       if (known('R')) back(R, 'R', 0); if (known('F') && !massless && res.helps) at(along[0] * k - out1[0] * up * 0.75, along[1] * k - out1[1] * up * 0.75, along[0], along[1], len(F), word('F', F)); else if (known('F') && !massless) back(F, 'F', -up * 0.75);
     }
-    if (fin(a) && Math.abs(a) > 1e-9 && !res.quiet) { const s = Math.sign(a), ver = set === 'upward' ? [0, 1] : set === 'downward' ? [0, -1] : along; at(ver[0] ? -out1[0] * 0 + out1[0] * (up + Math.min(reach * 0.34, 0.8)) : -half - reach * 0.35, ver[0] ? out1[1] * (up + Math.min(reach * 0.34, 0.8)) : 0, ver[0] * s, ver[1] * s, reach * 0.55, said('a', Math.abs(a), 'm s^-2'), 'acc'); }
+    if (fin(a) && Math.abs(a) > 1e-9 && !res.quiet) { const s = Math.sign(a), ver = set === 'upward' ? [0, 1] : set === 'downward' ? [0, -1] : along; const over = Math.max(Math.min(up, (b.size?.top ?? 2 * up) - up), 0.05) + Math.min(reach * 0.34, 0.8); at(ver[0] ? out1[0] * over : -half - reach * 0.35, ver[0] ? out1[1] * over : 0, ver[0] * s, ver[1] * s, reach * 0.55, said('a', Math.abs(a), 'm s^-2'), 'acc'); }
     return q;
   };
   return out;

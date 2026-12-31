@@ -11,7 +11,7 @@ import { parachute } from './models3d/parachute.js';
 import { T } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, TAU = Math.PI * 2;
-const n3 = (x) => +Number(x).toPrecision(3);
+const n3 = (x) => +Number(x).toPrecision(4);
 
 /** the course scene of a sketch that is one: its own numbers, found or given; or null */
 export function courseOf(res, words) {
