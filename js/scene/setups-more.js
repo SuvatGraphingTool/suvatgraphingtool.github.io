@@ -12,6 +12,7 @@ import { LINES, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
+import { WIDE } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -214,7 +215,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...WORKS, ...FIRST, ...PAPER,
+  ...WORKS, ...FIRST, ...PAPER, ...WIDE,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */

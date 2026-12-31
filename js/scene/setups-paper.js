@@ -35,7 +35,7 @@ export function inPlain(text) {
 }
 
 /** said another way, where the first reading found nothing: what holds it is a rope along the slope, a force like any other */
-export const relaxed = (s) => roped(s).replace(/\bby (?:means of )?(?:a|the) (?:light |inextensible |taut |tow )*(?:rope|cable|string|chain|wire|tow-?rope|drag lift)(?:,)?(?: which is| that is)? parallel to the (slope|plane|hill|ramp|incline)\b/gi, 'by a force parallel to the $1').replace(/\b(find|calculate|determine|work out|what is) the tension(?: in the (?:rope|cable|string|chain|wire|tow-?rope))?/gi, '$1 the force');
+export const relaxed = (s0) => { const s = roped(s0), r = s.replace(/\bby (?:means of )?(?:a|the) (?:light |inextensible |taut |tow )*(?:rope|cable|string|chain|wire|tow-?rope|drag lift)(?:,)?(?: which is| that is)? parallel to the (slope|plane|hill|ramp|incline)\b/gi, 'by a force parallel to the $1'); return r === s ? s : r.replace(/\b(find|calculate|determine|work out|what is) the tension(?: in the (?:rope|cable|string|chain|wire|tow-?rope))?/gi, '$1 the force'); };
 
 const POINT = '(?:a |the )?(?:points? )?(?:[A-Z],? )?(?:which is |that is )?(\\d+(?:\\.\\d+)?) ?(?:m|metres?) from ([A-Z])\\b';
 /** "hung by two vertical ropes, at A and 1 m from B" → "rests on supports at A and Z, where BZ = 1 m": a beam is a beam, whatever holds it up */

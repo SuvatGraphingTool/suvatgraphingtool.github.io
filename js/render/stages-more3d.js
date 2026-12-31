@@ -88,7 +88,7 @@ export function climbsUp({ words, things, v, like, mover, arrowAt, figureOf, mak
 }
 
 /* ── a smooth run down: a half pipe from lip to lip, or a hill with a dip at its foot, the speed the height gives it ── */
-export function smoothRun({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+export function smoothRun({ partway = null, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const h = v('h'), u = v('u') || 0, V = v('v'), g = v('g') || 9.8; if (![h, V].every(fin) || !(h > 0)) return null;
   const pipe = /half-?\s?pipe|quarter-?\s?pipe|\bbowl\b/.test(words), q = h > 6 ? 6 / h : h < 1.4 ? 1.4 / h : 1, H = h * q, flatL = pipe ? H * 0.7 : H, runL = pipe ? H : H * 2;
   // the shape, from the top at the left: a quarter circle in and one out; or a smooth hill and a level run
@@ -109,7 +109,7 @@ export function smoothRun({ words, things, v, like, mover, arrowAt, figureOf, ma
       c.live((t, done, nw) => { const s = sAt(t), p = spot(s); g.position.set(p.x, p.y + (coaster ? 0.08 : sits ? 0.02 : 0), 0); g.rotation.z = p.th; if (f.person) { const sit = sits || /toboggan|sledge|sled/.test(words); f.live({ act: sit ? 'sit' : 'stand', now: nw, pose: sit ? { hN: 1.45, hF: 1.45, kN: 0.25, kF: 0.25, sN: 0.5, sF: 0.5, eN: 0.5, eF: 0.5, lean: 0.22 } : { hN: 0.75, hF: 0.35, kN: 0.95, kF: 0.75, sN: 1.0, sF: -0.7, eN: 0.35, eF: 0.35, aN: 0.5, aF: 0.5, lean: 0.32 } }); if (sit) lie.position.y = (snow ? 0.3 : 0.06) - 0.06 * f.h; } else f.live?.({ now: nw }); f.spin ? f.spin(s) : f.roll?.(s); });
     },
     forces: (t) => { const p = spot(sAt(t)), w = now(p.y), low = p.y < 0.02 * H, L = 0.35 + (1.5 * w) / Math.max(V, 1e-6), out = [arrowAt(p.x, p.y + 0.9, 0, -1, 0.9, T`m g`, { z: 0.5 })]; if (w > 0.03 * V) out.push(arrowAt(p.x + 0.2 * Math.cos(p.th), p.y + 0.55, Math.cos(p.th), Math.sin(p.th), L, low ? said('v', V, 'm s^-1') : T`${n3(w)} [m s^-1]`, { z: 0.5, hue: 'vel' })); return out; },
-    marks: () => [{ x: curve[0][0] - 0.5, y: H, z: 0.6, label: T`${n3(h)} [m]` }, ...(sLow ? [] : [])],
+    marks: () => [{ x: curve[0][0] - 0.5, y: H, z: 0.6, label: T`${n3(h)} [m]` }, ...(partway ? (() => { const y = (H * partway.h) / h, i = curve.findIndex(([, b]) => b <= y), c0 = curve[Math.max(0, i)]; return [{ x: c0[0] + 0.5, y: y + 0.55, z: 0.7, label: `${T`${n3(partway.h)} [m]`} up, ${T`${n3(partway.v)} [m s^-1]`}` }]; })() : [])],
   });
 }
 

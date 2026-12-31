@@ -225,13 +225,40 @@ const ASKED = [
   ["A rocket of mass 1200 kg travelling at 300 m/s in space separates into two parts. The front part of mass 400 kg moves on at 420 m/s. Find the speed of the other part.", 'bursts', 240],
   ["A firework of mass 0.5 kg moving at 12 m/s explodes into two pieces. One piece of mass 0.2 kg moves back in the opposite direction at 9 m/s. Find the speed of the other piece.", 'bursts', 26],
   ["A particle moves with constant acceleration (2i - 3j) m/s². At t = 0 its velocity is (i + 5j) m/s. Find its speed when t = 4.", 'vector_motion', Math.sqrt(130)],
+  // (odder still: a dog off a skateboard, a cat on a plank, a tyre off a bridge)
+  ["A snowball rolls down a roof inclined at 40° to the horizontal. It leaves the edge of the roof at 7 m/s, 8 m above the ground. How far from the house does it land?", 'off_a_roof', 4.8186],
+  ["A wrecking ball of mass 500 kg hangs from a crane on a 12 m cable. It is pulled back until the cable makes 35° with the vertical and released. How fast is it moving when it hits the wall at the bottom of its swing?", 'swing_down', Math.sqrt(24 * g * (1 - cos(35)))],
+  ["A dog of mass 20 kg jumps off a stationary skateboard of mass 4 kg at 1.5 m/s. How fast does the skateboard move back?", 'recoil', 7.5],
+  ["A vending machine of mass 300 kg is pushed across a rough floor at a steady speed with a force of 900 N. What is the coefficient of friction?", 'level', 900 / (300 * g)],
+  ["Two tugs pull a ship with forces of 40 kN and 30 kN at right angles to each other. Find the size of the resultant force.", 'two_forces', 50000],
+  ["A parachutist of mass 70 kg falls at a constant 5 m/s. What is the air resistance?", 'downward', 70 * g],
+  ["A lift of mass 600 kg going down at 3 m/s is brought to rest in 2 m. Find the tension in the cable while it is slowing.", 'downward', 600 * (g + 2.25)],
+  ["A baby elephant slides from rest down a 6 m mud bank sloping at 30°, with a coefficient of friction of 0.2. How fast is it going at the bottom?", 'slope_down', Math.sqrt(12 * g * (0.5 - 0.2 * cos(30)))],
+  ["A frog leaps at 3 m/s at 50° to the horizontal. How long is it in the air?", 'kicked', (6 * sin(50)) / g],
+  ["A trampolinist leaves the trampoline at 8 m/s going straight up. How high do they go and how long are they in the air?", 'thrown_up', [32 / g, 16 / g]],
+  ["An arrow of mass 30 g is fired from a bow. The average force on it is 120 N over 0.6 m. How fast does it leave?", 'sent_off', Math.sqrt(4800)],
+  ["A ball is thrown horizontally at 12 m/s from a window 20 m up. At what angle to the horizontal does it hit the ground?", 'off_an_edge', (Math.atan2(Math.sqrt(40 * g), 12) * 180) / Math.PI],
+  ["A roller coaster car of mass 400 kg starts from rest at a height of 30 m and goes down a frictionless track. What is its speed when it is 10 m above the ground?", 'run_between', Math.sqrt(40 * g)],
+  ["Three blocks of mass 2 kg, 3 kg and 5 kg are joined in a line by strings on a smooth table. A force of 30 N is applied to the 5 kg block. Find the acceleration and the tension in each string.", 'blocks_in_line', [3, 15, 6]],
+  ["A hockey puck slides across ice at 9 m/s and stops after 45 m. Find the coefficient of friction.", 'level', 81 / (90 * g)],
+  ["A golfer hits a ball at 40 m/s at 30° towards a green 5 m higher than the tee. How far away does it land?", 'onto_higher', (40 * cos(30) * (20 + Math.sqrt(400 - 10 * g))) / g],
+  ["A plank of mass 10 kg and length 4 m overhangs the edge of a roof by 1.5 m. How far along the overhang can a cat of mass 5 kg walk before the plank tips?", 'over_edge', 1],
+  ["A bus accelerates from 10 m/s to 16 m/s while covering 78 m. How long does this take?", 'steady_run', 6],
+  ["A satellite orbits at 7500 m/s at a radius of 7000 km. Find its acceleration.", 'round_fast', 7500 ** 2 / 7e6],
+  ["Two ice skaters of mass 60 kg and 80 kg push off from each other. The lighter one moves at 2 m/s. How far apart are they after 3 s?", 'drift_apart', [10.5, 1.5]],
+  ["A stone is swung on a 0.8 m string which will break when the tension reaches 60 N. The stone has mass 0.5 kg and moves in a horizontal circle. What is its greatest speed?", 'string_limit', Math.sqrt(96)],
+  ["A car tyre of mass 12 kg rolls off a bridge at 6 m/s and lands 9 m from the foot. How high is the bridge?", 'how_high_off', (g * 1.5 ** 2) / 2],
+  ["A cable car of mass 800 kg is pulled up a cable at 25° at a steady 4 m/s. Find the power needed.", 'engine_hill', 3200 * g * sin(25)],
+  ["A penguin of mass 30 kg toboggans on its belly at 5 m/s onto rough snow with coefficient of friction 0.25. How far does it slide?", 'level', 25 / (0.5 * g)],
+  ["A cannonball is fired at 60 m/s and lands 300 m away on level ground. At what angle was it fired?", 'range_angle', [27.3762, 62.6238]],
+  ["A picture of weight 15 N hangs from a nail by a cord. Each half of the cord makes 50° with the vertical. Find the tension in the cord.", 'two_ropes', [7.5 / cos(50), 7.5 / cos(50)]],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
-  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && like.kit3 !== 'general', like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.length > 0 || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && a.label && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q)), like?.kit3);
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [

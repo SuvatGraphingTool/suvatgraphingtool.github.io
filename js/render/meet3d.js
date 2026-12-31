@@ -17,7 +17,7 @@ export const onRails = (who) => { const n = Object.values(who?.names || {}); ret
 export function meet(f, who, { like, mover, space = false }) {
   const tMax = f.tMax, ids = ['A', 'B'], x0 = { A: f.xA, B: f.xB }, v = { A: f.velA, B: f.velB }, m = { A: f.mA, B: f.mB }, q = {}, W = who.words;
   for (const n of ids) { const noun = who.names[n] || null, [L, h] = who.sizeOf(noun || '', m[n]); q[n] = { n, noun, L, h, s: 1 }; }
-  const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|skat\w*|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), small = big < 0.62;
+  const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|skat(?!eboard)\w*|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), small = big < 0.62;
   // (a run is as long as the engine's own numbers make it; shown whole where that is a few of their lengths, else shortened)
   const T = Array.from({ length: 81 }, (_, i) => (tMax * i) / 80), all = ids.flatMap((n) => T.map((t) => x0[n](t))), D = Math.max(...all) - Math.min(...all), k = Math.min(1, (small ? 7 : road ? 5.5 : 6.5) * Math.max(big, 0.12) / Math.max(f.shot ? 6 * Math.max(...T.map((t) => Math.abs(f.xA(t)))) : D, 1e-6)), top = small ? 0.92 : 0;
   // (what is fired starts inside what fires it, and is soon out of the picture)
@@ -51,7 +51,7 @@ export function meet(f, who, { like, mover, space = false }) {
         if (i && fg && alike && !fg.spin) who.turned(THREE, b);   // (two alike: told apart by their colours)
         // which way it faces: the way it sets off; at rest, a vehicle has its back to what is coming, anything alive looks at it
         if (fg?.step) { const bx = new THREE.Box3().setFromObject(b); b.position.x -= (bx.min.x + bx.max.x) / 2; }   // (an animal is as long as its nose)
-        const u0 = v[n](0), dir = Math.abs(u0) > 1e-9 ? Math.sign(u0) : f.apart ? (f.shot || i === 0 ? 1 : -1) : ROAD.test(o.noun || '') || i === 0 ? 1 : -1, live = !!(fg?.person || fg?.step);
+        const u0 = v[n](0), dir = Math.abs(u0) > 1e-9 ? Math.sign(u0) : f.apart ? (f.shot || i === 0 || fg?.step ? 1 : -1) : ROAD.test(o.noun || '') || i === 0 ? 1 : -1, live = !!(fg?.person || fg?.step);
         if (!fg?.person) b.rotation.y = dir < 0 ? Math.PI : 0;
         const round = fg?.ball || /\b(ball|marble|coconut|melon|watermelon|orange|apple|pumpkin|cabbage|grapefruit|snowball|bead|conker)\b/.test(o.noun || ''); if (round) { b.position.y = -o.h / 2; g.position.y = o.h / 2; }
         c.live((t, done, now) => {
