@@ -19,6 +19,12 @@ const DONE = { throw: 'thrown', kick: 'kicked', drop: 'dropped', fire: 'fired', 
 const SENT = /\b(?:thrown|kicked|fired|launched|projected|hit|tossed|shot|struck|catapulted|comes out|leaves|squirts?|sprayed)\b/i;
 export function plainly(s0) {
   let s = String(s0);
+  // "turns 33 times a minute": so many turns a minute
+  s = s.replace(/\b(turns|spins|rotates|revolves|spinning|turning|rotating)(?: round)?(?: at)? ([\d.]+) (?:times|turns|revolutions) (?:a|per|each|every|in one|in a) (minute|second)\b/gi, (m, w, n, p) => `${w} at ${p.toLowerCase() === 'second' ? +n * 60 : n} rev/min`);
+  // "stays in it": they go on as one
+  s = s.replace(/\b(?:stays|remains|lodges|gets stuck|ends up|comes to rest) (?:stuck |lodged |embedded )?(?:in|inside) (it|the (?!air|water)[a-z]+)\b/gi, 'sticks in $1').replace(/([\d.]+ ?k?N) of (thrust|lift|drag|friction|resistance|tension)\b/gi, 'a $2 of $1');
+  // "at 28 m/s at 35°", and nothing to say from what: above the horizontal
+  if (SENT.test(s) && !/slope|plane|incline|horizontal|vertical|below|bearing|bend|bank/i.test(s)) s = s.replace(/\b(at (?:an angle of )?[\d.]+ ?(?:°|degrees))(?! ?(?:to|above|with|north|south|east|west|of)\b)/i, '$1 above the horizontal');
   // "if I throw a ball at …" → "A ball is thrown at …"
   s = s.replace(/\b(?:if |when |suppose |say )?(?:i|we|you|he|she|they|someone|somebody|(?:an?|the) (?:man|woman|boy|girl|person|child|student|player|footballer|golfer|kid|goalkeeper|keeper|striker|farmer|teacher|knight|giant)|(?:an? |the )?(?!and |it |that |the |an? )[a-z]+(?=['’a-z]* (?:throw|kick|drop|fire|shoot|launch|toss|roll))) (throw|kick|drop|fire|shoot|launch|hit|push|pull|release|toss|roll|slide)s? (an?|the|my|his|her|your) ((?:[\d.]+ ?k?g )?(?:[a-z-]+ ){0,2}?[a-z-]+)(?= (?:at|from|off|up|down|straight|vertically|horizontally|with|along|over|out|into)\b)/i, (m, v, a, noun) => `${/^an?$/i.test(a) ? a : 'a'} ${noun} is ${DONE[v.toLowerCase()]}`);
   // "a dropped phone to fall 1.5 m" → "a phone is dropped from a height of 1.5 m"
@@ -47,7 +53,7 @@ export function plainly(s0) {
   s = s.replace(/\b(icy|frozen|ice) (slope|hill|ramp)\b/i, (m) => (/smooth|rough|friction/i.test(s) ? m : `smooth ${m}`));
   s = s.replace(/^(ball|stone|rock|car|bike|block|box|crate|bullet|arrow|golf ball|football|cricket ball|skier|train|lift|rocket|coin|book|egg|cat|dog|particle)(?= )/i, (m) => `A ${m.toLowerCase()}`).replace(/^(?=[\d.]+ ?kg [a-z])/i, 'A ');
   // the question said on the end of what is told: a sentence of its own
-  s = s.replace(/([^.?!,;])[,;]? (?=(?:find|calculate|work out|determine|how (?:far|fast|high|long|much|deep)|what (?:is|was|are|will|speed|force|height))\b(?! (?:it|he|she) (?:is|was|had)\b))/gi, (m, a, i, all) => (i < 12 || /\b(?:to|and|or|from|of|out|know|says?|in)$/i.test(all.slice(0, i + 1)) ? m : `${a}. `));
+  s = s.replace(/([^.?!,;])[,;]? (?=(?:find|calculate|work out|determine|how (?:far|fast|high|long|much|deep)|what (?:is|was|are|will|speed|force|height))\b(?! (?:it|he|she) (?:is|was|had)\b))/gi, (m, a, i, all) => (i < 12 || /\b(?:to|and|or|from|of|out|know|says?|in|by|at|for|with|on)$/i.test(all.slice(0, i + 1)) ? m : `${a}. `));
   s = s.replace(/(^|[.?!] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); return /[.?!]$/.test(s) ? s : `${s}.`;
 }
 

@@ -396,13 +396,28 @@ const ASKED = [
   ["A lorry accelerates at 3 m/s². A lamp hangs from the roof of its cab by a wire. What angle does the wire make with the vertical?", 'hangs_back', 17.0205],
   ["A light elastic string of natural length 2 m and modulus 40 N is stretched by 0.5 m. Find the energy stored.", 'stretched_out', 2.5],
   ["A tram starts from rest and accelerates at 1.5 m/s² to a speed of 12 m/s. It travels at 12 m/s for 45 s and then decelerates at 2 m/s² to rest. Find the total time.", 'stages', 59],
+  ["A hamster runs in a wheel of radius 8 cm at 0.6 m/s. How many times does the wheel turn in a minute?", 'turned_by', 71.6197],
+  ["A knight of mass 90 kg on a 500 kg horse gallops at 12 m/s. What is their total kinetic energy?", 'carried_energy', 42480],
+  ["A tennis ball is hit horizontally at 30 m/s from a height of 2.5 m. Does it clear a net 0.9 m high that is 12 m away?", 'clears_it', 1.716],
+  ["A footballer kicks a ball at 20 m/s at 40° to the ground. Will it go over a 3 m high fence 25 m away?", 'clears_it', 7.9306],
+  ["A fly lands on the rim of a record of radius 15 cm that turns 33 times a minute. How fast is the fly moving?", 'rim_speed', [3.45575, 0.518363]],
+  ["A 20 kg child slides down a 3 m high slide and reaches the bottom at 5 m/s. How much energy is lost to friction?", 'lost_on_way', 338],
+  ["A bullet of mass 10 g is fired at 400 m/s into a 2 kg block of wood at rest on a smooth table and stays in it. How fast do they move afterwards?", 'combine', 1.99005],
+  ["A uniform beam of length 8 m and weight 200 N is supported at its ends. A man of weight 700 N stands 2 m from one end. Find the reactions at the supports.", 'beam_loads', [625, 275]],
+  ["A uniform plank 6 m long of mass 20 kg rests on two supports, each 1 m from each end. A boy of mass 45 kg stands in the middle. Find the reactions.", 'beam_loads', [318.5, 318.5]],
+  ["A javelin is thrown at 28 m/s at 35° from a height of 1.8 m. Find the distance it travels.", 'kicked', 77.6637],
+  ["A spring stretches 4 cm when a 200 g mass hangs from it. How far does it stretch with a 500 g mass?", 'same_spring', 0.1],
+  ["A spring stretches by 6 cm under a load of 3 N. What load stretches it by 10 cm?", 'same_spring', 5],
+  ["A rocket of mass 5000 kg has engines giving 80000 N of thrust. What is its acceleration at lift-off?", 'upward', 6.2],
+  ["A roundabout in a playground has radius 2 m. A child on the edge moves at 3 m/s. How many times does it turn each minute?", 'turned_by', 14.3239],
+  ["A golf ball is hit at 40 m/s at 30° to the horizontal. A tree 10 m tall stands 60 m away. By how much does the ball clear the tree?", 'clears_it', 9.94102],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['weight_on_spring', 'rests_on', 'collide'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum bob/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum bob/.test(q) || ['lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
