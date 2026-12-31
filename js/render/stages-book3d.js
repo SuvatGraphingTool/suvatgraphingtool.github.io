@@ -73,17 +73,18 @@ export function upWall({ words, v, like, mover, arrowAt, figureOf, makeObjects }
 
 /* ── held on an upright door or wall by a push into it: four forces, and it stays where it is ── */
 export function onWall({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const [W, P, N, Fr] = ['W', 'P', 'N', 'F'].map((s) => v(s)); if (![W, P, N, Fr].every(fin)) return null; const noun = things[0]?.is || 'block', fridge = /fridge|refrigerator/.test(words), mag = /magnet/.test(noun), y = 1.25, top = Math.max(W, P, N, Fr), L = (q) => clamp((0.62 * q) / top, 0.2, 0.62); let deep = 0.12;
-  return like('on-a-wall', 4, [mover('A', '', 4, () => ({ x: -0.06, y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.2, top: 0.3 } })], {
+  const [W, P, N, Fr] = ['W', 'P', 'N', 'F'].map((s) => v(s)); if (![W, P, N, Fr].every(fin)) return null; const noun = things[0]?.is || 'block', fridge = /fridge|refrigerator/.test(words), mag = /magnet/.test(noun), y = mag || fridge ? 1.25 : 1.35, top = Math.max(W, P, N, Fr), L = (q) => clamp((0.62 * q) / top, 0.2, 0.62), Lx = (q) => clamp((0.4 * q) / top, 0.16, 0.4), slip = v('a') > 1e-6 ? v('a') : 0, yAt = (t) => y - (slip ? 0.85 * (Math.max(0, t - 1) / 3) ** 2 : 0); let deep = 0.12;
+  return like('on-a-wall', 4, [mover('A', '', 4, (t) => ({ x: -0.06, y: yAt(t) }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.2, top: 0.3 } })], {
     backdrop: 'room', mood: 'evening', ruler: false, room: { home: fridge ? 'kitchen' : 'living', x0: -3, x1: 2.4, back: -2.6, front: 4, h: 2.7, stand: null }, ink: INK, box: { xLo: -1.25, xHi: 1.05, yLo: 0.35, yHi: 2.1 }, cam: { fit: true, frame: 1.05, yaw: 24, pitch: 6, fov: 36, lookY: 0.5, lim: 60 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), white = K.paint(0xe9edef);
       if (fridge) { const b = K.rounded(0.72, 1.9, 0.8, 0.03, white); b.position.set(0.37, 0.98, -0.1); c.add(b); const gap = K.mesh(new THREE.BoxGeometry(0.01, 0.012, 0.8), K.matt(0x7e878d)); gap.position.set(0.008, 0.72, -0.1); c.add(gap); for (const [Y, h] of [[1.55, 0.42], [0.55, 0.22]]) { const q = K.rounded(0.045, h, 0.035, 0.012, K.M.steel || K.paint(0x9aa4ab)); q.position.set(-0.035, Y, -0.42); c.add(q); } }
       else { const b = K.rounded(0.3, 2.5, 1.5, 0.01, K.matt(0xb9c4b4, { roughness: 0.95 })); b.position.set(0.16, 1.25, -0.4); c.add(b); }
       const f = figureOf(c, O, noun, { kg: v('m') }), g = new THREE.Group(); f.o.scale.multiplyScalar(0.3 / Math.max(f.L, f.h, 1e-4)); const bx = new THREE.Box3().setFromObject(f.o), ctr = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3()); f.o.position.sub(ctr); g.add(f.o); if (mag || sz.z < sz.x * 0.6) { g.rotation.y = -Math.PI / 2; deep = sz.z; } else deep = sz.x; g.position.set(-deep / 2, y, 0); c.add(g);
+      if (slip) c.live((t) => { g.position.y = yAt(t); });
       if (!mag) { const hand = c.person(false, 'person'); hand.scale.setScalar(1.76); hand.position.set(-deep - 0.86, 0, 0.02); c.add(hand); c.live((t, d, now) => hand.userData.animate?.({ act: 'stand', now, pose: { sN: 1.45, sF: 1.3, eN: 0.12, eF: 0.2, aN: 0.12, aF: -0.12 } })); }
     },
-    forces: () => [arrowAt(-deep / 2, y - 0.16, 0, -1, L(W), said('W', W, 'N'), { z: 0.1 }), arrowAt(-deep / 2, y + 0.16, 0, 1, L(Fr), said('F', Fr, 'N'), { z: 0.1 }), arrowAt(-deep - 0.06 - L(P), y - 0.05, 1, 0, L(P), said('P', P, 'N'), { z: 0.16 }), arrowAt(-deep * 0.5, y + 0.07, -1, 0, L(N) + deep * 0.5 + 0.06, said('N', N, 'N'), { z: 0.16 })],
+    forces: (t) => { const y = yAt(t); return [arrowAt(-deep / 2, y - 0.16, 0, -1, L(W), said('W', W, 'N'), { z: 0.1 }), arrowAt(-deep / 2, y + 0.16, 0, 1, L(Fr), said('F', Fr, 'N'), { z: 0.1 }), arrowAt(-deep - 0.06 - Lx(P), y - 0.09, 1, 0, Lx(P), said('P', P, 'N'), { z: 0.2 }), arrowAt(0.02, y + 0.09, -1, 0, Lx(N) + deep + 0.08, said('N', N, 'N'), { z: 0.2 })]; },
     marks: () => (fin(v('mu')) ? [{ x: -0.95, y: 1.95, z: 0.1, label: said('mu', v('mu'), ''), bare: true }] : []),
   });
 }
