@@ -75,7 +75,7 @@ const swings = (s) => s.replace(/\bswing ([\d.]+ ?m) long\b/gi, 'swing of length
 const journeys = (s) => s.replace(/\b([\d.]+ ?k?m) (north|south|east|west)\b/gi, '$1 due $2').replace(/\band then\b/gi, 'then').replace(/\bfrom where (?:it|he|she|they) (?:started|began|set off)\b/gi, 'from its starting point');
 
 /** "at a steady speed" says only that the force is the weight, where the height and the time are given */
-const steady = (s) => (/\bpower\b/i.test(s) && /\b(?:lifts?|raises?|hoists?)\b/i.test(s) && !re(V).test(s) ? s.replace(/,? at (?:a )?(?:steady|constant|uniform) (?:speed|rate|velocity)\b/gi, '').replace(/\ba load of (?=[\d.]+ ?kg)/gi, 'a load of mass ') : s);
+const steady = (s) => (/\bpower\b/i.test(s) && /\b(?:lifts?|raises?|raising|hoists?|heaves?|winch(?:es)?)\b/i.test(s) && !re(V).test(s) ? s.replace(/,? at (?:a )?(?:steady|constant|uniform) (?:speed|rate|velocity)\b/gi, '').replace(/\ba load of (?=[\d.]+ ?kg)/gi, 'a load of mass ') : s);
 
 /** "my dog runs at 8 m/s and the postman …": any dog */
 const mine = (s) => s.replace(/\b(?:my|his|her|our|their) (?=(?:dog|cat|brother|sister|friend|dad|mum|car|bike)\b)/gi, 'a ').replace(/\ban? ([\d.]+ ?m) head ?start\b/gi, 'a head start of $1');

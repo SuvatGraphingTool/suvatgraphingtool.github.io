@@ -1,0 +1,10 @@
+// whose.js — of two bodies in one question, which one a number is said of: the one in front or the one pulled behind it
+/* which of two is the one in front and which is pulled behind it: what each is called, for the numbers said of it */
+const HAULED = /caravan|trailer|horse ?box|barge|sledge|sled|sleigh|cart|wagon|plough|log|carriage|glider|trolley|boat/, HAULS = /car|van|lorry|truck|tractor|bus|jeep|locomotive|engine|train|tug|horse|pony|dog|motorbike|quad bike/;
+export function inTow(t) { const has = new RegExp(`\\b(?:${HAULED.source})\\b`).test(t), sorted = has ? { back: HAULED, front: HAULS } : null; if (sorted) return sorted; const m = new RegExp(`\\b(${HAULS.source})\\b[^.]{0,40}?\\b(?:is|being) (?:towed|pulled|dragged|hauled)[^.]{0,30}? by (?:an?|the) (?:[a-z-]+ )?(${HAULS.source})\\b`).exec(t), a = /\b(?:tows?|towing|pulls?|pulling|drags?|hauls?|hauling) (?:an?|the|another|its|two|\d) (?:[a-z-]+ )?([a-z]+)/.exec(t)?.[1]; return m && m[1] !== m[2] ? { back: new RegExp(m[1]), front: new RegExp(m[2]) } : a && HAULS.test(a) && !new RegExp(`^\\W*(?:an?|the) (?:[a-z-]+ )?${a}\\b`).test(t) ? { back: new RegExp(a), front: new RegExp(HAULS.source.split('|').filter((w) => w !== a).join('|')) } : { back: /(?!)/, front: /(?!)/ }; }
+/** 'front', 'back' or null: "800 kg trailer", "300 N on the caravan", "the resistance on the caravan is 300 N", "a car of mass 1200 kg" */
+export function whose(n, front, back) {
+  const V = `(${back.source}|${front.source})`, is = (w) => (!w ? null : back.test(w) ? 'back' : 'front'), post = n.post.replace(/^[a-z]+\b\s*/, ''), own = n.pre.split(/[\d]|[.;](?!\d)/).at(-1);
+  const here = n.kind === 'mass' ? new RegExp(`^(?:[a-z-]+ )?${V}\\b`).exec(post)?.[1] : new RegExp(`^(?:(?:acts?|acting) )?(?:on|to|for) (?:the |a )?${V}\\b(?! (?:and|&) (?:the )?${V})`).exec(post)?.[1]; if (here && !(n.kind === 'mass' && /^(?:and|is|with)\b/.test(post))) return is(here);
+  const all = [...own.matchAll(new RegExp(`\\b${V}\\b`, 'g'))]; if (all.length > 1 && /^ (?:and|&) (?:the |a |its )?$/.test(own.slice(all.at(-2).index + all.at(-2)[0].length, all.at(-1).index))) return null; return all.length ? is(all.at(-1)[1]) : null;
+}

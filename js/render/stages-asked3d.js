@@ -5,7 +5,7 @@ import { quantityText as said } from './sketch2d.js';
 import { seaAround } from './stages3d.js';
 import { riverBoat } from './models3d/roadsters.js';
 
-const fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
 
 export function askedCourse(res) {
   const v = get(res), is = res.things?.[0]?.is || 'car'; if (res.setup !== 'within_limit') return null;
@@ -197,5 +197,76 @@ export function inLiquid({ words, things, v, like, mover, arrowAt, figureOf, mak
     },
     forces: (t) => { const p = y(t); return [arrowAt(0, p - 0.07, 0, -1, len(W), only(W, 'N'), { z: 0.26 }), ...(D > 0 ? [arrowAt(P > 0 ? -0.05 : 0, p + 0.07, 0, 1, len(D), `drag ${only(D, 'N')}`, { z: 0.26 })] : []), ...(P > 0 ? [arrowAt(D > 0 ? 0.05 : 0, p + 0.07, 0, 1, len(P), `upthrust ${only(P, 'N')}`, { z: 0.26 })] : []), ...(a > 1e-6 ? [{ ...arrowAt(-0.42, p + 0.1, 0, -1, 0.25, said('a', a, 'm s^-2'), { z: 0.2 }), hue: 'acc' }] : [])]; },
     marks: () => [],
+  });
+}
+
+/* ── a wheelbarrow held up by its handles, resting on its wheel ── */
+export function barrowLift({ v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [W, P, R, d, L] = ['W', 'P', 'R', 'd', 'L'].map((q) => v(q)); if (![W, P, R, d, L].every((q) => fin(q) && q > 0)) return null; const tilt = -0.16, span = 1.42, wx = 0.95, wy = 0.19, big = Math.max(W, P, R), len = (f) => 0.25 + (0.55 * f) / big, at = (k, up = 0) => ({ x: wx - span * k * Math.cos(tilt) + up * Math.sin(-tilt) * 0, y: wy - span * k * Math.sin(tilt) + up }), hand = at(1, 0.34), mid = at(d / L, 0.42);
+  return like('barrow', 4, [mover('A', '', 4, () => ({ x: 0, y: 0.5 }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0, r: 0.4, top: 0.4 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -1.35, xHi: 1.75, yLo: -0.1, yHi: 2.05 }, cam: { fit: true, frame: 1.05, yaw: 16, pitch: 7, fov: 38, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 22, { back: 13, trees: 26, seed: 57 }));
+      const f = figureOf(c, O, 'wheelbarrow'), g = new THREE.Group(), k = 1.12; f.o.scale.multiplyScalar(k); f.o.position.set(-0.7 * k, -0.19, 0); g.add(f.o); g.position.set(wx, wy, 0); c.add(g);
+      // (how far each is from the wheel, laid out on the grass: the weight's nearer, the handles' further)
+      const chalk = K.matt(0xf7f4ea, { roughness: 1 }), rule = (a, b, z) => { const q = K.rounded(Math.abs(b - a), 0.012, 0.022, 0.004, chalk); q.position.set((a + b) / 2, 0.012, z); c.add(q); for (const x of [a, b]) { const e = K.rounded(0.022, 0.012, 0.14, 0.004, chalk); e.position.set(x, 0.012, z); c.add(e); } }; rule(mid.x, wx, 0.6); rule(hand.x, wx, 1.05);
+      const p = figureOf(c, O, 'person'); p.o.position.set(hand.x - 0.2, 0, 0); c.add(p.o); c.live((t, q, now) => { const u = Math.min(1, t / 0.9), s = u * u * (3 - 2 * u); g.rotation.z = tilt * s; p.live({ act: 'stand', now, pose: { sN: 0.42 - 0.06 * s, sF: 0.38 - 0.06 * s, eN: 0.12 + 0.1 * s, eF: 0.12 + 0.1 * s, aN: 0.16, aF: 0.16, lean: -0.3 * (1 - s) - 0.05, hN: 0.35 * (1 - s) + 0.1, hF: 0.2 * (1 - s) - 0.12, kN: 0.6 * (1 - s) + 0.1, kF: 0.5 * (1 - s) + 0.1, head: 0.05 } }); });
+    },
+    forces: () => [arrowAt(hand.x, hand.y + 0.03, 0, 1, len(P), said('P', P, 'N'), { z: 0.4 }), arrowAt(mid.x, mid.y, 0, -1, len(W), only(W, 'N'), { z: 0.4 }), arrowAt(wx + 0.02, 0.02, 0, 1, len(R), only(R, 'N'), { z: 0.4 })],
+    marks: () => [{ x: (wx + mid.x) / 2, y: 0.02, z: 0.75, label: only(d, 'm'), small: true, bare: true }, { x: hand.x + 0.3, y: 0.02, z: 1.2, label: only(L, 'm'), small: true, bare: true }],
+  });
+}
+
+/* ── off the same place, one let fall and one sent down after it: drawn side by side, each to its own clock ── */
+export function twoDown({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [t1, t2, h, u] = ['t1', 't2', 'h', 'u'].map((q) => v(q)), g = v('g') || 9.8; if (![t1, t2, h, u].every((q) => fin(q) && q > 0)) return null; const H = 6.2, k = H / h, tMax = t1 + 0.7, noun = things[0]?.is || 'stone', cliff = /\bcliff\b/.test(words), yA = (t) => Math.max(0, H - 0.5 * g * t * t * k), yB = (t) => (t > t2 ? 0 : H - (u * t + 0.5 * g * t * t) * k), xA = 0.75, xB = 1.75, sp = (q) => 0.35 + (1.0 * q) / Math.max(g * t1, u + g * t2);
+  return like('two-down', tMax, [mover('A', '', tMax, (t) => ({ x: xA, y: yA(t) + 0.12 }), (t) => ({ x: 0, y: t < t1 ? -g * t : 0 }), { size: { lift: 0, r: 0.12, top: 0.15 } }), mover('B', '', tMax, (t) => ({ x: xB, y: yB(t) + 0.12 }), (t) => ({ x: 0, y: t < t2 ? -(u + g * t) : 0 }), { second: true, size: { lift: 0, r: 0.12, top: 0.15 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -2.4, xHi: 3.5, yLo: 0, yHi: H + 1.3 }, cam: { fit: true, frame: 1.16, lean: 0, yaw: 16, pitch: 5, fov: 38, lookY: 0.48, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 26, { back: 13, trees: 28, seed: 91 }));
+      if (cliff) { const cols = [0xa39079, 0x94836e, 0xb09c83, 0x8a7a67].map((q) => K.matt(q, { roughness: 1, flatShading: true })), rn = K.rng(17); let y = 0, i = 0; while (y < H) { const hh = Math.min(H - y, 0.3 + 0.4 * rn()); for (let z = -3; z < 1.6;) { const w = 0.7 + 0.9 * rn(), b = K.rounded(3, hh * 0.985, w * 0.99, 0.03, cols[(i++ * 7 + Math.floor(rn() * 4)) % 4]); b.position.set(-1.2 - 0.08 * rn(), y + hh / 2, z + w / 2); c.add(b); z += w; } y += hh; } const gr = K.rounded(3.1, 0.08, 5, 0.02, K.matt(0x86ad5c, { roughness: 1 })); gr.position.set(-1.25, H + 0.02, -0.6); c.add(gr); }
+      else { const wall = K.rounded(2.6, H, 3, 0.02, K.matt(0xb9694c, { roughness: 1 })), roof = K.rounded(2.85, 0.14, 3.25, 0.02, K.matt(0xe6e0d4)); wall.position.set(-1.05, H / 2, -0.6); roof.position.set(-1.05, H - 0.03, -0.6); c.add(wall, roof); const glass = K.matt(0x5f7889, { roughness: 0.2 }), frame = K.matt(0xf2efe6); for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const a = K.rounded(0.72, 0.95, 0.05, 0.01, frame), b = K.rounded(0.6, 0.83, 0.06, 0.01, glass); a.position.set(-1.65 + i * 1.2, 0.95 + j * 1.45, 0.9); b.position.set(-1.65 + i * 1.2, 0.95 + j * 1.45, 0.905); c.add(a, b); } }
+      const p = figureOf(c, O, 'person'); p.o.scale.multiplyScalar(0.55); p.o.position.set(-0.05, H + 0.04, 0.2); c.add(p.o); c.live((t, d, now) => p.live({ act: 'stand', now, pose: { sN: 1.5, sF: 0.4, eN: 0.1, eF: 0.3, aN: 0.05, aF: 0.08, hN: 0.05, hF: -0.05, kN: 0.05, kF: 0.05, lean: -0.05, head: -0.2 } }));
+      for (const i of [0, 1]) { const f = figureOf(c, O, noun, { second: i > 0 }), s = 0.26 / Math.max(f.h, f.L), q = new THREE.Group(); f.o.scale.multiplyScalar(s); f.o.position.y = (-f.h * s) / 2; q.add(f.o); c.add(q); c.live((t) => q.position.set(i ? xB : xA, (i ? yB(t) : yA(t)) + 0.13, 0)); }
+    },
+    forces: (t) => [...(t > 0.08 && t < t1 ? [arrowAt(xA, yA(t), 0, -1, sp(g * t), only(g * t, 'm s^-1'), { z: 0.2, hue: 'vel' })] : []), ...(t < t2 ? [arrowAt(xB, yB(t), 0, -1, sp(u + g * t), only(u + g * t, 'm s^-1'), { z: 0.2, hue: 'vel' })] : [])],
+    marks: (t) => [{ x: xA, y: H + 0.55, z: 0.1, label: 'dropped', small: true, bare: true }, { x: xB + 0.25, y: H + 0.55, z: 0.1, label: 'thrown', small: true, bare: true }, ...(t >= t1 ? [{ x: xA - 0.1, y: 0.62, z: 0.3, label: only(t1, 's'), small: true, bare: true }] : []), ...(t >= t2 ? [{ x: xB + 0.2, y: 0.62, z: 0.3, label: only(t2, 's'), small: true, bare: true }] : [])],
+  });
+}
+
+/* ── raised by magic: whoever does it, arms out, and the thing going up with nothing holding it ── */
+export function conjured({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const h = v('h'), m = v('m'); if (!(h > 0)) return null; const tMax = v('t') > 0 ? clamp(v('t'), 2, 9) : 5, k = Math.min(1, 5 / h) * Math.max(1, 1.4 / h), H = h * k, y = (t) => 0.04 + (H * clamp(t, 0, tMax)) / tMax, g = v('g') || 9.8;
+  const named = /\b(?:an?|the) (?:[\d.]+ ?kg )((?:[a-z]+ )?[a-z]+?)\b(?=,| [\d.]+ ?m\b| (?:up|through|to|of|by|off|into|from|at)\b)/.exec(words)?.[1] || /\b(?:an?|the) ((?:[a-z]+ )?[a-z]+) (?:of|with a) mass\b/.exec(words)?.[1], noun = named || things[0]?.is || 'box', who = /\bwitch|sorceress|fairy\b/.test(words) ? 'woman' : 'man', robe = /witch/.test(words) ? 0x3b2a4a : /fairy/.test(words) ? 0xd98cb3 : 0x3a4a9a;
+  return like('conjured', tMax, [mover('A', '', tMax, (t) => ({ x: 0.7, y: y(t) }), () => ({ x: 0, y: H / tMax }), { size: { lift: 0.4, r: 0.6, top: 0.9 } })], {
+    backdrop: 'field', mood: 'evening', ruler: false, box: { xLo: -2.6, xHi: 2.7, yLo: 0, yHi: H + 1.7 }, cam: { fit: true, frame: 1.04, yaw: 14, pitch: 6, fov: 38, lookY: 0.46, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 24, { back: 13, trees: 30, seed: 33 }));
+      const f = figureOf(c, O, noun, { kg: m }), s = clamp(1.05 / Math.max(f.h, f.L), 0.3, 2.4); f.o.scale.multiplyScalar(s); const q = new THREE.Group(); q.add(f.o); c.add(q);
+      const p = figureOf(c, O, who), cloth = K.matt(robe, { roughness: 0.95, side: THREE.DoubleSide }); p.o.position.set(-1.15, 0, 0); c.add(p.o);
+      if (!/telekine|\bjedi\b|superhero/.test(words)) { const gown = K.mesh(new THREE.CylinderGeometry(0.17, 0.4, 1.4, 28, 1, true), cloth), brim = K.mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.02, 32), cloth), hat = K.mesh(new THREE.ConeGeometry(0.155, 0.5, 28), cloth), band = K.mesh(new THREE.CylinderGeometry(0.153, 0.16, 0.05, 28), K.matt(0xe8b93a)); gown.position.set(-1.15, 0.72, 0); brim.position.set(-1.13, 1.7, 0); hat.position.set(-1.13, 1.95, 0); band.position.set(-1.13, 1.73, 0); c.add(gown, brim, hat, band); }
+      // the spell: motes going round what it holds up, and up with it
+      const glow = new THREE.MeshBasicMaterial({ color: 0xffe08a }), motes = Array.from({ length: 26 }, (_, i) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.018 + 0.014 * ((i * 7) % 5) / 5, 10, 8), glow); o.castShadow = false; c.add(o); return o; });
+      c.live((t, d, now) => { const Y = y(t); q.position.set(0.7, Y, 0); q.rotation.z = 0.03 * Math.sin(now * 1.3); motes.forEach((o, i) => { const a = now * (0.7 + (i % 3) * 0.2) + i * 2.4, r = 0.62 + 0.16 * Math.sin(i * 1.7); o.position.set(0.7 + r * Math.cos(a), Y + 0.1 + 0.9 * ((i * 0.37 + now * 0.12) % 1), r * Math.sin(a)); }); const up = clamp((Y + 0.4 - 1.3) / 2.2, -0.5, 1); p.live({ act: 'stand', now, pose: { sN: 1.5 + up, sF: 1.3 + up, eN: 0.12, eF: 0.15, aN: 0.12, aF: 0.12, hN: 0.12, hF: -0.12, kN: 0.05, kF: 0.05, lean: 0.03, head: -0.25 * up } }); });
+    },
+    forces: (t) => (m > 0 ? [arrowAt(1.45, y(t) + 0.75, 0, -1, 0.95, only(m * g, 'N'), { z: 0.3 })] : []),
+    marks: () => [{ x: 0.7, y: 0.03, z: 0.9, label: 'start', small: true }, { x: 2.25, y: H + 0.04, z: 0, label: only(h, 'm') }],
+  });
+}
+
+/* ── something that goes through a wall, as a ghost does: the wall stands, and it comes out of the other side ── */
+export function throughWall({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const m = v('m'), u = v('v'); if (!(u > 0)) return null; const tMax = 6, span = 5.2, x = (t) => -span / 2 + (span * clamp(t, 0, tMax)) / tMax, noun = things[0]?.is || 'ghost', p = v('p'), E = v('Ek') ?? v('E');
+  return like('through-wall', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y: 0.05 }), () => ({ x: u, y: 0 }), { size: { lift: 0.8, r: 0.5, top: 1.7 }, line: true })], {
+    backdrop: 'field', mood: 'evening', ruler: false, box: { xLo: -3.3, xHi: 3.9, yLo: 0, yHi: 2.9 }, cam: { fit: true, frame: 1.04, yaw: 13, pitch: 8, fov: 38, lookY: 0.46, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 24, { back: 13, trees: 28, seed: 77 }));
+      const cols = [0xb4583f, 0xa64f38, 0xbd6549, 0x9c4933].map((q) => K.matt(q, { roughness: 1 })), rows = 14, bh = 0.15; const mortar = K.rounded(0.27, rows * bh, 2.42, 0.01, K.matt(0xcfc5b4, { roughness: 1 })); mortar.position.set(0, (rows * bh) / 2, -1.0); c.add(mortar);
+      for (let i = 0; i < rows; i++) for (let j = 0; j < 9; j++) { const w = 0.385, z = -2.0 + j * 0.4 + (i % 2) * 0.2, q = K.rounded(0.3, bh - 0.016, w, 0.012, cols[(i * 5 + j * 3) % 4]); if (z > 0.05) continue; q.position.set(0, (i + 0.5) * bh, z); c.add(q); } const cap = K.rounded(0.42, 0.08, 2.6, 0.02, K.matt(0xd8d0c2)); cap.position.set(0, rows * bh + 0.04, -1.0); c.add(cap);
+      const f = figureOf(c, O, noun), s = clamp(1.6 / Math.max(f.h, 0.2), 0.4, 3); f.o.scale.multiplyScalar(s); f.o.traverse((q) => { if (q.isMesh) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = 0.86; } }); c.add(f.o);
+      c.live((t, d, now) => { f.o.position.set(x(t), 0.1 + 0.05 * Math.sin(now * 2), 0); f.roll?.(x(t)); });
+    },
+    forces: (t) => [arrowAt(x(t) + 0.35, 1.15, 1, 0, 1.0, only(u, 'm s^-1'), { z: 0.4, hue: 'vel' })],
+    marks: (t) => [...(m > 0 ? [{ x: x(t), y: 1.95, z: 0, label: only(m, 'kg'), small: true, bare: true }] : []), ...(fin(p) ? [{ x: x(t), y: 2.3, z: 0, label: said('p', p, 'kg m s^-1'), bare: true }] : fin(E) ? [{ x: x(t), y: 2.3, z: 0, label: said('E', E, 'J'), bare: true }] : [])],
   });
 }
