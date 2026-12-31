@@ -64,6 +64,8 @@ export function castOf(words, can) {
   // ("the 50 kg skater moves off": said again by its mass, the first of that mass is one too)
   for (const o of out) if (!o.noun) o.noun = out.find((q) => q !== o && q.noun && q.kg === o.kg)?.noun || null;
   if (out.length > 1 && out.some((o) => !o.noun)) { const two = /\btwo\s+((?:[a-z-]+\s+){0,2}?[a-z-]+s)\b/.exec(t), n = two && (pictured(two[1], can) || pictured(two[1].split(' ').at(-1).replace(/s$/, ''), can)), n1 = n && n.replace(/(?<!s)s$/, ''); if (n1 && !out.some((o) => o.noun && !n1.endsWith(o.noun) && !o.noun.endsWith(n1))) for (const o of out) o.noun = n1; }
+  // ("two ice skaters of mass 60 kg and 75 kg": each of them is one skater)
+  if (/\btwo\b/.test(t)) for (const o of out) if (/[a-z]{3}(?<!s)s$/.test(o.noun || '') && new RegExp(`\\btwo\\b[^.]*\\b${o.noun}\\b`).test(t)) { const one = pictured(o.noun.slice(0, -1), can); if (one) o.noun = one; }
   return out;
 }
 

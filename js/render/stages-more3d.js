@@ -15,7 +15,7 @@ const said = (s, x, u) => quantityText(s, x, u), bare = (x, u) => quantityText('
 
 /* ── inside a drum going round: a dryer or a washing machine with its door off, or a big wheel ── */
 export function drumRound({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const r = v('r'), w = v('omega'), m = v('m'), g = v('g') || 9.8, Rb = v('R'), Nt = v('N'); if (![r, w, m].every(fin) || !(r > 0) || !(w > 0)) return null;
+  const r = v('r'), w = v('omega'), m = v('m'), g = v('g') || 9.8, Rb = v('R'), Nt = v('N'); if (![r, w].every(fin) || !(r > 0) || !(w > 0)) return null;
   const wheel = r > 1.6 || /\bwheel\b/.test(words), k = wheel ? Math.min(1, 6 / r) : r < 0.3 ? 0.3 / r : r > 0.7 ? 0.7 / r : 1, R = r * k, turn = TAU / w, slow = turn < 1.6 ? 1.6 / turn : turn > 7 ? 7 / turn : 1, tMax = clamp(turn * slow * 2.25, 3.6, 16), noun = things[0]?.is || (wheel ? 'person' : 'sock');
   const cy = wheel ? R + 0.9 : 0.12 + Math.max(0.42, R + 0.14), a = (t) => -Math.PI / 2 + (w * clamp(t, 0, tMax)) / slow, ps = (t, q = R) => ({ x: q * Math.cos(a(t)), y: cy + q * Math.sin(a(t)) }), P = (t) => ps(t, wheel ? R : R - 0.02), big = m * (g + w * w * r), half = Math.max(0.36, R + 0.1);
   return like('drum', tMax, [mover('A', '', tMax, P, (t) => ({ x: -w * r * Math.sin(a(t)), y: w * r * Math.cos(a(t)) }), { noPath: false, size: { lift: 0, r: 0.08, top: 0.08 } })], {
@@ -40,7 +40,7 @@ export function drumRound({ words, things, v, like, mover, arrowAt, figureOf, ma
       const seat = wheel ? new THREE.Group() : null; if (seat) { const pod = K.paint(0x2f77b5), fl = K.rounded(1.2, 0.08, 1.0, 0.03, pod), bk = K.rounded(1.2, 0.5, 0.07, 0.03, pod); fl.position.y = -1.95; bk.position.set(0, -1.7, -0.5); seat.add(fl, bk); for (const x of [-0.56, 0.56]) { const p = K.mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.95, 8), K.M.steel); p.position.set(x, -0.98, -0.45); p.rotation.x = 0.0; seat.add(p); } const bar = K.mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 8).rotateZ(Math.PI / 2), K.M.steel); bar.position.z = -0.45; seat.add(bar); f.o.position.y = -1.9; q.add(seat); }
       c.live((t, done, now) => { const p = P(t); spin.rotation.z = a(t); q.position.set(p.x, p.y, wheel ? 0 : -0.06); if (!wheel) q.rotation.z = a(t) + Math.PI / 2; f.live?.({ act: 'stand', now }); });
     },
-    forces: (t) => { const p = P(t), u = a(t), s = Math.sin(u), low = s < -0.94, top = s > 0.94, up = low || wheel, len = (F) => R * (0.22 + (0.72 * Math.abs(F)) / big), z = wheel ? 0.8 : 0.16, out = [arrowAt(p.x, p.y, 0, -1, len(m * g), low || top ? said('m g', m * g, 'N') : T`m g`, { z })];
+    forces: (t) => { if (!fin(m)) { const p = P(t), u = a(t), o = [arrowAt(p.x, p.y, -Math.sin(u), Math.cos(u), R * 0.42, said('v', v('v'), 'm s^-1'), { z: 0.9, hue: 'vel' })]; if (fin(v('a')) && /accelerat/.test(words)) o.push(arrowAt(p.x, p.y, -Math.cos(u), -Math.sin(u), R * 0.36, said('a', v('a'), 'm s^-2'), { z: 0.9, hue: 'acc' })); return o; } const p = P(t), u = a(t), s = Math.sin(u), low = s < -0.94, top = s > 0.94, up = low || wheel, len = (F) => R * (0.22 + (0.72 * Math.abs(F)) / big), z = wheel ? 0.8 : 0.16, out = [arrowAt(p.x, p.y, 0, -1, len(m * g), low || top ? said('m g', m * g, 'N') : T`m g`, { z })];
       if ((low && fin(Rb)) || (top && fin(Nt))) { const F = low ? Rb : Nt; if (Math.abs(F) > 1e-9) out.push(arrowAt(p.x, p.y, 0, up === F > 0 ? 1 : -1, len(F), said(low ? 'R' : 'N', Math.abs(F), 'N'), { z })); } return out; },
     marks: () => [{ x: 0, y: cy - R, label: 'lowest point', small: true }],
   });
