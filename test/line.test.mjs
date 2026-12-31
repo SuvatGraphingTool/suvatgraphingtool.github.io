@@ -737,13 +737,46 @@ const ASKED = [
   ["A 900 kg car hits a wall at 20 m/s and stops in 80 cm. Find the average force on the car.", 'level', 225000],
   ["Three forces (2i + 3j) N, (4i - j) N and (-i + 2j) N act on a particle. Find the resultant force.", 'vector_three', [5, 4]],
   ["An iceberg of density 920 kg/m³ floats in sea water of density 1025 kg/m³. What fraction of it is under water?", 'float_part', 0.897561],
+  ["A drawbridge of mass 800 kg and length 6 m is hinged at one end and held horizontal by a vertical chain at the other end. Find the tension in the chain.", 'held_level', 3920],
+  ["Two ice hockey players of masses 80 kg and 100 kg skate towards each other at 5 m/s and 3 m/s and hold on to each other. Find their speed afterwards.", 'combine', 0.5555556],
+  ["A train passes a signal at 10 m/s and a second signal 600 m further on at 20 m/s. Find its acceleration and the time between the signals.", 'steady_run', [0.25, 40]],
+  ["A particle moves so that its displacement is s = t³ - 6t² + 9t metres. Find its acceleration when t = 4.", 'varying', 12],
+  ["A balloon rises vertically at 6 m/s. When it is 40 m above the ground a sandbag is released. How long does the sandbag take to reach the ground?", 'let_go_moving', 3.534249],
+  ["A lorry of mass 12 tonnes climbs a hill of inclination 5° at a constant 15 m/s. The resistance is 2000 N. Find the power of its engine.", 'engine_hill', 183742.7],
+  ["A pendulum swings from rest at a height of 20 cm above its lowest point. Find its speed at the lowest point.", 'swing_down', 1.979899],
+  ["A stone is thrown up at 20 m/s from the edge of a cliff 60 m high. Find its speed when it hits the sea.", 'off_a_height', 39.69887],
+  ["A boy of mass 40 kg stands on a skateboard and throws a 2 kg ball forwards at 8 m/s. Find his recoil speed.", 'recoil', 0.4],
+  ["A box is pushed across a rough floor at constant speed by a force of 60 N. How much work is done in moving it 5 m?", 'work_along', 300],
+  ["The brakes of a bicycle give a force of 120 N. The bike and rider have a mass of 80 kg. How far does the bicycle travel before stopping from 9 m/s?", 'level', 27],
+  ["A satellite orbits the Earth once every 90 minutes at a radius of 6650 km. Find its speed in km/s.", 'once_round', 7737.626],
+  ["A uniform ladder of mass 20 kg and length 5 m leans against a smooth wall at 60° to the rough ground. Find the friction force at the ground.", 'ladder', 56.58033],
+  ["A girl kicks a ball at 18 m/s at 35° to the ground. How far away does it land?", 'kicked', 31.06739],
+  ["A 60 g egg is dropped from 3 m on to a pillow and stops in 0.2 s. Find the average force the pillow exerts on it, including the effect of its weight.", 'drop_stopped', 2.888435],
+  ["A tug pulls two barges of masses 3000 kg and 2000 kg in a line with a force of 4000 N. Resistances are 500 N on each barge. Find the acceleration and the tension in the rope between the barges.", 'tow_pair', [0.6, 1700]],
+  ["A cyclist travels 12 km in 40 minutes. What is the average speed in m/s?", 'steady_pace', 5],
+  ["A spring of natural length 20 cm stretches to 26 cm when a 3 N weight is hung on it. Find the spring constant.", 'spring_length', 50],
+  ["A gun fires a shell at 300 m/s at 30° to the horizontal. Find the greatest height and the range.", 'kicked', [1147.959, 7953.295]],
+  ["A wrecking ball of mass 500 kg hangs from a 12 m cable and is pulled back until the cable is at 40° to the vertical. Find the speed at the bottom of its swing.", 'swing_down', 7.417975],
+  ["A bag of flour of mass 1.5 kg is on a shelf 2 m high. How much gravitational potential energy does it have?", 'height_energy', 29.4],
+  ["A dog runs after a ball at 8 m/s. The ball is 12 m ahead rolling away at 5 m/s. How long before the dog catches it?", 'chase', 4],
+  ["A trampolinist leaves the trampoline at 7 m/s. How long is she in the air before landing on it again?", 'thrown_up', 1.428571],
+  ["A crate of mass 30 kg is pulled along a rough floor by a rope at 25° above the horizontal with tension 100 N. The coefficient of friction is 0.3. Find the acceleration.", 'pull', 0.5036442],
+  ["A car travels at 25 m/s for 40 s then slows steadily to rest in 10 s. Find the total distance travelled.", 'stages', 1125],
+  ["A husky pulls two sledges of masses 40 kg and 30 kg in a line with a force of 90 N. The resistances are 10 N and 8 N. Find the acceleration and the tension between the sledges.", 'tow_pair', [1.028571, 38.85714]],
+  ["A glass of mass 0.3 kg falls 0.8 m on to a tiled floor and is brought to rest in 0.01 s. Find the average force on it.", 'drop_stopped', [121.7339, 118.7939]],
+  ["A lion chases a zebra at 15 m/s. The zebra is 40 m ahead and runs at 12 m/s. How long before the lion catches it?", 'chase', 13.33333],
+  ["A bus passes a tree at 20 m/s and another tree 150 m further on at 10 m/s. Find its deceleration.", 'steady_run', -1],
+  ["A sledge is dragged at a steady speed across the snow by a force of 80 N. How much work is done in pulling it 25 m?", 'work_along', 2000],
+  ["A ball is thrown down at 5 m/s from the edge of a roof 40 m high. Find the time it takes to reach the ground.", 'off_a_height', 2.392135],
+  ["A brick of mass 2 kg falls 5 m and hits the ground, stopping in 0.05 s. Find the average force on it.", 'drop_stopped', [415.5798, 395.9798]],
+  ["The brakes on a car of mass 1200 kg give a force of 6000 N. How far does it travel before stopping from 20 m/s?", 'level', 40],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['pulley', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'conical', 'hanging_spring', 'pulley_table'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum bob/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings)/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [

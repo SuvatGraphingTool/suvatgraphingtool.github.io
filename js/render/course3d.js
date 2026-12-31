@@ -2360,7 +2360,24 @@ export function buildCourse(c, plan) {
     // (the axle, back from the muzzle along the barrel; the wheels are as tall as that puts it above the ground, near enough)
     const ax = mx - Math.cos(a) * 0.95, ay = my - Math.sin(a) * 0.95, bx = mx - Math.cos(a) * L, by = my - Math.sin(a) * L, R = low ? clamp(ay, 0.16, 0.5) : 0.42, foot = low ? 0.05 : ay - R + 0.05;
     const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, Math.max(foot + 0.06, ay - 0.24), 0.17], [ax - 1.35, foot, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
-    g.add(O.build({ parts })); g.scale.set(k * way, k, k); g.position.set(p.x, p.y, p.z || 0); c.add(g);
+    // (fired from a wall or a cliff top: the gun on its wheels on the walk behind the edge, its muzzle at the edge — not
+    // sunk into the stone with only its muzzle showing — and no more than two and a half times its size, so that it reads as a gun)
+    const kk = low ? k : clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.018, 1, 2.6), lift = low ? 0 : Math.max(0, -foot * kk);   // (the walk it stands on is the level it fires from)
+    g.add(O.build({ parts })); g.scale.set(kk * way, kk, kk); g.position.set(p.x, p.y + lift, p.z || 0); c.add(g);
+    // the shot: a flash at the muzzle and a cloud of white smoke rolling out of it along the barrel, rising, thinning
+    const mz = new THREE.Vector3(p.x + way * mx * kk, p.y + lift + my * kk, p.z || 0), dir = new THREE.Vector3(way * Math.cos(a), Math.sin(a), 0);
+    const flash = mesh(new THREE.SphereGeometry(0.35 * kk, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }), false); c.add(flash);
+    const puffs = [...Array(9)].map((_, i) => { const m = mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 1, transparent: true, opacity: 0, depthWrite: false }), false); c.add(m); return { m, d: 0.6 + i * 0.55, up: 0.1 + (i % 3) * 0.12, z: ((i * 37) % 7 - 3) * 0.12, s: 0.55 + (i % 4) * 0.18 }; });
+    c.live((t) => {
+      const u = t - b.t0;
+      flash.visible = u >= 0 && u < 0.12; if (flash.visible) { flash.position.copy(mz).addScaledVector(dir, 0.3 * kk); flash.material.opacity = 0.9 * (1 - u / 0.12); flash.scale.setScalar(1 + u * 8); }
+      for (const q of puffs) {
+        const on = u >= 0 && u < 3.2; q.m.visible = on; if (!on) continue;
+        const e = 1 - Math.exp(-u * 2.2), grow = (0.35 + e * 1.4) * q.s * kk;
+        q.m.position.copy(mz).addScaledVector(dir, q.d * e * kk).add(new THREE.Vector3(0, (q.up * e + u * 0.25) * kk, q.z * kk));
+        q.m.scale.setScalar(grow); q.m.material.opacity = 0.85 * Math.max(0, 1 - u / 3.2);
+      }
+    });
   }
 
   /** A plane: a high-winged twin-engined carrier, its hatch where what it drops leaves it. */

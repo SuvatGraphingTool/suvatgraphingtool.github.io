@@ -693,7 +693,8 @@ export function sceneLike(result, { title = '' } = {}) {
     const q = [];
     const add = (x0, x1, y0, y1, z0 = -1, z1 = 1) => q.push({ x0, x1, y0, y1, z0, z1 });
     for (const c of cranes) add(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
-    for (const b of bodies) { const p0 = b.pos(0), r = b.family === 'plane' ? 22 : b.size?.r || 0.3; add(p0.x - r, p0.x + r, p0.y - (b.family === 'plane' ? 6 : r), p0.y + (b.family === 'plane' ? 14 : b.size?.top || 0.6)); }
+    // (a plane opens at a third of the picture's width, the sky round it — not so close the camera is in its wing)
+    for (const b of bodies) { const p0 = b.pos(0), r = b.family === 'plane' ? 70 : b.size?.r || 0.3; add(p0.x - r, p0.x + r, p0.y - (b.family === 'plane' ? 30 : r), p0.y + (b.family === 'plane' ? 22 : b.size?.top || 0.6)); }
     return q;
   })();
   const lead = 0.35;
