@@ -495,7 +495,7 @@ stage and the hand; the places are in `js/render/wonder3d/scenes/` and, flat, in
 |---|---|---|---|
 | The ball that can’t hit you | energy | how far back the ball is, and a push | it stops at your nose |
 | Pull your arms in | angular momentum | how far in the weights come | you spin faster and nobody pushed |
-| Hold up a piano with one hand | friction round a post | the turns of the rope | 2256 N becomes 5 N |
+| Hold up a piano with one hand | friction round a post | the turns of the rope | 2256 N becomes 8 N |
 | The egg you can’t break | impulse | how hard it is thrown, and at what | a sheet stops it whole |
 | Walk to the bell | momentum | how far you walk | three metres of steps, one of progress |
 | The drum that won’t come | moments | the rope’s angle | pull it towards you and it rolls away |
@@ -507,8 +507,8 @@ stage and the hand; the places are in `js/render/wonder3d/scenes/` and, flat, in
 | The race nobody can fix | rolling | the tilt of the ramp | a marble ties with a bowling ball |
 | The block that spins | momentum | how far off the middle it is hit | it spins as well, and rises just as high |
 
-Eight stand in the hall, all but the wheel with a drawing of its own on the blackboard. The other five are out of doors,
-on three sides of one yard: the piano and the race at the harbour stores, the drum on the quay, the bucket and the racket at the farm (`PLACE` in `scenes/index.js`).
+Four stand in the hall (the ball, the arms, the two balls and the wheel). The other nine are out of doors,
+on three sides of one yard: the piano, the race and the block at the harbour stores, the drum, the trolley and the spring on the quay, the bucket, the racket and the egg at the farm (`PLACE` in `scenes/index.js`).
 A place is fetched only when an experiment in it is opened.
 
 The places, the person and the props are modelled in Blender (`tools/blender/`), the places’ light baked there in Cycles

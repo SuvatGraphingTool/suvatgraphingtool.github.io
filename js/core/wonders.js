@@ -131,10 +131,10 @@ function rope(k) {
     cols: ['Time', 'Piano above the mat', 'Pull at the piano', 'Pull at your hand'], units: ['m', 'N', 'N'], dp: [2, 0, 1], hot: [2],
     vals: (t) => [y(t), pull(t), handN(t)],
     beats: [
-      { t: 0, h: 'The catch is on', say: `A steel catch holds the piano. The rope${N ? `, ${words.toLowerCase()} of it,` : ' runs straight past the post, with no turns,'} and its end is in your hand.` },
+      { t: 0, h: 'The catch is on', say: `A steel catch holds the piano. The rope ${N ? `goes ${words.toLowerCase()} round the post` : 'runs straight past the post'}, and its end is in your hand.` },
       { t: free, h: 'Set free', say: `You pull the lever and the piano’s whole weight comes on to the rope.`, eq: M`W = mg = ${n(kg)} × ${n(g)} = ${num(W, 0)} [N]` },
-      ...(holds ? [{ t: ROPE.ease + ROPE.down / 2, h: 'Down it comes', say: `You let the rope out and the piano comes down as slowly as you like. The rope presses on the wood and the wood grips it. Every whole turn leaves only one part in ${num(share, 1)} of the pull that came in, and then the next turn does the same to that.` },
-        { t: tMax, h: 'In your hand', say: `${words} take ${M`${num(W, 0)} [N]`} down to ${M`${N1(left)} [N]`}${left < 12 ? `, about the weight of ${left < 1.6 ? 'an apple' : `${num(left, 0)} apples`}` : ''}. The post is doing the rest.`, eq: M`${num(W, 0)}/${num(share, 1)}^${n(N)} = ${N1(left)} [N]` }]
+      ...(holds ? [{ t: ROPE.ease + ROPE.down / 2, h: 'Down it comes', say: `You let the rope out and the piano comes down as slowly as you like. The rope presses on the post and the post grips it. Every whole turn leaves only one part in ${num(share, 1)} of the pull that came in, and then the next turn does the same to that.` },
+        { t: tMax, h: 'In your hand', say: `${words} ${N === 1 ? 'takes' : 'take'} ${M`${num(W, 0)} [N]`} down to ${M`${N1(left)} [N]`}${left < 12 ? `, about the weight of ${left < 1.6 ? 'an apple' : `${num(left, 0)} apples`}` : ''}. The post is doing the rest.`, eq: M`${num(W, 0)}/${num(share, 1)}^${n(N)} = ${N1(left)} [N]` }]
         : [{ t: Math.min(land, tMax), h: 'Too much to hold', say: `To hold it you would have to pull with ${M`${num(left, 0)} [N]`}, and a hand can manage about ${M`${n(grip)} [N]`}. So the rope runs, and the piano is on the mat after ${sec(land - free)}.` }]),
     ],
     work: [{ f: 'What one whole turn divides the pull by', s: M`mu = ${n(mu)}`, r: M`k = ${num(share, 2)}` }, { f: M`T = W/k^n`, s: M`${num(W, 0)}/${num(share, 2)}^${n(N)}`, r: M`${N1(left)} [N]` }, ...(holds ? [] : [{ f: M`W - F k^n = ma`, s: M`${num(W, 0)} - ${n(grip)} × ${num(Math.exp(mu * angle), 2)} = ${n(kg)}a`, r: M`a = ${num(a, 2)} [m s^-2]` }])] });

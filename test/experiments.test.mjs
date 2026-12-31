@@ -236,8 +236,8 @@ console.log('\nBeyond SUVAT (js/core/wonders.js)');
   ok(near((s.turn(4.001) - s.turn(3.999)) / 0.002, s.w(s.r(4)), 1e-3), 'and the angle turned through is what the spin adds up to');
   // the rope
   const r3 = W.rope({ g, turns: 3 }).f, r1 = W.rope({ g, turns: 1 }).f, r0 = W.rope({ g, turns: 0 }).f;
-  ok(near(r3.left, 230 * g * Math.exp(-0.3 * 6.5 * Math.PI), 1e-9) && r3.holds && !r1.holds && !r0.holds, 'the rope: W e^(−μθ) is left for the hand; three turns hold, one does not');
-  ok([r0, r1].every((f) => near(230 * g - f.vals(f.free + 0.1)[0], 230 * f.a, 1e-6) && near(f.y(f.land), 0, 1e-9)), 'slipping, the rope pulls less than the weight by ma, and the piano reaches the mat');
+  ok(near(r3.left, 230 * g * Math.exp(-0.3 * 6 * Math.PI), 1e-9) && r3.holds && !r1.holds && !r0.holds, 'the rope: W e^(−μθ) is left for the hand; three turns hold, one does not');
+  ok([r0, r1].every((f) => near(230 * g - f.vals(f.free + 0.1)[1], 230 * f.a, 1e-6) && near(f.y(f.land), 0, 1e-9)), 'slipping, the rope pulls less than the weight by ma, and the piano reaches the mat');
   // the little ball on the big one: momentum through the knock, restitution, and higher than it fell; alone, lower
   const st = W.stack({ g }).f, lone = W.stack({ g, both: 0 }).f, M_ = 0.62, m_ = 0.045;
   ok(near(M_ * st.u1 - m_ * st.v, M_ * st.bigUp + m_ * st.up, 1e-9) && near(st.up - st.bigUp, 0.9 * (st.u1 + st.v), 1e-9), 'the two balls: momentum is kept in the knock, and they part at e times the speed they met');

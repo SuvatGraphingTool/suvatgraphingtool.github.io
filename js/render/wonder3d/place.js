@@ -56,6 +56,12 @@ function kept(mat, lm, range, mirror) {
   mat.customProgramCacheKey = () => `${mirror ? 'kept-mirror' : 'kept'}${range.toFixed(3)}`;
   return mat;
 }
+/** The stores' loading gantry hangs over the middle of the yard: facing the water or the farm, it would be a black bar in the sky. */
+function noGantry(geo) {
+  const g = geo.index ? geo.clone() : geo, pos = g.attributes.position, ix = g.index; if (!ix) return g; const keep = [];
+  for (let i = 0; i < ix.count; i += 3) { const v = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!v.every((k) => pos.getY(k) > 4.8 && Math.abs(pos.getX(k)) < 2.6 && Math.abs(pos.getZ(k)) < 5.2)) keep.push(...v); }
+  g.setIndex(keep); return g;
+}
 /** Put a place up: its mesh, each material lit by the kept light, and the floor that shines if it has one. */
 export function makePlace(THREE, P, pack, pics, lm, range, mirror) {
   const group = new THREE.Group(); let floor = null; lm.channel = 1; const shade = { value: P.shade };
@@ -68,7 +74,7 @@ export function makePlace(THREE, P, pack, pics, lm, range, mirror) {
       if (bumps) { mat.normalMap = pics[bumps]; mat.normalScale.set(deep, deep); }
       if (/leaf|blade/.test(p.material)) mat.envMapIntensity = 0.8; else kept(mat, lm, range, polished ? { ...mirror, size: 'uSize' } : null);
     }
-    const m = new THREE.Mesh(p.geometry, mat); m.receiveShadow = true; m.name = p.material; group.add(m); if (polished) floor = m;
+    const m = new THREE.Mesh(P.turn && p.material === 'iron' ? noGantry(p.geometry) : p.geometry, mat); m.receiveShadow = true; m.name = p.material; group.add(m); if (polished) floor = m;
   }
   group.rotation.y = P.turn; return { group, floor, shade };
 }
