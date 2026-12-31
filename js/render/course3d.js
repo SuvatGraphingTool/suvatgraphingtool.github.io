@@ -207,6 +207,9 @@ export function buildCourse(c, plan) {
   // offside edge), the central reservation round mid, carriageway B (the other way) from B0 to B1, towards the camera;
   // the crash barriers at far (beyond A's hard shoulder) and near (beyond B's)
   const HW = { lanes: 3, laneWidth: 3.65, centralBarrier: true, hardShoulder: true, crashBarrier: true, signs: true, lighting: true, traffic: 'light', ...(plan.road?.hw || {}) };
+  // (driving −x the motorway is turned end for end about the middle of the motion, so that the vehicle's carriageway,
+  // keeping left, is the near one: its hard shoulder by the camera, what goes out of its left side coming towards it)
+  const mwBack = plan.road?.kind === 'motorway' && things.some((b) => b.drives && b.vel(b.t0 + 0.01).x < -1e-6);
   const MW = (() => { const n = HW.lanes, lane = HW.laneWidth, sh = HW.hardShoulder ? 3.3 : 0.6, res = HW.centralBarrier ? 1.45 : 1.0, A1 = -lane / 2, A0 = A1 + n * lane, mid = A0 + res, B0 = mid + res, B1 = B0 + n * lane; return { n, lane, sh, A1, A0, mid, B0, B1, far: A1 - sh - 0.6, near: B1 + sh + 0.6 }; })();
   // (how far back from its straight line a cliff's edge bends, along it: the coast curving back to the land each side of the motion)
   const coastBend = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
@@ -827,11 +830,12 @@ export function buildCourse(c, plan) {
     if (plan.road?.kind === 'motorway') {
       // the verges of a motorway: mown grass beyond each crash barrier, a cutting's bank rising behind the near one, a
       // post-and-rail boundary fence along the far one; nothing wild grows between the two
-      mown(MW.near + 0.3, MW.near + 4); mown(MW.far - 4, MW.far - 0.3); bare.push([MW.far - 12, MW.near + 6]);
+      const O = mwBack ? { far: -MW.near, near: -MW.far } : MW;   // (turned end for end: its far edge is where the other carriageway's was)
+      mown(O.near + 0.3, O.near + 4); mown(O.far - 4, O.far - 0.3); bare.push([O.far - 12, O.near + 6]);
       const post = planks(0.2, 1, 0x7d6448), rail = planks(2, 0.2, 0x8a6e50);
-      for (let x = Math.ceil(xa / 3) * 3; x < xb; x += 3) c.add(at(rbox(0.12, 1.3, 0.12, 0.01, post), x, 0.65, MW.far - 6));
-      for (const y of [0.55, 1.05]) c.add(at(rbox(L, 0.12, 0.04, 0.01, rail), xm, y, MW.far - 6));
-      bare.farm = MW.far - 12;
+      for (let x = Math.ceil(xa / 3) * 3; x < xb; x += 3) c.add(at(rbox(0.12, 1.3, 0.12, 0.01, post), x, 0.65, O.far - 6));
+      for (const y of [0.55, 1.05]) c.add(at(rbox(L, 0.12, 0.04, 0.01, rail), xm, y, O.far - 6));
+      bare.farm = O.far - 12;
       return bare;
     }
     // (an airfield: mown grass from the far side of its terminal to well this side of the runway, nothing grown on it; the farmland beyond)
@@ -1957,7 +1961,13 @@ export function buildCourse(c, plan) {
       for (let k = -7; k <= 7; k++) if (Math.abs(k) > 2) app.push([th - 300, 1.5, z0 + k * 1.5]);
       glows(app, 0xfff6e6, 5);
       const stands = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 1, 6), std({ color: 0xe8642a, roughness: 0.7 }), 30), M4 = new THREE.Matrix4(), Sc = new THREE.Vector3(1, 1, 1), Q = new THREE.Quaternion(), V = new THREE.Vector3();
-      for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; stands.setMatrixAt(i, M4.compose(V.set(th - d, h / 2, z0), Q, Sc.set(1, h, 1))); } g.add(stands);
+      for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; stands.setMatrixAt(i, M4.compose(V.set(th - d, h / 2, z0), Q, Sc.set(2, h, 2))); } g.add(stands);
+      // (by day they are their frames: a grey bar across each mast that the five lamps sit on, and the long crossbar at
+      // 300 m — a line of them reaching out of the grass towards the plane, which reads as the way in to a runway)
+      { const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.2, 5.4), std({ color: 0x6a6e72, metalness: 0.4, roughness: 0.5 }), 31);
+        for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; bars.setMatrixAt(i, M4.compose(V.set(th - d, h + 0.02, z0), Q, Sc.set(1, 1, 1))); }
+        bars.setMatrixAt(30, M4.compose(V.set(th - 300, 1.52, z0), Q, Sc.set(1, 1, 22.6 / 5.4))); g.add(bars);
+        for (const sz of [-1, 1]) for (const k of [4.5, 10.5]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.5, 6), std({ color: 0xe8642a, roughness: 0.7 })); m.position.set(th - 300, 0.75, z0 + sz * k); g.add(m); } }
       // (the centre line's flush lights, every 15 m: seen only at night)
       if (night) { const cl = []; for (let x = th + 15; x < x1; x += 15) cl.push([x, -0.3, z0]); glows(cl, 0xfffaf0, 2.2); }
       // the PAPI: four boxes on the left of the approach beside the aiming point, two showing white and two red to a plane on the glide path
@@ -2240,6 +2250,7 @@ export function buildCourse(c, plan) {
       const car = sedan(THREE, { color: col }), o = group(car.o); o.rotation.y = dir < 0 ? Math.PI : 0; g.add(o);
       c.live((t) => { const x = xs + dir * v * t; o.position.set(x, 0, z); if (car.spin) car.spin(dir * x); });
     }
+    if (mwBack) { g.position.set(plan.box.xLo + plan.box.xHi, 0, 0); g.rotation.y = Math.PI; }   // (end for end about the motion's middle: x → its mirror, z → −z)
     return g;
   }
   /** A railway along x: ballast, timber sleepers every 0.65 m, two steel rails at standard gauge on chairs. */
@@ -2293,6 +2304,7 @@ export function buildCourse(c, plan) {
     const reach = (m, a, q) => { dv.set(q[0] - a[0], q[1] - a[1], q[2] - a[2]); const L = dv.length(); m.position.set(...a); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(yA, dv.normalize()); };
     c.live((t) => {
       const p = b.pos(t), f = b.face(t);
+      if (b.vscaleAt && !hung) g.scale.setScalar(b.vscaleAt(t));
       g.position.set(p.x, p.y, p.z); turn(g, hung ? { dir: f.dir, rz: 0 } : f);   // (hung from four slings it stays level, and falls so)
       // (parked side on, its window to where the throw goes: turned about the window, which stays where the engine has it)
       if (b.parked) { g.position.set(b.parked.x, p.y, b.parked.z); g.rotation.set(0, b.parked.turn, 0); }
@@ -2310,7 +2322,7 @@ export function buildCourse(c, plan) {
   }
   function vehicle(b, v) {
     c.add(v.o);
-    c.live((t) => { const p = b.pos(t), f = b.face(t); v.o.position.set(p.x, p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
+    c.live((t) => { const p = b.pos(t), f = b.face(t); if (b.vscaleAt) v.o.scale.setScalar(b.vscaleAt(t)); v.o.position.set(p.x, p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
   }
 
   /** A train: an open wagon (its floor 1.2 m up, where the one who rides it stands), a locomotive ahead, a wagon behind. */
