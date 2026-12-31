@@ -6,7 +6,7 @@ import { quantityText } from './sketch2d.js';
 import { T, num } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const n3 = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u), INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
+const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u), INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
 
 /* ── three blocks on a smooth bench, a string between each and the next, the first one pulled ── */
 export function inLine({ v, like, mover, arrowAt }) {

@@ -9,7 +9,7 @@ import { objectOf } from '../scene/objects.js';
 import { airliner, lightPlane } from './models3d/airliner.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
-const n3 = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true });
+const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true });
 const INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
 const said = (s, x, u) => quantityText(s, x, u), bare = (x, u) => quantityText('', x, u).replace(/^[^\d−-]*/, '');
 

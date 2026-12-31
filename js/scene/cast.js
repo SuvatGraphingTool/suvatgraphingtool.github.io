@@ -81,6 +81,8 @@ export function castFor(words, masses, can) {
     const i = list.findIndex((q, j) => !used.has(j) && Math.abs(q.kg - kg) <= 1e-6 * Math.max(1, kg)); if (i < 0) continue;
     used.add(i); if (list[i].noun) out[id] = list[i].noun;
   }
+  // ("hits another at rest": another of the same)
+  const ids = Object.keys(masses), one = ids.find((k) => out[k]), other = ids.find((k) => !out[k]); if (ids.length === 2 && one && other && /\banother (?:one\b|at rest|which|that|just like|identical|the same|stationary(?! [a-z]))/i.test(words)) out[other] = out[one];
   return Object.keys(out).length ? out : null;
 }
 

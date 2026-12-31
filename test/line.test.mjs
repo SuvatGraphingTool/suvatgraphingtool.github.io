@@ -451,6 +451,23 @@ const ASKED = [
   ["A car of mass 1100 kg is parked on a hill of 8°. Find the friction force holding it.", 'grips_slope', 1500.286],
   ["The two halves of a bowstring make an angle of 100° with each other when the archer pulls with a force of 200 N. Find the tension in the string.", 'bow_drawn', 155.57238],
   ["A pebble is thrown horizontally at 9 m/s from a pier 4 m above the sea. How far from the pier does it hit the water?", 'level_off', 8.131571],
+  ["A window cleaner's cradle of mass 150 kg holds a man of mass 85 kg. It is raised by two cables at constant speed. Find the tension in each cable.", 'held_alike', 1151.5],
+  ["A ball rolls along a shelf at 2 m/s and falls off the end. It lands 0.8 m from the foot of the shelf. How high is the shelf?", 'lands_back', 0.784],
+  ["A 1200 kg car travelling at 20 m/s has its brakes applied and stops in 40 m. Find the work done by the brakes and the braking force.", 'brake_work', [240000, 6000]],
+  ["A toy car runs down a ramp 1.5 m long from rest and takes 1.2 s. Find its acceleration and its speed at the bottom.", 'steady_run', [2.083333, 2.5]],
+  ["A diver steps off a 10 m board. How fast does she hit the water and how long is she in the air?", 'dropped', [1.428571, 14]],
+  ["A sledge of mass 12 kg is pulled by a rope at 35° to the horizontal with a force of 40 N for 20 m. Find the work done.", 'work_slant', 655.3216],
+  ["A golf ball is hit at 45 m/s at 12° above the horizontal. How far does it go before it bounces?", 'kicked', 84.04507],
+  ["Two magnets of mass 0.1 kg and 0.3 kg are held together on a smooth table and let go. The lighter one moves off at 1.2 m/s. Find the speed of the heavier one.", 'recoil', 0.4],
+  ["A person pushes a stuck van of mass 1800 kg with a force of 350 N but it does not move. What is the friction force?", 'level', 350],
+  ["A tug pulls two barges in a line. Each barge has mass 40 tonnes and resistance 2000 N. The tug pulls with 9000 N. Find the acceleration and the tension in the rope between the barges.", 'tow_line', [0.0625, 4500]],
+  ["A stone is thrown horizontally from a bridge and lands in the river 2 s later, 30 m away. How high is the bridge and how fast was it thrown?", 'lands_back', [19.6, 15]],
+  ["A flea of mass 0.0005 kg jumps straight up to 0.2 m. What was its speed as it left the ground?", 'thrown_up', 1.979899],
+  ["A cyclist goes from 4 m/s to 10 m/s in 12 s. How far does he go in that time?", 'steady_run', 84],
+  ["A snooker ball of mass 0.17 kg moving at 3 m/s hits another at rest and stops dead. How fast does the other ball move off?", 'collide', 3],
+  ["A crane's arm is 12 m long and lifts a load of 2000 kg at its end. What counterweight is needed 4 m the other side of the tower?", 'crane_balance', 6000],
+  ["A satellite goes round the Earth once every 90 minutes at a radius of 6700 km. How fast is it moving?", 'once_round', 7795.804],
+  ["A boy on a scooter is moving at 3 m/s when he starts down a hill and speeds up at 0.8 m/s² for 5 s. How fast is he going now and how far has he gone?", 'steady_run', [7, 25]],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
