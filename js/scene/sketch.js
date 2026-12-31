@@ -119,6 +119,8 @@ function solveFixed(sk) {
   if (solved.errors.length) return { ok: false, errors: solved.errors };
   const V = solved.values, val = (sym, of) => V.get(keyOf(sym, of)) ?? V.get(keyOf(sym));
   const meta = new Map(qs.map((q) => [keyOf(q.sym, q.of), q]));
+  // (1200 − 1200 left as 2e−13: nothing, beside the other numbers in its own unit)
+  { const by = {}, un = (k) => unitOf(k.split('@')[0], meta.get(k)?.unit) || ''; for (const [k, v] of solved.values) by[un(k)] = Math.max(by[un(k)] || 0, Math.abs(v.value)); for (const [k, v] of solved.values) if (v.value !== 0 && Math.abs(v.value) < 1e-13 * by[un(k)]) v.value = 0; }
   // what the question asks: its "?"s and its asks, each found or said to be not fixed
   const want = [...qs.filter((q) => q.value === '?').map((q) => ({ sym: q.sym, of: q.of })), ...(Array.isArray(sk.asks) ? sk.asks : [])]
     .filter((a, i, all) => a && all.findIndex((b) => b && b.sym === a.sym && ((b.of || null) === (a.of || null) || !b.of || !a.of)) === i);

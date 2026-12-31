@@ -74,6 +74,13 @@ async function loadAssets(names) {
   for (const n of Object.keys(got)) got[n].atlas = atlases[got[n].kit] || null;
   return got;
 }
+// (a sketch the app hands to one of its kits is looked at in that kit, as the page shows it: js/ai/drawn.js, js/scene/tokit.js)
+async function kitted(res, title) {
+  const [{ kitFor }, { KITS }, { byId }, { kitLike }, { setCast }] = await Promise.all(['scene/tokit.js', 'kits/index.js', 'scenarios.js', 'render/kits3d.js', 'scene/cast.js'].map((f) => import(`${ROOT}/js/${f}`)));
+  const run = (id, boxes) => { const K = KITS[byId(id)?.kit]; try { const r = K?.solve(K.read({ g: 9.8, ...boxes })); return r?.ok ? { K, r } : null; } catch { return null; } };
+  const k = kitFor(res, { text: title, runs: (id, b) => !!run(id, b) }); if (!k) return null; const { K, r } = run(k.library, k.boxes); setCast(k.masses ? await (await import(`${ROOT}/js/render/castart.js`)).castArt(title, k.masses) : null);
+  return kitLike(K, r.f);
+}
 const { filmOf } = await import(`${ROOT}/js/render/shots.js`);
 const { overlay3 } = await import(`${ROOT}/js/render/lab.js`);
 const { palette, labels } = await import(`${ROOT}/js/render/util.js`);
@@ -250,7 +257,7 @@ function png(col, w, h) {
 export async function peek(key, at = '0', o = {}) {
   const d = DEMOS[key]; if (!d) throw new Error(`no demo ${key}`);
   const res = (d.sketch ? solveSketch(d.sketch) : solve(d.scene)); if (!res.ok) throw new Error(`${key}: ${JSON.stringify(res.errors)}`);
-  const like = d.sketch ? sketchLike(res, { title: d.title, text: d.title }) : sceneLike(res, { title: d.title });
+  const like = d.sketch ? (await kitted(res, d.title)) || sketchLike(res, { title: d.title, text: d.title }) : sceneLike(res, { title: d.title });
   DARK = like?.scene?.mood === 'moon';
   if (like.scene.assets && !o.bare) like.scene.plan.got = await loadAssets(like.scene.assets);
   like.film = filmOf({ tMax: like.tMax, moments: like.moments || [], still: like.still });

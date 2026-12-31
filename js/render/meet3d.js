@@ -1,0 +1,69 @@
+// meet3d.js — two named things that collide, at their own size and in their own place: a trolley into a fridge on ice, a
+// car into a lorry on a road, a bowling ball into a coconut on a table.
+//
+// The kit's gliders and railway trucks (js/render/kits3d.js) are right for two particles and for shunting. The motion here
+// is the same run (js/core/collision.js: where each is, how fast — rule 4). What is chosen is staging: the ground, which
+// way each faces, and how much of a long run is shown (then every distance is shortened by one factor and no ruler shown).
+
+import { T as T_, num } from '../notation.js';
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ROAD = /\b(car|taxi|jeep|van|ambulance|minibus|lorry|truck|bus|coach|motorbike|motorcycle|scooter|cyclist|bicycle|bike)$/;
+const RAILS = /\b(railway|goods|freight|coal|mine|train|rail|locomotive|siding|track)\b/;
+
+/** whether these two are for the railway stage: trucks and nothing else said of a road */
+export const onRails = (who) => { const n = Object.values(who?.names || {}); return !n.length || (RAILS.test(who.words) && n.every((w) => /\b(truck|wagon|train|locomotive|carriage|engine)$/.test(w))); };
+
+export function meet(f, who, { like, mover }) {
+  const tMax = f.tMax, ids = ['A', 'B'], x0 = { A: f.xA, B: f.xB }, v = { A: f.velA, B: f.velB }, m = { A: f.mA, B: f.mB }, q = {}, W = who.words;
+  for (const n of ids) { const noun = who.names[n] || null, [L, h] = who.sizeOf(noun || '', m[n]); q[n] = { n, noun, L, h, s: 1 }; }
+  const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|skat\w*|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), small = big < 0.62;
+  // (a run is as long as the engine's own numbers make it; shown whole where that is a few of their lengths, else shortened)
+  const T = Array.from({ length: 81 }, (_, i) => (tMax * i) / 80), all = ids.flatMap((n) => T.map((t) => x0[n](t))), D = Math.max(...all) - Math.min(...all), k = Math.min(1, (small ? 7 : road ? 5.5 : 6.5) * Math.max(big, 0.12) / Math.max(D, 1e-6)), top = small ? 0.92 : 0;
+  const x = { A: (t) => f.xA(clamp(t, 0, tMax)) * k - q.A.L / 2, B: (t) => f.xB(clamp(t, 0, tMax)) * k + q.B.L / 2 }, ends = ids.flatMap((n) => T.map((t) => x[n](t)).flatMap((p) => [p - q[n].L / 2, p + q[n].L / 2])), lo = Math.min(...ends), hi = Math.max(...ends), pad = big * 0.35 + (small ? 0.06 : 0.4);
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1), alike = q.A.noun && q.B.noun && q.A.noun.split(' ').at(-1) === q.B.noun.split(' ').at(-1), twin = q.A.noun && q.A.noun === q.B.noun;
+  const bodies = ids.map((n, i) => mover(n, q[n].noun ? cap(q[n].noun) + (twin ? ` ${n}` : '') : n, tMax, (t) => ({ x: x[n](t), y: top }), (t) => ({ x: v[n](t), y: 0 }), { kg: m[n], second: i === 1, noPath: true, size: { lift: q[n].h / 2, r: q[n].L / 2, top: q[n].h } }));
+  const fast = Math.max(...[0, tMax].flatMap((t) => ids.map((n) => Math.abs(v[n](t)))), 1e-9), long = Math.max((hi - lo) * 0.2, big * 0.62) + big * 0.3;
+  const say = (n, w, t) => { const s = Math.sign(w), len = long * (0.25 + (0.75 * Math.abs(w)) / fast); return { x: x[n](t), y: top + q[n].h * 0.5, z: Math.min(0.6, q[n].h * 0.3), dx: s * len, dy: 0, label: T_`${num(Number(Math.abs(w).toPrecision(3)), 6, { trim: true })} [m s^-1]`, hue: 'vel' }; };
+  const box = { xLo: lo - pad, xHi: hi + pad, yLo: top ? top - 0.1 : 0, yHi: top + Math.max(q.A.h, q.B.h) * 1.3 + (small ? 0.12 : 0.5) };
+  return like('collision', tMax, bodies, {
+    backdrop: small ? 'room' : 'field', mood: 'day', ruler: false, ink: { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' }, box, ...(small ? { room: { x0: lo - 2.2, x1: hi + 2.2 } } : {}),
+    cam: { fit: true, frame: 1.16, yaw: 18, pitch: 9, fov: 40, lookY: 0.5, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, mid = (lo + hi) / 2, wide = hi - lo;
+      if (small) c.add(K.bench(lo - 0.7, hi + 0.7, top, 0.8));
+      else {
+        c.add(K.country(mid, Math.max(24, wide * 1.6), { back: ice ? 18 + big * 2 : 15, trees: 30, seed: 9 }));
+        if (road) c.add(K.road(mid - 200, mid + 200, 10));
+        if (ice) {
+          // a frozen pond: a snowy bank round it, the ice inside, and the scratches of skates across it
+          const rx = wide * 0.75 + 5, rz = Math.max(5.5, big * 2.4), disc = (r, y, mt) => { const d = K.mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), mt, false); d.scale.set(rx * r, 1, rz * r); d.position.set(mid, y, 0); d.receiveShadow = true; c.add(d); };
+          disc(/\b(polar|penguin|arctic|antarctic|snow\w*)\b/.test(W) ? 40 : 1.12, 0.004, K.matt(0xf3f7fa, { roughness: 1 })); disc(1, 0.008, new THREE.MeshPhysicalMaterial({ color: 0x86b9d2, roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.1 }));
+          const ln = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
+          for (let i = 0; i < 26; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, u = a - Math.floor(a), b = Math.sin(i * 78.233) * 12543.123, w = b - Math.floor(b), l = K.mesh(new THREE.PlaneGeometry(0.8 + 2.4 * u, 0.018).rotateX(-Math.PI / 2), ln, false); l.position.set(mid + (u - 0.5) * rx * 1.3, 0.012, (w - 0.5) * rz * 1.25); l.rotation.y = (w - 0.5) * 1.1; c.add(l); }
+        }
+      }
+      for (const [i, n] of ids.entries()) {
+        const o = q[n], fg = o.noun ? who.figure(c, o.noun, { kg: m[n], second: i === 1 }) : null, g = new THREE.Group(), b = fg ? fg.o : K.block(o.L, o.h, o.L, 'wood'); g.add(b); c.add(g);
+        if (i && fg && alike && !fg.spin) who.turned(THREE, b);   // (two alike: told apart by their colours)
+        // which way it faces: the way it sets off; at rest, a vehicle has its back to what is coming, anything alive looks at it
+        if (fg?.step) { const bx = new THREE.Box3().setFromObject(b); b.position.x -= (bx.min.x + bx.max.x) / 2; }   // (an animal is as long as its nose)
+        const u0 = v[n](0), dir = Math.abs(u0) > 1e-9 ? Math.sign(u0) : ROAD.test(o.noun || '') || i === 0 ? 1 : -1, live = !!(fg?.person || fg?.step);
+        if (!fg?.person) b.rotation.y = dir < 0 ? Math.PI : 0;
+        const round = fg?.ball || /\b(ball|marble|coconut|melon|watermelon|orange|apple|pumpkin|cabbage|grapefruit|snowball|bead|conker)\b/.test(o.noun || ''); if (round) { b.position.y = -o.h / 2; g.position.y = o.h / 2; }
+        c.live((t, done, now) => {
+          const p = x[n](t), moved = p - x[n](0), w = v[n](t), going = t > 0 && t < tMax && Math.abs(w) > 1e-9; g.position.set(p, top + (round ? o.h / 2 : 0), 0);
+          if (round) g.rotation.z = -moved / (o.h / 2); else if (fg?.spin) fg.spin(moved * dir); else fg?.roll?.(moved * dir);
+          if (live && !fg.person) fg.step?.(ice ? 0 : moved);
+          if (fg?.person) { b.rotation.y = (Math.abs(w) > 1e-9 ? Math.sign(w) : dir) < 0 ? Math.PI : 0; const hold = f.coalesce && t > f.tc; fg.live(going && !ice ? { act: 'run', dist: (Math.abs(moved) / o.h) * 0.55, now } : { act: 'stand', now, pose: { lean: going ? 0.16 : 0, sN: hold && i === 0 ? 1.3 : going ? 0.5 : 0.1, sF: hold && i === 0 ? 1.3 : going ? -0.4 : -0.1, eN: 0.3, eF: 0.3, aN: 0.12, aF: 0.12, hN: going ? 0.28 : 0.08, hF: going ? -0.2 : -0.08, kN: 0.2, kF: 0.2 } }); }
+          else fg?.live?.({ now });
+        });
+      }
+    },
+    // each one's own velocity over it, the same length for the same speed
+    forces: (t) => {
+      if (f.coalesce && t > f.tc) { const w = v.B(t), n = w >= 0 ? 'B' : 'A'; return Math.abs(w) < 1e-9 ? [] : [say(n, w, t)]; }
+      return ids.filter((n) => Math.abs(v[n](t)) > 1e-9).map((n) => say(n, v[n](t), t));
+    },
+  });
+}

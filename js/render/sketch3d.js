@@ -84,17 +84,23 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
   } catch (e) { console.error('sketch3d', e); return null; }
 }
 
+/** the second of two alike in other colours: what is brightly coloured on it turned half way round the wheel */
+export function turned(THREE, g) {
+  const made = new Map(), h = { h: 0, s: 0, l: 0 };
+  g.traverse((q) => { const one = (m) => { if (!m?.color?.getHSL) return m; if (!made.has(m)) { m.color.getHSL(h); let n = m; if (h.s > 0.3 && h.l > 0.08 && h.l < 0.92 && !(h.h > 0.02 && h.h < 0.11 && h.s < 0.75)) { n = m.clone(); n.color.setHSL((h.h + 0.5) % 1, h.s, h.l); } made.set(m, n); } return made.get(m); }; if (q.material) q.material = Array.isArray(q.material) ? q.material.map(one) : one(q.material); });
+}
+
 /** the second of two people in a shirt of another colour, so that they are told apart */
-function recolour(g, to) {
+export function recolour(g, to) {
   const made = new Map();
   g.traverse((q) => { const m = q.material; if (m?.color?.getHex?.() === 0xd6262b) { if (!made.has(m)) { const n = m.clone(); n.color.set(to); made.set(m, n); } q.material = made.get(m); } });
 }
 
 /* ── the figure of one thing: { o, h (its height), L (its length), live? }, standing on y = 0 ── */
-function figureOf(c, O, noun, { kg = null, scale = 1, look = null, second = false } = {}) {
+export function figureOf(c, O, noun, { kg = null, scale = 1, look = null, second = false } = {}) {
   const { THREE, P: K } = c, n = String(noun || '');
   if (PERSON.test(n)) {
-    const H = (/baby|toddler/i.test(n) ? 0.85 : YOUNG.test(n) ? 1.32 : 1.76) * scale, g = c.person(); g.scale.setScalar(H);
+    const H = (/baby|toddler/i.test(n) ? 0.85 : YOUNG.test(n) ? 1.32 : 1.76) * scale, g = c.person(/astronaut|cosmonaut/i.test(n), n, second); g.scale.setScalar(H);
     return { o: g, h: H, L: 0.5 * H, person: true, live: (o) => g.userData.animate?.(o) };
   }
   const wheels = (o, h, L, ws, r) => ({ o, h, L, roll: (s) => { for (const w of ws || []) w.rotation.z = -s / r; } });

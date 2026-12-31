@@ -239,7 +239,12 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
     // a sketch on its own stage; a course scene in 3D (three.js and the sets loaded only now, the first time one is asked for)
     let s;
     // (a pulley, a collision, a car at full power: the app's own kit, moving, in 3D — the sketch where that cannot be)
-    if (d.kit && kitOpen?.(d.kit)) return;
+    if (d.kit) {
+      // (what it is joined to what is drawn as what the question calls it: js/scene/cast.js)
+      const cast = d.kit.masses ? await import('../render/castart.js').then((A) => A.castArt(d.text, d.kit.masses)).catch(() => null) : null;
+      if (my !== opening) return;
+      if (kitOpen?.({ ...d.kit, cast })) return;
+    }
     if (d.sketch) {
       // (stood up in 3D, with the sketch itself beside it as the 2D; the sketch alone where 3D cannot be)
       const [{ openSketch }, { openScene }] = await Promise.all([import('../render/sketch2d.js'), import('../render/scene3d.js')]);
