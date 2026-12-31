@@ -6,6 +6,7 @@
 // way each faces, and how much of a long run is shown (then every distance is shortened by one factor and no ruler shown).
 
 import { T as T_, num } from '../notation.js';
+import { WHO } from '../scene/sizes.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ROAD = /\b(car|taxi|jeep|van|ambulance|minibus|lorry|truck|bus|coach|motorbike|motorcycle|scooter|cyclist|bicycle|bike)$/;
@@ -14,15 +15,20 @@ const RAILS = /\b(railway|goods|freight|coal|mine|train|rail|locomotive|siding|t
 /** whether these two are for the railway stage: trucks and nothing else said of a road */
 export const onRails = (who) => { const n = Object.values(who?.names || {}); return !n.length || (RAILS.test(who.words) && n.every((w) => /\b(truck|wagon|train|locomotive|carriage|engine)$/.test(w))); };
 
-export function meet(f, who, { like, mover, space = false }) {
+export function meet(f, who, { like, mover, space: space0 = false }) {
+  const space = space0 || (/\bspace\b|\bastronauts?\b|spacecraft|space ?ship/.test(who.words) && !/\b(?:moon|mars|planet|training)\b/.test(who.words));
   const tMax = f.tMax, ids = ['A', 'B'], x0 = { A: f.xA, B: f.xB }, v = { A: f.velA, B: f.velB }, m = { A: f.mA, B: f.mB }, q = {}, W = who.words;
   for (const n of ids) { const noun = who.names[n] || null, [L, h] = who.sizeOf(noun || '', m[n]); q[n] = { n, noun, L, h, s: 1 }; }
-  const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|skat(?!eboard)\w*|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), small = big < 0.62;
+  // (a ball that somebody catches: a ball, at the height of their hands)
+  const other = (n) => q[n === 'A' ? 'B' : 'A'], thrown = !f.apart && !f.shot ? ids.find((n) => WHO.test(other(n).noun || '') && m[n] < m[n === 'A' ? 'B' : 'A'] / 4 && (!q[n].noun ? /\bball\b/.test(W) : /\bball$/.test(q[n].noun))) : null, kept = !!thrown && /\bcatch\w*|\bcaught\b|holds?\b/.test(W); if (thrown && !q[thrown].noun) { q[thrown].noun = 'ball'; q[thrown].L = q[thrown].h = 0.26; }
+  // (which is behind: the one that catches the other up)
+  const side = !f.apart && !f.shot && v.B(0) > v.A(0) + 1e-9 ? -1 : 1;
+  const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|(?<!roller ?)skat(?!eboard|e ?park)\w*(?![^.]*\broller)|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), small = big < 0.62;
   // (a run is as long as the engine's own numbers make it; shown whole where that is a few of their lengths, else shortened)
   const T = Array.from({ length: 81 }, (_, i) => (tMax * i) / 80), all = ids.flatMap((n) => T.map((t) => x0[n](t))), D = Math.max(...all) - Math.min(...all), k = Math.min(1, (small ? 7 : road ? 5.5 : 6.5) * Math.max(big, 0.12) / Math.max(f.shot ? 6 * Math.max(...T.map((t) => Math.abs(f.xA(t)))) : D, 1e-6)), top = small ? 0.92 : 0;
   // (what is fired starts inside what fires it, and is soon out of the picture)
-  const far = 2.4 * big, high = f.shot ? q.A.h * 0.62 : 0, yOf = (n) => (n === 'B' ? high : 0);
-  const x = { A: (t) => f.xA(clamp(t, 0, tMax)) * k - q.A.L / 2, B: (t) => f.xB(clamp(t, 0, tMax)) * k + (f.shot ? -q.B.L : q.B.L / 2) }, ends = ids.flatMap((n) => T.map((t) => x[n](t)).flatMap((p) => [p - q[n].L / 2, p + q[n].L / 2])).map((p) => (f.shot ? Math.min(p, far) : p)), lo = Math.min(...ends), hi = Math.max(...ends), pad = big * 0.35 + (small ? 0.06 : 0.4);
+  const far = 2.4 * big, high = f.shot ? q.A.h * 0.62 : 0, yOf = (n) => (kept && n === thrown ? 1.12 : n === 'B' ? high : 0);
+  const reach = (n) => (kept && n === thrown ? 0.24 : 0), x = { A: (t) => f.xA(clamp(t, 0, tMax)) * k - side * (q.A.L / 2 + reach('A')), B: (t) => f.xB(clamp(t, 0, tMax)) * k + (f.shot ? -q.B.L : side * (q.B.L / 2 + reach('B'))) }, ends = ids.flatMap((n) => T.map((t) => x[n](t)).flatMap((p) => [p - q[n].L / 2, p + q[n].L / 2])).map((p) => (f.shot ? Math.min(p, far) : p)), lo = Math.min(...ends), hi = Math.max(...ends), pad = big * 0.35 + (small ? 0.06 : 0.4);
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1), alike = q.A.noun && q.B.noun && q.A.noun.split(' ').at(-1) === q.B.noun.split(' ').at(-1), twin = q.A.noun && q.A.noun === q.B.noun;
   const bodies = ids.map((n, i) => mover(n, q[n].noun ? cap(q[n].noun) + (twin ? ` ${n}` : '') : n, tMax, (t) => ({ x: f.shot ? Math.min(x[n](t), far) : x[n](t), y: top + yOf(n) }), (t) => ({ x: v[n](t), y: 0 }), { kg: m[n], second: i === 1, noPath: true, size: { lift: q[n].h / 2, r: q[n].L / 2, top: q[n].h } }));
   const fast = Math.max(...[0, tMax].flatMap((t) => ids.map((n) => Math.abs(v[n](t)))), 1e-9), long = Math.max((hi - lo) * 0.2, big * 0.62) + big * 0.3;
@@ -58,7 +64,7 @@ export function meet(f, who, { like, mover, space = false }) {
           const p = x[n](t), moved = p - x[n](0), w = v[n](t), going = t > 0 && t < tMax && Math.abs(w) > 1e-9; g.position.set(p, top + yOf(n) + (round ? o.h / 2 : 0), 0); if (f.shot && i) g.visible = t > f.tc;
           if (round) g.rotation.z = -moved / (o.h / 2); else if (fg?.spin) fg.spin(moved * dir); else fg?.roll?.(moved * dir);
           if (live && !fg.person) fg.step?.(ice ? 0 : moved);
-          if (fg?.person) { b.rotation.y = (Math.abs(w) > 1e-9 && !f.apart ? Math.sign(w) : dir) < 0 ? Math.PI : 0; const hold = (f.coalesce && t > f.tc) || (f.apart && Math.abs(t - f.tc) < 0.5); fg.live(going && !ice && !f.apart ? { act: 'run', dist: (Math.abs(moved) / o.h) * 0.55, now } : { act: 'stand', now, pose: { lean: going ? 0.16 : 0, sN: hold && (i === 0 || f.apart) ? 1.3 : going ? 0.5 : 0.1, sF: hold && (i === 0 || f.apart) ? 1.3 : going ? -0.4 : -0.1, eN: 0.3, eF: 0.3, aN: 0.12, aF: 0.12, hN: going ? 0.28 : 0.08, hF: going ? -0.2 : -0.08, kN: 0.2, kF: 0.2 } }); }
+          if (fg?.person) { b.rotation.y = (kept ? (n === 'A' ? side : -side) : Math.abs(w) > 1e-9 && !f.apart ? Math.sign(w) : dir) < 0 ? Math.PI : 0; const skates = kept && /skat|blad/.test(W); const hold = (f.coalesce && t > f.tc) || (f.apart && Math.abs(t - f.tc) < 0.5); fg.live(going && !ice && !space && !f.apart && !skates ? { act: 'run', dist: (Math.abs(moved) / o.h) * 0.55, now } : { act: 'stand', now, pose: { lean: going ? 0.16 : 0, sN: kept ? 1.35 : hold && (i === 0 || f.apart) ? 1.3 : going ? 0.5 : 0.1, sF: kept ? 1.35 : hold && (i === 0 || f.apart) ? 1.3 : going ? -0.4 : -0.1, eN: 0.3, eF: 0.3, aN: 0.12, aF: 0.12, hN: going ? 0.28 : 0.08, hF: going ? -0.2 : -0.08, kN: 0.2, kF: 0.2 } }); }
           else fg?.live?.({ now });
         });
       }

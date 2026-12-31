@@ -25,6 +25,42 @@ export function inLine({ v, like, mover, arrowAt }) {
   });
 }
 
+/* ── a ball on the cloth of a snooker table, into the cushion and back out ── */
+export function offCushion({ words, things, v, like, mover, arrowAt }) {
+  const u = v('u'), w = v('v'), f = v('F'), I = v('I'); if (!(u > 0) || !(w >= 0)) return null;
+  const r = 0.0262, top = 0.86, tc = 1.5, tMax = 3.3, k = 0.62 / (Math.max(u, w) * tc), x = (t) => (t < tc ? u * k * (t - tc) : -w * k * (t - tc)), y = top + r, big = Math.max(u, w), cue = /cue ball|white/.test(words);
+  return like('cushion', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y }), (t) => ({ x: t < tc ? u : -w, y: 0 }), { size: { lift: 0, r, top: r } })], {
+    backdrop: 'room', mood: 'evening', ruler: false, ink: INK, room: { home: 'living', x0: -2.6, x1: 2.4, back: -2.6, front: 3, h: 2.7, stand: null }, box: { xLo: -0.66, xHi: 0.2, yLo: top - 0.06, yHi: top + 0.3 }, cam: { fit: true, frame: 1.08, yaw: 16, pitch: 19, fov: 34, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, cloth = K.matt(0x1f8a4a, { roughness: 1 }), rail = K.matt(0x2a9c56, { roughness: 1 }), wood = K.matt(0x6d3a20, { roughness: 0.45 }), W = 1.78, L = 2.6, box = (a, b, d, xx, yy, z, m, e = 0.006) => { const q = K.rounded(a, b, d, e, m); q.position.set(xx, yy, z); c.add(q); return q; }, x1 = r;
+      box(L, 0.1, W, x1 - L / 2 + 0.05, top - 0.05, 0, cloth); box(0.05, 0.036, W - 0.2, x1 + 0.025, top + 0.02, 0, rail, 0.012); box(0.13, 0.07, W + 0.3, x1 + 0.115, top + 0.01, 0, wood, 0.02); for (const s of [-1, 1]) { box(L, 0.036, 0.05, x1 - L / 2 - 0.08, top + 0.02, s * (W / 2 + 0.025), rail, 0.012); box(L + 0.05, 0.07, 0.13, x1 - L / 2 + 0.1, top + 0.01, s * (W / 2 + 0.115), wood, 0.02); }
+      box(L - 0.1, 0.16, W + 0.1, x1 - L / 2 + 0.05, top - 0.17, 0, wood); for (const lx of [x1 - 0.12, x1 - L + 0.5]) for (const lz of [-W / 2 + 0.05, W / 2 - 0.05]) { const q = K.mesh(new THREE.CylinderGeometry(0.07, 0.045, top - 0.24, 20), wood); q.position.set(lx, (top - 0.24) / 2, lz); c.add(q); }
+      for (const s of [-1, 1]) { const q = K.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 28), new THREE.MeshBasicMaterial({ color: 0x0f1612 }), false); q.position.set(x1 + 0.01, top + 0.042, s * (W / 2 - 0.0)); c.add(q); }
+      const orb = (col, xx, z) => { const q = K.mesh(new THREE.SphereGeometry(r, 36, 26), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, clearcoat: 1 })); q.position.set(xx, y, z); c.add(q); return q; }; orb(0x1b1c20, -0.5, -0.42); orb(0xe06a8c, -0.16, -0.55); orb(0x2458a8, -0.85, -0.3); orb(0xe3b52c, -0.34, -0.68); const b = orb(cue ? 0xf4efe2 : 0xb3202a, 0, 0); b.add(K.mesh(new THREE.SphereGeometry(r * 0.3, 16, 12).translate(0, r * 0.74, 0), K.matt(cue ? 0xb3202a : 0xf4efe2), false)); c.live((t) => { b.position.x = x(t); b.rotation.z = -x(t) / r; });
+    },
+    forces: (t) => [t < tc ? arrowAt(x(t) + r + 0.01, y, 1, 0, 0.06 + (0.1 * u) / big, said('u', u, 'm s^-1'), { z: 0.03, hue: 'vel' }) : arrowAt(x(t) - r - 0.01, y, -1, 0, 0.06 + (0.1 * w) / big, said('v', w, 'm s^-1'), { z: 0.03, hue: 'vel' }), ...(t >= tc - 0.02 && (fin(f) || fin(I)) ? [arrowAt(-0.02, y + 0.09, -1, 0, 0.17, fin(f) ? said('F', f, 'N') : said('I', I, 'N s'), { z: 0.03 })] : [])], marks: () => [],
+  });
+}
+
+/* ── a spring in its open tray on a bench, squashed, let go: what sat against it is sent off along the bench ── */
+export function springGun({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const m = v('m'), k = v('k'), x = v('x'), E = v('E'), sp = v('v'); if (![m, k, x, sp].every(fin)) return null;
+  const top = 0.9, l = 0.42, d = 0.2, x0 = -1.0, t0 = 1.6, t1 = 2.0, tMax = 3.6, ball = 0.055, y = top + 0.075, ease = (u) => u * u * (3 - 2 * u), L = (t) => (t < 1.1 ? l - d * ease(clamp(t / 1.1, 0, 1)) : t < t0 ? l - d : t < t1 ? l - d + d * Math.sin(((t - t0) / (t1 - t0)) * Math.PI * 0.5) : l), run = (t) => (t < t1 ? 0 : ((d * Math.PI) / 2 / (t1 - t0)) * 1.2 * (t - t1)), at = (t) => x0 + L(t) + 0.02 + ball + run(t);
+  return like('spring_gun', tMax, [mover('A', '', tMax, (t) => ({ x: at(t), y }), (t) => ({ x: t >= t1 ? sp : 0, y: 0 }), { size: { lift: 0, r: ball, top: 0.1 } })], {
+    backdrop: 'room', mood: 'day', ruler: false, ink: INK, room: { x0: -2.6, x1: 3 }, box: { xLo: -1.2, xHi: 1.25, yLo: top - 0.14, yHi: top + 0.62 }, cam: { fit: true, frame: 1.05, yaw: 13, pitch: 14, fov: 34, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.bench(-1.8, 2.4, top, 0.8)); const post = K.rounded(0.1, 0.24, 0.26, 0.015, K.M.darkWood); post.position.set(x0 - 0.05, top + 0.12, 0); c.add(post);
+      const base = K.rounded(l + 0.16, 0.018, 0.2, 0.005, K.M.oak); base.position.set(x0 + l / 2 + 0.05, top + 0.009, 0); c.add(base); for (const z of [-0.1, 0.1]) { const r = K.rounded(l + 0.16, 0.05, 0.014, 0.004, K.M.oak); r.position.set(x0 + l / 2 + 0.05, top + 0.035, z); c.add(r); }
+      const turns = 11, pts = Array.from({ length: turns * 20 + 1 }, (_, i) => { const u = i / (turns * 20), r = 0.05 * Math.min(1, u * 14, (1 - u) * 14); return new THREE.Vector3(u, r * Math.cos(u * turns * 2 * Math.PI), r * Math.sin(u * turns * 2 * Math.PI)); }), coil = K.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 24, 0.012, 8), K.M.steel), pad = K.rounded(0.02, 0.1, 0.14, 0.006, K.paint(0xc8322c)); coil.position.set(x0, y, 0); c.add(coil, pad);
+      const was = K.mesh(new THREE.BoxGeometry(0.006, 0.002, 0.24), new THREE.MeshBasicMaterial({ color: 0x2b2118 }), false); was.position.set(x0 + l + 0.02, top + 0.02, 0); c.add(was);
+      const noun = things[0]?.is || 'ball', round = /\b(ball|marble|pellet|bead|particle|sphere|pea)\b/.test(noun), f = round ? null : figureOf(c, O, noun, { kg: m }), g = new THREE.Group(); if (round) g.add(K.mesh(new THREE.SphereGeometry(ball, 40, 28), K.paint(0x2c6fa3))); else { const s = (ball * 2.2) / Math.max(f.h, f.L); f.o.scale.multiplyScalar(s); f.o.position.y = -(y - top - 0.018); g.add(f.o); } c.add(g);
+      c.live((t) => { coil.scale.x = L(t); pad.position.set(x0 + L(t) + 0.008, y, 0); g.position.set(at(t), round && t > t1 + 0.3 ? top + ball : y, 0); if (round) g.rotation.z = -(at(t) - x0) / ball; });
+    },
+    forces: (t) => (t >= t1 ? [arrowAt(at(t), y + 0.02, 1, 0, 0.34, said('v', sp, 'm s^-1'), { z: 0.08, hue: 'vel' })] : t < t0 && t > 0.8 ? [arrowAt(at(t) + ball + 0.24, y, -1, 0, 0.22, said('F', k * x, 'N'), { z: 0.08 })] : t >= t0 ? [arrowAt(at(t), y + 0.02, 1, 0, 0.2, '', { z: 0.08 })] : []),
+    marks: (t) => [{ x: x0 + 0.12, y: y + 0.2, z: 0.08, label: said('k', k, 'N m^-1'), small: true }, ...(t > 0.9 && t < t1 ? [{ x: x0 + l - d / 2, y: y + 0.1, z: 0.12, label: said('x', x, 'm'), small: true }] : []), ...(fin(E) ? [{ x: x0 + 0.32, y: y + 0.34, z: 0.08, label: said('E', E, 'J'), small: true }] : [])],
+  });
+}
+
 /* ── a plank on a flat roof, its end out over the street, and somebody walking out along it until it is about to go ── */
 export function overEdge({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const L0 = v('L'), o0 = v('o'), x0 = v('x'), m = v('m'), M = v('M'), g = v('g') || 9.8; if (![L0, o0, x0, m, M].every(fin)) return null; const L = clamp(L0, 3, 6), k = L / L0, o = o0 * k, X = x0 * k, H = 3.3, th = 0.07, who = things[1]?.is || 'person', tMax = 5, tip = 3.8, at = (t) => { const q = clamp(t / tip, 0, 1); return -(L - o) * 0.45 + ((L - o) * 0.45 + X) * q; }, lean = (t) => (t > tip ? 0.028 * Math.sin(Math.min(1, (t - tip) / 0.5) * Math.PI * 0.5) : 0), W = m * g, w = M * g, big = Math.max(W, w, W + w), len = (f) => 0.3 + 0.75 * (f / big);

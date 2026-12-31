@@ -34,7 +34,7 @@ export function pictured(phrase, can) {
 /** every mass the words give, with what it is the mass of */
 export function castOf(words, can) {
   const t = String(words || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' '), out = [];
-  const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|running|runs?|climbs?|sliding|slides?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
+  const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|thrown|kicked|rolled|rolling|flying|coming|catches|catching|initially|going|drifting|floating|running|runs?|climbs?|sliding|slides?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
   const nameBefore = (i) => {
     // "… a monkey of mass", "the safe has a mass of", "the monkey's mass is", "a monkey, mass": what is left once the mass is taken off the end
     const s = t.slice(Math.max(0, i - 110), i), m = /^(.*?)[\s,(:]*(?:'s)?\s*(?:\b(?:of|with|has|have|had|having|is of|and its|whose|weighs?|weighing)\s+)*(?:(?:a|the|total|combined|its)\s+)*(?:\b(?:mass(?:es)?|weigh(?:s|ing)?)\b)?\s*(?:of|is|are|=|:)?\s*$/.exec(s);

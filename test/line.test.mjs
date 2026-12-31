@@ -252,13 +252,48 @@ const ASKED = [
   ["A penguin of mass 30 kg toboggans on its belly at 5 m/s onto rough snow with coefficient of friction 0.25. How far does it slide?", 'level', 25 / (0.5 * g)],
   ["A cannonball is fired at 60 m/s and lands 300 m away on level ground. At what angle was it fired?", 'range_angle', [27.3762, 62.6238]],
   ["A picture of weight 15 N hangs from a nail by a cord. Each half of the cord makes 50° with the vertical. Find the tension in the cord.", 'two_ropes', [7.5 / cos(50), 7.5 / cos(50)]],
+  // (typed on a keyboard, m/s^2 and all; a snooker cushion, a drone, does he stop in time)
+  ["A snooker ball of mass 0.14 kg moving at 3 m/s hits a cushion at right angles and rebounds at 2.4 m/s. It is in contact for 0.05 s. Find the average force on the ball.", 'average_force', 0.14 * 5.4 / 0.05],
+  ["A hot air balloon is rising at 4 m/s when a sandbag is dropped from it at a height of 60 m. How long does the sandbag take to reach the ground?", 'let_go', (4 + Math.sqrt(16 + 120 * g)) / g],
+  ["A 1500 kg car goes over a hump-backed bridge of radius 40 m at 15 m/s. Find the normal reaction at the top.", 'hump', 1500 * (g - 225 / 40)],
+  ["A child of mass 25 kg sits 1.8 m from the pivot of a seesaw. Where must her father of mass 75 kg sit to balance it?", 'seesaw', 0.6],
+  ["A train of mass 200 tonnes accelerates from rest to 20 m/s in 50 s against a resistance of 30 kN. Find the driving force of the engine.", 'level', 110000],
+  ["A cricket ball is thrown vertically upwards at 18 m/s and caught at the same height. Find how long it is in the air and the greatest height it reaches.", 'thrown_up', [324 / (2 * g), 36 / g]],
+  ["A pump raises 200 kg of water through 12 m every minute. Find its power.", 'pumped', (200 * g * 12) / 60],
+  ["A spring of stiffness 400 N/m is compressed by 5 cm and fires a 20 g ball. Find the speed of the ball.", 'spring_gun', Math.sqrt(50)],
+  ["A sack of flour of mass 50 kg slides from rest down a chute 5 m long inclined at 35 degrees with coefficient of friction 0.3. Find its speed at the bottom.", 'slope_down', Math.sqrt(10 * g * (sin(35) - 0.3 * cos(35)))],
+  ["Two ice hockey players of mass 80 kg and 100 kg skate towards each other at 5 m/s and 3 m/s and hold on to each other when they collide. Find their velocity afterwards.", 'combine', 100 / 180],
+  ["An aeroplane needs a speed of 80 m/s to take off. Its runway is 1600 m long. What is the least acceleration it needs?", 'steady_run', 2],
+  ["A lorry of mass 8000 kg tows a trailer of mass 2000 kg with a driving force of 12000 N. The resistances are 2000 N and 500 N. Find the acceleration and the tension in the tow bar.", 'tow', [0.95, 2400]],
+  ["A basketball is thrown at 9 m/s at 55 degrees to the horizontal from a height of 2 m. Find how high above the floor it is after 1 s.", 'where_after', 2 + 9 * sin(55) - g / 2],
+  ["A bungee jumper of mass 65 kg jumps on a rope of natural length 20 m and stiffness 120 N/m. How far below the platform is she when she first stops?", 'bungee_cord', 40.8168],
+  ["A sign of weight 80 N hangs from a horizontal strut held by a cable at 35 degrees to the horizontal. Find the tension in the cable and the thrust in the strut.", 'cable_strut', [80 / sin(35), (80 * cos(35)) / sin(35)]],
+  ["A cyclist travelling at 12 m/s brakes with a deceleration of 3 m/s^2. Will he stop before a wall 25 m ahead? Find his stopping distance.", 'stops_short', 24],
+  ["A drone of mass 1.5 kg rises vertically with acceleration 2 m/s^2. Find the upward thrust of its rotors.", 'upward', 1.5 * (g + 2)],
+  ["A crate of mass 40 kg is pulled along a rough floor at constant speed by a rope at 25 degrees above the horizontal. The coefficient of friction is 0.35. Find the tension in the rope.", 'pull', (0.35 * 40 * g) / (cos(25) + 0.35 * sin(25))],
+  ["A motorbike stunt rider leaves a ramp at 25 m/s at 20 degrees to the horizontal. How many metres of buses can he clear if he lands at the same height?", 'kicked', (625 * sin(40)) / g],
+  ["A roller blader of mass 60 kg skating at 6 m/s catches a 5 kg ball moving at 10 m/s in the same direction. Find her new speed.", 'combine', 410 / 65],
+  // (which of the two was at rest: by how it is said, not by what is nearest)
+  ["A 70 kg astronaut floating at rest catches a 2 kg ball moving at 7 m/s. Find the astronaut's speed afterwards.", 'combine', 14 / 72],
+  ["A truck of mass 3 kg moving at 4 m/s hits a stationary truck of mass 5 kg and they stick together. Find their speed.", 'combine', 1.5],
+  ["A truck of mass 3 kg moving at 4 m/s hits a truck of mass 5 kg which is at rest and they stick together. Find their speed.", 'combine', 1.5],
+  ["A stationary boat of mass 80 kg is boarded when a 50 kg girl running at 3 m/s jumps onto it. Find the speed they move off together.", 'combine', 150 / 130],
+  ["A 50 kg girl running at 3 m/s jumps onto a skateboard of mass 4 kg which is standing still. Find their speed together.", 'combine', 150 / 54],
+  ["A 2 kg ball hits a stationary 70 kg astronaut at 7 m/s and he catches it. He catches it and holds on. Find his speed.", 'combine', 14 / 72],
+  ["A 4 kg cat at rest on a skateboard is hit by a 1 kg snowball moving at 5 m/s which sticks to it. Find the speed of the cat.", 'combine', 1],
+  ["A skater of mass 50 kg, initially at rest, catches a medicine ball of mass 5 kg thrown at 6 m/s. Find his speed.", 'combine', 30 / 55],
+  ["Trolleys of mass 2 kg and 3 kg collide and stick together. The first is at rest and the second is moving at 5 m/s. Find their common speed.", 'combine', 3],
+  ["Trolleys of mass 2 kg and 3 kg collide and stick together. The first is moving at 5 m/s and the second is at rest. Find their common speed.", 'combine', 2],
+  ["A railway wagon of mass 10 tonnes moving at 2 m/s couples with a wagon at rest of mass 15 tonnes. Find their speed.", 'combine', 0.8],
+  ["A stationary skater of mass 50 kg catches a ball of mass 4 kg moving at 9 m/s. Find his speed.", 'combine', 36 / 54],
+  ["A dart of mass 20 g is thrown at 15 m/s at a 1 kg block at rest on ice and sticks in it. Find their speed.", 'combine', 0.3 / 1.02],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
