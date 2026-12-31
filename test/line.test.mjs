@@ -1233,13 +1233,56 @@ const ASKED = [
   ["A 6 kg box sits on top of a 10 kg box on the ground. Find the force the ground exerts on the bottom box.", 'one_on_another', 156.8],
   ["A 0.5 kg ball hits a wall at 8 m/s and bounces back at 6 m/s. Find the impulse on it.", 'struck', 7],
   ["A stone of mass 2 kg is dropped from a height of 10 m. Find its kinetic energy when it is 4 m above the ground.", 'part_way_down', 117.6],
+  ["A lift of mass 600 kg carries four people of mass 70 kg each and moves up at a steady speed. Find the tension in the cable.", 'lift_man', 8624],
+  ["A stone is thrown down a well at 3 m/s and hits the water 2 s later. How deep is the well?", 'thrown_down', 25.6],
+  ["A car's speed goes from 36 km/h to 90 km/h in 6 s. Find its acceleration in m/s^2.", 'steady_run', 2.5],
+  ["A hammer of mass 1.2 kg moving at 5 m/s strikes a nail and stops in 0.01 s. Find the average force on the nail.", 'average_force', 600],
+  ["A waterwheel lifts 200 kg of water through 4 m every minute. Find its power output.", 'pumped', 130.6667],
+  ["A 1500 kg car climbs a hill of 1 in 10 at a steady 12 m/s. Resistance is 400 N. Find the power of the engine.", 'engine_hill', 22440],
+  ["Two cars 300 m apart drive towards each other at 10 m/s and 20 m/s. How long until they meet?", 'meets', 10],
+  ["A ball is thrown at 20 m/s at 30 degrees above the horizontal from the top of a 15 m cliff. How far from the foot of the cliff does it land?", 'off_a_height', 52.75585],
+  ["A uniform metre rule balances at the 30 cm mark when a 50 g mass hangs from the 10 cm mark. Find the mass of the rule.", 'metre_rule', 0.05],
+  ["A boat of mass 200 kg drifts at 2 m/s. A boy of mass 50 kg drops into it from a jetty. How fast does the boat move now?", 'drops_onto', 1.6],
+  ["A spring stretches 4 cm when a 2 kg mass hangs from it. How far does it stretch with a 5 kg mass?", 'same_spring', 0.1],
+  ["A tennis ball of mass 60 g arrives at 25 m/s and is hit back at 35 m/s. The racket touches it for 5 ms. Find the average force.", 'average_force', 720],
+  ["A train 120 m long travelling at 15 m/s overtakes a man walking at 3 m/s in the same direction. How long does it take to pass him?", 'passes_same_way', 10],
+  ["A child of mass 25 kg slides down a slide 3 m high and reaches the bottom at 4 m/s. How much energy is lost to friction?", 'lost_on_way', 535],
+  ["A block of mass 4 kg is pushed against a vertical wall by a horizontal force of 100 N and does not slip. Find the friction on it.", 'on_a_wall', 39.2],
+  ["An aeroplane needs a speed of 80 m/s to take off and accelerates at 2.5 m/s^2 from rest. How long must the runway be?", 'steady_run', 1280],
+  ["A car travels at 20 m/s for 10 s and then brakes to rest in 4 s. Find the total distance travelled.", 'stages', 240],
+  ["A mass of 3 kg on a smooth table is joined by a string over a pulley to a hanging mass of 2 kg. Find the tension in the string.", 'pulley_table', 11.76],
+  ["A stone is whirled in a vertical circle of radius 0.8 m. Find the least speed at the top for the string to stay tight.", 'vertical_circle', 2.8],
+  ["A parachutist of total mass 90 kg falls at a constant 6 m/s. Find the air resistance.", 'downward', 882],
+  ["A golf ball is hit at 40 m/s and lands on level ground 150 m away. Find the smaller possible angle of projection.", 'range_angle', [33.37201, 56.62799]],
+  ["A 10 g bullet moving at 300 m/s embeds itself in a 2 kg block at rest on ice. Find the speed of the block afterwards.", 'combine', 1.492537],
+  ["A 5 kg box sits on the floor of a van that brakes at 3 m/s^2. The box does not slide. Find the friction on the box.", 'carried_along', 15],
+  ["A cyclist and bike of mass 80 kg freewheel down a hill of 5 degrees at a steady speed. Find the total resistance.", 'slope_down', 68.3301],
+  ["An object is projected vertically upwards and returns to the ground after 5 s. Find its initial speed.", 'thrown_up', 24.5],
+  ["A crane lifts a 300 kg load from rest to a speed of 1.5 m/s in 3 s. Find the tension in the cable.", 'upward', 3090],
+  ["A ball rolls off a table 0.8 m high at 2 m/s. Find its speed when it hits the floor.", 'off_an_edge', 4.436215],
+  ["A sledge of mass 15 kg is pulled over level snow by a rope at 40 degrees to the ground with a force of 50 N. It moves at a constant velocity. Find the friction.", 'pulled_along', 38.30222],
+  ["A particle moves so that its velocity is v = 3t^2 - 12t + 9. Find the times when it is at rest.", 'stops_twice', [1, 3]],
+  ["A tap drips every 0.5 s. The first drop is 1 s into its fall when a third drop leaves. How far below the tap is the first drop then?", 'fall_apart', 4.9],
+  ["A stone is thrown vertically downwards at 3 m/s from the top of a well and hits the water after 2 s. Find the depth of the well.", 'thrown_down', 25.6],
+  ["A ball is thrown downwards at 5 m/s from a bridge and hits the river 1.5 s later. How high is the bridge?", 'thrown_down', 18.525],
+  ["A pump raises 500 kg of water through 8 m in one minute. Find its power.", 'pumped', 653.3333],
+  ["A conveyor lifts 30 kg of coal through 5 m every second. Find the power.", 'pumped', 1470],
+  ["A uniform metre rule has a mass of 100 g and balances at the 40 cm mark when a mass is hung from the 20 cm mark. Find the mass.", 'metre_rule', 0.05],
+  ["A metre rule of mass 120 g is pivoted at the 60 cm mark. What mass must hang from the 90 cm mark to balance it?", 'metre_rule', 0.04],
+  ["A trolley of mass 3 kg moves at 4 m/s. A 1 kg bag of sand is dropped vertically onto it. Find its new speed.", 'drops_onto', 3],
+  ["Rain falls into an open truck of mass 10 tonnes rolling at 6 m/s until it holds 2 tonnes of water. Find its new speed.", 'drops_onto', 5],
+  ["A train of length 200 m moving at 20 m/s passes a cyclist riding at 5 m/s towards it. How long does it take to pass the cyclist?", 'passes_other_way', 8],
+  ["A train 150 m long travelling at 30 m/s overtakes another train 100 m long travelling at 20 m/s. How long does it take to pass it completely?", 'passes_same_way', 25],
+  ["A lorry 15 m long travelling at 22 m/s is overtaken by a car 4 m long travelling at 30 m/s. How long does the car take to pass it completely?", 'passes_same_way', 2.375],
+  ["Drops of water fall from a tap every 0.4 s. How far apart are the first and second drops when the third drop leaves the tap?", 'fall_apart', 2.352],
+  ["Two stones are dropped from a bridge 1 s apart. How far apart are they 3 s after the first was dropped?", 'fall_apart', 24.5],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [

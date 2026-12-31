@@ -8,7 +8,7 @@ import { quantityText } from './sketch2d.js';
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), bare = (x, u) => quantityText('', x, u).replace(/^[^\d−-]*/, '');
 
 /** an engine and its coaches, front at x = 0 and L long behind it, h high */
-function modelTrain(K, THREE, L, h) {
+export function modelTrain(K, THREE, L, h) {
   const g = new THREE.Group(), n = clamp(Math.round(L / (h * 2.6)), 1, 9), gap = n > 1 ? h * 0.12 : 0, one = (L - gap * (n - 1)) / n, w = h * 0.72, red = K.paint(0xb8322c), cream = K.paint(0xf3ead6), dark = K.matt(0x23272d), glass = new THREE.MeshStandardMaterial({ color: 0x2b3f52, roughness: 0.15, metalness: 0.4 }), steel = K.M.steel, wheels = [];
   for (let i = 0; i < n; i++) {
     const x1 = -i * (one + gap), xm = x1 - one / 2, add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
