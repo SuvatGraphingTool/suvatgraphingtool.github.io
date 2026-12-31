@@ -498,7 +498,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const net = shapes.some((q) => q.piece === 'box') && shapes.every((q) => q.piece !== 'box' || /\bnet\b/.test(String(q.is || '').toLowerCase())) && /tennis|badminton|court/.test(words.toLowerCase());   // (a tennis net is the court's own)
   const ledge = STAND === 'ledge' || STAND === 'bank' || net;   // (a shelf of rock on the Moon, on Mars)
   const flatGround = (pads || !raised || machine || ledge) && !hasWell && (!standsUp || machine || ledge) && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', ...(net ? [] : ['box']), ...(machine || ledge ? [] : ['drop', 'cliff'])].includes(q.piece) || (q.piece === 'gap' && !pads));
-  const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|frog|toad|grasshopper|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
+  const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|frog|toad|grasshopper|\bbug\b|\bmouse\b|\brat\b|hamster|gerbil|\bvole\b|shrew|spider|centipede|lizard|gecko/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
   // (down a dune: the desert it is in, or the beach)
   const dune = sloped.length > 0 && sloped.every((q) => slopeOf(q.is) === 'dune') && !waterLow && !standsUp ? (/\b(?:beach|sea|coast)\b/i.test(words) ? 'beach' : 'desert') : null;
   const spot = dune || flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? (pool ? 'pool' : iced ? null : placeOf(words, { g, small: tiny, on: shapes.filter((q) => q.piece === 'ground').map((q) => q.is || '').join(' ') })) : null;

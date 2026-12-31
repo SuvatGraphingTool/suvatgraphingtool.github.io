@@ -267,6 +267,7 @@ function layCourse(S, assumed) {
 /** the scene as the engine's world */
 export function compile(S0) {
   const S = structuredClone(S0), assumed = [];
+  if (S.gOn && fin(S.g)) say(assumed, `g on ${S.gOn} = ${S.g} m s⁻²`);
   const { surfaces, anchors, shapes } = layCourse(S, assumed);
   const things = S.things || [], links = {}, bodies = {};
   const byId = Object.fromEntries(things.map((t) => [t.id, t]));

@@ -46,7 +46,23 @@ function oneWay(s) {
   return t;
 }
 /** { text, g }: the words made plain, and the g they give (null where they give none in a sentence of its own) */
+// (how hard things fall where they are, when the question says where and not how hard: as a book's data page has it, and said as taken)
+const ON = { moon: ['the Moon', 1.6], mars: ['Mars', 3.7], jupiter: ['Jupiter', 25], venus: ['Venus', 8.9], mercury: ['Mercury', 3.7], saturn: ['Saturn', 10.4], uranus: ['Uranus', 8.9], neptune: ['Neptune', 11.2], pluto: ['Pluto', 0.6], titan: ['Titan', 1.4] };
+const PULL = '(?:the )?(?:force of |strength of |value of )?(?:gravity|gravitational field strength|acceleration (?:due to gravity|of free fall))', GU = '(?:N ?\\/ ?kg|N kg(?:\\^?-1|⁻¹)|m ?\\/ ?s(?:\\^2|²)|m s(?:\\^?-2|⁻²))', PART = { half: 0.5, third: 1 / 3, quarter: 0.25, fifth: 0.2, sixth: 1 / 6, eighth: 0.125, tenth: 0.1 };
+export function gravityOn(words) {
+  const s = String(words); if (/\bearth\b|gravit|free fall|\bg\b ?(?:=|is|on\b)|\bfind g\b|orbit|satellite|\b(?:mass|radius) of (?:the )?(?:moon|mars|jupiter|venus|mercury|saturn|uranus|neptune|pluto|titan)\b/i.test(s)) return null;
+  const all = [...s.matchAll(/\b(?:on|above|over|near) (?:the )?(?:surface of |planet )?(?:the )?(moon|mars|jupiter|venus|mercury|saturn|uranus|neptune|pluto|titan)\b(?!['’])/gi)].map((m) => m[1].toLowerCase()), one = [...new Set(all)];
+  return one.length === 1 ? { on: ON[one[0]][0], g: ON[one[0]][1] } : null;
+}
+/** "where gravity is 3.7 N/kg", "gravity there is one sixth of the Earth's": g, said the one way */
+function gSaid(s) {
+  if ((s.match(new RegExp(GU, 'g')) || []).length > 1) return s;
+  let t = s.replace(new RegExp(`\\bwhere ${PULL}(?: there)? is (?:only |about )?([\\d.]+) ?(${GU})`, 'i'), 'where g = $1 $2').replace(new RegExp(`(^|[.] )${PULL} (?:on|at|near) (?:the surface of )?(?:the )?(moon|mars|jupiter|venus|mercury|saturn|uranus|neptune|pluto|titan|planet) is (?:only |about )?([\\d.]+) ?(${GU})[.](?= \\S)`, 'i'), '$1Take g = $3 $4.');
+  if (/\d ?(?:N|kg)\b[^.?]*\bon (?:the )?earth\b/i.test(s) || /\bg ?(?:=|is) ?\d/.test(t)) return t;
+  return t.replace(/(^|[.] )(?:The )?(?:moon|mars|jupiter|venus|mercury|gravity|gravitational field strength|acceleration due to gravity)[^.?]*? is (?:only |about )?(?:(?:a|an|one)[- ])?(half|third|quarter|fifth|sixth|eighth|tenth) (?:of )?(?:(?:that|it is|what it is) (?:on |of )?)?(?:the )?earth(?:['’]s(?: gravity)?)?[.](?= \S)/i, (m, a, w) => (/gravit/i.test(m) ? `${a}Take g = ${+(9.8 * PART[w.toLowerCase()]).toFixed(4)} m/s².` : m));
+}
 export function tidied(words) {
+  words = gSaid(String(words || ''));
   // (gravity on two worlds: each its own, and neither the g of the whole question)
   if ((String(words).match(/\bg\s*(?:=|is)\s*\d/g) || []).length === 2 && /\bweigh/.test(words)) words = String(words).replace(/,? ?\(?\b(?:where |with )?(?:the value of )?g\s*(?:=|is)\s*(\d+(?:\.\d+)?)\s*(?:N\s*\/\s*kg|m\s*\/\s*s(?:\^2|²))\)?/g, ' with gravity $1 m/s²');
   let s = String(words || '').trim(), g = null;

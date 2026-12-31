@@ -17,7 +17,7 @@ import { placedOne, inTow, whose } from './whose.js';
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
 import { looser, stillOne } from './setups-wide.js';
 import { inUnits } from './units.js';
-import { tidied, oneUnit } from './tidy.js';
+import { tidied, oneUnit, gravityOn } from './tidy.js';
 import { standIns, named, ownName } from './standin.js';
 import { solveSketch } from './sketch.js';
 import { spelt, plainly } from './plainly.js';
@@ -263,6 +263,11 @@ function placed(s0, words) {
   return s;
 }
 export function setupFrom(words) {
+  // (on the Moon, and not told how hard things fall there: as they do on the Moon, and said to be taken so)
+  const far = gravityOn(words); if (far) { const s = setupOf(`${String(words).trim().replace(/([^.?!])$/, '$1.')} Take g = ${far.g} m/s².`); for (const k of ['scene', 'sketch']) if (s?.[k]) s[k].gOn = far.on; return s; }
+  return setupOf(words);
+}
+function setupOf(words) {
   // (every reading starts from the same plain words: tidy.js)
   const { text: said, g } = tidied(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' '))), one = madeFrom(said, g); if (one && !one.bad) return placed(one, said);
   // (typed in a hurry: "2 cars", "doesnt", "whats". Tried only when the words as they stand come to nothing)
@@ -321,7 +326,7 @@ function pickOne(rest, g, skip) {
     const word = (k) => (name === 'tow' && /^R[12]$/.test(k) ? (k === 'R1' ? 'resistance on the one in front' : 'resistance on the one behind') : name === 'pull' && k === 'P' ? 'pull' : name === 'pull' || name === 'slope_pull' ? { R: 'normal reaction', T: 'pull up the slope', F: 'friction' }[k] || SAY[k] : name === 'beam' && k === 'W' ? 'weight' : name === 'two_forces' && k === 'R' ? 'resultant' : name === 'combine' && k === 'v' ? 'speed together' : name === 'vertical_circle' && k === 'v' ? 'speed at the top' : SAY[k]);
     const spareM = spare != null ? [{ sym: 'm', value: spare, unit: 'kg', say: 'mass' }] : [];
     const ids = look.things.map((x) => x[0]), of = (k) => (/^m1$/.test(k) ? ids[0] : /^m2$/.test(k) ? ids[1] : null);
-    const quantities = [...Object.entries(given).map(([k, x]) => ({ sym: of(k) ? 'm' : k, ...(of(k) ? { of: of(k) } : {}), value: x, unit: masses && /^F/.test(k) ? 'kg' : name === 'pull' && k === 'P' ? 'N' : UNIT[k], ...(word(k) ? { say: word(k) } : {}) })), ...spareM, ...asks.map((k) => ({ sym: k, value: '?', unit: name === 'pull' && k === 'P' ? 'N' : UNIT[k], say: word(k) || k }))];
+    const quantities = [...Object.entries(given).map(([k, x]) => ({ sym: of(k) ? 'm' : k, ...(of(k) ? { of: of(k) } : {}), value: x, unit: masses && /^F/.test(k) ? 'kg' : name === 'pull' && k === 'P' ? 'N' : UNIT[k], ...(word(k) ? { say: word(k) } : {}) })), ...spareM, ...asks.map((k) => ({ sym: k, value: '?', unit: name === 'pull' && k === 'P' ? 'N' : name === 'climb' && k === 'W' ? 'J' : UNIT[k], say: word(k) || k }))];
     if (S.letters.includes('g')) quantities.push({ sym: 'g', value: g, unit: 'm s^-2', say: 'gravity' });
     const noMass = name === 'conical' && !('m' in given); if (noMass) quantities.push({ sym: 'm', value: 1, unit: 'kg', say: 'mass', assumed: 'it does not change the answer' });
     const bind = Object.fromEntries(S.letters.map((k) => [k, of(k) ? `m@${of(k)}` : k]));
