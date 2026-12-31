@@ -219,5 +219,31 @@ console.log('\nThe twenty on one engine (js/core/labs.js)');
   ok(R.phase === 'armed', 'and a chip sets it up for another go');
 }
 
+console.log('\nBeyond SUVAT (js/core/wonders.js)');
+{
+  const { WONDER_SOLVERS: W } = await import('../js/core/wonders.js'), { WONDERS } = await import('../js/wonders.js'), { VIEW } = await import('../js/render/wonder2d/index.js'), g = 9.81;
+  ok(WONDERS.every((x) => typeof W[x.wonder] === 'function' && VIEW[x.wonder]?.over && VIEW[x.wonder]?.flat && VIEW[x.wonder]?.box), 'each has its solver, its flat view and what is said over it');
+  ok(WONDERS.every((x) => W[x.wonder](x.example).ok && x.claim.split(' ').length <= 9 && x.you && x.why.length >= 3), 'each runs on its own numbers, and says its surprise in nine words or fewer');
+  ok(WONDERS.every((x) => { const f = W[x.wonder](x.example).f; return [0, 0.31, 0.77, 1].every((u) => f.vals(u * f.tMax).every(isFinite) && isFinite(f.pos(u * f.tMax).x) && isFinite(f.vel(u * f.tMax).y)) && f.beats.length >= 3 && f.beats.every((b) => b.t >= 0 && b.t <= f.tMax + 1e-9); }), 'every number is a number, all the way through');
+  // the ball and the nose: energy is kept, and it comes back to where it was let go from, or past it at the speed of the push
+  const a = W.nose({ g }).f, b = W.nose({ g, push: 2 }).f, sum = (f, t) => f.vals(t)[0] + f.vals(t)[1];
+  ok([0.1, 0.35, 0.6, 0.9].every((u) => near(sum(a, u * a.tMax), a.all, 1e-3) && near(sum(b, u * b.tMax), b.all, 1e-3)), 'the ball: height and motion always add to the same energy');
+  ok(near(a.pos(a.tMax).x, a.pos(0).x, 1e-4) && near(a.speed?.(a.tMax) ?? Math.hypot(a.vel(a.tMax).x, a.vel(a.tMax).y), 0, 1e-3), 'let go, it stops where it started');
+  ok(near(Math.hypot(b.vel(b.tNose).x, b.vel(b.tNose).y), 2, 1e-3) && near(b.pos(b.tNose).y, b.pos(0).y, 1e-3) && near(b.hTop - b.h0, 4 / (2 * g), 1e-9), 'pushed at 2, it is back at the nose doing 2, and goes u²/2g higher');
+  const small = W.nose({ g, th: 5 }).f; ok(Math.abs(small.tMax / (2 * Math.PI * Math.sqrt(small.L / g)) - 1) < 1e-3, 'a small swing takes 2π√(L/g)');
+  // arms in
+  const s = W.spin({}).f; ok([0, 0.2, 0.5, 0.9].every((u) => { const v = s.vals(u * s.tMax); return near(v[0] * v[1], v[2], 1e-9); }) && s.times > 2, 'arms in: spread × spin is the same at every moment, and the spin goes up');
+  ok(near((s.turn(4.001) - s.turn(3.999)) / 0.002, s.w(s.r(4)), 1e-3), 'and the angle turned through is what the spin adds up to');
+  // the rope
+  const r3 = W.rope({ g, turns: 3 }).f, r1 = W.rope({ g, turns: 1 }).f, r0 = W.rope({ g, turns: 0 }).f;
+  ok(near(r3.left, 230 * g * Math.exp(-0.3 * 6 * Math.PI), 1e-9) && r3.holds && !r1.holds && !r0.holds, 'the rope: W e^(−μθ) is left for the hand; three turns hold, one does not');
+  ok([r0, r1].every((f) => near(230 * g - f.vals(f.free + 0.1)[1], 230 * f.a, 1e-6) && near(f.y(f.land), 0, 1e-9)), 'slipping, the rope pulls less than the weight by ma, and the piano reaches the mat');
+  // the little ball on the big one: momentum through the knock, restitution, and higher than it fell; alone, lower
+  const st = W.stack({ g }).f, lone = W.stack({ g, both: 0 }).f, M_ = 0.62, m_ = 0.045;
+  ok(near(M_ * st.u1 - m_ * st.v, M_ * st.bigUp + m_ * st.up, 1e-9) && near(st.up - st.bigUp, 0.9 * (st.u1 + st.v), 1e-9), 'the two balls: momentum is kept in the knock, and they part at e times the speed they met');
+  ok(M_ * st.bigUp ** 2 + m_ * st.up ** 2 < M_ * st.u1 ** 2 + m_ * st.v ** 2 && st.times > 4 && lone.times < 1 && !st.bangs && W.stack({ g, h: 1.4 }).f.bangs, 'and no energy is made: five times as high with the big ball, lower without it, the roof from 1.4 m');
+  ok(!W.rope({ g: 0 }).ok && !W.nose({ g: 0 }).ok && !W.rope({ turns: 2.5 }).ok && !W.spin({ kg: -1 }).ok, 'numbers that make no sense are refused');
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

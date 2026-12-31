@@ -548,6 +548,7 @@ function build(o, envFor, sets) {
   let fire = null;   // (the truck's red button, where there is one: fireRig)
   const put = (m, when) => { props.add(m); if (when === 'end') live.push((t, done) => { m.visible = done; }); return m; };
   const steel = std({ color: 0x9aa3ae, roughness: 0.28, metalness: 0.95 }), brass = std({ color: 0xd9a441, roughness: 0.2, metalness: 1 }), timber = std({ map: TEX.wood(), roughness: 0.75 }), black = std({ color: 0x25262b, roughness: 0.5, metalness: 0.6 });
+  let roof = null;   // (a tower's, for whoever stands on it)
   for (const p of f.scene.props) {
     if (p.kind === 'cliff') {
       const H = p.h + 3, geo = new THREE.BoxGeometry(400, H, 70, 1, 14, 22), q = geo.attributes.position, jr = rng(7);
@@ -556,9 +557,19 @@ function build(o, envFor, sets) {
       geo.computeVertexNormals();
       put(at(mesh(geo, std({ map: tiled(TEX.rock(), 40, Math.max(1, H / 8)), color: p.rock ? 0xb3a796 : 0xffffff, roughness: 0.95 })), p.x - 200, p.h - H / 2, -24));
       put(at(mesh(new THREE.BoxGeometry(400, Math.max(4 * px, 0.18), 70.4), std({ color: 0x6f9a4a, map: tiled(TEX.grass(), 60, 10), roughness: 1 })), p.x - 200 + 0.12, p.h, -24));
+    } else if (p.kind === 'keeper') {
+      // whoever sets it off, at a lever (js/render/models3d/keeper.js); with `on`, carried along by that mover (a ship's deck)
+      const q = fine(() => KIT.keeper?.keeper(THREE, p), (v) => v.group.isObject3D); if (!q) continue;
+      const by = p.on && f.bodies.find((b) => b.key === p.on), eye = f.bodies.find((b) => b.key === p.watch) || f.bodies[0], s = p.face < 0 ? 1 : -1, y0 = p.y || 0; q.group.position.set(p.x, y0, p.z || 0); put(q.group, p.when);
+      if (p.roof && roof != null) {   // (on a tower: a timber stage, up level with the battlements, so that they can see over)
+        const oak = std({ color: 0x8a5a33, roughness: 0.8 }), top = 0.09, w = 1.9, d = 1.7, cx = p.x + s * 0.3, cz = s * -0.25, H = y0 - roof;
+        for (let i = 0; i < 6; i++) put(at(mesh(new THREE.BoxGeometry(w, top, d / 6 - 0.025), oak), cx, y0 - top / 2, cz - d / 2 + (d / 6) * (i + 0.5)));
+        for (const a of [-1, 1]) { for (const b of [-1, 1]) put(at(mesh(new THREE.BoxGeometry(0.12, H - top, 0.12), oak), cx + a * (w / 2 - 0.1), roof + (H - top) / 2, cz + b * (d / 2 - 0.1))); put(at(mesh(new THREE.BoxGeometry(w - 0.1, 0.12, 0.07), oak), cx, y0 - top - 0.12, cz + a * (d / 2 - 0.1))); }
+      }
+      live.push((t, done, now) => { const x = p.x + (by ? by.pos(t).x : 0), e = eye.pos(t); q.group.position.x = x; q.animate(t, now, [s * (e.x - x), Math.min(e.y - y0, 6), s * -(p.z || 0)]); });
     } else if (p.kind === 'tower') {
       const ww = Math.max(26 * px, p.w), keep = fine(() => KIT.tower?.tower(THREE, tex, ww, p.h), (v) => v.isObject3D);
-      if (keep) { keep.position.set(p.x, 0, 0); put(keep); continue; }
+      if (keep) { roof = keep.userData.roof; keep.position.set(p.x, 0, 0); put(keep); continue; }
       const stone = std({ map: tiled(TEX.stone(), Math.max(1, Math.round(ww / 2.4)), Math.max(1, Math.round(p.h / 2.4))), roughness: 0.92 });
       put(at(mesh(new THREE.BoxGeometry(ww, p.h, ww), stone), p.x - ww / 2, p.h / 2, 0));
       const cap = std({ map: tiled(TEX.stone(), 1, 1), roughness: 0.92 }), c = ww / 7;
@@ -822,8 +833,8 @@ const sigOf = (o) => JSON.stringify([o.f.kit3 ? uid(o.f) : 0, o.f.id, o.f.scene.
 const CAM = {
   cart: { yaw: 26, pitch: 12, near: 1.35, fov: 44 },
   'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 20, pitch: 6, dist: 0.95, lookY: 0.44, fov: 46 },
-  chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.55, lookY: 0.56 },
-  odd: { wide: true, yaw: -24, pitch: 4, dist: 1.25, lookY: 0.56 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
+  chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.66, lookY: 0.57, shape: 1.6 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.47, lookY: 0.52, shape: 1.6 },
+  odd: { wide: true, yaw: -24, pitch: 4, dist: 1.25, lookY: 0.56 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7, endWide: true }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
   'any:moondrop': { wide: true, yaw: 14, pitch: 3, dist: 0.5, lookY: 0.42, fov: 40 }, 'any:bow': { wide: true, yaw: -24, pitch: 5, dist: 0.8 },
 };
 const RAD = Math.PI / 180, lerp = (a, b, u) => a + (b - a) * u;
@@ -837,7 +848,7 @@ export async function make(opts = {}) {
   tier = tierOf(renderer); Q = TIERS[tier];
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = tier === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const slow = { n: 0, sum: 0, last: 0 };   // how long frames are taking, to step the quality down if it cannot keep up
-  const envs = {}, envFor = (m) => (opts.renderer ? null : (envs[m] ||= mirror(renderer, m, LIGHT[m])));
+  const envs = {}, envFor = (m) => (opts.renderer && !opts.env ? null : (envs[m] ||= mirror(renderer, m, LIGHT[m])));
   const sets = {}, kit = {};
   await Promise.all(Object.entries(MODELS).map(([name, get]) => get().then((m) => { kit[name] = m; }).catch((e) => console.error('models3d', name, e))));
   KIT = kit;
@@ -894,14 +905,16 @@ export async function make(opts = {}) {
     // the film's slow arc round the motion as it goes, and the crane down onto it as it starts (js/render/shots.js)
     const yaw = (film ? lerp(yawD + (film.drift || 0) * (S.drift ?? 7), 0, film.flat) : yawD) * RAD, pitch = (film ? lerp(pitchD + (film.crane || 0) * (S.crane ?? 6), 3, film.flat) : pitchD) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3) * (film ? (S.frame ? 1 + (film.zoom - 1) * 0.35 : film.zoom) : 1);   // (a rig framed whole leans in only a little at its moment)
     const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide;
-    const w = film ? film.wide : wideOn ? 1 : 0; wideNow = film ? w > 0.5 : wideOn;
+    let w = film ? film.wide : wideOn ? 1 : 0; wideNow = film ? w > 0.5 : wideOn;
+    // (it ends on the whole of it: where it was let go from, and where it came down)
+    if (S.endWide && o.wide == null && t > 0) { const e = clamp((t / f.tMax - 0.62) / 0.36, 0, 1); w = Math.max(w, e * e * (3 - 2 * e)); }
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
     let mx = 0, my = 0, n = 0, spread = 0;
     const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
     for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, Math.min(t, 0))), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
-    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1);
+    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1) * (S.shape ? clamp(S.shape / (vw / vh), 1, 1.35) : 1);   // (in a narrow frame, far enough back for the whole of it)
     // (a setting built to real size keeps every mover in frame while it follows them: never nearer than their spread allows)
     let nearFit = S.fit ? Math.max(nearD, spread * 2.4 + nearD * 0.35) : nearD, farFit = farD;
     // (a tall, narrow panel sees less to either side: a real-sized setting stands back until as much is in view)
@@ -934,6 +947,7 @@ export async function make(opts = {}) {
       const key = placeOf(o);
       if (warm.has(key)) return;
       await yieldFrame(); step(0.35);
+      if (!KIT.keeper && o.f.scene.props?.some((p) => p.kind === 'keeper')) { try { const m = await import('./models3d/keeper.js'); await m.load(THREE, opts.get); KIT.keeper = m; } catch (e) { console.error('keeper', e); KIT.keeper = {}; } }
       const s = sigOf(o);
       if (s !== sig) { if (W) tidy(W); W = build(o, envFor, sets); sig = s; }
       step(0.6); await yieldFrame();

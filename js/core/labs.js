@@ -33,7 +33,7 @@ const tFall = (vy, h, g) => (vy + Math.sqrt(vy * vy + 2 * g * h)) / g;
 /** A particle: at rest in place until t0, then a constant acceleration until tEnd, then stopped where it is
     (or, with `on`, carrying on: a ship, a truck). With `runIn` it was not at rest before t0 but arriving,
     steadily, at the velocity it has at t0: a car on its way to the line where its brakes go on. */
-function mover(o) {
+export function mover(o) {
   const { x = 0, y = 0, vx = 0, vy = 0, ax = 0, ay = 0, t0 = 0, tEnd = Infinity } = o;
   const q = (t) => Math.min(Math.max(t - t0, o.runIn ? -Infinity : 0), tEnd - t0);
   const live = (t) => t >= t0 && t < tEnd;
@@ -46,10 +46,11 @@ function mover(o) {
   };
 }
 
-function lab(o) {
+export function lab(o) {
   const b = o.bodies[0];
-  const row = (t) => [sec(t), ...o.vals(t).map((x, i) => {
-    const cell = M`${num(x, o.dp?.[i] ?? 1)} [${o.units[i]}]`;
+  // (a film that is slowed keeps its own time; what is written down is the time on the wall: o.clock)
+  const when = o.clock ? (t) => M`${num(o.clock(t), o.clockDp ?? 2)} [s]` : sec, row = (t) => [when(t), ...o.vals(t).map((x, i) => {
+    const cell = (o.units[i] === '°' ? M`${num(x, o.dp?.[i] ?? 1)}°` : M`${num(x, o.dp?.[i] ?? 1)} [${o.units[i]}]`);
     return o.hot?.includes(i) ? { v: cell, hot: true } : cell;
   })];
   const beats = o.beats.map((x) => ({ ...x, row: row(x.t), nums: o.vals(x.t) }));
@@ -74,7 +75,7 @@ function ship(k) {
   const ball = mover({ key: 'ball', name: 'Ball', sprite: 'shot', x: arm, y: h, vx: v, ay: -g, tEnd: T });
   const boat = mover({ key: 'ship', name: 'Ship', sprite: 'ship', mast: h, arm, vx: v });
   return lab({ id: 'ship', g, tMax: T, bodies: [ball, boat], v, h, T,
-    scene: { backdrop: 'sea', box: { xLo: -7, xHi: Math.max(far, 6) + 9, yLo: -1.5, yHi: h + 3 }, props: [] },
+    scene: { backdrop: 'sea', box: { xLo: -7, xHi: Math.max(far, 6) + 9, yLo: -1.5, yHi: h + 3 }, props: [{ kind: 'keeper', x: -1.0, z: 0.35, on: 'ship', watch: 'ball', look: 'c' }] },
     title: 'Straight below the arm.',
     cols: ['Time', 'Ball: across', 'Ship: across', 'Ball: height'], units: ['m', 'm', 'm'], dp: [1, 1, 1], hot: [0, 1],
     vals: (t) => [ball.pos(t).x - arm, boat.pos(t).x, ball.pos(t).y],
@@ -210,7 +211,7 @@ function chords(k) {
   const steep = [...beads].sort((p, q) => Math.abs(p.phi) - Math.abs(q.phi))[0], gentle = [...beads].sort((p, q) => Math.abs(q.phi) - Math.abs(p.phi))[0];
   const a2 = (x) => M`${num(x, 1)} [m s^-2]`;
   return lab({ id: 'chords', g, tMax: T, bodies: beads, R, T, a1: ang[0], a2: ang[1], a3: ang[2],
-    scene: { backdrop: 'lab', box: { xLo: -R - 2.2, xHi: R + 2.2, yLo: 0, yHi: top + 0.5 }, props: [{ kind: 'ring', cx: 0, cy: R, r: R }, wire(A), wire(B), wire(C)],
+    scene: { backdrop: 'lab', box: { xLo: -R - 2.2, xHi: R + 2.2, yLo: 0, yHi: top + 0.5 }, props: [{ kind: 'ring', cx: 0, cy: R, r: R }, wire(A), wire(B), wire(C), { kind: 'keeper', x: -R - 0.7, z: 0.1, watch: 'w1', look: 'a' }],
       // the end of a wire can be taken round the rim: where it is let go says the wire's angle from the vertical
       handles: beads.map((b) => ({ key: b.drag, ...end(b) })),
       drag: (key, x, y) => Math.max(-85, Math.min(85, Math.round(Math.atan2(x, Math.max(top - y, 1e-6)) / RAD))),
@@ -251,15 +252,16 @@ function twice(k) {
 
 /* ── 13 · further every second ────────────────────────────────────────── */
 function odd(k) {
-  const g = g0(k), h = pick(k.h, 80);
+  const g = g0(k), h = pick(k.h, 78.5);
   if (!(g > 0 && h > 0)) return fail();
   const T = Math.sqrt((2 * h) / g), N = Math.min(4, Math.floor(T));
   if (N < 2) return fail('Give a tower high enough for the stone to fall for at least two seconds.');
   const stone = mover({ key: 'stone', name: 'Stone', sprite: 'shot', x: 0, y: h, ay: -g, tEnd: T });
-  const inSec = (t) => { const a = Math.floor(Math.min(t, T) - 1e-9), from = Math.max(a, 0); return stone.gone(Math.min(t, T)) - stone.gone(from); };
+  const onTick = T - N < 0.005;   // (it comes down on a whole second: that second is the last)
+  const inSec = (t) => { const to = Math.min(t, onTick ? N : T), a = Math.floor(to - 1e-9), from = Math.max(a, 0); return stone.gone(to) - stone.gone(from); };
   const each = (i) => stone.gone(i) - stone.gone(i - 1), words = ['', '', 'three', 'five', 'seven'];
   return lab({ id: 'odd', g, tMax: T, bodies: [stone], h, T,
-    scene: { backdrop: 'field', box: { xLo: -h * 0.42, xHi: h * 0.42, yLo: 0, yHi: h + 6 }, props: [{ kind: 'tower', x: -1.2, h, w: h * 0.09 }, ...Array.from({ length: N }, (_, i) => ({ kind: 'level', y: h - stone.gone(i + 1), short: true }))],
+    scene: { backdrop: 'field', box: { xLo: -h * 0.42, xHi: h * 0.42, yLo: 0, yHi: h + 6 }, props: [{ kind: 'tower', x: -1.2, h, w: h * 0.09 }, { kind: 'keeper', x: -2.1, y: h, roof: true, z: 0, watch: 'stone', look: 'c' }, ...Array.from({ length: N }, (_, i) => ({ kind: 'level', y: h - stone.gone(i + 1), short: true }))],
       // each whole second's fall, for the 3D stage to bracket beside the stone: from where it was to where it is, how far, and how many firsts
       secs: Array.from({ length: N }, (_, i) => ({ t: i + 1, top: h - stone.gone(i), bot: h - stone.gone(i + 1), d: each(i + 1), k: 2 * i + 1 })) },
     title: 'Further every second: 1, 3, 5, 7.',
@@ -270,7 +272,7 @@ function odd(k) {
       { t: 1, h: 'One second', say: `In its first second it falls ${m(each(1))}.` },
       ...Array.from({ length: N - 1 }, (_, j) => ({ t: j + 2, h: ['Two seconds', 'Three seconds', 'Four seconds'][j],
         say: `In that second it fell ${m(each(j + 2))}: ${words[j + 2]} times as far as in the first.${j + 2 === N ? ' It gains the same speed every second, so every second it covers that much more ground.' : ''}` })),
-      { t: T, h: 'On the ground', say: `It lands after ${sec(T)}.`, eq: M`s = 1/2 gt^2` },
+      { t: T, same: onTick, h: 'On the ground', say: `It lands after ${sec(T)}.`, eq: M`s = 1/2 gt^2` },
     ],
     work: [{ f: M`s = 1/2 gt^2`, s: M`1/2 × ${n(g)} × 1^2`, r: M`${num(each(1), 1)} [m]` }, { f: M`s = 1/2 gt^2`, s: M`1/2 × ${n(g)} × 2^2`, r: M`${num(stone.gone(2), 1)} [m]` }] });
 }
@@ -306,7 +308,7 @@ function atwood(k) {
   const light = mover({ key: 'light', name: 'Light mass', sprite: 'mass', kg: m2, second: true, x: 0.45, y: 0, ay: a, tEnd: T });
   const free = mover({ key: 'free', name: 'Free ball', sprite: 'shot', x: 1.7, y: h, ay: -g, tEnd: TF });
   return lab({ id: 'atwood', g, tMax: T, bodies: [heavy, light, free], m1, m2, h, a, T, TF,
-    scene: { backdrop: 'lab', box: { xLo: -3.2, xHi: 3.6, yLo: 0, yHi: 2 * h + 1.2 }, props: [{ kind: 'pulley', x: 0, y: 2 * h + 0.55, a: 'heavy', b: 'light' }, { kind: 'stand', x: 1.7, h }] },
+    scene: { backdrop: 'lab', box: { xLo: -3.2, xHi: 3.6, yLo: 0, yHi: 2 * h + 1.2 }, props: [{ kind: 'pulley', x: 0, y: 2 * h + 0.55, a: 'heavy', b: 'light' }, { kind: 'stand', x: 1.7, h }, { kind: 'keeper', x: -1.45, z: -0.95, watch: 'heavy', look: 'b' }] },
     title: `${n(T / TF, 1)} times as long as a free fall.`,
     cols: ['Time', 'Heavy mass: fallen', 'Free ball: fallen'], units: ['m', 'm'], dp: [2, 2], hot: [0],
     vals: (t) => [heavy.gone(t), free.gone(t)],

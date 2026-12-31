@@ -172,6 +172,8 @@ function labCover(id) {
 
 export function cover(name) {
   const n = ++copies;
+  // (an experiment beyond SUVAT: a picture of its own stage, taken by tools/wonder-shot.mjs --cover)
+  if (name.startsWith('wonder:')) return svg(`<image href="assets/3d/wonders/covers/${name.slice(7)}.webp" width="320" height="180" preserveAspectRatio="xMidYMid slice"/>`);
   if (name.startsWith('lab:')) return labCover(name.slice(4)).replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
   return (COVERS[name] || COVERS.cart)().replace(/\bcv-([a-z]+-[a-z])\b/g, `cv${n}-$1`);
 }
