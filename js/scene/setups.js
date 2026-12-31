@@ -10,6 +10,7 @@
 //
 // The equations are solved by js/scene/laws.js like any others. Nothing here is a worked answer.
 
+import { otherwise, AFTER, BEFORE } from './setups-asked.js';
 import { untrapped, weighed, refuses } from './traps.js';
 import { hurried } from './hurried.js';
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
@@ -205,7 +206,7 @@ const RECIPES = [
     const x = q.take('angle'), sides = /either side|each side|\beach\b(?:[^.]|[.](?=[0-9]))*°(?:[^.]|[.](?=[0-9]))*(?:direction (?:of|in which)|line of motion|centre ?line|line of travel|forward)/.test(t); if (sides && F1 !== F2) return null;
     const phi = x != null ? (sides ? 2 * x : /between|to each other|at an angle of/.test(t) ? x : undefined) : /right angles|perpendicular/.test(t) ? 90 : undefined; return { F1, F2, phi }; }, (v) => ({ things: [['A', 'load', 'floor']], ask: ['R', 'alpha'], arrows: [['F1', v.F1 === v.F2 ? v.phi / 2 : 0], ['F2', v.F1 === v.F2 ? -v.phi / 2 : v.phi], ['R', v.F1 === v.F2 ? 0 : Math.atan2(v.F2 * sin(v.phi), v.F1 + v.F2 * cos(v.phi)) / RAD]] })],
   ['combine', /\b(?:sticks?|stuck|coalesce\w*|embeds?|embedded|grabs?|couples?|coupled|joins?|joined|join together|lock\w* together|combine\w*|move off together|moves? (?:off |on )?together|picks? up|jumps? (?:on|onto|into)|hugs?|catches|holds? on(?:to)?|cling\w*)\b/, /height|friction|slope|incline|pendulum|swing|how far|distance|energy|impulse|string|rope|restitution|vertical|falls|dropped|accelerat|bounc|rebound|\bramp|\bhill\b|how high|\bthen\b/, (q, t) => {
-    if (q.count('mass') !== 2) return null; const at = (re) => [...t.matchAll(re)].map((m) => m.index), ms = at(/\d[\d.]*\s*(?:kg|g|tonnes?|grams?)\b/g), vs = at(/\d[\d.]*\s*(?:m\s*\/\s*s|km\s*\/\s*h|mph)/g), rest = at(/at rest|stationary|standing still|not moving|\bstill\b/g);
+    if (q.count('mass') !== 2 || (q.count('speed') === 1 && AFTER.test(t) && BEFORE.test(t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|how|determine|work out)\b/)))))) return null; const at = (re) => [...t.matchAll(re)].map((m) => m.index), ms = at(/\d[\d.]*\s*(?:kg|g|tonnes?|grams?)\b/g), vs = at(/\d[\d.]*\s*(?:m\s*\/\s*s|km\s*\/\s*h|mph)/g), rest = at(/at rest|stationary|standing still|not moving|\bstill\b/g);
     const m1 = q.take('mass'), m2 = q.take('mass'), n = q.count('speed'), a = q.take('speed'), b = q.take('speed');
     if (n === 1 && rest.length) { const still = stillOne(t, ms, vs[0], rest[0]) === 0; return { m1: still ? m2 : m1, m2: still ? m1 : m2, u1: a, u2: 0 }; }
     if (n === 2 && vs[0] > ms[0] && (vs[0] < ms[1] || vs[1] > ms[1])) return { m1, m2, u1: a, u2: /opposite|towards (?:each other|one another|it|him|her|the first)|head-?on|other way|coming the other/.test(t) ? -b : /same (?:direction|way|line)|ahead|behind|catches up|in front|the back of|from behind|rear/.test(t) ? b : undefined };
@@ -252,7 +253,7 @@ export function setupFrom(words) {
   if (two.sketch) restSaid(two, said, neat); return placed(two, neat);
 }
 function madeFrom(words) {
-  const text = untrapped(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' '))).trim();
+  const text = otherwise(untrapped(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' ')))).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
   // (g said in the question is g, and no one else's number)
   let g = 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
