@@ -25,6 +25,7 @@ const gOf = (res) => { const g = valueOf(res, 'g'); return [9.8, 9.81, 10].inclu
 
 /** two particles joined over a pulley: one hangs, the other hangs or lies on a table or a slope */
 function pulley(res) {
+  if (res.setup === 'pulley_time') return null;   // (how far in so long: its own stage, a mark where each began)
   const things = res.things || [];
   if (!/pulley|string|hang|atwood|connected/.test(things.map(words).join(' ')) && !/pulley/.test(res.text || '')) return null;
   const ps = things.filter((t) => fin(valueOf(res, 'm', t.id)));

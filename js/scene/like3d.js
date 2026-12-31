@@ -572,6 +572,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // ── staging the makers: where a crane's mast stands (on the high ground beside its pivot, back from the motion)
   // (someone on a vine or a rope swing hangs from a tree, not from a crane)
   for (const l of links) if ((l.kind === 'string' || l.kind === 'rod') && l.pivot && (/\b(vine|liana|creeper|tarzan|jungle|tree|branch|rope swing|tyre swing)\b/.test(words.toLowerCase()) || (l.L > 2 && l.holds.some((k) => byKey[k]?.family === 'person')))) l.tree = true;
+  for (const l of links) if (l.tree) for (const k of l.holds) if (byKey[k]?.family === 'person') byKey[k].swings = { x: l.pivot[0], y: l.pivot[1] };
   const cranes = links.filter((l) => (l.kind === 'string' || l.kind === 'rod') && l.L > 5 && !l.tree).map((l) => {
     const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1;
     // (the mast stands clear of everything the load swings through, on the high side)
@@ -814,6 +815,15 @@ export function sceneLike(result, { title = '' } = {}) {
       // (but on a long jump not so far back that she is a speck: at most 30 m of it, the lip let go out of the picture,
       // the frame going on down the hill with her)
       if (B.x1 - B.x0 > 30) { B.x0 = B.x1 - 30; B.y1 = Math.min(B.y1, Math.max(q.y, q2.y) + 12); }
+      // (and as she comes down to land, out again to the whole jump: the lip and its angles, the arc, where she lands —
+      // the picture the film ends and holds on — when the whole of it is a jump, not a flight)
+      if (fs) {
+        const tl = isFinite(fs.t1) ? fs.t1 : run.end, u = smooth(fs.t0 + (tl - fs.t0) * 0.6, tl, t);
+        if (u > 0) {
+          const L = skiing.pos(tl), W = { x0: lip.x - 5, x1: L.x + 6, y0: Math.min(L.y, lip.y) - 3, y1: Math.max(lip.y, ...[0.25, 0.5].map((k) => skiing.pos(fs.t0 + (tl - fs.t0) * k).y)) + 6 };
+          if (W.x1 - W.x0 <= 50) for (const k of ['x0', 'x1', 'y0', 'y1']) B[k] += (W[k] - B[k]) * u;   // (a ski jumper's 100 m flight stays followed: the whole of it would make her a speck)
+        }
+      }
     }
     if (longRoom) return { ...fitThirds(B, { yaw: 10, fov, aspect, fillW, fillH, z: zMid, horizon: 0.36, foot: 0.72, y0: 0 }), floor, far: 6000 };
     const c = thirds && !treed && (!raised || spot) ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: STAND === 'stand' ? Math.min(groundY((B.x0 + B.x1) / 2), groundY(B.x1)) : groundY((B.x0 + B.x1) / 2) })   // (never the top of what it is thrown from)

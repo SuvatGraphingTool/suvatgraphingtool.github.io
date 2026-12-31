@@ -570,6 +570,7 @@ export function buildCourse(c, plan) {
     const zFront = (F.z1 || 1) + 2.2;
     const cam = plan.cam?.pos || [cx, top + 2, r], look = plan.cam?.look || [cx, top + 1, 0], camZ = cam[2], camY = cam[1], ty = Math.tan(((plan.cam?.fov || 40) * Math.PI) / 360);
     if (plan.place) { place(plan.place, { c, SC, std, mesh, plan, cx, fw, cam }); return; }
+    if (/\b(?:trapeze|circus|big top)\b/.test(plan.words || '') && (plan.links || []).some((l) => l.tree)) return;   // (under the big top: nothing grows there)
     // the place a vehicle is in: a road's kerbs, footway, mown verges and hedge; a railway's cess, fences and poles;
     // a bus in its lay-by. Bands of it are kept clear of the wild undergrowth (it is mown)
     const bare = verges(F);
@@ -1657,8 +1658,22 @@ export function buildCourse(c, plan) {
     });
   }
 
+  /** A trapeze under the big top: the bar on its two ropes from a rig on tall masts, the ring below, the tent all round. */
+  function trapeze(l) {
+    const [px, py] = l.pivot, gy = groundAt(px), W = l.L * 1.25 + 1.4, zt = -1.5, red = P.paint(0xc8322c), cream = matt(0xf6efdc), gold = P.paint(0xe6b23a), b = byKey[l.holds[0]], add = (m, x, y, z) => { m.position.set(x, y, z); c.add(m); return m; };
+    for (const s of [-1, 1]) { add(mesh(new THREE.CylinderGeometry(0.09, 0.13, py - gy + 1, 20), red), px + s * W, gy + (py - gy + 1) / 2, zt); for (let i = 0; i < 5; i++) add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.28, 20), cream), px + s * W, gy + 0.6 + (i * (py - gy)) / 5, zt); add(mesh(new THREE.SphereGeometry(0.2, 24, 16), gold), px + s * W, py + 1.1, zt); add(P.rounded(0.1, 0.1, -zt + 0.3, 0.02, gold), px + s * 0.0 + s * 0.42, py + 0.05, zt / 2); }
+    add(P.rounded(2 * W + 0.3, 0.14, 0.14, 0.03, gold), px, py + 0.12, zt);
+    // the ring, its kerb, and the tent wall in stripes with a run of bulbs
+    const R0 = W + 1.8, kerb = mesh(new THREE.TorusGeometry(R0, 0.16, 14, 90), red); kerb.rotation.x = Math.PI / 2; add(kerb, px, gy + 0.12, zt); add(mesh(new THREE.CylinderGeometry(R0, R0, 0.05, 80), matt(0xdcb77a)), px, gy + 0.01, zt); add(mesh(new THREE.CylinderGeometry(200, 200, 0.02, 60), matt(0x8a5a3c)), px, gy - 0.005, zt);
+    const Rt = W * 2.4 + 5, n = 56, H = py - gy + 4.5; for (let i = 0; i < n; i++) { const q = mesh(new THREE.CylinderGeometry(Rt, Rt, H, 3, 1, true, (i / n) * TAU, TAU / n), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xd9473c : 0xfaf1dd, roughness: 1, side: THREE.BackSide }), false); if (Math.cos(((i + 0.5) / n) * TAU) < 0.55) add(q, px, gy + H / 2, zt); }
+    const bulb = new THREE.MeshBasicMaterial({ color: 0xffe6a0 }); for (let i = 0; i < 60; i++) { const a = Math.PI * (0.62 + (i / 59) * 0.76), q = mesh(new THREE.SphereGeometry(0.09, 10, 8), bulb, false); add(q, px + (Rt - 0.3) * Math.sin(a), gy + H * 0.72 + 0.28 * Math.cos(i * 0.9), zt + (Rt - 0.3) * Math.cos(a)); }
+    const cd = [-0.32, 0.32].map(() => { const q = P.cord(0.02, P.M.cord); c.add(q.o); return q; }), bar = mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.86, 14).rotateX(Math.PI / 2), P.M.steel); c.add(bar); if (!b) return;
+    const reach = b.family === 'person' ? 2.13 : 0; c.live((t) => { const p = b.pos(t), n = Math.hypot(px - p.x, py - p.y) || 1, X = p.x + ((px - p.x) * reach) / n, Y = p.y + ((py - p.y) * reach) / n; [-0.32, 0.32].forEach((z, i) => cd[i].set({ x: px, y: py, z }, { x: X, y: Y, z })); bar.position.set(X, Y, 0); });
+  }
+
   /** A great tree whose branch comes forward over the swing, and the vine (or the rope) from it to whoever is on it. */
   function vine(l) {
+    if (/\b(?:trapeze|circus|big top)\b/.test(plan.words || '')) return trapeze(l);
     const [px, py] = l.pivot, gy = groundAt(px), bark = std({ color: 0x5d4630, roughness: 0.96, map: texOf('rock', 1, 5) }), zt = -3.4, b = byKey[l.holds[0]], green = !/rope|tyre/.test(plan.words || ''), T3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const limb = (pts, r0, r1, m = bark) => { const cv = new THREE.CatmullRomCurve3(pts), n = 40, geo = new THREE.TubeGeometry(cv, n, 1, 14, false), p = geo.attributes.position, q = T3(0, 0, 0); for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 15) / n, r = lerp(r0, r1, u) * (1 + 0.09 * noise2(u * 14, i % 15)); cv.getPointAt(Math.min(1, u), q); p.setXYZ(i, q.x + (p.getX(i) - q.x) * r, q.y + (p.getY(i) - q.y) * r, q.z + (p.getZ(i) - q.z) * r); } geo.computeVertexNormals(); c.add(mesh(geo, m)); };
     const R0 = clamp(l.L * 0.09, 0.32, 0.85);
@@ -1670,8 +1685,8 @@ export function buildCourse(c, plan) {
     c.add(SC.broadleaf([[0, 0, 7], [-3.2, 0.2, 5.6], [3.1, 0.4, 5.6], [0.4, -1.4, 6]].map(([x, z, h]) => ({ x: px + x, y: py + 0.7, z: zt + z - 0.6, h: h * 0.8 }))));
     if (green) { const rj = P.rng(83), J = []; for (let i = 0; i < 26; i++) J.push({ x: px + (rj() - 0.5) * l.L * 7, y: gy, z: zt - 5 - rj() * 16, h: py + 2 + rj() * 6 }); c.add(SC.broadleaf(J)); const U = []; for (let i = 0; i < 160; i++) U.push({ x: px + (rj() - 0.5) * l.L * 6, y: gy, z: -2.4 - rj() * 9, s: 0.5 + rj() * 0.9 }); c.add(SC.undergrowth(U)); const vm = matt(0x4d6b2c); for (let i = 0; i < 9; i++) { const x = px + (rj() - 0.5) * 9, L = 2 + rj() * l.L * 0.6, z = zt + rj() * 1.4; limb([T3(x, py + 1.2, z), T3(x + 0.15, py + 1.2 - L * 0.5, z), T3(x, py + 1.2 - L, z + 0.1)], 0.035, 0.02, vm); } }
     const cd = P.cord(green ? 0.035 : 0.025, green ? matt(0x5c7a33) : P.M.cord); c.add(cd.o); if (!b) return;
-    const loose = b.segs.find((s) => s.kind === 'fly')?.t0 ?? Infinity, reach = b.family === 'person' ? 1.75 : 0;
-    c.live((t) => { const p = b.pos(t); if (t < loose) cd.set({ x: px, y: py, z: 0 }, { x: p.x, y: p.y + reach * 0.5, z: 0 }); else cd.set({ x: px, y: py, z: 0 }, { x: px + 0.4 * Math.sin((t - loose) * 2), y: py - l.L * 0.98, z: 0 }); });
+    const loose = b.segs.find((s) => s.kind === 'fly')?.t0 ?? Infinity, reach = b.family === 'person' ? 2.0 : 0;
+    c.live((t) => { const p = b.pos(t); const n = Math.hypot(px - p.x, py - p.y) || 1; if (t < loose) cd.set({ x: px, y: py, z: 0 }, { x: p.x + ((px - p.x) * reach) / n, y: p.y + ((py - p.y) * reach) / n, z: 0 }); else cd.set({ x: px, y: py, z: 0 }, { x: px + 0.4 * Math.sin((t - loose) * 2), y: py - l.L * 0.98, z: 0 }); });
   }
 
   /** Strings or rods from a bar held between two retort stands on the floor, a clamp at each pivot. */
@@ -2154,7 +2169,12 @@ export function buildCourse(c, plan) {
     if (HW.centralBarrier) {
       const pr = new THREE.Shape(); pr.moveTo(-0.3, 0); pr.lineTo(-0.24, 0.08); pr.lineTo(-0.12, 0.33); pr.lineTo(-0.1, 0.9); pr.lineTo(0.1, 0.9); pr.lineTo(0.12, 0.33); pr.lineTo(0.24, 0.08); pr.lineTo(0.3, 0); pr.closePath();
       const bg = new THREE.ExtrudeGeometry(pr, { depth: L, bevelEnabled: false }); bg.rotateY(Math.PI / 2); bg.translate(x0, 0, MW.mid);
-      g.add(mesh(bg, tintPeek(std({ map: texOf('sand', L / 6, 0.4), color: 0xc4c0b8, roughness: 0.92 }), [0.74, 0.72, 0.68])));
+      { const wall = mesh(bg, tintPeek(std({ map: texOf('sand', L / 6, 0.4), color: 0xb2aea6, roughness: 0.92 }), [0.66, 0.64, 0.6])); wall.castShadow = wall.receiveShadow = true; g.add(wall); }
+      // (it reads as a wall, not a pale strip: a dark joint between its precast lengths every 4 m, a reflector along its top every 8 m)
+      { const n = Math.ceil(L / 4), jm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.84, 0.66), matt(0x4a4844), n), M4 = new THREE.Matrix4();
+        for (let i = 0; i < n; i++) jm.setMatrixAt(i, M4.makeTranslation(x0 + i * 4, 0.43, MW.mid)); g.add(jm);
+        const m2 = Math.ceil(L / 8), rf = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.05, 0.22), std({ color: 0xffd23a, emissive: 0x6a4a00, emissiveIntensity: 0.6, roughness: 0.3 }), m2);
+        for (let i = 0; i < m2; i++) rf.setMatrixAt(i, M4.makeTranslation(x0 + 2 + i * 8, 0.925, MW.mid)); g.add(rf); }
     } else for (const z of [A0 + 0.75, B0 - 0.75]) g.add(at(rbox(L, 0.12, 0.15, 0.02, matt(0xbdb8ae, { roughness: 0.9 })), xm, 0.06, z));
     // galvanised W-beam crash barriers on posts along both outer edges
     if (HW.crashBarrier) for (const z of [MW.near, MW.far]) {
