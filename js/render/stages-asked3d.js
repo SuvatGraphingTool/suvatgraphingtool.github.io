@@ -64,3 +64,42 @@ export function caughtFalling({ things, words, v, like, mover, arrowAt, figureOf
     marks: () => [],
   });
 }
+
+/* ── right through a block that is free to move: in fast, out slower, and the block sent off after it ── */
+export function shotThrough({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [m, M, u, w, V] = ['m', 'M', 'u', 'v', 'V'].map((q) => v(q)); if (![m, M, u, w, V].every((q) => fin(q) && q >= 0)) return null;
+  const is = things[0]?.is || 'bullet', on = things[1]?.is || 'block', S = 0.5, T1 = 1.3, T2 = 0.5, T3 = 1.9, tMax = T1 + T2 + T3, a = 2.2 / T1, b = Math.max(0.55, a * (w / u)), slow = Math.min(0.4, Math.max(0.09, ((a * V) / u) * 12)), y0 = 1.0, xB = (t) => (t < T1 ? 0 : slow * (t - T1)), xA = (t) => (t < T1 ? -S / 2 - 2.2 + a * t : t < T1 + T2 ? -S / 2 + ((t - T1) / T2) * (S + slow * T2) : S / 2 + slow * T2 + b * (t - T1 - T2)), y = y0 + S / 2;
+  const big = u, len = (q) => 0.25 + (0.8 * q) / big;
+  return like('shot-through', tMax, [mover('A', '', tMax, (t) => ({ x: xA(t), y }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0, r: 0.1, top: 0.1 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -2.9, xHi: 2.9, yLo: 0.2, yHi: 2.9 }, cam: { fit: true, frame: 1.02, yaw: 14, pitch: 8, fov: 36, lookY: 0.5, lim: 20, lean: 0 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), wood = K.matt(0x9a6b3f, { roughness: 0.8 }), top = K.mesh(new THREE.BoxGeometry(4.6, 0.08, 1.1), wood); top.position.set(0.5, y0 - 0.04, 0); c.add(top);
+      for (const x of [-1.65, 2.65]) for (const z of [-0.45, 0.45]) { const l = K.mesh(new THREE.BoxGeometry(0.09, y0 - 0.08, 0.09), wood); l.position.set(x, (y0 - 0.08) / 2, z); c.add(l); }
+      const B = new THREE.Group(); if (/block|box|target/.test(on)) { const q = K.mesh(new THREE.BoxGeometry(S, S, S), K.matt(0xc99a5b, { roughness: 0.75 })); q.position.y = S / 2; B.add(q); } else { const f = figureOf(c, O, on); f.o.scale.multiplyScalar(S / Math.max(f.h, 0.05)); B.add(f.o); }
+      const hole = (x) => { const q = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), new THREE.MeshBasicMaterial({ color: 0x2a1a0e })); q.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2; q.position.set(x, S / 2, 0); q.visible = false; B.add(q); return q; }, h1 = hole(-S / 2 - 0.004), h2 = hole(S / 2 + 0.004); B.position.y = y0; c.add(B);
+      const f = figureOf(c, O, is), g = new THREE.Group(); f.o.scale.multiplyScalar(0.26 / Math.max(f.L, f.h, 0.004)); const bx = new THREE.Box3().setFromObject(f.o), mid = bx.getCenter(new THREE.Vector3()); f.o.position.sub(mid); g.add(f.o); c.add(g);
+      const chips = Array.from({ length: 16 }, (_, i) => { const q = K.mesh(new THREE.BoxGeometry(0.03, 0.016, 0.022), K.matt(0xd9b27a)); q.visible = false; c.add(q); return q; });
+      c.live((t) => { B.position.x = xB(t); g.position.set(xA(t), y, 0); g.visible = t < T1 || t > T1 + T2; h1.visible = t >= T1; h2.visible = t >= T1 + T2; const e = t - T1 - T2; chips.forEach((q, i) => { const vx = 0.7 + (i % 4) * 0.28, vy = 0.5 + (i % 5) * 0.3, z = ((i % 7) - 3) * 0.12, yy = y + vy * e - 2.4 * e * e; q.visible = e > 0 && yy > y0; q.position.set(xB(t) + S / 2 + vx * e, yy, z * e * 3); q.rotation.set(e * 5 + i, e * 7, i); }); });
+    },
+    forces: (t) => { const o = []; if (t < T1) o.push(arrowAt(xA(t), y + 0.32, 1, 0, len(u), only(u, 'm s^-1'), { z: 0.1, hue: 'vel' })); if (t >= T1 + T2) { o.push(arrowAt(xA(t), y + 0.32, 1, 0, len(w), only(w, 'm s^-1'), { z: 0.1, hue: 'vel' })); if (V > 0) o.push(arrowAt(xB(t) - 0.1, y0 + S + 0.55, 1, 0, 0.42, said('V', V, 'm s^-1'), { z: 0.1, hue: 'vel' })); } return o; },
+    marks: (t) => [{ x: xB(t), y: y0 + 0.02, z: S / 2 + 0.2, label: only(M, 'kg'), small: true, bare: true }, ...(t < T1 ? [{ x: xA(t), y: y - 0.22, z: 0.1, label: only(m, 'kg'), small: true, bare: true }] : [])],
+  });
+}
+
+/* ── a velocity in i and j, its parts changing with time: a puck on a squared floor seen from above, its path drawn, v and its two parts on it ── */
+export function ijMoves({ v, like, mover, arrowAt }) {
+  const c = ['A', 'B', 'C', 'D', 'G', 'H', 't', 'x', 'y', 'v'].map((s) => v(s)); if (!c.every(fin)) return null; const [A, B, C, D, G, H, T0, vx, vy, V] = c, T = T0 > 0 ? T0 : 2, tMax = 4, X = (t) => A * t + (B * t * t) / 2 + (C * t ** 3) / 3, Y = (t) => D * t + (G * t * t) / 2 + (H * t ** 3) / 3;
+  const pts = Array.from({ length: 81 }, (_, i) => [X((i / 80) * T), Y((i / 80) * T)]), lo = (k) => Math.min(...pts.map((p) => p[k])), hi = (k) => Math.max(...pts.map((p) => p[k])), W = Math.max(hi(0) - lo(0), 1e-6), Q = Math.max(hi(1) - lo(1), 1e-6), k = Math.min(3 / W, 2 / Q), mx = (hi(0) + lo(0)) / 2, my = (hi(1) + lo(1)) / 2, at = (t) => (Math.min(Math.max(t, 0), tMax) / tMax) * T, px = (t) => (X(at(t)) - mx) * k, pz = (t) => -(Y(at(t)) - my) * k, y0 = 0.1;
+  const speed = (t) => { const q = at(t); return [A + B * q + C * q * q, D + G * q + H * q * q]; }, big = Math.max(...pts.map((_, i) => Math.hypot(...speed((i / 80) * tMax))), 1e-9), len = (q) => (1.15 * Math.abs(q)) / big;
+  return like('ij-moves', tMax, [mover('A', '', tMax, (t) => ({ x: px(t), y: y0 }), () => ({ x: vx, y: 0 }), { zAt: pz, noPath: true, size: { lift: 0, r: 0.1, top: 0.1 } })], {
+    backdrop: 'room', mood: 'evening', ruler: false, room: { x0: -4, x1: 4 }, box: { xLo: -2.7, xHi: 2.7, yLo: 0, yHi: 1.6 }, cam: { fit: true, frame: 1.16, yaw: 0, pitch: 58, fov: 36, lookY: 0.35, lim: 70 },
+    build(c3) {
+      const { P: K, THREE } = c3, w = 5.2, d = 3.9, bed = K.rounded(w + 0.16, 0.06, d + 0.16, 0.02, K.paint(0x2f5f86)), face = K.rounded(w, 0.062, d, 0.01, K.matt(0xf4f2ea, { roughness: 0.6 })); bed.position.y = 0.03; face.position.y = 0.036; c3.add(bed, face);
+      const ln = new THREE.MeshBasicMaterial({ color: 0xb4c4d0 }), ax = new THREE.MeshBasicMaterial({ color: 0x4b6274 }), flat = (a, b, x, z, m, h) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(a, b).rotateX(-Math.PI / 2), m); o.position.set(x, h, z); c3.add(o); }; for (let i = -6; i <= 6; i++) flat(0.007, d, i * 0.4, 0, ln, 0.0695); for (let i = -4; i <= 4; i++) flat(w, 0.007, 0, i * 0.4, ln, 0.0695); flat(0.016, d, -2.4, 0, ax, 0.071); flat(w, 0.016, 0, 1.6, ax, 0.071);
+      const curve = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3((a - mx) * k, 0.076, -(b - my) * k))), path = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.012, 8), new THREE.MeshBasicMaterial({ color: 0x7a8894 })); c3.add(path);
+      const g = new THREE.Group(), base = K.mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.05, 48), K.paint(0xc8322c)), cap = K.mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.03, 36), K.M.steel); base.position.y = 0.025; cap.position.y = 0.062; g.add(base, cap); c3.add(g); c3.live((t) => g.position.set(px(t), 0.07, pz(t)));
+    },
+    forces: (t) => { const [a, b] = speed(t), s = Math.hypot(a, b), end = t > tMax - 0.05, o = [], z = pz(t), x = px(t); if (s < 1e-9) return o; o.push({ ...arrowAt(x, 0.16, a / s, 0, len(s), end ? said('v', V, 'm s^-1') : 'v', { z, dz: -b / s, hue: 'vel' }), dash: Math.abs(b) < 1e-9 }); if (Math.abs(a) > 1e-9 && Math.abs(b) > 1e-9) { o.push({ ...arrowAt(x, 0.14, Math.sign(a), 0, len(a), end ? only(vx, 'm s^-1') : '', { z, dz: 0, hue: 'vel' }), dash: true }); o.push({ ...arrowAt(x + Math.sign(a) * len(a), 0.14, 0, 0, len(b), end ? only(vy, 'm s^-1') : '', { z, dz: -Math.sign(b), hue: 'vel' }), dash: false }); } return o; },
+    marks: () => [{ x: 2.5, y: 0.09, z: 1.78, label: 'i', small: true, bare: true }, { x: -2.52, y: 0.09, z: -1.7, label: 'j', small: true, bare: true }],
+  });
+}

@@ -425,7 +425,7 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
     const asWords = a ? '' : questionFrom(said).slice(-2000);
     // (NEVER ASKS FOR NUMBERS: a chat reply that wants a speed or a distance, or words only the scene engine draws, are drawn)
     const wantsNumbers = r.chat && /\b(need|give me|tell me|provide|share|specific|numbers?|values?|speed|distance|acceleration|height|angle|motion question)\b/i.test(String(r.error || ''));
-    if (drawn && asWords && (!r.chat || wantsNumbers || wantsScene(asWords)) && (!r.ok || !r.runnable || wantsScene(asWords) || wantsNumbers)) {
+    if (drawn && asWords && (!r.chat || wantsNumbers || wantsScene(asWords)) && (!r.ok || !r.runnable || r.filled || wantsScene(asWords) || wantsNumbers)) {   // (a ready-made scene that had to borrow a past paper's numbers comes last)
       if (await drawScene(asWords, null, my)) return;
       if (gen !== my) return;
       // a reply that wants numbers is never the answer: once more (another model, another reading), then say so plainly

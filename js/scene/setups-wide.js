@@ -51,7 +51,7 @@ spring_gun: { what: 'a spring of stiffness k squashed by x sends off a mass m al
 
     sent_off: { what: 'a mass m sent off from rest by an average force F over a distance s: energy E given to it, speed v', letters: { m: ['kg', 'mass'], F: ['N', 'average force'], s: ['m', 'distance it acts over'], E: ['J', 'energy given'], v: ['m s^-1', 'speed it leaves at'] }, eqs: [
     E('E = Fs', ['E', 'F', 's'], (q) => q.E - q.F * q.s, 'the work done on it'), E('E = (1/2)m v^2', ['E', 'm', 'v'], (q) => q.E - 0.5 * q.m * q.v * q.v, 'all of it kinetic', { v: (q) => root((2 * q.E) / q.m) })],
-  has: /\b(?:bow|arrow|catapult|crossbow|barrel|gun|rifle|cannon|dart|sling|slingshot|javelin|shot)\b/, not: not('slope|friction|resist|height|vertically|angle|°|block|target|recoil|time|seconds|above'), read: ({ q, t }) => {
+  has: /\b(?:bow|arrow|catapult|crossbow|barrel|gun|rifle|cannon|dart|sling|slingshot|javelin|shot|blow ?-?pipe|pea ?-?shooter|launcher|popgun)\b/, not: not('slope|friction|resist|height|vertically|angle|°|block|target|recoil|time|seconds|above'), read: ({ q, t }) => {
     if (!/force/.test(t) || !/leaves?|leaving|fired|launched|released|thrown|speed/.test(t)) return null; const m = q.take('mass'), P = q.take('force'), s = q.take('length'), v = q.take('speed'); if (!(m > 0) || !(s > 0) || fin(P) === fin(v)) return null; const ask = asked(t);
     return { given: { m, F: P, s, v }, asks: [!fin(v) && /speed|velocity|how fast/.test(ask) && 'v', !fin(P) && /force/.test(ask) && 'F', /energy|work/.test(ask) && 'E'].filter(Boolean), things: [['A', /arrow|\bbow\b/.test(t) ? 'arrow' : bodyIn(t, 'ball'), 'air']], arrows: [F('A', 'F', 'right'), F('A', 'v', 'right', 'velocity')] }; } },
 

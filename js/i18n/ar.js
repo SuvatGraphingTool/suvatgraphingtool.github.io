@@ -989,6 +989,7 @@ export default {
   "Stage {0}": "المرحلة {0}",
   "assumed · {0}’s value": "مفترض · قيمة {0}",
   "assumed · on Earth": "مفترض · على الأرض",
+  "assumed · the paper’s own number": "مفترض · رقم الورقة نفسها",
   "assumed · no angle was given": "مفترض · لم تُعطَ زاوية",
   "assumed · no speed was given": "مفترض · لم تُعطَ سرعة",
   "assumed · no height was given": "مفترض · لم يُعطَ ارتفاع",
