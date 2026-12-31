@@ -1,16 +1,18 @@
 // stages-asked3d.js — the pictures of js/scene/setups-asked.js: somebody on the ground keeping a load up over a pulley, and
 // a car timed along a stretch of road. The numbers are the engine's.
 
+import { T, num } from '../notation.js';
 import { quantityText as said } from './sketch2d.js';
 import { seaAround, stick } from './stages3d.js';
 import { riverBoat } from './models3d/roadsters.js';
 
-const RAD = Math.PI / 180, PEOPLE = /\b(?:man|woman|boy|girl|child|person|gymnast|acrobat|climber|athlete|student)\b/, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
+const n3 = (x) => num(+x.toPrecision(3)), RAD = Math.PI / 180, PEOPLE = /\b(?:man|woman|boy|girl|child|person|gymnast|acrobat|climber|athlete|student)\b/, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
 
 export function askedCourse(res) {
   const v = get(res), is = res.things?.[0]?.is || 'car', id = is.replace(/ /g, '_');
   if (['landed_there', 'high_and_far'].includes(res.setup) && v('S') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'distance', thing: id, at: 'lands' }] };
   if (res.setup === 'down_a_hill' && v('h') > 0 && !(v('u') > 0)) { const len = +(v('h') / Math.sin(14 * RAD)).toFixed(3); return { g: v('g') || 9.8, course: [{ piece: 'slope', id: 'hill', length: len, height: v('h'), is: 'hill' }, { piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'hill.top' }, story: [{ do: 'slide', on: 'hill', until: { distance: len } }] }], asks: [{ q: 'speed', thing: id, at: 'end' }] }; }
+  if (res.setup === 'past_the_top' || res.setup === 'above_at_angle') return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: res.setup === 'past_the_top' ? { speed: v('u'), dir: 'up' } : { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
   if (res.setup !== 'within_limit') return null;
   return { g: 9.8, course: [{ piece: 'ground', is: 'road' }], things: [{ id: is, is, start: { at: 'ground.start' }, moves: { speed: v('v') }, story: [{ do: 'drive', accel: 0, until: { distance: v('s') } }] }], asks: [{ q: 'time', thing: is, at: 'end' }] };
 }
@@ -326,16 +328,35 @@ export function bothArms({ words, things, v, like, mover, arrowAt, figureOf, mak
 
 /* ── a balloon coming down, a sack or two over the side, and it goes up again ── */
 export function ballastOut({ v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const [M, U, a1, a2, b] = ['M', 'U', 'a1', 'a2', 'b'].map((q) => v(q)); if (![M, U, a1, a2, b].every((q) => fin(q) && q > 0)) return null; const Y0 = 13, tc = clamp(Math.sqrt(8 / a1), 2, 4), k = Math.min(1, 4 / (0.5 * a1 * tc * tc)), y1 = Y0 - 0.5 * a1 * tc * tc * k, vc = a1 * tc, tr = clamp((2 * vc) / a2, 2.5, 6), tMax = tc + tr, y = (t) => (t < tc ? Y0 - 0.5 * a1 * t * t * k : y1 + (-vc * (t - tc) + 0.5 * a2 * (t - tc) ** 2) * k), low = Math.min(...Array.from({ length: 60 }, (_, i) => y((tMax * i) / 59))), high = Math.max(Y0, y(tMax)), g = v('g') || 9.8, big = 5.2;
-  return like('ballast', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), (t) => ({ x: 0, y: t < tc ? -a1 * t * k : (-vc + a2 * (t - tc)) * k }), { noPath: true, size: { lift: 2, r: 3, top: 11 } })], {
+  const [M, U, a1, a2, b] = ['M', 'U', 'a1', 'a2', 'b'].map((q) => v(q)); if (![M, U, a2, b].every((q) => fin(q) && q > 0) || !(a1 >= 0)) return null; const Y0 = 13, tc = a1 > 0 ? clamp(Math.sqrt(8 / a1), 2, 4) : 3, k = a1 > 0 ? Math.min(1, 4 / (0.5 * a1 * tc * tc)) : 1, vs = a1 > 0 ? 0 : 0.9, y1 = Y0 - vs * tc - 0.5 * a1 * tc * tc * k, vc = a1 * tc + vs, tr = clamp((2 * vc) / a2, 2.5, 6), tMax = tc + tr, y = (t) => (t < tc ? Y0 - vs * t - 0.5 * a1 * t * t * k : y1 + (-vc * (t - tc) + 0.5 * a2 * (t - tc) ** 2) * k), low = Math.min(...Array.from({ length: 60 }, (_, i) => y((tMax * i) / 59))), high = Math.max(Y0, y(tMax)), g = v('g') || 9.8, big = 5.2;
+  return like('ballast', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), (t) => ({ x: 0, y: t < tc ? -vs - a1 * t * k : (-vc + a2 * (t - tc)) * k }), { noPath: true, size: { lift: 2, r: 3, top: 11 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -7.5, xHi: 7.5, yLo: 0, yHi: high + 13 }, cam: { fit: true, frame: 1.0, yaw: 14, pitch: 3, fov: 40, lookY: 0.5, lim: 80 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 70, { back: 20, trees: 60, seed: 12 })); const f = figureOf(c, O, 'hot air balloon'), q = 11 / Math.max(f.h, 1); f.o.scale.multiplyScalar(q); c.add(f.o);
       const cloth = K.matt(0xc9a86a, { roughness: 1 }), sacks = [0, 1, 2].map((i) => { const o = K.mesh(new THREE.SphereGeometry(0.42, 20, 14), cloth), n = K.mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.2, 12), cloth), G = new THREE.Group(); o.scale.set(0.85, 1.05, 0.85); n.position.y = 0.48; G.add(o, n); c.add(G); return { G, x: [-0.95, 1.0, 0.1][i], z: [0.5, 0.4, 1.1][i], w: i * 0.35 }; });
       c.live((t) => { f.o.position.set(0, y(t), 0); for (const s of sacks) { const tt = t - tc - s.w, ys = y(tc + s.w); s.G.position.set(s.x, tt < 0 ? y(t) + 0.55 : Math.max(0.4, ys + 0.55 - 2 * tt - 0.5 * g * tt * tt), s.z); } });
     },
-    forces: (t) => { const up = t >= tc, Y = y(t); return [arrowAt(0, Y + 11.1, 0, 1, 2.6, said('U', U, 'N'), { z: 0 }), arrowAt(4.9, Y + (up ? 5 : 7.4), 0, up ? 1 : -1, 2.4, said('a', up ? a2 : a1, 'm s^-2'), { z: 0, hue: 'acc' })]; },
+    forces: (t) => { const up = t >= tc, Y = y(t); return [arrowAt(0, Y + 11.1, 0, 1, 2.6, said('U', U, 'N'), { z: 0 }), arrowAt(4.9, Y + (up ? 5 : 7.4), 0, up ? 1 : -1, 2.4, !up && !(a1 > 0) ? 'constant speed' : said('a', up ? a2 : a1, 'm s^-2'), { z: 0, hue: !up && !(a1 > 0) ? 'vel' : 'acc' })]; },
     marks: (t) => [{ x: -4.6, y: y(t) + 5.6, z: 0, label: only(M, 'kg'), small: true, bare: true }, ...(t >= tc ? [{ x: 1.8, y: Math.max(0.8, y(tc) - 5 * (t - tc) ** 2), z: 1, label: said('b', b, 'kg'), bare: true }] : [])],
+  });
+}
+
+/* ── down a zip wire: a tower at the top, a post at the bottom, the wire between and the rider hung from its pulley ── */
+export function zipWire({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [L, h, u, sp, R, m] = ['L', 'h', 'u', 'v', 'R', 'm'].map((q) => v(q)); if (![L, h, sp, R].every((q) => fin(q) && q > 0) || !(h < L)) return null;
+  const run = Math.sqrt(L * L - h * h), X = 10, k = X / run, H = Math.max(h * k, 1.4), low = 2.75, top = low + H, a = Math.atan2(-H, X), tMax = 7, u0 = u || 0, f = (t) => { const s = clamp(t, 0, tMax) / tMax, w = (2 * u0) / (u0 + sp); return w * s + (1 - w) * s * s; }, at = (t) => { const s = 0.04 + 0.92 * f(t), sag = 0.35 * Math.sin(Math.PI * s); return { x: -X / 2 + X * s, y: top - H * s - sag }; }, now = (t) => Math.sqrt(u0 * u0 + (sp * sp - u0 * u0) * f(t)), who = things[0]?.is || 'rider';
+  return like('zip-wire', tMax, [mover('A', '', tMax, (t) => { const p = at(t); return { x: p.x, y: p.y - 1.5 }; }, (t) => ({ x: now(t) * Math.cos(a), y: now(t) * Math.sin(a) }), { noPath: true, size: { lift: 0.6, r: 0.5, top: 1.4 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -X / 2 - 1.5, xHi: X / 2 + 1.2, yLo: 0, yHi: top + 1.6 }, cam: { fit: true, frame: 1.04, yaw: 16, pitch: 7, fov: 38, lookY: 0.45, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), wood = K.M.oak; c.add(K.country(0, 34, { back: 14, trees: 40, seed: 71 }));
+      const tower = (x, y, w) => { for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) c.add(stick(c, [x + i * w, 0, j * w], [x + i * w * 0.8, y, j * w * 0.8], 0.09, wood)); for (let q = 1.2; q < y - 0.5; q += 1.5) for (const j of [-1, 1]) { c.add(stick(c, [x - w, q, j * w * 0.92], [x + w * 0.9, Math.min(q + 1.4, y), j * w * 0.86], 0.045, wood)); } const deck = K.rounded(w * 2.4, 0.12, w * 2.4, 0.02, wood); deck.position.set(x, y, 0); c.add(deck); };
+      tower(-X / 2 - 0.9, Math.max(0.8, top - 2.1), 0.8); c.add(stick(c, [-X / 2 - 0.35, top - 2.1, 0], [-X / 2 - 0.35, top + 0.35, 0], 0.1, wood)); c.add(stick(c, [X / 2 + 0.35, 0, 0], [X / 2 + 0.35, low + 0.35, 0], 0.13, wood)); c.add(stick(c, [X / 2 + 0.35, low, 0], [X / 2 + 2.2, 0, 0], 0.02, K.M.steel));
+      const pts = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(-X / 2 - 0.35 + (X + 0.7) * s, top - H * s - 0.35 * Math.sin(Math.PI * s) + 0.02, 0)); } c.add(K.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.035, 8), K.M.steel));
+      const g = new THREE.Group(), wheel = K.mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 24).rotateX(Math.PI / 2), K.paint(0xc8322c)), cd = K.cord(0.016), fg = figureOf(c, O, who, { kg: m }), kf = fg.person ? 1 : 0.9 / Math.max(fg.h, 1e-4); if (!fg.person) fg.o.scale.multiplyScalar(kf); g.add(fg.o); c.add(g, wheel, cd.o);
+      c.live((t, done, nw) => { const p = at(t), hang = fg.person ? 1.62 : 1.5; wheel.position.set(p.x, p.y + 0.06, 0); wheel.rotation.z = -p.x / 0.09; g.position.set(p.x + (fg.person ? 0.3 : 0), p.y - hang - (fg.person ? 0.32 : 0.55), 0); g.rotation.z = 0; cd.set({ x: p.x, y: p.y + 0.02, z: 0 }, { x: p.x, y: p.y - (fg.person ? 1.15 : 0.75), z: 0 }); if (fg.person) fg.live?.({ act: 'sit', now: nw, pose: { hN: 1.2, hF: 1.05, kN: 0.7, kF: 0.6, sN: 2.7, sF: 2.7, eN: 0.35, eF: 0.35, lean: -0.05 } }); });
+    },
+    forces: (t) => { const p = at(t), y = p.y - 1.15; return [arrowAt(p.x + 0.45, y, Math.cos(a), Math.sin(a), 0.5 + (1.5 * now(t)) / sp, T`${n3(now(t))} [m s^-1]`, { z: 0.4, hue: 'vel' }), arrowAt(p.x - 0.45, y, -Math.cos(a), -Math.sin(a), 1.15, said('R', R, 'N'), { z: 0.4 })]; },
+    marks: () => [{ x: 0.6, y: top - H / 2 + 0.75, z: 0, label: only(L, 'm'), small: true, bare: true }, { x: -X / 2 - 0.2, y: top - 1.5, z: 0, label: `drops ${only(h, 'm')}`, small: true, bare: true }],
   });
 }
 

@@ -29,12 +29,15 @@ export function paperCourse(res, words) {
 }
 
 /** what the question found, written on the course's own picture: the height it rebounds to, how long it is above a line, where they are level */
+const only = (x) => said('', x, 'm').replace(/^[^\d−-]*/, '');
 export function paperMarks(out, res) {
   const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, b = out.bodies[0], old = out.scene.marks, add = (f) => { out.scene.marks = (t) => [...(old?.(t) || []), ...f(t)]; }, x0 = b.pos(0).x, y0 = b.pos(0).y, w = Math.max(0.5, (out.scene.box.xHi - out.scene.box.xLo) * 0.06);
   if (res.setup === 'rebound') add(() => [{ x: x0 + w, y: y0, z: 0, label: said('', v('h1'), 'm').replace(/^[^\d]*/, '') }, { x: x0 - w, y: v('h2') + (y0 - v('h1')), z: 0, label: said('', v('h2'), 'm').replace(/^[^\d]*/, '') }]);
   if (res.setup === 'flight_at') { const p = b.pos(v('t')); add((t) => (t >= v('t') ? [{ x: p.x, y: p.y, z: 0, label: `(${n3(v('x'))}, ${n3(v('y'))})` }] : [])); }
   if (res.setup === 'fall_last') { const t1 = v('T') - v('n'), y1 = b.pos(t1).y; add((t) => (t >= t1 ? [{ x: x0 + w, y: y1, z: 0, label: T`${n3(v('d'))} [m] ${'in the last'} ${v('n') === 1 ? 'second' : `${n3(v('n'))} s`}`, small: true }] : [])); }
   if (res.setup === 'range_angle') add(() => [{ x: x0 + w, y: y0 + w * 0.35, z: 0, label: `${n3(v('theta'))}° ${'or'} ${n3(v('phi'))}°` }]);
+  if (res.setup === 'above_at_angle') { const [t1, t2] = [v('t1'), v('t2')], p1 = b.pos(t1), p2 = b.pos(t2), over = (res.answers || []).some((q) => (q.ask?.sym ?? q.sym) === 'T'); add((t) => [...(t >= t1 ? [{ x: p1.x, y: p1.y, z: 0, label: `${said('', v('h'), 'm').replace(/^[^\d]*/, '')}, ${T`${n3(t1)} [s]`}` }] : []), ...(t >= t2 ? [{ x: p2.x, y: p2.y, z: 0, label: `${said('', v('h'), 'm').replace(/^[^\d]*/, '')}, ${T`${n3(t2)} [s]`}` }] : []), ...(over && t >= t1 ? [{ x: p1.x + w, y: Math.max(p1.y * 0.45, y0), z: 0, label: `${T`${n3(Math.min(t, t2) - t1)} [s]`} above it`, bare: true }] : [])]); }
+  if (res.setup === 'past_the_top') { const H = v('H'), tt = v('T'), tu = v('u') / (v('g') || 9.8); add((t) => [...(t >= tu ? [{ x: x0 - w, y: y0 + H, z: 0, label: `up ${only(H)}`, small: true }] : []), ...(t >= tt ? [{ x: x0 + w, y: b.pos(tt).y, z: 0, label: `down ${only(H - v('s'))}: ${only(v('D'))} in all` }] : [])]); }
   if (res.setup === 'above_for') { const t1 = (v('u') - v('w')) / (v('g') || 9.8), t2 = t1 + v('T'), y = b.pos(t1).y; add((t) => [{ x: x0 + w, y, z: 0, label: said('', v('h'), 'm').replace(/^[^\d]*/, '') }, ...(t >= t1 ? [{ x: x0 - w, y: b.pos(clamp(t, t1, t2)).y, z: 0, label: T`${n3(Math.min(t, t2) - t1)} [s] ${'above it'}` }] : [])]); }
   return out;
 }
