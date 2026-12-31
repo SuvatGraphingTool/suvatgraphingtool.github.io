@@ -512,13 +512,15 @@ export function buildCourse(c, plan) {
       // a mountainside: pines on it behind and below, ridges against the sky
       const trees = [];
       const wide = Math.max(fw * 2.2, 120);
+      // (nothing grows in a river the course jumps: its bed is open water from bank to bank)
+      const wet = (x) => (plan.shapes || []).some((s) => s.piece === 'gap' && /river|stream|brook|canal|ditch/.test(s.is || '') && x > s.from[0] - 2.5 && x < s.from[0] + s.length + 2.5);
       for (const [x, z] of clumps(220, { x0: cx - 1.4 * wide, x1: cx + 1.4 * wide, z0: -160, z1: -21, k: 14, spread: 0.06, seed: 41 })) {
         const y = landY(x, z);
-        if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 4 * 1.6) continue;   // (not on a face)
+        if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 4 * 1.6 || wet(x)) continue;   // (not on a face, nor in the river)
         trees.push({ x, y: y - 0.3, z, h: R(7, 16) });
       }
       // pines along the run, just behind its net, in clumps: the run reads against them
-      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -56, z1: -21, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
+      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -56, z1: -21, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4 || wet(x)) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
       c.add(SC.conifers(trees));
       if (plan.snow) fence(F);   // (a net and marker poles are a ski run's; a grassy hill has neither)
       // on the near side of the run, below its line: rocks through the snow, capped with it, and dwarf scrub
@@ -554,7 +556,7 @@ export function buildCourse(c, plan) {
           }
         } }
       // (no young spruce on the near side: on a groomed piste they read as trees in the middle of the run)
-      if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
+      if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2 || wet(x)) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
         if (yt.length) c.add(SC.conifers(yt)); }
       if (!plan.snow && plan.hillRoad) hillRoad();
       const ref = along(plan.land.pts, cx);
