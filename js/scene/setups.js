@@ -112,7 +112,7 @@ const UNITS = [
   [/^(?:kg|kilograms?)\s*(?:\/\s*m|m\s*(?:\^?[-−]|⁻)|per cubic)/, 'density', 1], [/^(?:Pa|pascals?)\b/, 'pressure', 1], [/^kPa\b/, 'pressure', 1000], [/^(?:m²|m\^2|square met)/, 'area', 1], [/^cm²|^cm\^2/, 'area', 1e-4], [/^(?:Hz|hertz)\b/, 'freq', 1], [/^kJ\b/, 'energy', 1000],
   [/^(?:kg|kilograms?)\b/, 'mass', 1], [/^(?:tonnes?|t)\b/, 'mass', 1000], [/^(?:grams?|g)\b/, 'mass', 0.001], [/^(?:N\s*s|newton[- ]seconds?)\b/, 'impulse', 1], [/^(?:kN)\b/, 'force', 1000], [/^(?:N|newtons?)\b/, 'force', 1],
   [/^(?:m³|m\^3|cubic met)/, 'volume', 1], [/^(?:cm³|cm\^3|cc\b|cubic cent|ml\b)/, 'volume', 1e-6], [/^(?:litres?|liters?)\b/, 'volume', 1e-3], [/^MW\b/, 'power', 1e6], [/^(?:kW)\b/, 'power', 1000], [/^(?:W|watts?)\b/, 'power', 1], [/^(?:J|joules?)\b/, 'energy', 1], [/^(?:°|degrees?|deg)/, 'angle', 1],
-  [/^(?:cm|centimetres?)\b/, 'length', 0.01], [/^(?:mm)\b/, 'length', 0.001], [/^(?:km)\b/, 'length', 1000], [/^(?:m|metres?|meters?)\b/, 'length', 1], [/^(?:ms|milliseconds?)\b(?!\s*[-−⁻^])/, 'time', 1e-3], [/^(?:s|secs?|seconds?)\b/, 'time', 1], [/^(?:min|minutes?)\b/, 'time', 60],
+  [/^(?:cm|centimetres?)\b/, 'length', 0.01], [/^(?:mm)\b/, 'length', 0.001], [/^(?:km)\b/, 'length', 1000], [/^(?:m|metres?|meters?)\b/, 'length', 1], [/^(?:ms|milliseconds?)\b(?!\s*[-−⁻^])/, 'time', 1e-3], [/^(?:s|secs?|seconds?)\b/, 'time', 1], [/^(?:min|minutes?)\b/, 'time', 60], [/^days?\b/, 'time', 86400],
 ];
 /** every number in the words: { v in SI, kind, pre, post }, the words either side of it */
 export function numbersOf(text) {

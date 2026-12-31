@@ -14,7 +14,7 @@ const RAILS = /\b(railway|goods|freight|coal|mine|train|rail|locomotive|siding|t
 /** whether these two are for the railway stage: trucks and nothing else said of a road */
 export const onRails = (who) => { const n = Object.values(who?.names || {}); return !n.length || (RAILS.test(who.words) && n.every((w) => /\b(truck|wagon|train|locomotive|carriage|engine)$/.test(w))); };
 
-export function meet(f, who, { like, mover }) {
+export function meet(f, who, { like, mover, space = false }) {
   const tMax = f.tMax, ids = ['A', 'B'], x0 = { A: f.xA, B: f.xB }, v = { A: f.velA, B: f.velB }, m = { A: f.mA, B: f.mB }, q = {}, W = who.words;
   for (const n of ids) { const noun = who.names[n] || null, [L, h] = who.sizeOf(noun || '', m[n]); q[n] = { n, noun, L, h, s: 1 }; }
   const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|skat\w*|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), small = big < 0.62;
@@ -29,11 +29,12 @@ export function meet(f, who, { like, mover }) {
   const say = (n, w, t) => { const s = Math.sign(w), len = long * (0.25 + (0.75 * Math.abs(w)) / fast); return { x: f.shot ? Math.min(x[n](t), far * 0.55) : x[n](t), y: top + yOf(n) + q[n].h * (yOf(n) ? 1.6 : 0.5), z: Math.min(0.6, q[n].h * 0.3), dx: s * len, dy: 0, label: T_`${num(Number(Math.abs(w).toPrecision(3)), 6, { trim: true })} [m s^-1]`, hue: 'vel' }; };
   const box = { xLo: lo - pad, xHi: hi + pad, yLo: top ? top - 0.1 : 0, yHi: top + Math.max(q.A.h, q.B.h) * 1.3 + (small ? 0.12 : 0.5) };
   return like('collision', tMax, bodies, {
-    backdrop: small ? 'room' : 'field', mood: 'day', ruler: false, ink: { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' }, box, ...(small ? { room: { x0: lo - 2.2, x1: hi + 2.2 } } : {}),
+    backdrop: space ? 'hill' : small ? 'room' : 'field', mood: space ? 'moon' : 'day', ruler: false, ink: space ? { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } : { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' }, box, ...(small && !space ? { room: { x0: lo - 2.2, x1: hi + 2.2 } } : {}),
     cam: { fit: true, frame: 1.16, yaw: 18, pitch: 9, fov: 40, lookY: 0.5, lim: 70 },
     build(c) {
       const { P: K, THREE } = c, mid = (lo + hi) / 2, wide = hi - lo;
-      if (small) c.add(K.bench(lo - 0.7, hi + 0.7, top, 0.8));
+      if (space) { const st = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), 380), M0 = new THREE.Matrix4(), rn = K.rng(23); for (let i = 0; i < 380; i++) { const s = 0.03 + 0.05 * rn(); M0.makeScale(s, s, s); M0.setPosition(mid + (rn() - 0.5) * 110, (rn() - 0.4) * 64, -34 - rn() * 14); st.setMatrixAt(i, M0); } const e = K.mesh(new THREE.SphereGeometry(11, 64, 44), K.matt(0x4a90c4, { roughness: 0.9 }), false); e.position.set(mid + 20, -14, -46); c.add(st, e); }
+      else if (small) c.add(K.bench(lo - 0.7, hi + 0.7, top, 0.8));
       else {
         c.add(K.country(mid, Math.max(24, wide * 1.6), { back: ice ? 18 + big * 2 : 15, trees: 30, seed: 9 }));
         if (road) c.add(K.road(mid - 200, mid + 200, 10));

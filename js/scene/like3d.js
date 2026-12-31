@@ -473,7 +473,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const byHand = !strings0 && bodies.length === 1 && bodies[0].pos(0).y >= 1 && bodies[0].segs.some((q) => q.kind === 'fly');
   const heavy = bodies.some((b) => b.family === 'object' && Math.max(...b.obj.size) > 0.9) || /\b(carpet|rug|lounge|living room|hallway|classroom floor|kitchen floor)\b/i.test(title);   // (a sofa stands on the floor of its room, not on a laboratory's bench)
   const played = /\b(?:snooker|billiards?|pool (?:table|ball)|bowling (?:alley|lane))\b/i.test(`${title} ${shapes.map((q) => q.is || '').join(' ')}`);   // (on its own table, on its own lane)
-  const bench = !byHand && !heavy && !played && !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel', 'object', 'plank'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
+  const winged = bodies.some((b) => /\b(?:drone|quadcopter|bird|kite|balloon)\b/.test(b.noun || '')) && !INDOORS.test(String(title)), bench = !winged && !byHand && !heavy && !played && !raised && !hasWell && bw < 4.5 && bh < 2.8 && bodies.every((b) => ['bob', 'ball', 'block', 'parcel', 'object', 'plank'].includes(b.family)) && surf.every((s) => Math.abs(s.y1) < 1e-6 && Math.abs(s.y2) < 1e-6);
   // a block sent down a short made slope (into a spring, along a floor): a timber ramp on trestles in a workshop
   const sloped = shapes.filter((s) => ['slope', 'hill', 'ramp'].includes(s.piece));
   const workshop = !bench && !hasWell && !standsUp && bw < 14 && box.yHi < 3.6 && bodies.every((b) => b.family === 'block')

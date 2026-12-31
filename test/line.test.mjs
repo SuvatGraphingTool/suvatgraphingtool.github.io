@@ -146,13 +146,52 @@ const ASKED = [
   // (g is the question's own when it says one)
   ["A stone is thrown vertically upwards at 20 m/s. Take g = 10 m/s². Find the greatest height it reaches.", 'thrown_up', 20],
   ["A stone is dropped from a bridge 20 m high. Take g = 10 m/s². Find its speed as it lands.", 'dropped', 20],
+  // (one step each, as a GCSE paper asks them; and the odder ones)
+  ["A cheetah of mass 50 kg runs at 30 m/s. Calculate its kinetic energy.", 'moving_energy', 0.5 * 50 * 900],
+  ["A book of mass 1.2 kg is lifted onto a shelf 2 m above the floor. Calculate the gain in gravitational potential energy.", 'height_energy', 1.2 * g * 2],
+  ["An astronaut has a mass of 80 kg. On the Moon g = 1.6 N/kg. Calculate the astronaut's weight on the Moon.", 'weight_here', 128],
+  ["An elephant weighs 40000 N. Each of its four feet has an area of 0.1 m². Calculate the pressure under its feet.", 'stands_on', 40000 / 0.4],
+  ["A spring of spring constant 25 N/m is stretched by 0.2 m. Calculate the energy stored in the spring.", 'spring_pulled', 0.5],
+  ["A man pushes a wheelbarrow 15 m with a force of 60 N. Calculate the work done.", 'work_along', 900],
+  ["A motor lifts a load of 200 N through 6 m in 4 s. Calculate the power of the motor.", 'raised_power', 300],
+  ["A runner completes 400 m in 50 s. What is the average speed?", 'steady_pace', 8],
+  ["A tennis ball of mass 0.06 kg hits a racket at 20 m/s and leaves at 30 m/s in the opposite direction. The contact time is 0.005 s. Find the force on the ball.", 'average_force', (0.06 * 50) / 0.005],
+  ["A hydraulic press has a small piston of area 0.01 m² and a large piston of area 0.5 m². A force of 200 N is applied to the small piston. What force does the large piston give?", 'hydraulic', 10000],
+  ["A car travelling at 20 m/s has a thinking distance of 14 m. What is the driver's reaction time?", 'steady_pace', 0.7],
+  ["A stone of mass 0.5 kg is dropped from a tower 45 m high. What kinetic energy does it have when it reaches the ground?", 'dropped', 0.5 * g * 45],
+  ["A sprinter of mass 70 kg accelerates from rest to 9 m/s. How much work is done on the sprinter?", 'work_speeds', 0.5 * 70 * 81],
+  ["A force of 30 N extends a spring by 15 cm. Calculate the spring constant.", 'spring_pulled', 200],
+  ["A drone of mass 2 kg hovers above a field. What is the total upward force from its propellers?", 'upward', 2 * g],
+  ["The Moon goes round the Earth in 27.3 days at a distance of 384000 km. Find its speed.", 'once_round', (2 * Math.PI * 3.84e8) / (27.3 * 86400)],
+  ["A bus journey of 12 km takes 20 minutes. Find the average speed in m/s.", 'steady_pace', 10],
+  ["A wheel of a bicycle has a radius of 35 cm and turns 3 times every second. How fast is the bicycle going?", 'wheel_along', 2 * Math.PI * 0.35 * 3],
+  ["A bullet of mass 10 g moving at 400 m/s has what momentum?", 'moving_energy', 4],
+  ["A flea of mass 0.5 mg jumps vertically to a height of 20 cm. With what speed does it leave the ground?", 'thrown_up', Math.sqrt(0.4 * g)],
+  ["A window cleaner's bucket of mass 6 kg slips off a ledge 25 m up. Find how fast it is moving after 1.5 s.", 'dropped', 1.5 * g],
+  ["A 70 kg astronaut floating at rest in space throws a 2 kg spanner away at 10 m/s. Find the speed at which the astronaut moves back.", 'recoil', 20 / 70],
+  ["A dragon of mass 900 kg hovers in the air. Find the lift force from its wings.", 'upward', 900 * g],
+  ["A pumpkin of mass 5 kg is fired horizontally from a cannon at 45 m/s from the top of a hill 30 m high. How far from the foot of the hill does it land?", 'off_an_edge', 45 * Math.sqrt(60 / g)],
+  ["Santa's sleigh of mass 250 kg is pulled by eight reindeer, each with a force of 100 N in the same direction. The resistance is 300 N. Find the acceleration of the sleigh.", 'both_pull', 2],
+  ["A toboggan slides from rest down an icy slope inclined at 12° to the horizontal. Ignoring friction, how long does it take to travel 50 m?", 'slope_down', Math.sqrt(100 / (g * sin(12)))],
+  ["A block of cheese of mass 2 kg rests on a rough plank. The plank is tilted slowly and the cheese slides when the angle is 27°. Find the coefficient of friction.", 'tilt_slip', sin(27) / cos(27)],
+  ["A shopping bag of mass 8 kg hangs from a spring balance in a lift which is moving down and slowing at 1.2 m/s². Find the reading in newtons.", 'lift_stood', 8 * (g + 1.2)],
+  ["A stunt motorcyclist rides off a horizontal ramp at 25 m/s and lands 60 m away. How high was the ramp?", 'how_high_off', 0.5 * g * 2.4 ** 2],
+  ["A bee flies in a horizontal circle of radius 0.4 m at 2 m/s. Find its acceleration.", 'turning', 10],
+  ["A bridge troll throws a rock at 15 m/s at 60° above the horizontal from a bridge 8 m above the river. Find the maximum height of the rock above the river.", 'off_a_height', 8 + (15 * sin(60)) ** 2 / (2 * g)],
+  ["A hamster of mass 40 g runs in a wheel of radius 12 cm which turns once every 0.8 s. Find the speed of the rim.", 'once_round', (2 * Math.PI * 0.12) / 0.8],
+  ["A coconut of mass 1.5 kg falls 8 m from a palm tree into sand and stops after sinking 10 cm. Find the average force of the sand.", 'soft_landing', 1.5 * g * 8.1 / 0.1],
+  ["A submarine of mass 20000 kg rises from rest with a net upward force of 5000 N. How long does it take to rise 50 m?", 'net_up', 20],
+  ["Two magnets on a frictionless track are released from rest and repel. One has mass 0.2 kg and moves off at 1.5 m/s. The other has mass 0.3 kg. Find its speed.", 'recoil', 1],
+  ["A gorilla of mass 160 kg hangs at rest from a branch by both arms, which are vertical. Find the tension in each arm.", 'held_alike', 80 * g],
+  ["A cricket ball is hit at 30 m/s at 45°. A fielder is 80 m away. How far must the fielder run to catch it?", 'run_to_catch', 900 / g - 80],
+  ["A lift cable can bear a tension of 12000 N. The lift has mass 900 kg. Find the greatest upward acceleration it can have.", 'cable_limit', 12000 / 900 - g],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && like.kit3 !== 'general', like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.length > 0 || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && a.label && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.length > 0 || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && a.label && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
