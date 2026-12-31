@@ -188,7 +188,7 @@ export function hauled({ words, v, like, mover, arrowAt, castPlain, figureOf, ma
 }
 
 /** who or what does the pulling, read off the words: "a husky pulls a sledge" */
-export const pullerIn = (words) => { const m = /\b(?:an?|the|her|his|one|two)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\s+(?:of mass [\d.]+ ?kg\s+)?(?:is |are )?(?:pull(?:s|ing)?|drag(?:s|ging)?|haul(?:s|ing)?|tow(?:s|ing)?)\b/.exec(words); return m ? m[1].split(' ').at(-1) : null; };
+export const pullerIn = (words) => { const m = /\b(?:an?|the|her|his|one|two)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\s+(?:of mass [\d.]+ ?kg\s+)?(?:is |are )?(?:pull(?:s|ing)?|drag(?:s|ging)?|haul(?:s|ing)?|tow(?:s|ing)?)\b/.exec(words); const w = m ? m[1].split(' ').at(-1) : null; return w && /^(?:steady|rope|string|cable|chain|force|tension|by|which|that|it|floor|ground|horizontal)$/.test(w) ? null : w; };
 
 /* ── dragged along the level on a rope at an angle: a husky and its sledge, a child and a toy, a man and a crate ── */
 export function dragged({ words, things, v, like, mover, arrowAt, castPlain, figureOf, makeObjects }) {
