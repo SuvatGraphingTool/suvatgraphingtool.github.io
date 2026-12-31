@@ -480,6 +480,42 @@ export function carriedOn({ words, things, v, like, mover, arrowAt, figureOf, ma
   });
 }
 
+/* ── carried on a belt at a steady speed, its own length of the way seen: the marks on the belt go with it ── */
+export function onTheBelt({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const u = v('v'); if (!(u > 0)) return null; const top = 0.86, tMax = clamp(v('t') > 0 ? v('t') : 6, 2, 8), far = 3.3, x = (t) => -far / 2 + (far * clamp(t, 0, tMax)) / tMax, dug = [...words.matchAll(/\b(suitcase|parcel|package|box|crate|bag|case|tin|bottle|luggage|item|sack|rucksack|brick|loaf|cake|coal|person|passenger|man|woman|shopping)\b/g)].map((m) => m[1])[0], noun = { luggage: 'suitcase', item: 'parcel', case: 'suitcase', passenger: 'person', shopping: 'bag', coal: 'crate' }[dug] || dug || (/belt|conveyor|walkway|travelator/.test(things[0]?.is || '') ? 'parcel' : things[0]?.is || 'parcel');
+  return like('on-the-belt', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y: top }), () => ({ x: far / tMax, y: 0 }), { size: { lift: 0.3, r: 0.35, top: 0.7 }, line: true, noPath: true })], {
+    backdrop: 'room', mood: 'evening', room: { x0: -5, x1: 5, back: -2.6, front: 4, h: 3.4 }, ruler: false, box: { xLo: -2.7, xHi: 2.9, yLo: 0, yHi: top + 1.5 }, cam: { fit: true, frame: 1.05, lean: 0.75, yaw: 15, pitch: 10, fov: 38, lookY: 0.45, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, noun), s = f.person ? 1 : clamp(0.62 / Math.max(f.h, f.L * 0.8, 0.02), 0.2, 6), load = new THREE.Group(); f.o.scale.multiplyScalar(s); load.add(f.o); c.add(load);
+      const L = 5.4, rub = K.matt(0x2c3036, { roughness: 0.95 }), side = K.paint(0x3a6ea5); for (const [y, h] of [[top - 0.012, 0.024], [top - 0.28, 0.02]]) { const o = K.rounded(L, h, 0.78, 0.005, rub); o.position.set(0, y, 0); c.add(o); } for (const q of [-1, 1]) { const o = K.mesh(new THREE.CylinderGeometry(0.146, 0.146, 0.78, 28).rotateX(Math.PI / 2), rub); o.position.set(q * L / 2, top - 0.145, 0); c.add(o); }
+      for (const z of [-0.43, 0.43]) { const o = K.rounded(L + 0.1, 0.16, 0.05, 0.015, side); o.position.set(0, top - 0.15, z); c.add(o); for (const X of [-2.2, 0, 2.2]) { const p = K.rounded(0.08, top - 0.2, 0.06, 0.01, K.M.satin); p.position.set(X, (top - 0.2) / 2, z); c.add(p); } }
+      const marks = Array.from({ length: 15 }, () => { const o = K.rounded(0.035, 0.004, 0.76, 0.001, K.matt(0x8b9099)); c.add(o); return o; }), step = L / 15; c.live((t, d, now) => { marks.forEach((o, i) => { o.position.set((((i * step + x(t) + 60) % L) + L) % L - L / 2, top + 0.003, 0); }); load.position.set(x(t), top, 0); f.live?.({ now, act: 'stand' }); });
+    },
+    forces: (t) => [{ ...arrowAt(x(t) + 0.4, top + 0.32, 1, 0, 0.85, said('v', u, 'm s^-1'), { z: 0.45 }), hue: 'vel' }],
+  });
+}
+
+/* ── off a roof on to an airbag: down past the building, faster and faster, and stopped in the depth of the bag as it gives ── */
+export function ontoAirbag({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const h = v('h'), d = v('d'), u = v('v'), a = v('a'), g = v('g') || 9.8; if (![h, d, u, a].every((q) => q > 0) || h > 80 || d > h * 0.4) return null;
+  const t1 = u / g, t2 = (2 * d) / u, hold = 1.6, tMax = t1 + t2 + hold, rise = d, y = (t) => (t < t1 ? rise + h - 0.5 * g * t * t : t < t1 + t2 ? rise - (u * (t - t1) - 0.5 * a * (t - t1) ** 2) : rise - d), Y = (t) => Math.max(y(t), 0.12), vy = (t) => (t < t1 ? -g * t : t < t1 + t2 ? -(u - a * (t - t1)) : 0), big = clamp((h * 0.13) / 1.75, 1, 2.4), noun = things[0]?.is || 'stuntman', wide = Math.max(3.2, h * 0.16), len = h * 0.12;
+  return like('onto-airbag', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: Y(t) }), (t) => ({ x: 0, y: vy(t) }), { size: { lift: 0.9 * big, r: 0.4 * big, top: 1.8 * big } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -h * 0.42 - 2, xHi: h * 0.3 + 2, yLo: 0, yHi: h + d + 2.1 * big }, cam: { fit: true, frame: 1.04, yaw: 18, pitch: 4, fov: 36, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, Math.max(40, h * 2.2), { back: 14, trees: 34, seed: 71 }));
+      // the building it is: its face with rows of windows, its parapet at the height the question gives
+      const W = Math.max(6, h * 0.42), D = Math.max(5, h * 0.3), H = h + d, x0 = -Math.max(0.75 * big, wide / 2 + 0.15) - W / 2, wall = K.rounded(W, H, D, 0.03, K.matt(0xc9a187, { roughness: 0.95 })), lip = K.rounded(W + 0.3, 0.3, D + 0.3, 0.04, K.matt(0xe8dfd0)); wall.position.set(x0, H / 2, -D * 0.5 - 0.2); lip.position.set(x0, H - 0.15, -D * 0.5 - 0.2); c.add(wall, lip);
+      const rows = Math.max(2, Math.round(H / 3.2)), cols = Math.max(2, Math.round(W / 2.4)), glass = K.matt(0x4d6a82, { roughness: 0.35 }), sill = K.matt(0xf1ece2); for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) { const wx = x0 - W / 2 + ((q + 0.5) * W) / cols, wy = ((r + 0.55) * H) / rows, w = Math.min(1.2, (W / cols) * 0.55), k = Math.min(1.6, (H / rows) * 0.5), f = K.rounded(w + 0.16, k + 0.16, 0.05, 0.02, sill), p = K.rounded(w, k, 0.06, 0.01, glass); f.position.set(wx, wy, -0.19); p.position.set(wx, wy, -0.17); c.add(f, p); }
+      // (the bag: as deep as the stop, and it gives under whoever lands in it)
+      const bag = new THREE.Group(), blue = K.matt(0x2f63b8, { roughness: 0.8 }), yel = K.matt(0xf0b429, { roughness: 0.8 }), n = 5, parts = []; for (let i = 0; i < n; i++) { const p = K.rounded(wide / n + 0.04, 1, wide * 0.8, Math.min(0.16, d * 0.3), i % 2 ? yel : blue); p.position.set(-wide / 2 + ((i + 0.5) * wide) / n, 0, 0); bag.add(p); parts.push(p); } c.add(bag);
+      const f = figureOf(c, O, noun); f.o.scale.multiplyScalar(f.person ? big : clamp((h * 0.08) / Math.max(f.h, f.L, 0.05), 1, 12)); c.add(f.o);
+      c.live((t, dt, now) => { f.o.position.set(0, Y(t), 0); const sink = t < t1 ? 0 : (rise - Y(t)) / d; parts.forEach((p, i) => { const mid = 1 - Math.abs(i - (n - 1) / 2) / ((n + 1) / 2), k = Math.max(0.08, 1 - sink * (0.35 + 0.65 * mid)); p.scale.y = d * k; p.position.y = (d * k) / 2; }); if (f.person) f.live({ act: t < t1 ? 'jump' : 'stand', now }); });
+    },
+    forces: (t) => (t < t1 ? (t < 0.15 ? [] : [{ ...arrowAt(0.9 * big, Y(t) + 0.9 * big, 0, -1, len * (0.35 + 0.9 * (t / t1)), t > t1 * 0.75 ? said('v', u, 'm s^-1') : '', { z: 0.4 }), hue: 'vel' }]) : [{ ...arrowAt(0.9 * big + 0.3, d * 0.4, 0, 1, len * 1.3, said('a', a, 'm s^-2'), { z: 0.6 }), hue: 'acc' }]),
+    marks: (t) => [{ x: wide / 2 + 0.6, y: h * 0.5 + d, z: 0.2, label: `falls ${only(h, 'm')}`, small: true, bare: true }, ...(t >= t1 ? [{ x: wide / 2 + 0.4, y: d * 0.35, z: 0.6, label: `stops in ${only(d, 'm')}`, small: true, bare: true }] : [])],
+  });
+}
+
 /* ── a hammer and a nail: let fall on it, or swung at it; the wood cut away so that how far it goes in can be seen ── */
 export function hammerNail({ res, words, v, like, mover, arrowAt }) {
   if (!/\b(?:hammer|mallet)\b/.test(words) || !/\bnail\b/.test(words)) return null; const fall = res.setup === 'sinks_in', d = v('d'), F = v('R'), sp = fall ? v('v') : v('u'), m = v('m'); if (![d, F, sp].every((q) => q > 0) || (!fall && v('v') > 0)) return null;

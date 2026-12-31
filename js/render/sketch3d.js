@@ -15,7 +15,7 @@ import { rodBalanced, onThread, oneOff, swoop, hammered, toHeight, burrows, band
 import { parted, compass, atWork, lightRuns } from './stages-simple3d.js';
 import { upAndDown } from './stages-stream3d.js';
 import { rightThrough } from './stages-rail3d.js';
-import { overTheRow, movingWalkway, askedCourse, holdsUp, intoWater, caughtFalling, shotThrough, ijMoves, hatchHeld, poleBetween, shoveOff, spinStation, inLiquid, barrowLift, twoDown, conjured, throughWall, pushAlong, towUp, bothArms, ballastOut, carriedOn, shovedPair, ropesAhead, knockedAside, adrift, hammerNail, zipWire, endOfBoard, burrowUp, inTheRain, onTrampoline, liftTrip } from './stages-asked3d.js';
+import { overTheRow, onTheBelt, ontoAirbag, movingWalkway, askedCourse, holdsUp, intoWater, caughtFalling, shotThrough, ijMoves, hatchHeld, poleBetween, shoveOff, spinStation, inLiquid, barrowLift, twoDown, conjured, throughWall, pushAlong, towUp, bothArms, ballastOut, carriedOn, shovedPair, ropesAhead, knockedAside, adrift, hammerNail, zipWire, endOfBoard, burrowUp, inTheRain, onTrampoline, liftTrip } from './stages-asked3d.js';
 import { classicCourse, classicMarks, overAnEdge, loopFrom, onItsLegs, eitherSide } from './stages-classic3d.js';
 import { passingCourse, passingEnd, passingMarks, onePastAnother, dropsOnto, dripping, metreRule, liftedAllDay } from './stages-passing3d.js';
 import { trapCourse, trapMarks, partWayBack, twoWorlds, pushedTwoWays, oneOnAnother } from './stages-traps3d.js';
@@ -99,6 +99,7 @@ function downThePole(x) {
 }
 /** let fall, and stopped in so far: its speed as it lands, and then the deceleration that stops it (no mass told, so no force is shown) */
 function fallsStops(x) {
+  if (x.v('h') > 4 && x.v('d') >= 0.3 && !/\b(?:floor|stairs?|room|indoors?|gym|mat)\b/.test(x.words)) { const out = ontoAirbag(x); if (out) return out; }
   const a = x.v('a'), u = x.v('v'), h = x.v('h'), d = x.v('d'), out = landsHard({ ...x, words: `${x.words} floor`, res: { setup: 'drop_stopped' }, v: (s, of) => (s === 'm' ? 1 : s === 'R' ? 20 : s === 'g' ? 9.8 : s === 't' ? undefined : x.v(s, of)) }); if (!out) return null; const b = out.bodies[0], S = out.scene, y0 = b.pos(4).y, tc = 1.6;
   S.forces = (t) => { const p = b.pos(t); return t < tc ? [{ ...x.arrowAt(0.42, p.y + 0.3, 0, -1, 0.3 + 0.4 * (t / tc), t > tc - 0.35 ? quantityText('v', u, 'm s^-1') : '', { z: 0.2 }), hue: 'vel' }] : [{ ...x.arrowAt(0.42, y0 + 0.15, 0, 1, 0.8, quantityText('a', a, 'm s^-2'), { z: 0.2 }), hue: 'acc' }]; };
   S.marks = (t) => [{ x: -0.75, y: 1.5, z: 0.1, label: `falls ${quantityText('h', h, 'm').replace(/^[^\d]*/, '')}`, small: true, bare: true }, ...(t > tc ? [{ x: -0.75, y: 0.5, z: 0.1, label: `stops in ${quantityText('d', d, 'm').replace(/^[^\d]*/, '')}`, small: true, bare: true }] : [])]; return out;
@@ -144,6 +145,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
     if (res.setup === 'drops_against' && /\bzip-? ?(?:wire|line)\b/.test(words)) { const out = zipWire(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (['steady_pace', 'level'].includes(res.setup) && /\bescalator/.test(words) && !/\b(?:down|walks?|runs?|walking|running|accelerat\w*|moving walkway)\b/.test(words) && Math.abs(v('a') || 0) < 1e-9) { const out = escalator(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'weight_here') { const out = weighedOn(X); if (out) { out.title = title; out.moments = []; return out; } }
+    if (res.setup === 'steady_pace' && /\b(?:conveyor|belt|travelator|moving walkway)\b/.test(words) && !/\b(?:walks?|runs?|walking|running)\b/.test(words)) { const out = onTheBelt(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'steady_pace') { const out = adrift(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'climb' && /\b(?:levitat\w*|wizards?|witch(?:es)?|magicians?|sorcerers?|sorceress|spell|telekine\w*|jedi)\b/.test(words)) { const out = conjured(X); if (out) { out.title = title; return out; } }
     if (res.setup === 'downward' && /\b(?:oil|glycerine|glycerol|syrup|honey|treacle|liquid|water|gel)\b/.test(words)) { const out = inLiquid(X); if (out) { out.title = title; out.moments = []; return out; } }
@@ -428,10 +430,10 @@ function byMass(words, n, dflt) {
 /* ── a parcel on the open back of a lorry, held only by friction, as it brakes or pulls away ── */
 function grip({ words, v }) {
   const a = v('a'), slow = /decel|retard|brak|slow/.test(words); if (!(a > 0)) return null;
-  const t1 = 4, v0 = a * t1, tMax = 5, s = (t) => (slow ? (t < t1 ? v0 * t - 0.5 * a * t * t : 0.5 * v0 * t1) : 0.5 * a * t * t), sp = (t) => (slow ? Math.max(0, v0 - a * t) : a * t), S = s(tMax);
+  const t1 = 3, v0 = a * t1, tMax = slow ? 4 : 3.2, s = (t) => (slow ? (t < t1 ? v0 * t - 0.5 * a * t * t : 0.5 * v0 * t1) : 0.5 * a * t * t), sp = (t) => (slow ? Math.max(0, v0 - a * t) : a * t), S = s(tMax);
   const what = (words.match(/\b(parcel|crate|box|barrel|suitcase|piano|fridge|package|cow|sofa|washing machine|book|laptop|vase|cake|bag|toolbox|bicycle|table|chair|wardrobe|statue|pumpkin|melon|cooler|fish tank|television)\b/) || ['crate'])[0], bed = 1.06, xp = -1.3, sgn = slow ? -1 : 1;
   return like('grip', tMax, [mover('A', '', tMax, (t) => ({ x: s(t) + xp, y: bed }), (t) => ({ x: sp(t), y: 0 }), { size: { lift: 0.5, r: 2.4, top: 2, dx: 1.35 }, line: true })], {   // (the lorry kept in the middle, not its load)
-    backdrop: 'hill', mood: 'day', box: { xLo: -5, xHi: S + 6, yLo: 0, yHi: 4 }, cam: { fit: true, yaw: 26, pitch: 11, fov: 42, near: 11.5, far: Math.max(22, S * 0.75 + 14), lookY: 0.2, lim: 80 },
+    backdrop: 'hill', mood: 'day', box: { xLo: -5, xHi: S + 6, yLo: 0, yHi: 4 }, cam: { fit: true, yaw: 26, pitch: 11, fov: 42, near: 11.5, far: Math.max(22, S * 1.1 + 13), lookY: 0.2, lim: 80 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), x0 = -260, x1 = S + 500, ground = K.mesh(new THREE.PlaneGeometry(x1 - x0, 900), c.grass((x1 - x0) / 9, 100), false);
       ground.rotation.x = -Math.PI / 2; ground.position.set((x0 + x1) / 2, -0.02, -300); c.add(ground, K.road(x0, x1, 10), K.country((x0 + x1) / 2, 420, { back: 12, trees: 60, seed: 5 }));
