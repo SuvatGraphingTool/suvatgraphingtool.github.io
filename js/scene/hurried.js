@@ -51,6 +51,11 @@ const levelOff = (s) => (/°|degree|angle|upwards?|downwards?|horizontal/i.test(
 /** "brakes from 30m/s to 0": to rest */
 const toRest = (s) => s.replace(re(`\\b(from ${V}) (?:down )?to (?:0|zero|nothing|a stop|a halt)(?: ?m ?\\/ ?s)?(?=[ ,.?!]|$)`), '$1 to rest');
 
+/** how high a jump, and how a pin leaves; a record "turning at" is one that turns at */
+const jumps = (s) => s.replace(re(`\\b(jumps|leaps|springs|hops) (${LEN}) (?:high|up|into the air|in the air)\\b`), '$1 to a height of $2').replace(/\bwhich (?:flies|shoots|goes|bounces|rolls) (?:off|away|forwards?)(?= at)/gi, 'which moves off').replace(/\b(record|disc|wheel|roundabout|turntable|carousel|fan|merry-go-round)((?: of radius [\d.]+ ?c?m)?) (?:turning|spinning|rotating|going round) at\b/gi, '$1$2 which turns at')
+  .replace(re(`\\b(hits|strikes) (an?|the) (?:stationary )?(${KG}) ([a-z]+)(?=[ ,.])`), '$1 $2 $4 of mass $3')
+  .replace(re(`\\b(hits|strikes) an? (?:stationary )?([a-z]+) of mass (${KG}) (?:which|that|and it) moves off at (${V})`), '$1 a stationary $2 of mass $3. The $2 moves off at $4').replace(/\b(going|moving|travelling) after(?=\s*(?:[?.!]|$))/gi, '$1 afterwards').replace(/(\d)(rpm)\b/gi, '$1 $2');
+
 const swings = (s) => s.replace(/\bswing ([\d.]+ ?m) long\b/gi, 'swing of length $1').replace(/\b(?:gets|is) let go(?: of)? from\b/gi, 'is released from').replace(/\bis let go(?: of)? (?=at|when)/gi, 'is released ')
   .replace(re(`\\b((?:swing|rope|pendulum|string)\\b[^]*?\\breleased (?:from|at) (?:an angle of )?${DEG})(?! (?:to|from|with))`), '$1 to the vertical');
 
@@ -83,4 +88,4 @@ const splat = (s) => s.replace(/\b(when|until|till|before|as) (it|he|she|they) (
   .replace(re(`\\b(?:falls|drops|slips|tumbles|rolls|is dropped|is knocked|gets knocked) (?:off|from)(?: the top of)? (an?|the) ([a-z]+(?: [a-z]+)?) (?:(?:that is |which is |at |of )?(?:a )?(?:height (?:of )?)?(${LEN}) ?(?:high|tall|(?:above|off) the (?:ground|floor))?)`), 'falls from a height of $3 off $1 $2')
   .replace(/\bhow fast (?:does|will|did) (it|he|she|the [a-z]+) (?:land|hit(?: the (?:ground|floor))?)\b/gi, 'how fast is $1 going when it hits the ground');
 
-export const hurried = (s) => { const l = lettersAlone(s); return l !== s ? l : [spellRight, shorthand, words, listed, slopes, letSlide, splat, together, stuck, levelOff, toRest, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s)); };
+export const hurried = (s) => { const l = lettersAlone(s); return l !== s ? l : [spellRight, shorthand, words, listed, slopes, letSlide, splat, together, stuck, levelOff, toRest, jumps, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s)); };

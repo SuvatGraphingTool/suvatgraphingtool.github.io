@@ -622,7 +622,7 @@ export function answer(S, run, compiled) {
     // by how long one beats another over the same course: when each gets to the place, from the same start
     if (a.q === 'lead') {
       const o = run.bodies[a.with || a.other], d = at && typeof at === 'object' ? at.distance : null; if (!o || !fin(d)) { out.push({ ask: a, ok: false, why: 'say who against, and how long the race is' }); continue; }
-      const xa = b.at(0).p[0], xb = o.at(0).p[0], X = Math.min(xa, xb) + d, H = horizon(run), when = (q) => firstCross((t) => { const w = q.at(t); return w ? w.p[0] - X : null; }, 0, H), ta = when(b), tb = when(o);
+      const xa = b.at(0).p[0], xb = o.at(0).p[0], X = Math.min(xa, xb) + d, slow = Math.min(...[b, o].map((q) => Math.abs(q.at(0).v?.[0] || 0)).filter((x) => x > 0)), H = Math.max(horizon(run), Number.isFinite(slow) ? Math.min((1.1 * d) / slow, 1e6) : 0), when = (q) => firstCross((t) => { const w = q.at(t); return w ? w.p[0] - X : null; }, 0, H), ta = when(b), tb = when(o);
       if (ta == null || tb == null) { out.push({ ask: a, ok: false, why: `they do not both get to ${num3(d)} m` }); continue; }
       run.end = Math.max(run.end || 0, ta, tb); out.push({ ask: a, ok: true, value: Math.abs(ta - tb), unit: 's', t: Math.max(ta, tb), first: ta <= tb ? thing : a.with || a.other }); continue;
     }
