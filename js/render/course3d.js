@@ -650,12 +650,14 @@ export function buildCourse(c, plan) {
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
     const RW = plan.road?.kind === 'runway' ? plan.road : null;
+    // (a run longer than the country is wide: the horizon goes along with whoever is running, as a horizon does)
+    const far0 = Math.max(240, r * 3.4), goer = !RW && things.length && things.reduce((a, b) => { const d = (q) => Math.abs(q.pos(q.tEnd ?? plan.tMax).x - q.pos(0).x); return d(b) > d(a) ? b : a; }), roams = goer && [0, 1].some((u) => Math.abs(goer.pos(u * plan.tMax).x - cx) > far0 * 0.5), rim = roams ? new THREE.Group() : c; if (roams) { c.add(rim); c.live((t) => { rim.position.x = goer.pos(clamp(t, 0, plan.tMax)).x - cx; }); }
     if (RW) c.add(SC.treeline({ cx: RW.th + RW.rw.length / 2, cz: 0, r: RW.rw.length * 0.6 + 700, h: 22, color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE, round: true }));
-    else if (!plan.waterLow) c.add(SC.treeline({ cx, cz: 0, r: Math.max(240, r * 3.4), h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
+    else if (!plan.waterLow) rim.add(SC.treeline({ cx, cz: 0, r: far0, h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
     const zr = -Math.max(plan.waterLow ? 2600 : 1600, r * 18);
     // (not round an airfield: it is flat country, its horizon the treeline all the way round — a ridge's end shows,
     // looking down a runway, as a grey slab hanging in the sky)
-    if (!RW) c.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
+    if (!RW) rim.add(SC.ridge({ x0: cx - 6000, x1: cx + 6000, z: zr, y0: top * 0.5 - 4, h: -zr * (plan.waterLow ? 0.03 : 0.05), color: hillC.clone().lerp(HAZE, plan.waterLow ? 0.62 : 0.5), haze: HAZE, peaks: 8, seedR: 4 }));
   }
 
   /** Farmland from z0 back to the horizon: fields of a few hectares each in their crops — ploughland, stubble, a
@@ -2636,12 +2638,12 @@ export function buildCourse(c, plan) {
   }
   /** A boat on the water: a river launch, its bow the way it goes, a wake spreading behind it. */
   function boatMover(b) {
-    const B = riverBoat(THREE, { color: 0x1f4f7a }), o = group(B.o); c.add(o);
+    const B = riverBoat(THREE, { color: (boatMover.out = (boatMover.out || 0) + 1) > 1 ? 0xc8302c : 0x1f4f7a }), o = group(B.o); c.add(o);
     const wakeT = painted('scene3d-wake', 256, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.75)'); q.fillStyle = gr;
       q.beginPath(); q.moveTo(w, h / 2 - 10); q.lineTo(0, 0); q.lineTo(0, h); q.lineTo(w, h / 2 + 10); q.closePath(); q.fill(); });
     const wake = mesh(new THREE.PlaneGeometry(14, 7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: wakeT, transparent: true, depthWrite: false, opacity: 0.8 }), false); wake.renderOrder = 2; c.add(wake);
-    c.live((t, done, now) => { const p = b.pos(t), q = b.pos(t + 0.05), back = q.x < p.x; o.position.set(p.x, p.y + 0.02 * Math.sin(now / 420), p.z); o.rotation.y = back ? Math.PI : 0; o.rotation.z = 0.012 * Math.sin(now / 610);
-      wake.position.set(p.x + (back ? 1 : -1) * (B.L / 2 + 6.5), p.y + 0.03, p.z); wake.rotation.y = back ? Math.PI : 0; });
+    c.live((t, done, now) => { const p = b.pos(t), q = b.pos(t + 0.05), back = q.x < p.x, k = b.vscaleAt ? b.vscaleAt(t) : 1; o.scale.setScalar(k); wake.scale.setScalar(k); o.position.set(p.x, p.y + 0.02 * Math.sin(now / 420), p.z); o.rotation.y = back ? Math.PI : 0; o.rotation.z = 0.012 * Math.sin(now / 610);
+      wake.position.set(p.x + (back ? 1 : -1) * (B.L / 2 + 6.5) * k, p.y + 0.03, p.z); wake.rotation.y = back ? Math.PI : 0; });
   }
   /** A bridge across the river, its deck at h with the parapet rail at x (where what is dropped from it leaves): a
       concrete beam on tapered stone piers standing in the water, the river's banks either side — the far one a wooded
