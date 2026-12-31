@@ -11,6 +11,7 @@
 // The equations are solved by js/scene/laws.js like any others. Nothing here is a worked answer.
 
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
+import { looser } from './setups-wide.js';
 import { MORE_SETUPS, moreFrom } from './setups-more.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -229,7 +230,7 @@ export function setupFrom(words) {
   let g = 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
   // (6.4 × 10²³ is one number, not two)
   const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'; const plain = rest.replace(/(\d+(?:\.\d+)?)\s*(?:×|x|\*)\s*10\s*(?:\^?\s*\(?([-−]?\d{1,2})\)?(?!\d)|(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,2}))/g, (m, a, n, s) => { const k = n != null ? +n.replace('−', '-') : +[...s].map((c) => (c === '⁻' ? '-' : SUP.indexOf(c))).join(''), x = +a * 10 ** k; return Math.abs(k) > 30 ? m : k < 0 ? x.toFixed(Math.min(20, -k + 6)).replace(/0+$/, '') : BigInt(Math.round(x)).toString(); });
-  const said = inPlain(plain), one = fromPlain(said, g); if (one) return one; const again = relaxed(said), two = again !== said ? fromPlain(again, g) : null;
+  const said = inPlain(plain), one = fromPlain(said, g); if (one) return one; const again = looser(relaxed(said)), two = again !== said ? fromPlain(again, g) : null;
   // (held by ropes and not by trestles: what they pull with is a tension)
   if (two?.setup === 'beam' && isRoped(said)) for (const q of two.sketch?.quantities || []) if (/^R[12]$/.test(q.sym)) q.say = `tension in the ${q.sym === 'R1' ? 'first' : 'second'} rope`;
   return two;

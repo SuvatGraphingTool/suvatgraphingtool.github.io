@@ -1220,6 +1220,8 @@ export function buildCourse(c, plan) {
   /** The box of the course: a bus, a lorry, a wall, a table, a building, or a container, its top exactly at the height. */
   function boxPiece(s) {
     const is = String(s.is || 'box').toLowerCase(), L = s.length, H = s.height, x0 = s.from[0], y0 = s.from[1];
+    // (raised ground, a green up on its bank: earth with grass over it, its sides falling away, its near edge where it says)
+    if (/\b(?:grassy bank|grassy mound|raised green)\b/.test(is)) { const D = Math.max(9, L * 0.7), e = Math.min(H * 0.9, 5), sh = new THREE.Shape(); sh.moveTo(x0, y0); sh.lineTo(x0 + Math.min(e * 0.25, L * 0.1), y0 + H); sh.lineTo(x0 + L, y0 + H); sh.lineTo(x0 + L + e * 1.6, y0); sh.closePath(); const m = mesh(new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false }), matt(0x6f9f4c, { roughness: 1 })); m.position.z = -D / 2; const top = mesh(new THREE.BoxGeometry(L * 0.9, 0.04, D * 0.96), matt(0x93c76a, { roughness: 1 })); top.position.set(x0 + L * 0.55, y0 + H - 0.012, 0); c.add(m, top); return; }
     if (plan.net != null && /\bnet\b/.test(is)) return;   // (the court's: js/render/places3d.js)
     let o;
     // (a parked bus faces back along the course, its front and its door to whatever comes at it; its roof is the course's)
