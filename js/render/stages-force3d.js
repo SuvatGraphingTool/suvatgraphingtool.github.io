@@ -9,10 +9,10 @@ const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true }), said
 
 /* ── two to four forces on one thing, each along its own bearing, and the one they come to: a rope for each, looked down on ── */
 export function forceFan({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const all = [1, 2, 3, 4].map((i) => ({ i, f: v(`F${i}`), d: v(`D${i}`) })).filter((q) => q.f > 0 && fin(q.d)), X = v('X'), Y = v('Y'), Rs = v('R'); if (all.length < 2 || ![X, Y, Rs].every(fin)) return null;
+  const all = [1, 2, 3, 4].map((i) => ({ i, f: v(`F${i}`), d: v(`D${i}`) })).filter((q) => q.f > 0 && fin(q.d)), X = v('X'), Y = v('Y'), Rs = v('R'); if (all.length < 2 || ![X, Y, Rs].every(fin)) return null; const named = v('names') || {};
   const big = Math.max(Rs, ...all.map((q) => q.f)), len = (f) => 0.6 + (2.1 * f) / big, to = (b) => [Math.sin(b * RAD), -Math.cos(b * RAD)], C = Math.atan2(X, Y) / RAD, noun = things[0]?.is || 'particle', plain = /^(?:particle|object|body|mass|point|block)$/.test(noun), y = 0.16, tMax = 5, on = 2.4;
   return like('force-fan', tMax, [mover('A', '', tMax, () => ({ x: 0, y }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0.1, r: 0.3, top: 0.4 } })], {
-    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -4.4, xHi: 4.4, yLo: 0, yHi: 6 }, cam: { fit: true, frame: 1.02, yaw: 0, pitch: 58, fov: 36, lookY: 0.02, lim: 60, deep: 6.6 },
+    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -4.4, xHi: 4.4, yLo: 0, yHi: 6 }, cam: { fit: true, frame: v('names') ? 1.3 : 1.02, yaw: 0, pitch: 58, fov: 36, lookY: v('names') ? -0.12 : 0.02, lim: 60, deep: 6.6 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), white = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), red = K.paint(0xc9372c);
       // a deck of boards, a compass laid in it
@@ -21,8 +21,8 @@ export function forceFan({ words, things, v, like, mover, arrowAt, figureOf, mak
       const tip = new THREE.Shape(); tip.moveTo(0, 0.26); tip.lineTo(0.11, -0.05); tip.lineTo(-0.11, -0.05); const n = new THREE.Mesh(new THREE.ShapeGeometry(tip).rotateX(-Math.PI / 2), red); n.position.set(0, 0.092, -2.85); c.add(n); c.add(K.country(0, 16, { back: 11, trees: 20, seed: 8 }));
       if (plain) { const p = K.mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 40), K.paint(0x2f77b5)); p.position.y = 0.13; c.add(p); } else { const f = figureOf(c, O, noun, {}), g = new THREE.Group(); f.o.scale.multiplyScalar(0.7 / Math.max(f.L, f.h, 1e-4)); g.add(f.o); g.position.y = 0.08; c.add(g); }
     },
-    forces: (t) => { const at = (b, f, label, far) => { const [a, d] = to(b); return arrowAt(a * 0.24, y + (far ? 0.03 : 0), a, 0, len(f), label, { z: d * 0.24, dz: d }); }; return [...all.map((q) => at(q.d, q.f, said(all.length > 1 ? `F_${q.i}` : 'F', q.f, 'N'))), ...(t >= on ? [at(C, Rs, said('R', Rs, 'N'), true)] : [])]; },
-    marks: () => ['N', 'E', 'S', 'W'].map((w, i) => { const [a, b] = to(i * 90); return { x: a * 3.85, y: 0.1, z: b * 3.75, label: w, small: true, bare: true }; }),
+    forces: (t) => { const at = (b, f, label, far) => { const [a, d] = to(b); return arrowAt(a * 0.24, y + (far ? 0.03 : 0), a, 0, len(f), label, { z: d * 0.24, dz: d }); }; return [...all.map((q) => at(q.d, q.f, named[q.i] === '' ? T`${n3(q.f)} [N]` : said(named[q.i] ?? (all.length > 1 ? `F_${q.i}` : 'F'), q.f, 'N'))), ...(t >= on && Rs > 1e-6 ? [at(C, Rs, said('R', Rs, 'N'), true)] : [])]; },
+    marks: () => (v('names') ? [] : ['N', 'E', 'S', 'W']).map((w, i) => { const [a, b] = to(i * 90); return { x: a * 3.85, y: 0.1, z: b * 3.75, label: w, small: true, bare: true }; }),
   });
 }
 

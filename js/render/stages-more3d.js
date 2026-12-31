@@ -190,7 +190,7 @@ export const pullerIn = (words) => { const m = /\b(?:an?|the|her|his|one|two)\s+
 
 /* ── dragged along the level on a rope at an angle: a husky and its sledge, a child and a toy, a man and a crate ── */
 export function dragged({ words, things, v, like, mover, arrowAt, castPlain, figureOf, makeObjects }) {
-  const light = !fin(v('m')), m = light ? (/\bpush/.test(words) ? 95 : 20) : v('m'), Pq = v('P'), th = v('theta'), a = v('a') || 0, R = v('R'), Fr = v('F'); if (![m, Pq, th].every(fin) || (th && th < 3) || th > 70 || !/pull|drag|haul|tow/.test(words)) return null;
+  const light = !fin(v('m')), m = light ? (/\bpush/.test(words) ? 95 : 20) : v('m'), Pq = v('P'), th = v('theta'), a = v('a') || 0, R = v('R'), Fr = v('F'); if (![m, Pq, th].every(fin) || (th && th < 3) || th > 70 || !/pull|drag|haul|tow|\bpush/.test(words)) return null;
   // (th nought: a rope along the level; pushed, and the force slanting down: whoever pushes is behind it, no rope)
   const flat = th === 0, push = /\b(?:push(?:es|ed|ing)?|shov(?:es|ed|ing))\b/.test(words) && (/below|downwards?/.test(words) || !/\b(?:pull|drag|haul|tow|rope|string)/.test(words.replace(/steady pull$/, '')));
   const { names, sizeOf } = castPlain(words, { A: m }), what = names.A || things[0]?.is || 'crate', who = pullerIn(words), g = v('g') || 9.8, snow = /\b(snow|ice|husky|huskies|sledge|sled|sleigh)\b/.test(words) && !/grass|sand/.test(words), rad = (th * Math.PI) / 180;
