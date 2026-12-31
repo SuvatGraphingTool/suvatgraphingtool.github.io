@@ -55,6 +55,15 @@ html = html.replace("add('modulepreload', './js/i18n/ar.js');", '');
 const tag = '<script type="module" src="./js/app.js"></script>';
 if (!html.includes(tag)) throw new Error('index.html has no app.js script tag to repoint');
 html = html.replace(tag, `<script type="module" src="./${app}"></script>`);
+// the kits come on demand, as chunks: js/kits/held.js asks early for what this list names, so it names those chunks and not
+// the two hundred files they were made from (which would all be fetched, and none of them used)
+const kits = Object.entries(meta.outputs).find(([, o]) => o.entryPoint === 'js/kits/index.js')?.[0];
+if (!kits) throw new Error('esbuild wrote no chunk for js/kits/index.js');
+const wants = new Set(), follow = (f) => { if (wants.has(f) || f === app) return; wants.add(f); for (const i of meta.outputs[f]?.imports || []) if (i.kind === 'import-statement') follow(i.path); };
+follow(kits);
+const list = /(<script type="application\/json" id="kit-modules">)[^<]*(<\/script>)/;
+if (!list.test(html)) throw new Error('index.html has no list of the kits to repoint');
+html = html.replace(list, (_, a, b) => `${a}${JSON.stringify([...wants])}${b}`);
 if (/modulepreload" href="\.\/js\//.test(html) || /href="\.\/css\/(?!rtl)/.test(html)) throw new Error('index.html still points at the unpacked files');
 fs.writeFileSync(path.join(dir, 'index.html'), html);
 
