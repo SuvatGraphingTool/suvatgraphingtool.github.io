@@ -65,7 +65,7 @@ function standOf(is, h) {
 /* ── what a noun is drawn as ─────────────────────────────────────────────────── */
 
 const VEHICLE = {
-  car: 'car', taxi: 'car', van: 'car', jeep: 'car', police: 'car', racingCar: 'car', 'racing car': 'car', motorcar: 'car',
+  car: 'car', taxi: 'car', van: 'car', jeep: 'car', police: 'car', racingCar: 'car', 'racing car': 'car', dragster: 'car', 'formula one car': 'car', motorcar: 'car',
   bus: 'bus', coach: 'bus', minibus: 'bus',
   lorry: 'lorry', truck: 'lorry',
   train: 'train', tram: 'train', locomotive: 'train', wagon: 'train', carriage: 'train',

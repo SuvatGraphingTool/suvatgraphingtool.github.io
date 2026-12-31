@@ -494,6 +494,14 @@ export function buildCourse(c, plan) {
     if (k === 'air') {
       // (the river, the lanes and the village where the parcel comes down, so they are in the picture with it)
       const land = (plan.landings || [])[0], lx = land ? land.p[0] : cx;
+      // (over the sea: the sea to the horizon, white horses on it, a lifeboat on its way and the coast far off)
+      if ((plan.shapes || []).length && plan.shapes.every((s) => s.piece === 'water')) {
+        const wm = mesh(new THREE.PlaneGeometry(9000, 9000), water(), false); wm.rotation.x = -Math.PI / 2; wm.position.set(cx, 0.02, 0); c.add(wm);
+        const caps = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }), 900), M = new THREE.Matrix4(); for (let i = 0; i < 900; i++) { const q = 1.5 + 4 * SC.rnd(), d = 20 + 800 * SC.rnd() ** 1.6, a = SC.rnd() * Math.PI * 2; M.makeScale(q, 1, q); M.setPosition(lx + d * Math.cos(a), 0.06, d * Math.sin(a)); caps.setMatrixAt(i, M); } c.add(caps);
+        const bt = riverBoat(THREE, { color: 0xd8572a }), bg = group(bt.o || bt); bg.position.set(lx + 26, 0, -34); bg.rotation.y = 2.6; bg.scale.setScalar(1.4); c.add(bg);
+        for (let i = 0; i < 9; i++) { const h = mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: 0x7f9a7c, roughness: 1 }), false); h.scale.set(150 + 90 * SC.rnd(), 26 + 26 * SC.rnd(), 90); h.position.set(lx - 760 + i * 190, 0, -1250 - 90 * SC.rnd()); c.add(h); }
+        return;
+      }
       c.add(SC.farmland({ x0: F.x0 - 2400, x1: F.x1 + 2400, z0: -3600, z1: 1400, cell: 110, river: { z: -170, amp: 70, w: 22 },
         lanes: [{ z: 40, amp: 35, ph: 0.6, w: 6 }, { pts: [[lx + 90, 900], [lx + 160, 300], [lx + 120, 0], [lx + 230, -250], [lx + 210, -700], [lx + 300, -1500]], w: 5 }],
         village: { x: lx + 175, z: 110, r: 110, n: 46 } }));
@@ -2211,6 +2219,8 @@ export function buildCourse(c, plan) {
   }
 
   function carMover(b) {
+    // (a racing car is one: low, open, its wings and its wide tyres)
+    if (/dragster|formula|racing car|\bf1\b/i.test(b.noun || '') && !b.segs.some((s) => s.kind === 'swing')) { const g = group((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects.build(objectOf('formula one car'))); c.add(g); c.live((t) => { const p = b.pos(t); g.position.set(p.x, p.y, p.z); turn(g, b.face(t)); }); return; }
     const out0 = (plan.riders || []).find((r) => r.host === b.key && r.spot === 'window');
     const cc = sedan(THREE, { color: b.second ? 0x2f6fb0 : 0xb8322c, open: out0 ? Math.sign(out0.off[2]) || 1 : 0 }), g = group(cc.o), half = cc.half ?? 0.885;
     const hung = b.segs.some((s) => s.kind === 'swing');
