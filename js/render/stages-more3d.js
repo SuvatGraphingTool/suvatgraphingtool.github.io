@@ -190,7 +190,7 @@ const pullerIn = (words) => { const m = /\b(?:an?|the|her|his|one|two)\s+((?:[a-
 
 /* ── dragged along the level on a rope at an angle: a husky and its sledge, a child and a toy, a man and a crate ── */
 export function dragged({ words, things, v, like, mover, arrowAt, castPlain, figureOf, makeObjects }) {
-  const m = v('m'), Pq = v('P'), th = v('theta'), a = v('a') || 0, R = v('R'), Fr = v('F'); if (![m, Pq, th].every(fin) || th < 3 || th > 70 || !/pull|drag|haul|tow/.test(words)) return null;
+  const light = !fin(v('m')), m = light ? 20 : v('m'), Pq = v('P'), th = v('theta'), a = v('a') || 0, R = v('R'), Fr = v('F'); if (![m, Pq, th].every(fin) || th < 3 || th > 70 || !/pull|drag|haul|tow/.test(words)) return null;
   const { names, sizeOf } = castPlain(words, { A: m }), what = names.A || things[0]?.is || 'crate', who = pullerIn(words), g = v('g') || 9.8, snow = /\b(snow|ice|husky|huskies|sledge|sled|sleigh)\b/.test(words) && !/grass|sand/.test(words), rad = (th * Math.PI) / 180;
   const [LB, hB] = sizeOf(what, m), real = 0.5 * Math.abs(a) * 16, k = real > 5 ? 5 / real : 1, steady = !a && /constant|steady|uniform/.test(words), tMax = 4, s = (t) => (steady ? 0.8 * clamp(t, 0, tMax) : 0.5 * a * clamp(t, 0, tMax) ** 2 * k), big = Math.max(Pq, m * g, 1e-9), len = (f) => 0.35 + (0.95 * Math.abs(f)) / big;
   const see = { y1: 1, x1: 1.4 }, y0 = Math.max(0.12, hB * 0.45);
@@ -204,8 +204,8 @@ export function dragged({ words, things, v, like, mover, arrowAt, castPlain, fig
       c.add(K.country(0, 26, { back: 11, trees: 30, seed: 31 }));
       c.live((t, done, now) => { const q = s(t); gB.position.x = q; gA.position.x = q + see.x1 + behind; cd.set({ x: q + LB / 2 - 0.03, y: y0, z: 0 }, { x: q + see.x1, y: Math.min(yT, y1 + 0.25), z: 0 }); A.step?.(q); if (A.person) A.live({ act: 'stand', now, pose: { lean: -0.2, sN: -0.5, sF: -0.35, eN: 0.3, eF: 0.3, aN: 0.12, aF: 0.12, hN: 0.35 * Math.sin(q * 3), hF: -0.35 * Math.sin(q * 3), kN: 0.2 + 0.25 * Math.max(0, Math.sin(q * 3 + 1.6)), kF: 0.2 + 0.25 * Math.max(0, -Math.sin(q * 3 + 1.6)) } }); B.roll?.(q); });
     },
-    forces: (t) => { const x = s(t), z = 0.45, out = [arrowAt(x + LB / 2, y0, Math.cos(rad), Math.sin(rad), len(Pq), T`${n3(Pq)} [N]`, { z }), arrowAt(x, y0, 0, -1, len(m * g), T`${n3(m * g)} [N]`, { z })]; if (R > 0) out.push(arrowAt(x, hB, 0, 1, len(R), said('R', R, 'N'), { z })); if (Fr > 0) out.push(arrowAt(x - LB / 2, 0.06, -1, 0, len(Fr), said('F', Fr, 'N'), { z })); if (a) out.push({ ...arrowAt(x, hB + 0.75, Math.sign(a), 0, 0.7, said('a', Math.abs(a), 'm s^-2'), { z, hue: 'acc' }) }); return out; },
-    marks: (t) => [{ x: s(t) + LB / 2 + 0.75, y: y0 + 0.08, z: 0.3, label: `${n3(th)}°`, small: true }],
+    forces: (t) => { const x = s(t), z = 0.45, out = [arrowAt(x + LB / 2, y0, Math.cos(rad), Math.sin(rad), len(Pq), T`${n3(Pq)} [N]`, { z }), ...(light ? [] : [arrowAt(x, y0, 0, -1, len(m * g), T`${n3(m * g)} [N]`, { z })])]; if (R > 0) out.push(arrowAt(x, hB, 0, 1, len(R), said('R', R, 'N'), { z })); if (Fr > 0) out.push(arrowAt(x - LB / 2, 0.06, -1, 0, len(Fr), said('F', Fr, 'N'), { z })); if (a) out.push({ ...arrowAt(x, hB + 0.75, Math.sign(a), 0, 0.7, said('a', Math.abs(a), 'm s^-2'), { z, hue: 'acc' }) }); return out; },
+    marks: (t) => [{ x: s(t) + LB / 2 + 0.75, y: y0 + 0.08, z: 0.3, label: `${n3(th)}°`, small: true }, ...(light && fin(v('E')) ? [{ x: s(t), y: hB + 0.75, z: 0, label: `Work ${said('', v('E'), 'J').replace(/^[^\d−-]*/, '')}`, small: true }, ...(fin(v('s')) ? [{ x: s(t) - LB / 2 - 0.5, y: 0.05, z: 0.7, label: said('s', v('s'), 'm'), small: true, bare: true }] : [])] : [])],
   });
 }
 

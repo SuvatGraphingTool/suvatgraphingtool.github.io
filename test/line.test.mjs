@@ -287,13 +287,60 @@ const ASKED = [
   ["A railway wagon of mass 10 tonnes moving at 2 m/s couples with a wagon at rest of mass 15 tonnes. Find their speed.", 'combine', 0.8],
   ["A stationary skater of mass 50 kg catches a ball of mass 4 kg moving at 9 m/s. Find his speed.", 'combine', 36 / 54],
   ["A dart of mass 20 g is thrown at 15 m/s at a 1 kg block at rest on ice and sticks in it. Find their speed.", 'combine', 0.3 / 1.02],
+  // (as a student types them: no capitals, no stops, shorthand; and the shortest questions a GCSE paper asks)
+  ["ball thrown up at 15m/s how high does it go", 'thrown_up', 225 / (2 * g)],
+  ["5kg block pushed with 20N on a rough floor, coeff of friction 0.2, find acceleration", 'level', 4 - 0.2 * g],
+  ["if i throw a ball at 20m/s at 30 degrees how far will it go", 'kicked', (400 * sin(60)) / g],
+  ["a lift of mass 500kg accelerates up at 1.5m/s2 whats the tension in the cable", 'upward', 500 * (g + 1.5)],
+  ["a ball rolls off a 1.2m high table at 3m/s. how far from the table does it land?", 'off_an_edge', 3 * Math.sqrt(2.4 / g)],
+  ["work done lifting 20kg by 3m", 'raised_work', 60 * g],
+  ["a car does 0 to 60mph in 5 seconds what is its acceleration", 'steady_run', 5.36448],
+  ["how long does it take a dropped phone to fall 1.5m", 'falls_by', Math.sqrt(3 / g)],
+  ["A rock of mass 2 kg weighs 7.4 N on Mars. Find the gravitational field strength.", 'gravity_here', 3.7],
+  ["A car accelerates at 3 m/s^2 for 5 s and reaches 25 m/s. Find its initial speed.", 'steady_run', 10],
+  ["A crane does 60 kJ of work lifting a load 12 m. Find the weight of the load.", 'raised_power', 5000],
+  ["A motor does 6000 J of work in 30 s. Find its power.", 'power_time', 200],
+  ["A 2 kW motor runs for 5 minutes. How much energy does it transfer?", 'power_time', 600000],
+  ["A car engine produces 40 kW at a steady 25 m/s. Find the driving force.", 'engine_force', 1600],
+  ["A bullet of mass 10 g has momentum 4 kg m/s. Find its speed.", 'moving_energy', 400],
+  ["A force of 50 N acts on a ball for 0.1 s. Find the impulse.", 'push_time', 5],
+  ["A 0.15 kg ball at rest is given an impulse of 3 N s. Find its speed.", 'given_impulse', 20],
+  ["A spring stretches 5 cm when a 4 N weight hangs on it. Find its stiffness.", 'weight_on_spring', 80],
+  ["Find the pressure due to 15 m of water of density 1000 kg/m^3.", 'depth_pressure', 15000 * g],
+  ["How long does light take to travel 3000 m at 300000000 m/s?", 'steady_pace', 1e-5],
+  ["A stone falls for 3 s. How far does it fall and how fast is it going?", 'falls_for', [4.5 * g, 3 * g]],
+  ["Find the resultant of forces of 5 N east and 12 N north.", 'compass_forces', [13, 67.3801]],
+  ["A force of 20 N acts at 35 degrees to the horizontal. Find its horizontal and vertical components.", 'force_parts', [20 * cos(35), 20 * sin(35)]],
+  ["Find the horizontal and vertical components of a velocity of 20 m/s at 40° to the horizontal.", 'velocity_parts', [20 * cos(40), 20 * sin(40)]],
+  ["A tennis ball of mass 60 g moving at 10 m/s is given an impulse of 1.2 N s in the direction it is moving. Find its new speed.", 'given_impulse', 30],
+  ["A cyclist works at 240 W and rides at a steady 8 m/s. Find the resistance to motion.", 'engine_steady', 30],
+  ["How long would a 60 W bulb take to transfer 7200 J of energy?", 'power_time', 120],
+  ["A child pulls a toy with a force of 15 N at 50 degrees to the horizontal. Find the horizontal component of the force.", 'force_parts', 15 * cos(50)],
+  ["tom kicks a ball at 18 m/s at an angle of 35° how long is it in the air", 'kicked', (36 * sin(35)) / g],
+  ["A bungee jumper falls 40 m before the rope goes tight. How fast is she going?", 'falls_by', Math.sqrt(80 * g)],
+  ["How much work is done by friction when a 1000 kg car skids to a halt from 20 m/s?", 'skids', 200000],
+  ["A swimmer pushes off the wall with a force of 300 N. Her mass is 60 kg. Find her acceleration.", 'level', 5],
+  ["a penguin slides down a 15 m icy slope at 20 degrees, how fast at the bottom", 'slope_down', Math.sqrt(30 * g * sin(20))],
+  ["A parachutist of mass 80 kg has a drag of 1000 N. What is her deceleration?", 'downward', g - 12.5],
+  ["two people pull a rope in opposite directions with 300N and 350N. whats the resultant force", 'opposed', 50],
+  ["Water comes out of a hose at 12 m/s at 60 degrees. how high does it reach", 'kicked', (12 * sin(60)) ** 2 / (2 * g)],
+  ["A 2 kg cat jumps off a 1.5 m wall. Find its kinetic energy when it lands.", 'lands_with', 3 * g],
+  ["a sledge is pulled 200 m by a force of 60 N at 30 degrees to the horizontal. Find the work done", 'work_slant', 12000 * cos(30)],
+  ["a book of mass 1.5 kg rests on a table. what is the normal reaction?", 'rests_on', 1.5 * g],
+  ["A plane needs 70 m/s to take off and accelerates at 2.5 m/s^2. How long must the runway be?", 'steady_run', 980],
+  ["A plane needs 70 m/s to take off and accelerates at 2.5 m/s². What is the least length of runway it needs?", 'steady_run', 980],
+  ["A jet accelerates from rest at 4 m/s² to 80 m/s. How long does it take?", 'steady_run', 20],
+  ["A car skids to rest from 18 m/s at 6 m/s². How long are the skid marks?", 'steady_run', 27],
+  ["A slope is at 20° and a box slides down it from rest at 2 m/s² for 3 s. How long is the slope?", 'slope_down', 9],
+  ["A ball rolls down a ramp from rest with acceleration 1.5 m/s² for 4 s. How long is the ramp?", 'steady_run', 12],
+  ["A man pulls a sledge 40 m with a force of 120 N at 25° to the ground. Find the work he does.", 'work_slant', 4800 * cos(25)],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
-  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['weight_on_spring', 'rests_on'].includes(setup)), like?.kit3);
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
