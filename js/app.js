@@ -490,7 +490,7 @@ function gateCheck() {
 let gateBusy = null, gateAt = 0;
 function gateSync() {
   if ($('exp-gate').hidden) return;
-  const p = veil.done($('scene').parentElement), busy = p != null || performance.now() - gateAt < 400;   // (the veil may take a frame or two to be asked for)
+  const p = veil.done($('scene').parentElement), busy = p != null || !!kit()?.coming?.() || performance.now() - gateAt < 400;   // (the veil may take a frame or two to be asked for)
   if (busy !== gateBusy) {
     gateBusy = busy;
     $('exp-gate').classList.toggle('making', busy);

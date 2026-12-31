@@ -83,7 +83,7 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  vertical-align: -0.46em;
+  vertical-align: middle;                    /* the bar on the middle of the line: a column takes its baseline from its top row, so a drop of 0.46em hung the whole fraction under it */
   margin: 0 0.18em;
   white-space: nowrap;
   text-align: center;
@@ -118,6 +118,10 @@
   padding: 0.1em 0.14em 0 0.06em;
   margin-left: -0.04em;
 }
+/* Over a fraction the root is as tall as the fraction: its bar goes along the top
+   of the stack, not through the numerator, and the sign is drawn up to meet it. */
+.m-sqrt:has(.m-frac) > .m-rad { display: inline-block; padding-top: 0.16em; }
+.m-sqrt:has(.m-frac) > .m-radix { display: inline-block; font-size: 2.1em; line-height: 1; vertical-align: -0.36em; transform: scaleY(1.52); margin-right: -0.03em; transform-origin: 50% 88%; }
 
 /* The five letters, wherever they head a box or a card, are quantities too. */
 .s-sym, .d-sym, .r-sym {

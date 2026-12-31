@@ -79,8 +79,11 @@ import { moondrop } from './moondrop.js';
 import { cart } from './cart.js';
 import { bow } from './bow.js';
 import { LAB_KITS } from './lab.js';
+import { WONDER_KITS } from './wonder.js';
 
 Object.assign(KITS, { pair, journey, lanes, plane, target, bounce, height, catcher, trip, jump, twoplane, models, bench, clears, chain, collide, snapshots, xtgraph, robots, letters, twotrains, posts, vtgraph, marks, towards, ceiling, flighttime, apples, bridge, heightrange, together, roof, lift, rocket, runway, river, wind, heli, ice, twin, wall, hill, rough, sink, slide, cable, rope, pulley, beam, calculus, statics, collision, power, elastic, circular, com, varforce, resisted, vcircle, topple, vcalc, ladder, runout, drive, tank, lastfall, course, slopedrop, bicycle, slopegates, airdrag, dropramp, force, boundary,
   // the experiments (js/experiments.js): each of these has a `hand`
-  moondrop, cart, bow, ...LAB_KITS });
+  moondrop, cart, bow, ...LAB_KITS,
+  // and those beyond SUVAT (js/wonders.js)
+  ...WONDER_KITS });
 export { KITS };

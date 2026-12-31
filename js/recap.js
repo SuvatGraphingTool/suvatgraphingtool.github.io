@@ -58,9 +58,9 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again, ask, pr
     $('recap-dots').innerHTML = data.beats.map((x, i) => `<li><button type="button" data-beat="${i}" aria-current="${i === at}" aria-label="${i + 1}"></button></li>`).join('');
     say($('recap-beat'), `<p class="recap-step">${at + 1} / ${data.beats.length}</p><h3 class="recap-bh">${b.h}</h3><p class="recap-say">${b.say}</p>${b.eq ? `<p class="recap-eq">${b.eq}</p>` : ''}`);
     const sc = $('recap-beat').parentElement; if (sc && 'scrollTop' in sc) sc.scrollTop = 0;
-    const rows = data.beats.map((x, i) => (x.row ? { i, row: x.row } : null)).filter(Boolean);
-    say($('recap-table'), rows.length ? `<thead><tr>${data.cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(({ i, row }) =>
-      `<tr data-beat="${i}" data-on="${i <= at}" aria-current="${i === at}">${row.map((c) => (typeof c === 'object' ? `<td data-hot="${!!c.hot}">${c.v}</td>` : `<td>${c}</td>`)).join('')}</tr>`).join('')}</tbody>` : '');
+    const rows = data.beats.map((x, i) => (x.row && !x.same ? { i, row: x.row, proof: !!x.proof } : null)).filter(Boolean);
+    say($('recap-table'), rows.length ? `<thead><tr>${data.cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(({ i, row, proof }) =>
+      `<tr data-beat="${i}" data-proof="${proof}" data-on="${i <= at}" aria-current="${i === at}">${row.map((c) => (typeof c === 'object' ? `<td data-hot="${!!c.hot}">${c.v}</td>` : `<td>${c}</td>`)).join('')}</tr>`).join('')}</tbody>` : '');
     $('recap-table').hidden = !rows.length;
     // the bars: how long each is is only a picture of the engine's number, on a scale shared by a unit
     for (const el of $('recap-bars').children) {
@@ -71,6 +71,27 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again, ask, pr
     const p = $('recap-punch'); p.hidden = !last; if (last) say(p, data.punch);
     $('recap-back').disabled = at === 0;
     $('recap-next').hidden = last; $('recap-again').hidden = !last;
+    fitTable();
+  }
+
+  /** The row this step is about is always in sight. Where the card is too short for everything, the bars go first
+      (the table says the same numbers), then the steps not reached yet, then the ones between the start and here. */
+  function fitTable() {
+    const table = $('recap-table'), bars = $('recap-bars'), box = $('recap-beat').parentElement, rows = table.querySelectorAll ? [...table.querySelectorAll('tbody tr')] : [];
+    bars.style.display = ''; for (const r of rows) r.style.display = '';
+    if (!rows.length || !box?.getBoundingClientRect) return;
+    const now = rows.filter((r) => +r.dataset.beat <= at).pop() || rows[0], over = () => now.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom - (box.scrollHeight > box.clientHeight + 3 ? 22 : 4);
+    if (over()) bars.style.display = 'none';
+    if (over()) for (const r of rows) if (+r.dataset.beat > at) r.style.display = 'none';
+    // (a row that carries the proof outlasts the row it started from)
+    { const n = rows.indexOf(now), first = rows.slice(1, n).some((r) => r.dataset.proof === 'true') ? 0 : -1; for (let i = n - 1; i > 0 && over(); i--) if (rows[i].dataset.proof !== 'true') rows[i].style.display = 'none'; if (first === 0 && over()) rows[0].style.display = 'none'; }
+    if (over()) table.scrollIntoView?.({ block: 'end' });
+    // (the bars say again what the table says, so they go first; what is still too long for the card fades out at its foot)
+    const long = () => box.scrollHeight > box.clientHeight + 3;
+    if (long()) bars.style.display = 'none';
+    // (one row from between is given up if that makes room for all of the rest)
+    { const r = rows.slice(1, rows.indexOf(now)).filter((x) => x.style.display !== 'none' && x.dataset.proof !== 'true').pop(); if (long() && r && rows.length > 3) { r.style.display = 'none'; if (long()) r.style.display = ''; } }
+    box.dataset.more = long() ? 'true' : 'false';
   }
 
   function goTo(i, then) {

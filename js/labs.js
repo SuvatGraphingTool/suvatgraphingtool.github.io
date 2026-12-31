@@ -63,7 +63,7 @@ export const LABS = [
     claim: 'Each second it falls further: 1, 3, 5, 7.',
     note: 'A stone is let go from a tall tower, with a mark at where it is after each second. The marks get further apart, in the ratio 1, 3, 5, 7: Galileo’s rule of the odd numbers.',
     place: 'A stone tower, a stone, and a mark for every second of the fall',
-    fields: [{ key: 'h', label: HEIGHT }], example: { h: 80, g: 9.81 }, chips: [] },
+    fields: [{ key: 'h', label: HEIGHT }], example: { h: 78.5, g: 9.81 }, chips: [] },
   { id: 'jump-on-the-moon', lab: 'moonjump', name: 'The same jump, on the Moon', sub: 'Earth beside Moon', you: 'Jump',
     claim: 'The same jump, six times as high.',
     note: 'Two people push off the ground at the same speed, one on the Earth and one on the Moon. The Moon’s gravity is about a sixth as strong, so the same speed takes six times as long to run out.',

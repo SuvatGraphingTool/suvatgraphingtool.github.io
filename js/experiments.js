@@ -19,6 +19,7 @@
 //   cover   its picture, by name, in js/render/covers.js
 
 import { LABS } from './labs.js';
+import { WONDERS } from './wonders.js';
 
 const REAL = 'Where this stops being the real thing';
 const LEAD = 'The model is the A-level one, as everywhere on this site, and each of these is something it leaves out. None of it was computed.';
@@ -104,4 +105,7 @@ export const EXPERIMENTS = [
       ],
       caveat: 'What the engine did compute: every time, distance and speed on the stage, in the table and in the working.',
     } })),
+  ...WONDERS.map((x) => ({ id: x.id, group: 'fun', kit: `wonder-${x.wonder}`, hands: true, about: x.about, cover: `wonder:${x.wonder}`,
+    name: x.name, sub: x.sub, you: x.you, claim: x.claim, note: x.note, params: x.example, place: x.place, example: x.example,
+    ending: { close: 'See the stage', realTitle: REAL, realLead: LEAD, why: x.why, caveat: x.caveat } })),
 ];
