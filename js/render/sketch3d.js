@@ -15,7 +15,7 @@ import { rodBalanced, onThread, oneOff, swoop, hammered, toHeight, burrows, band
 import { parted, compass, atWork, lightRuns } from './stages-simple3d.js';
 import { upAndDown } from './stages-stream3d.js';
 import { rightThrough } from './stages-rail3d.js';
-import { overTheRow, passesBy, guyedPole, overTableEdge, onTheBelt, ontoAirbag, movingWalkway, askedCourse, holdsUp, intoWater, caughtFalling, shotThrough, ijMoves, hatchHeld, poleBetween, shoveOff, spinStation, inLiquid, barrowLift, twoDown, conjured, throughWall, pushAlong, towUp, bothArms, ballastOut, carriedOn, shovedPair, ropesAhead, knockedAside, adrift, hammerNail, zipWire, endOfBoard, burrowUp, inTheRain, onTrampoline, liftTrip } from './stages-asked3d.js';
+import { overTheRow, passesBy, guyedPole, overTableEdge, onTheBelt, ontoAirbag, movingWalkway, askedCourse, holdsUp, intoWater, caughtFalling, shotThrough, ijMoves, hatchHeld, poleBetween, shoveOff, spinStation, inLiquid, barrowLift, twoDown, conjured, throughWall, pushAlong, towUp, bothArms, ballastOut, carriedOn, shovedPair, ropesAhead, knockedAside, adrift, penaltyKick, pecks, hammerNail, zipWire, endOfBoard, burrowUp, inTheRain, onTrampoline, liftTrip } from './stages-asked3d.js';
 import { classicCourse, classicMarks, overAnEdge, loopFrom, onItsLegs, eitherSide } from './stages-classic3d.js';
 import { passingCourse, passingEnd, passingMarks, onePastAnother, dropsOnto, dripping, metreRule, liftedAllDay } from './stages-passing3d.js';
 import { trapCourse, trapMarks, partWayBack, twoWorlds, pushedTwoWays, oneOnAnother } from './stages-traps3d.js';
@@ -140,7 +140,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
     if (res.setup === 'downward' && v('P') > 0 && /\bupthrust\b/.test(words) && /\b(?:diver|swimmer|seal|submarine|whale|turtle|anchor|sea|ocean)\b/.test(words)) { const out = underSea({ ...X, rise: true, words: `${words} it sinks` }); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'brake_work') res = { ...res, setup: 'level' };
     // (a skydiver at a steady speed: falling through the sky, the air's push and the weight on them)
-    if (res.setup === 'downward' && v('R') > 0 && (Math.abs(v('a') || 0) < 1e-9 || !(v('t') > 0) && !(v('s') > 0)) && /\bsky-?diver|\bparachutist/.test(words)) { const out = steadyFall({ ...X, v: (s, of) => (s === 'D' ? v('R') : v(s, of)) }); if (out) { out.title = title; out.moments = []; return out; } }
+    if (res.setup === 'downward' && v('R') > 0 && (Math.abs(v('a') || 0) < 1e-9 || !(v('t') > 0) && !(v('s') > 0)) && /\bsky[- ]?diver|\bparachutist/.test(words)) { const out = steadyFall({ ...X, v: (s, of) => (s === 'D' ? v('R') : v(s, of)) }); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'downward' && /\b(?:water|sea|pool|lake)\b/.test(words) && v('u') > 0) { const out = intoWater(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'downward' && /\b(?:catch\w*|caught)\b/.test(words) && v('u') > 0) { const out = caughtFalling(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'downward' && v('P') > 0 && !(v('R') > 0) && PERSON.test(things[0]?.is || '') && /\b(?:slid(?:es?|ing)|abseil(?:s|ing)?|climbs|lowers (?:him|her|them)sel(?:f|ves)) down (?:a|an|the|his|her) (?:[a-z]+ )?rope\b/.test(spelt(words))) { const out = downThePole({ ...X, v: (s, of) => (s === 'R' ? v('P') : s === 'P' ? undefined : v(s, of)), hold: 'T' }); if (out) { out.title = title; out.moments = []; return out; } }
@@ -151,6 +151,8 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
     if (['steady_pace', 'level'].includes(res.setup) && /\bescalator/.test(words) && !/\b(?:down|walks?|runs?|walking|running|accelerat\w*|moving walkway)\b/.test(words) && Math.abs(v('a') || 0) < 1e-9) { const out = escalator(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'weight_here') { const out = weighedOn(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'steady_pace' && /\b(?:conveyor|belt|travelator|moving walkway)\b/.test(words) && !/\b(?:walks?|runs?|walking|running)\b/.test(words)) { const out = onTheBelt(X); if (out) { out.title = title; out.moments = []; return out; } }
+    if (/\bwoodpecker\b/.test(X.words)) { const out = pecks(X); if (out) { out.title = title; out.moments = []; return out; } }
+    if (res.setup === 'steady_pace') { const out = penaltyKick(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'steady_pace') { const out = adrift(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'climb' && /\b(?:levitat\w*|wizards?|witch(?:es)?|magicians?|sorcerers?|sorceress|spell|telekine\w*|jedi)\b/.test(words)) { const out = conjured(X); if (out) { out.title = title; return out; } }
     if (res.setup === 'downward' && /\b(?:oil|glycerine|glycerol|syrup|honey|treacle|liquid|water|gel)\b/.test(words)) { const out = inLiquid(X); if (out) { out.title = title; out.moments = []; return out; } }
@@ -405,7 +407,7 @@ function bend({ res, words, v, say }) {
     },
     forces(t) {
       const p = P(t), a = ph(t), out = [];
-      out.push(arrowAt(p.x, p.y + (lean ? 0.06 : 0.35), -Math.sin(a), 0, lean ? 1.7 : 5, th ? 'towards the centre' : 'Friction', { z: p.z - (lean ? 0 : zs * Math.cos(a)), dz: -zs * Math.cos(a) }));
+      out.push(arrowAt(p.x, p.y + (lean ? 0.06 : 0.35), -Math.sin(a), 0, lean ? 1.7 : 5, th ? 'towards the centre' : v('F') > 0 && v('m') > 0 && !(res.values || []).find((q) => q.sym === 'm')?.assumed ? quantityText('F', v('F'), 'N') : 'Friction', { z: p.z - (lean ? 0 : zs * Math.cos(a)), dz: -zs * Math.cos(a) }));
       if (lean) out.push(arrowAt(p.x - Math.sin(a) * Math.sin(lean), p.y + Math.cos(lean), 0, -1, 1.35, 'Weight', { z: p.z - zs * Math.cos(a) * Math.sin(lean) }), arrowAt(p.x, p.y + 0.05, 0, 1, 1.5, 'N', { z: p.z }));   // (the pair that would tip the rider over, and what the lean is for)
       if (th) out.push(arrowAt(p.x, p.y + 0.6, 0, -1, 2.6, 'Weight', { z: p.z }), arrowAt(p.x - Math.sin(a) * Math.sin(th) * 1.3, p.y + 0.6 + 1.3 * Math.cos(th), -Math.sin(a) * Math.sin(th), Math.cos(th), 2.3, 'N', { z: p.z - zs * Math.cos(a) * Math.sin(th) * 1.3, dz: -zs * Math.cos(a) * Math.sin(th) }));   // (square to the banked road: the part of it that points at the centre is what turns the car)
       out.push(arrowAt(p.x + 2.3 * Math.cos(a), p.y + 0.9, Math.cos(a), 0, 4, quantityText('v', sp, 'm s^-1'), { z: p.z - zs * 2.3 * Math.sin(a), dz: -zs * Math.sin(a), hue: 'vel' }));

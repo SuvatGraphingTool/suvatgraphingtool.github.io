@@ -568,6 +568,49 @@ export function adrift({ words, things, v, like, mover, arrowAt, figureOf, makeO
   });
 }
 
+/* ── a woodpecker on its branch, its beak into the trunk, slowed right down ── */
+export function pecks({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const u = v('u'), a = Math.abs(v('a') ?? NaN), d = v('s') ?? v('d'); if (!/\bwoodpecker\b/.test(words) || !(u > 0) || !(a > 0) || !(d > 0) || v('v') > 0) return null;
+  const Rk = 0.2, tMax = 5, t1 = 1.9, back = 0.42, yB = 1.2, turn = (t) => (t < 1 ? back * (1 - Math.cos((clamp(t, 0, 1) * Math.PI))) / 2 : t < t1 ? back * (1 - ((t - 1) / (t1 - 1)) ** 2) : 0), at = { L: 0.3, h: 0.3 }, tip = (t) => { const p = turn(t); return [-0.02 - at.L * (1 - Math.cos(p)) - at.h * Math.sin(p), yB + at.h * Math.cos(p) - at.L * Math.sin(p) * -1]; };
+  return like('pecks', tMax, [mover('A', '', tMax, (t) => { const [x, y] = tip(t); return { x, y }; }, (t) => ({ x: t > 1 && t < t1 ? u : 0, y: 0 }), { noPath: true, size: { lift: 0, r: 0.1, top: 0.12 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -0.85, xHi: 0.62, yLo: 0.95, yHi: 1.85 }, cam: { fit: true, frame: 1.04, yaw: 10, pitch: 4, fov: 32, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), bark = K.matt(0x6f553c, { roughness: 1 }), dark = K.matt(0x4d3a28, { roughness: 1 }), leaf = K.matt(0x5f9a3c, { roughness: 1 }), rn = K.rng(7);
+      const trunk = K.mesh(new THREE.CylinderGeometry(Rk, Rk * 1.25, 5, 22), bark); trunk.position.set(Rk, 2.5, 0); c.add(trunk);
+      for (let i = 0; i < 46; i++) { const h = 0.18 + 0.4 * rn(), an = rn() * Math.PI * 2, q = K.mesh(new THREE.BoxGeometry(0.012, h, 0.016), dark, false); q.position.set(Rk + Math.cos(an) * Rk * 1.06, 0.5 + rn() * 2, Math.sin(an) * Rk * 1.06); q.rotation.y = -an; c.add(q); }
+      const hole = K.mesh(new THREE.CircleGeometry(0.02, 20), K.matt(0x2e2118), false); hole.rotation.y = -Math.PI / 2; hole.position.set(-0.012, yB + at.h, 0); c.add(hole);
+      c.add(stick(c, [Rk, yB - 0.03, 0], [-0.8, yB - 0.022, 0], 0.022, bark)); for (const [x, y, z] of [[-0.72, 0.02, 0.05], [-0.66, 0.05, -0.05], [-0.78, 0.0, 0]]) { const q = K.mesh(new THREE.SphereGeometry(0.05, 12, 8), leaf); q.scale.set(1.4, 0.35, 0.8); q.position.set(x, yB + y, z); c.add(q); }
+      const f = figureOf(c, O, 'woodpecker'), g = new THREE.Group(), q = new THREE.Group(); q.add(f.o); const s = 0.62 / Math.max(f.L, 0.05); f.o.scale.multiplyScalar(s); q.updateMatrixWorld(true);
+      // (its beak's point: the furthest forward of it; it stands so that the point just meets the trunk)
+      const far = new THREE.Vector3(-9, 0, 0), p = new THREE.Vector3(); f.o.traverse((m) => { const ps = m.geometry?.attributes?.position; if (!ps || m.isInstancedMesh) return; for (let i = 0; i < ps.count; i++) { p.fromBufferAttribute(ps, i).applyMatrix4(m.matrixWorld); if (p.x > far.x) far.copy(p); } }); const bx = new THREE.Box3().setFromObject(f.o);
+      f.o.position.y -= bx.min.y; at.L = Math.max(0.05, far.x); at.h = far.y - bx.min.y; g.position.set(-at.L + 0.012, yB, 0); hole.position.y = yB + at.h; g.add(q); c.add(g); c.live((t) => { q.rotation.z = turn(t); });
+    },
+    forces: (t) => { const [x, y] = tip(t); return t > 1 && t < t1 ? [arrowAt(x - 0.24, y + 0.17, 1, 0, 0.24, said('v', u, 'm s^-1'), { z: 0.1, hue: 'vel' })] : t >= t1 ? [arrowAt(-0.06, y + 0.2, -1, 0, 0.26, said('a', a, 'm s^-2'), { z: 0.1, hue: 'acc' })] : []; },
+    marks: (t) => (t >= t1 ? [{ x: 0.3, y: yB + at.h - 0.02, z: Rk, label: said('s', d, 'm'), bare: true }] : []),
+  });
+}
+
+/* ── a penalty: the ball from the spot to the line, and the keeper on it (no save is claimed) ── */
+export function penaltyKick({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const s = v('s'), sp = v('v'), tt = v('t'); if (![s, sp, tt].every((q) => q > 0) || !/\bpenalty\b|\bpenalties\b|\bspot kick\b/.test(words) || s > 30) return null; const t0 = 1, t1 = 4, tMax = 5, n = (t) => clamp((t - t0) / (t1 - t0), 0, 1), x = (t) => s * n(t), r = 0.11, W = 3.66, Hg = 2.44;
+  return like('penalty', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y: r }), (t) => ({ x: t > t0 && t < t1 ? sp : 0, y: 0 }), { noPath: true, line: true, size: { lift: 0.2, r: 0.3, top: 0.3 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, trees: false, box: { xLo: -2.2, xHi: s + 3.2, yLo: -0.6, yHi: 2.9 }, cam: { fit: true, frame: 1.1, yaw: -14, pitch: 11, fov: 36, lookY: 0.42, lim: 90, still: true },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), white = K.matt(0xf7f7f2, { roughness: 0.9 }), post = K.paint(0xfafaf7), lie = (w, d, X, z) => { const q = K.mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), white, false); q.position.set(X, 0.012, z); q.receiveShadow = true; c.add(q); }, bands = [K.matt(0x6fa64f, { roughness: 1 }), K.matt(0x7fb75c, { roughness: 1 })];
+      for (let i = -9; i < 11; i++) { const q = K.mesh(new THREE.PlaneGeometry(5.5, 70).rotateX(-Math.PI / 2), bands[i & 1], false); q.position.set(s - 2.75 + i * 5.5 - 5.5, 0.004, -8); q.receiveShadow = true; c.add(q); }
+      lie(0.12, 60, s, -4); for (const [d, w] of [[5.5, 9.16], [16.5, 20.16]]) { lie(0.12, w * 2, s - d, 0); for (const z of [-w, w]) lie(d, 0.12, s - d / 2, z); } { const q = K.mesh(new THREE.CircleGeometry(0.13, 24).rotateX(-Math.PI / 2), white, false); q.position.set(0, 0.013, 0); c.add(q); }
+      const bar = (a, b, rr, m) => c.add(stick(c, a, b, rr, m)); for (const z of [-W, W]) bar([s, 0, z], [s, Hg, z], 0.06, post); bar([s, Hg, -W], [s, Hg, W], 0.06, post);
+      const cord = K.matt(0xf2f2ef, { roughness: 0.9, transparent: true, opacity: 0.55 }), D = 1.7, C = 0.9, bx = (w, h, d, X, y, z) => { const q = K.mesh(new THREE.BoxGeometry(w, h, d), cord, false); q.position.set(X, y, z); c.add(q); }; for (let i = 0; i <= 24; i++) { const z = -W + (i * 2 * W) / 24; bx(0.014, Hg, 0.014, s + D, Hg / 2, z); bx(D, 0.014, 0.014, s + D / 2, Hg, z); } for (let i = 0; i <= 8; i++) { const y = (i * Hg) / 8; bx(0.014, 0.014, 2 * W, s + D, y, 0); for (const z of [-W, W]) bx(D, 0.014, 0.014, s + D / 2, y, z); } for (let i = 1; i < 6; i++) { bx(0.014, 0.014, 2 * W, s + (i * D) / 6, Hg, 0); for (const z of [-W, W]) bx(0.014, Hg, 0.014, s + (i * D) / 6, Hg / 2, z); }
+      const f = figureOf(c, O, 'football'), g = new THREE.Group(); f.o.scale.multiplyScalar(0.3 / Math.max(f.h, 0.05)); f.o.position.y = -r; g.add(f.o); c.add(g);
+      const k = figureOf(c, O, 'footballer'), G = figureOf(c, O, 'goalkeeper', { second: true }); k.o.position.set(-0.62, 0, 0.12); c.add(k.o); G.o.position.set(s - 0.25, 0, 0.75); G.o.rotation.y = Math.PI; c.add(G.o);
+      const ready = { lean: 0.28, hN: 0.55, hF: 0.55, kN: 0.7, kF: 0.7, sN: 0.5, sF: 0.5, eN: 0.7, eF: 0.7, aN: 0.75, aF: 0.75 };
+      c.live((t, d, now) => { g.position.set(x(t), r, 0); g.rotation.z = -x(t) / r; k.live({ act: 'kick', u: (t - t0) * 0.8, now, look: [s, 0.3, 0] }); G.live({ act: 'stand', now, pose: ready }); G.o.position.z = 0.75 + (t < t1 ? 0.06 * Math.sin(t * 5) : 0); });
+    },
+    forces: (t) => (t > t0 && t < t1 ? [arrowAt(x(t) + 0.3, r + 0.25, 1, 0, 1.6, said('v', sp, 'm s^-1'), { z: 0, hue: 'vel' })] : []),
+    marks: (t) => [{ x: s / 2, y: -0.35, z: 1.2, label: only(s, 'm'), bare: true }, ...(t >= t1 ? [{ x: s - 0.6, y: 2.0, z: 0.75, label: said('t', tt, 's'), bare: true }] : [])],
+  });
+}
+
 /* ── two boxes touching, somebody pushing the back one: P on the first, S where they touch ── */
 export function shovedPair({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const [P, S, a, m1, m2, mu] = ['P', 'S', 'a', 'm1', 'm2', 'mu'].map((q) => v(q)); if (!(P > 0) || !(S > 0) || !fin(a) || !(m1 > 0) || !(m2 > 0)) return null; const size = (m) => 0.74 * clamp(Math.cbrt(m / Math.max(m1, m2)), 0.62, 1), h1 = size(m1), h2 = size(m2), tMax = 4, far = 0.9, s = (t) => (a > 1e-9 ? far * (clamp(t, 0, tMax) / tMax) ** 2 : 0), noun = things[0]?.is || 'box';

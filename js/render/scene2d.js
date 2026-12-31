@@ -364,15 +364,22 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   const facing = FACING.get(bodies) || new Map(); FACING.set(bodies, facing);
   const said = String(res?.words || '').toLowerCase(), named = (id) => { const is = String(things.get(id)?.is || id); if (/^(?:crossbow )?bolt$/i.test(is) && /crossbow/.test(said)) return 'arrow'; return /broom/.test(said) && /witch|wizard|warlock|sorcer/i.test(is) ? 'witch' : is; };
   const order = Object.keys(bodies).map((id) => ({ id, ...kindOf(named(id), things.get(id)?.look), board: /skateboard/.test(`${id} ${named(id)} ${Object.keys(bodies).length === 1 ? said : ''}`.toLowerCase()) })).sort((a, b) => b.size - a.size);
+  // (a train alone is as long as it reads best; two a long way apart on one line are short enough to be seen to be apart)
+  const trainMin = (() => { const x = order.filter((o) => o.kind === 'train').map((o) => { try { return bodies[o.id].at(0).p[0]; } catch { return null; } }).filter(fin); return x.length > 1 ? clamp(Math.abs(x[0] - x[1]) * k * 0.3, 44, 120) : 120; })();
   // (two that collide touch when they do, and do not pass through each other: js/scene/beside.js — by the lengths they are drawn)
-  const long = (o) => { const f = o.kind === 'object' && o.spec ? flatOf(o.spec) : null; return f ? (f.hi[0] - f.lo[0]) * (clamp(o.size * k, 30, 420) / o.size) : ['car', 'lorry', 'motorcycle', 'cyclist'].includes(o.kind) || VEHICLES[o.kind] ? clamp(o.size * k, 48, 500) : o.kind === 'animal' ? clamp(o.size * k, 34, 420) : o.kind === 'person' ? clamp(o.size * k, 44, 300) * 0.4 : o.kind === 'train' ? null : clamp(o.size * k, 14, 300); };
+  const long = (o) => { const f = o.kind === 'object' && o.spec ? flatOf(o.spec) : null; return f ? (f.hi[0] - f.lo[0]) * (clamp(o.size * k, 30, 420) / o.size) : ['car', 'lorry', 'motorcycle', 'cyclist'].includes(o.kind) || VEHICLES[o.kind] ? clamp(o.size * k, 48, 500) : o.kind === 'animal' ? clamp(o.size * k, 34, 420) : o.kind === 'person' ? clamp(o.size * k, 44, 300) * 0.4 : o.kind === 'train' ? (trainMin < 120 ? clamp(o.size * k, trainMin, 500) : null) : clamp(o.size * k, 14, 300); };
   const beside = order.length > 1 ? besideOf(res?.run, (id) => { const o = order.find((q) => q.id === id), L = o && long(o); return L == null ? null : L / 2 / k; }) : {};
   // (as in 3D: a vehicle that stops short of something has its front at the engine's point, and one something comes off the back of has its tail there)
   const endsOf = (id) => { try { return [bodies[id].at(0).p, bodies[id].at(tMax).p]; } catch { return null; } };
-  for (const o of order) if (order.length > 1 && beside[o.id] == null && (VEHICLES[o.kind] || ['car', 'lorry', 'motorcycle', 'cyclist'].includes(o.kind))) {
+  for (const o of order) if (order.length > 1 && beside[o.id] == null && (VEHICLES[o.kind] || ['car', 'lorry', 'motorcycle', 'cyclist'].includes(o.kind) || (o.kind === 'train' && trainMin < 120))) {
     const [a, z] = endsOf(o.id) || [], go = a && z ? z[0] - a[0] : 0, dir = Math.sign(go); if (!dir || Math.abs(go) < 0.2) continue; const half = long(o) / 2 / k, rest = order.filter((q) => q.id !== o.id).map((q) => [...(endsOf(q.id) || []), long(q) / 2 / k]).filter((e) => e[0] && e[1]);
     if (rest.some(([p, q]) => Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(p[1] - a[1]) < 0.5 && (p[0] - z[0]) * dir > 0.05)) beside[o.id] = -half * dir;
     else if (/\b(?:off|from|out of) (?:the|its|his|her) (?:back|rear|tailgate)\b|\bback of (?:a|the)\b/.test(said) && rest.some(([p]) => Math.abs(p[0] - a[0]) < 0.05)) beside[o.id] = (half + (rest.find(([p]) => Math.abs(p[0] - a[0]) < 0.05)[2] || 0)) * dir;
+  }
+  // (two coming towards each other meet front to front, and do not run into one another: as in 3D)
+  if (order.length === 2 && order.every((o) => beside[o.id] == null && long(o) && (['car', 'lorry', 'motorcycle', 'cyclist', 'train'].includes(o.kind) || VEHICLES[o.kind]))) {
+    const e = order.map((o) => ({ id: o.id, h: long(o) / 2 / k, a: endsOf(o.id)?.[0], v: (() => { try { return bodies[o.id].at(0).v[0]; } catch { return 0; } })() })).filter((q) => q.a).sort((p, q) => p.a[0] - q.a[0]);
+    if (e.length === 2 && e[0].v > 0 && e[1].v < 0 && Math.abs(e[0].a[1] - e[1].a[1]) < 0.5) { beside[e[0].id] = -e[0].h; beside[e[1].id] = e[1].h; }
   }
   for (const o of order) {
     const cart = /\b(?:and|with|pulling|drawing|towing) (?:an? |its |the )?(?:\w+ )?(?:cart|carriage|wagon|trap)\b/i.test(named(o.id)) && ['horse', 'animal'].includes(o.kind) ? objectOf('cart') : null;
@@ -383,7 +390,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     if (o.kind === 'stream') { streamIn(g, bodies[o.id], Math.min(t, tMax), X, Y, k); continue; }
     if (cart) { const d = Math.sign(s.v?.[0] || 0) || facing.get(o.id)?.dir || 1, q = Math.max(k, 24 / cart.size[1]); place(g, cart, X(s.p[0]) - d * (cart.size[0] * 0.5 + 0.15) * q, Y(s.p[1]), q, q, { flip: d < 0 }); }
     if (o.kind === 'person' && made.some((m) => ['slide', 'bannister'].includes(m.spec.kind) && s.p[0] >= Math.min(m.q.from[0], m.q.to[0]) - 1e-6 && s.p[0] <= Math.max(m.q.from[0], m.q.to[0]) + 1e-6)) { const m = made[0], d = Math.sign(m.foot[0] - (m.up ? m.q.to : m.q.from)[0]); seated(g, X(s.p[0]), Y(s.p[1]), Math.max(38, o.size * k), d, Math.atan2(Math.abs(m.q.to[1] - m.q.from[1]), Math.abs(m.q.to[0] - m.q.from[0]))); continue; }
-    drawThing(g, { ...o, flying: seg?.kind === 'fly', stands: vis.some((u) => s.p[0] >= Math.min(u.x1, u.x2) - 1e-6 && s.p[0] <= Math.max(u.x1, u.x2) + 1e-6 && Math.abs(at(u, s.p[0]) - s.p[1]) < 0.05) }, s, X, Y, k, P, things.get(o.id), t, facing);
+    drawThing(g, { ...o, flying: seg?.kind === 'fly', stands: vis.some((u) => s.p[0] >= Math.min(u.x1, u.x2) - 1e-6 && s.p[0] <= Math.max(u.x1, u.x2) + 1e-6 && Math.abs(at(u, s.p[0]) - s.p[1]) < 0.05) }, s, X, Y, k, P, things.get(o.id), t, facing, trainMin);
   }
 }
 
@@ -399,7 +406,7 @@ function streamIn(g, body, t, X, Y, k) {
 // (the way each was last facing, so a thing that stops keeps its heading — per scene, per thing)
 const FACING = new WeakMap();
 
-function drawThing(g, o, s, X, Y, k, P, thing, t, facing) {
+function drawThing(g, o, s, X, Y, k, P, thing, t, facing, trainMin = 120) {
   const px = X(s.p[0]), py = Y(s.p[1]);
   const vx = s.v?.[0] ?? 0, vy = s.v?.[1] ?? 0, sp = Math.hypot(vx, vy);
   const was = facing.get(o.id) || { dir: 1, ang: o.kind === 'rocket' ? Math.PI / 2 : 0 };   // (a rocket on its pad stands up)
@@ -422,7 +429,7 @@ function drawThing(g, o, s, X, Y, k, P, thing, t, facing) {
     const L = size(48, 400);
     VEHICLES[kind].draw(g, L / 2, 0, L, P, { phase: phaseFor('car', L, gone), airborne: s.p[1] > 0.05 && Math.abs(vy) > 0.05 });
   } else if (['car', 'lorry', 'train', 'cyclist', 'motorcycle'].includes(kind)) {
-    const L = size(kind === 'train' ? 120 : 48, 500);
+    const L = size(kind === 'train' ? trainMin : 48, 500);
     drawFigure(g, kind, L / 2, 0, L, P, { dir: 1, phase: phaseFor(kind, L, gone), brake: false, airborne: s.p[1] > 0.05 && Math.abs(vy) > 0.05 });
   } else if (kind === 'person' || kind === 'dog') {
     const L = size(kind === 'dog' ? 22 : 44, 300);

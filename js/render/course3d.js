@@ -2838,9 +2838,9 @@ export function buildCourse(c, plan) {
   function plankMover(b) {
     const q = b.long || { L: 1.2, W: 0.3, T: 0.025 }, g = group(), spin = group();
     if (q.round) {
-      const wood = q.L > 1.8 || q.point ? std({ color: q.L > 2 ? 0xb8bcc2 : 0xc9a46a, roughness: q.L > 2 ? 0.35 : 0.7, metalness: q.L > 2 ? 0.6 : 0 }) : P.M.oak;
+      const wood = q.L > 1.8 || q.point ? std({ color: q.L > 2 && q.point ? 0xd0342c : q.L > 2 ? 0xb8bcc2 : 0xc9a46a, roughness: q.L > 2 ? 0.35 : 0.7, metalness: q.L > 2 && !q.point ? 0.6 : 0 }) : P.M.oak;
       const shaft = mesh(new THREE.CylinderGeometry(q.W / 2, q.W / 2, q.L * (q.point ? 0.9 : 1), 12).rotateZ(Math.PI / 2), q.W > 0.1 ? std({ color: 0x6b4a2e, roughness: 0.95 }) : wood);
-      if (q.point) shaft.position.x = -q.L * 0.05;
+      if (q.point) shaft.position.x = -q.L * 0.05; if (q.L > 1.8 && b.vscaleAt) spin.scale.set(1, 2.4, 2.4);   // (a javelin drawn larger on a long flight is drawn stouter too, or it is a hair)
       spin.add(shaft);
       if (q.point) {
         const tip = mesh(new THREE.ConeGeometry(q.W * 0.75, q.L * 0.1, 12).rotateZ(-Math.PI / 2), std({ color: 0x3a3d42, roughness: 0.3, metalness: 0.9 }));

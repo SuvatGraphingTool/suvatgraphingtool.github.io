@@ -980,7 +980,22 @@ export async function make(opts = {}) {
     if (W.kind === 'room') { const R = f.scene.room || { x0: box.xLo - 2, x1: box.xHi + 2 }; px = clamp(px, R.x0 - 1.6, R.x1 + 1.6); pz = Math.min(pz, 4.6); py = clamp(py, 0.35, 2.85); }
     cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(Fx, Fy, 0);
     cam.fov = S.fov; cam.aspect = vw / vh; cam.near = 0.2; cam.far = Math.max(6000, span * 80); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    if ((S.frame || S.fit) && !(u.zoom > 1)) keepIn(cam, f.bodies, clamp(t, 0, f.tMax), S.fov, vw / vh);
     return d;
+  }
+  /* Nothing that moves is outside the picture: slid across (or up) as far as brings it back in, and stood back only where
+     two of them are at opposite edges. A pure function of the moment, like the rest of the aim. */
+  function keepIn(cam, bodies, t, fov, aspect) {
+    const tanV = Math.tan((fov * RAD) / 2), tanH = tanV * aspect, inv = new THREE.Matrix4(), p = new THREE.Vector3(), mv = new THREE.Vector3(), X = 0.9, Y = 0.92;
+    for (let i = 0; i < 4; i++) {
+      inv.copy(cam.matrixWorld).invert(); let l = 0, r = 0, up = 0, dn = 0, back = 0;
+      for (const b of bodies) { if (!b.pos) continue; const q = b.pos(t), z = sizeOf(b), rad = Math.min(z.r || 0.3, 3); if (!isFinite(q?.x) || !isFinite(q?.y)) continue;
+        p.set(q.x + (z.dx || 0), q.y + (z.lift || 0), b.zAt ? b.zAt(t) : q.z || b.z || 0).applyMatrix4(inv); const D = -p.z; if (D < 0.3) { back = Math.max(back, 0.6 - D); continue; }
+        r = Math.max(r, p.x + rad - X * D * tanH); l = Math.max(l, -(p.x - rad) - X * D * tanH); up = Math.max(up, p.y + rad * 0.6 - Y * D * tanV); dn = Math.max(dn, -(p.y - rad * 0.6) - Y * D * tanV); }
+      if (Math.max(l, r, up, dn, back) < 1e-3) return;
+      if (l > 0 && r > 0) back = Math.max(back, (l + r) / (2 * X * tanH)); if (up > 0 && dn > 0) back = Math.max(back, (up + dn) / (2 * Y * tanV));
+      mv.set(l > 0 && r > 0 ? (r - l) / 2 : r - l, up > 0 && dn > 0 ? 0 : up - dn, back).applyQuaternion(cam.quaternion); cam.position.add(mv); cam.updateMatrixWorld(true);
+    }
   }
 
   // the places that have been made and drawn once already (their shaders are compiled, their textures are up): asked
