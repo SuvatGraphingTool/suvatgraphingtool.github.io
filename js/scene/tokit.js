@@ -47,6 +47,7 @@ function collision(res) {
   if (res.setup === 'before_joining') { const v = (s) => valueOf(res, s), mA = valueOf(res, 'm', 'A') ?? v('m1'), mB = valueOf(res, 'm', 'B') ?? v('m2'); return { library: 'a-direct-collision', boxes: { mA, mB, uA: v('u'), uB: 0, coalesce: 'yes' }, masses: { A: mA, B: mB } }; }
   // (head on, and the first stopped dead: the second was coming the other way)
   if (res.setup === 'one_stops') { const v = (s) => valueOf(res, s), mA = valueOf(res, 'm', 'A') ?? v('m1'), mB = valueOf(res, 'm', 'B') ?? v('m2'); return { library: 'a-direct-collision', boxes: { mA, mB, uA: v('u1'), uB: -v('u2'), vA: 0 }, masses: { A: mA, B: mB } }; }
+  if (res.setup === 'combine' && /\b(?:fish|shark|whale|dolphin|seal|turtle|squid|octopus|pike|salmon|trout|shrimp|krill|minnow)\b/i.test(`${res.text || ''} ${(res.things || []).map((q) => q.is).join(' ')}`)) return null;   // (one swallows the other, under the sea)
   if (res.setup === 'combine' || res.setup === 'collide') {
     const v = (s) => valueOf(res, s), m = (n) => valueOf(res, 'm', n), boxes = { mA: m('A'), mB: m('B'), uA: v('u1'), uB: v('u2') ?? 0 };
     if (res.setup === 'combine') boxes.coalesce = 'yes'; else if (fin(givenOf(res, 'e'))) boxes.e = v('e'); else if (fin(givenOf(res, 'v1'))) boxes.vA = v('v1'); else boxes.vB = v('v2');

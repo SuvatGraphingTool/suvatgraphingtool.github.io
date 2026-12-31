@@ -22,7 +22,7 @@ import { TRAPS } from './setups-traps.js';
 import { PASSING } from './setups-passing.js';
 import { CLASSIC } from './setups-classic.js';
 import { refuses } from './traps.js';
-import { ASKED, ontoHead, levelHeight, widestGap, dropMeetsThrow, downSmooth, partFall, lowerRoof, dropMeetsRiser, underItInTime } from './setups-asked.js';
+import { ASKED, ontoHead, levelHeight, widestGap, dropMeetsThrow, downSmooth, partFall, lowerRoof, dropMeetsRiser, underItInTime, fallsOnto } from './setups-asked.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
@@ -273,7 +273,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [ontoHead, levelHeight, (r0, tk) => widestGap(r0, tk, g), dropMeetsThrow, dropMeetsRiser, underItInTime, downSmooth, partFall, lowerRoof, raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [ontoHead, levelHeight, (r0, tk) => widestGap(r0, tk, g), dropMeetsThrow, dropMeetsRiser, underItInTime, fallsOnto, downSmooth, partFall, lowerRoof, raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || refuses(S.not, t)) continue;
