@@ -639,7 +639,7 @@ export function answer(S, run, compiled) {
       const up = start.p[1] > h ? { t: start.t } : atHeight(run, thing, h, 'up', start.t), dn = up && atHeight(run, thing, h, 'down', up.t + 1e-6);
       out.push(up && dn ? { ask: a, ok: true, value: +(dn.t - up.t).toPrecision(10), unit: 's', t: dn.t } : { ask: a, ok: false, why: `it is never above ${num3(h)} m` }); continue;
     }
-    const E = at === 'start' || (at === 'release' && !run.events.some((e) => e.body === thing && e.kind === 'released')) ? { t: start.t, p: start.p, v: start.v }
+    let E = at === 'start' || (at === 'release' && !run.events.some((e) => e.body === thing && e.kind === 'released')) ? { t: start.t, p: start.p, v: start.v }
       : at === 'meet' || at === 'meets' || at === 'catch' ? meeting(run, thing, a.with || a.other, start.t)
       : at && typeof at === 'object' && (at.meet || at.meets || at.with) ? meeting(run, thing, at.meet || at.meets || at.with, start.t)
       : typeof at === 'string' && !eventFor(run, thing, at, a.n) && !['meet', 'meets', 'catch', 'start', 'end', 'driven', 'release'].includes(at) && (() => { const who = [...new Set(run.events.filter((e) => e.body !== thing && eventFor(run, e.body, at, a.n)).map((e) => e.body))]; return who.length === 1; })()
@@ -681,7 +681,10 @@ export function answer(S, run, compiled) {
         const tookOff = !a.from && !alongPiece && E && ['lands', 'land', 'landing'].includes(at) && ['slide', 'follow'].includes(steps0[0]?.kind)
           ? run.events.filter((e) => e.body === thing && e.t < E.t - 1e-9 && ['leaves', 'end', 'distance', 'released', 'edge'].includes(e.kind)).at(-1) : null;
         const other = !a.from && a.with && !/^(meets?|catch)$/.test(at) && run.bodies[a.with] ? a.with : null;   // ("how far apart are they")
-        if (other) { value = vec.len(vec.sub(E.p, run.bodies[other].at(E.t).p)); unit = 'm'; break; }
+        if (other) {
+          // (both of them coming to a stop: how far apart once the second has)
+          const o = at === 'stops' ? eventFor(run, other, at) : at === 'end' ? run.events.filter((e) => e.body === other).at(-1) : null, m = o && o.t > E.t ? o.t : E.t, me = m > E.t ? b.at(m) : E;
+          value = vec.len(vec.sub(me.p, run.bodies[other].at(m).p)); unit = 'm'; if (m > E.t) E = { ...E, t: m, p: me.p, v: me.v }; break; }
         const ref = floor ? [E.p[0] >= start.p[0] ? Math.min(floor.x1, floor.x2) : Math.max(floor.x1, floor.x2), floor.y1, 0] : a.from && run.bodies[a.from] ? run.bodies[a.from].at(E.t).p : anchorAt ? [anchorAt[0], anchorAt[1], 0] : evFrom ? evFrom.p : a.from === 'start' ? b.at(0).p : tookOff ? tookOff.p : start.p;
         // along a slope (it stops, reaches the end, meets the spring): the distance along it; through the air: over the ground
         // (it lands on a slope: "how far down the slope" — measured along it)

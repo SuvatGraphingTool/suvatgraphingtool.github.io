@@ -17,6 +17,7 @@ import { placedOne, inTow, whose } from './whose.js';
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
 import { looser, stillOne } from './setups-wide.js';
 import { inUnits } from './units.js';
+import { tidied, oneUnit } from './tidy.js';
 import { solveSketch } from './sketch.js';
 import { spelt, plainly } from './plainly.js';
 import { MORE_SETUPS, moreFrom } from './setups-more.js';
@@ -261,16 +262,18 @@ function placed(s, words) {
   return s;
 }
 export function setupFrom(words) {
-  const said = String(words || ''), one = madeFrom(said); if (one && !one.bad) return placed(one, said);
+  // (every reading starts from the same plain words: tidy.js)
+  const { text: said, g } = tidied(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' '))), one = madeFrom(said, g); if (one && !one.bad) return placed(one, said);
   // (typed in a hurry: "2 cars", "doesnt", "whats". Tried only when the words as they stand come to nothing)
-  const neat = hurried(inUnits(spelt(said).replace(/[\u00a0\u2009\u202f]/g, ' '))), two = neat === said ? null : madeFrom(neat); if (!two || two.bad) return placed(one, said);
+  const neat = hurried(said), units = (x) => inUnits(spelt(x)), two = neat === said ? null : madeFrom(units(neat), g);
+  if (!two || two.bad) { const si = oneUnit(units(neat), true), three = si === neat ? null : madeFrom(si, g); return three && !three.bad ? placed(three, si) : placed(one, said); }
   if (two.sketch) restSaid(two, said, neat); return placed(two, neat);
 }
-function madeFrom(words) {
-  const text = otherwise(untrapped(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' ')))).trim();
+function madeFrom(words, g0 = null) {
+  const text = otherwise(untrapped(words)).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
   // (g said in the question is g, and no one else's number)
-  let g = 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
+  let g = g0 || 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
   // (6.4 × 10²³ is one number, not two)
   const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'; const plain = rest.replace(/(\d(?:\.\d+)?)e([+-]?\d{1,2})(?![\w.])/gi, '$1 × 10^$2').replace(/(\d+(?:\.\d+)?)\s*(?:×|x|\*)\s*10\s*(?:\^?\s*\(?([-−]?\d{1,2})\)?(?!\d)|(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,2}))/g, (m, a, n, s) => { const k = n != null ? +n.replace('−', '-') : +[...s].map((c) => (c === '⁻' ? '-' : SUP.indexOf(c))).join(''), x = +a * 10 ** k; return Math.abs(k) > 30 ? m : k < 0 ? x.toFixed(Math.min(20, -k + 6)).replace(/0+$/, '') : BigInt(Math.round(x)).toString(); });
   // (as it stands; then with its ways of saying things loosened; then said over as a book would say it)
