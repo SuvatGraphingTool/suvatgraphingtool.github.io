@@ -1,8 +1,8 @@
-// pail.js — a bucket of water swung right round, over the head of the one who swings it.
+// pail.js — a bucket of water swung right over the top, on an arm turned by a wound spring.
 import { clamp, smooth, mix } from '../stage.js';
 
 export function pail(K) {
-  const { THREE, mesh } = K, group = new THREE.Group(), who = K.person({ look: 'a' }); group.add(who.group);
+  const { THREE, mesh } = K, group = new THREE.Group(), arm = new THREE.Group(); arm.add(K.prop('swingarm')); group.add(K.prop('mast'), arm);
   const Z = 0.38, can = new THREE.Group(), body = K.prop('bucket'); can.add(body); group.add(can);
   // the bucket is cut away on the near side, so that the water can be seen where it is: enamel outside, white within
   const enamel = K.std({ color: 0xf2b01e, roughness: 0.32 }), inside = K.std({ color: 0xdfeaf2, emissive: 0x5b7f9c, emissiveIntensity: 0.45, roughness: 0.5, side: THREE.BackSide }); enamel.side = THREE.FrontSide;
@@ -24,22 +24,19 @@ export function pail(K) {
   const pool = mesh(new THREE.CircleGeometry(1, 60).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x9fc9d8, roughness: 0.03, transparent: true, opacity: 0.42, clearcoat: 1, polygonOffset: true, polygonOffsetFactor: -2 }), false); { const p = pool.geometry.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.16 * Math.sin(3 * a + 1) + 0.09 * Math.sin(7 * a) + 0.05 * Math.sin(11 * a + 2); p.setXYZ(i, p.getX(i) * k, 0, p.getZ(i) * k); } } group.add(pool);
   let grab = [0, 0.5, Z];
   function update(f, t, o) {
-    const go = o.armed ? 0 : t, a = f.th(go), hang = smooth(go, f.start, f.start + 0.3), stop = smooth(go, f.t3, f.t3 + 0.5), hand = [f.arm * Math.sin(a), f.y0 - f.arm * Math.cos(a), Z], w = f.om(go);
+    const go = o.armed ? 0 : t, a = f.th(go); arm.position.y = f.y0; arm.rotation.z = a; const hang = smooth(go, f.start, f.start + 0.3), stop = smooth(go, f.t3, f.t3 + 0.5), hand = [f.arm * Math.sin(a), f.y0 - f.arm * Math.cos(a), Z], w = f.om(go);
     const sway = go > f.t3 ? 0.10 * Math.exp(-(go - f.t3) * 3) * Math.sin((go - f.t3) * 9) : 0; can.position.set(...hand); can.rotation.z = a * hang + sway; { const u = f.stays && !o.armed ? smooth(go, f.from, f.tMax - 0.25) : 0; can.rotation.x = -0.24 * u; can.rotation.y = -0.26 * u; } const c = can.rotation.z; grab = [hand[0] + 0.33 * Math.sin(c), hand[1] - 0.33 * Math.cos(c), Z];
     ghosts.forEach((q, i) => { const b = 3 * Math.PI - (0.98 + 0.52 * i); q.visible = f.stays && !o.armed && a > b + 0.34; if (q.visible) { q.position.set(f.arm * Math.sin(b), f.y0 - f.arm * Math.cos(b), Z - 0.002 * i); q.rotation.z = b; } });
     const spilt = go > f.out; top.visible = !spilt; top.rotation.z = -sway * 2 - (1 - hang) * 0;
-    const wet1 = !o.armed && f.soaked && go > f.land ? smooth(go, f.land, f.land + 0.12) : 0, brace = w / 8;
-    who.pose({ at: [0, 0, 0], yaw: Math.PI / 2, now: o.now, lean: -0.07 * Math.sin(a) * clamp(brace * 2, 0, 1) + 0.10 * wet1, side: 0.05, twist: 0.14 * Math.sin(a), hips: { y: -0.05 - 0.02 * brace - 0.04 * wet1, z: -0.03 * Math.sin(a) }, look: wet1 ? [0.5, 0.7, 0] : mix([2.2, 1.45 + 0.35 * Math.max(0, -Math.cos(a)) * hang, 0.2], [0.9, 2.9, 0.3], f.stays ? smooth(go, f.from, f.tMax - 0.15) : 0), nod: 0.25 * wet1,
-      hand: { R: { fist: true, at: [hand[0] - 0.012 * Math.sin(a), hand[1] + 0.012 * Math.cos(a), hand[2]], dir: [Math.sin(a), -Math.cos(a), 0], pole: [-0.35, -0.25, 1] }, L: { at: mix([0.18, 1.02, -0.42], [0.16, 1.46, -0.16], wet1), pole: [-0.6, -0.5, -0.8] } }, feet: { L: [0.13, 0, 0.17, 0.12], R: [-0.15, 0, -0.19, -0.3] } });
     // the drops: together at first, further apart as they fall, and off the floor at the end
     drops.visible = lump.visible = spilt; pool.visible = spilt && go > f.land - 0.02;
     if (spilt) {
-      const s = go - f.out, e = Math.min(go, f.land), p = f.pos(e), zc = f.soaked ? mix([Z], [0], smooth(go, f.out, f.land))[0] : Z, open = 0.09 + 0.30 * Math.min(s, 1.2), after = Math.max(0, go - f.land), vz = f.soaked ? 0.75 : 0.9;
-      seeds.forEach(({ d, r, l }, i) => { let x = p.x + d[0] * open, y = p.y + d[1] * open * 1.25, z = zc + d[2] * open, k = r * (1 + 0.8 / (1 + 6 * s)); if (after > 0) { x += d[0] * vz * after * 1.6; z += d[2] * vz * after * 1.6; y += (f.soaked ? 0.5 * d[1] : 1.1 * l) * after - 4.9 * after * after; } if (y < 0.008) { y = 0.004; k *= Math.max(0, 1 - after * 1.6); } drops.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q0, new THREE.Vector3(k, y < 0.01 ? k * 0.2 : k * (1.1 + Math.min(1.4, 1.6 * s)), k))); }); drops.instanceMatrix.needsUpdate = true;
+      const s = go - f.out, e = Math.min(go, f.land), p = f.pos(e), zc = Z, open = 0.09 + 0.30 * Math.min(s, 1.2), after = Math.max(0, go - f.land), vz = 0.9;
+      seeds.forEach(({ d, r, l }, i) => { let x = p.x + d[0] * open, y = p.y + d[1] * open * 1.25, z = zc + d[2] * open, k = r * (1 + 0.8 / (1 + 6 * s)); if (after > 0) { x += d[0] * vz * after * 1.6; z += d[2] * vz * after * 1.6; y += 1.1 * l * after - 4.9 * after * after; } if (y < 0.008) { y = 0.004; k *= Math.max(0, 1 - after * 1.6); } drops.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q0, new THREE.Vector3(k, y < 0.01 ? k * 0.2 : k * (1.1 + Math.min(1.4, 1.6 * s)), k))); }); drops.instanceMatrix.needsUpdate = true;
       lump.visible = after <= 0; lump.position.set(p.x, p.y, zc); lump.rotation.set(s * 1.5, s, s * 2.2); { const k = 1.05 * (1 - 0.75 * clamp(s / 0.55, 0, 1)); lump.scale.set(k * 1.15, k * (1 + 0.7 * s), k * 1.1); }
-      const g = smooth(go, f.land + (f.soaked ? 0.3 : 0), f.land + (f.soaked ? 1.1 : 0.7)); pool.position.set(f.soaked ? 0.05 : p.x, 0.003, f.soaked ? 0.05 : Z); pool.scale.set(0.05 + 0.52 * g, 1, 0.04 + 0.36 * g);
+      const g = smooth(go, f.land, f.land + 0.7); pool.position.set(p.x, 0.003, Z); pool.scale.set(0.05 + 0.52 * g, 1, 0.04 + 0.36 * g);
     }
   }
   const camera = (f, t, o) => { const a = { pos: [0.55, 1.62, 4.9], at: [0.05, 1.36, 0], fov: 36, reach: 2.3 }, b = { pos: [0.35, 1.60, 4.95], at: [0.05, 1.42, 0], fov: 36, reach: 2.3 }, u = o.wide === true || o.armed ? 0 : smooth(t, 0.2, 1.6), c = { pos: [-1.15, 0.52, 5.1], at: [0.10, 1.385, 0.2], fov: 31.2, reach: 2.3 }, over = o.wide === true || o.armed || !f.stays ? 0 : smooth(t, f.from - 0.3, f.tMax - 0.2); if (over > 0) { const p = mix(a.pos, b.pos, u), e = mix(a.at, b.at, u); return { ...a, pos: mix(p, c.pos, over), at: mix(e, c.at, over), fov: 36 - 4.8 * over }; } return { ...a, pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u) }; };
-  return { group, update, camera, who, grip: () => ({ x: grab[0], y: grab[1], z: grab[2] }), plane: () => ({ p: [0, 0, Z], n: [0, 0, 1] }) };
+  return { group, update, camera, grip: () => ({ x: grab[0], y: grab[1], z: grab[2] }), plane: () => ({ p: [0, 0, Z], n: [0, 0, 1] }) };
 }

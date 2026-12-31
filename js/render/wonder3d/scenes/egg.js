@@ -1,8 +1,9 @@
-// egg.js — the egg you can't break: someone throws an egg at a hanging sheet, or at a wall.
+// egg.js — the egg you can't break: an egg fired from a catapult at a hanging sheet, or at a wall.
 import { clamp, smooth, mix } from '../stage.js';
+import { FORK, pouchAt } from '../../wonder2d/egg.js';
 
 export function egg(K) {
-  const { THREE, M, mesh, at, std } = K, group = new THREE.Group(), who = K.person({ look: 'b' }); group.add(who.group);
+  const { THREE, M, mesh, at, std } = K, group = new THREE.Group();
   const shell = new THREE.MeshPhysicalMaterial({ color: 0xf6efe2, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.5 }), prof = []; for (let i = 0; i <= 26; i++) { const a = (Math.PI * i) / 26, y = -Math.cos(a) * 0.0295, r = Math.sin(a) * 0.0222 * (1 - 0.13 * Math.cos(a) * -1 * (y > 0 ? 1 : 0.55)); prof.push(new THREE.Vector2(Math.max(r, 0), y)); }
   const eggG = new THREE.LatheGeometry(prof, 36), theEgg = mesh(eggG, shell); theEgg.scale.setScalar(1.7); group.add(theEgg);
   // a stool with a tray of eggs beside them
@@ -47,26 +48,24 @@ export function egg(K) {
   const drips = [[-0.05, 0.42, 0.010], [0.02, 0.60, 0.013], [0.075, 0.33, 0.008]].map(([z, l, r]) => { const d = mesh(new THREE.CapsuleGeometry(r, 1, 6, 12), yolk, false); d.userData = { z, l, r }; splat.add(d); return d; });
   const bits = Array.from({ length: 26 }, (_, i) => { const a = (i * 2.399) % 6.283, b = mesh(new THREE.SphereGeometry(0.030, 5, 3, 0, 1.1 + (i % 3) * 0.3, 0.6, 0.8), shell.clone()); b.material.side = THREE.DoubleSide; b.userData = { v: [-(0.7 + (i % 5) * 0.32), 1.7 * Math.sin(a) + 0.7, 1.9 * Math.cos(a)], w: [i * 1.7 % 9 - 4, i * 2.9 % 9 - 4, i * 4.1 % 9 - 4] }; group.add(b); return b; });
 
-  let held = [-1.9, 1.8, 0.2];
+  // the catapult: its fork, two bands, and the leather cup the egg sits in
+  const forkG = K.prop('fork'); forkG.position.x = FORK.x; group.add(forkG); const bandM = std({ color: 0xe0452c, roughness: 0.55 }), bands = [1, -1].map(() => [0, 1, 2, 3].map(() => { const q = mesh(new THREE.CylinderGeometry(1, 1, 1, 10), bandM); group.add(q); return q; })), cup = mesh(new THREE.SphereGeometry(0.068, 30, 16, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateZ(Math.PI / 2), std({ color: 0x6b3a22, roughness: 0.7, side: THREE.DoubleSide })); cup.scale.set(0.30, 0.38, 0.42); group.add(cup);
+  let held = [-1.9, 1.8, 0];
   function update(f, t, o) {
-    const go = o.armed ? 0 : t, S = f.sheet, back = clamp((f.v - 5) / 17, 0, 1), w = f.wind, arc = smooth(go, 0.10, w), after = smooth(go, w, w + 0.55);
-    sheetG.visible = S; wall.visible = !S; splat.visible = !S && go > f.t1;
-    // the throw: from behind the head, over the shoulder, to where the egg leaves, and on through
-    const F = f.from, A = [-2.12 - 0.36 * back, 1.62 - 0.08 * back, 0.34], B = [-1.96, 1.95, 0.22], C = [F[0] + 0.02, F[1], 0.02], u = o.armed ? 0 : go < w ? arc * arc : 1, q = (a, b, c, s) => a.map((_, i) => (1 - s) ** 2 * a[i] + 2 * s * (1 - s) * b[i] + s * s * c[i]);
-    let h = q(A, B, C, u); if (go >= w) h = mix(C, [-1.42, 1.02, -0.06], after); held = h; const X0 = -2.02;
-    const watch = f.pos(go), ex = go < w ? h : [watch.x, watch.y, 0];
-    who.pose({ at: [X0, 0, 0.02], yaw: Math.PI / 2, now: o.now, twist: mix(0.62 * (0.5 + 0.5 * back), -0.35, go < w ? u : 1) * -1 * -1, lean: mix(-0.10 - 0.08 * back, 0.20, go < w ? u : 1 - 0.7 * smooth(go, w + 0.3, w + 1.3)), hips: { y: -0.04, z: mix(-0.06, 0.06, go < w ? u : 1) }, look: go < w ? [1.7, 1.45, 0] : [Math.max(watch.x, 0), watch.y, 0],
-      hand: { R: { at: h, pole: mix([-0.8, 0.2, -0.7], [-0.7, -0.6, 0.1], u) }, L: { at: mix([X0 + 0.50, 1.36, -0.24], [X0 + 0.12, 1.02, -0.30], go < w ? u : 1), pole: [0.7, -0.8, -0.2] } }, feet: { L: [0.10, 0, 0.26, 0.05], R: [-0.12, 0, -0.24, -0.5, 0] } });
+    const go = o.armed ? 0 : t, S = f.sheet, w = f.wind; sheetG.visible = S; wall.visible = !S; splat.visible = !S && go > f.t1;
+    // the bands: stretched back to the cup, and slack once it has gone; thinner the further they are pulled
+    const h = pouchAt(f, go, o.armed), watch = f.pos(go), ex = go < w ? h : [watch.x, watch.y, 0]; held = h; cup.position.set(h[0] - 0.014 * Math.cos(f.dir), h[1] - 0.014 * Math.sin(f.dir), 0); cup.rotation.z = go < w ? f.dir : f.dir - 0.9 * smooth(go, w, w + 0.4);
+    [1, -1].forEach((s, i) => { const a = [FORK.x, FORK.y, s * FORK.z], b = [h[0], h[1], s * 0.066], l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), slack = go < w ? 0 : 0.10 * smooth(go, w, w + 0.25), q = (u) => [mix(a[0], b[0], u), mix(a[1], b[1], u) - slack * 4 * u * (1 - u), mix(a[2], b[2], u)], r = clamp(0.0125 - 0.009 * l, 0.0055, 0.011); bands[i].forEach((m, j) => K.span(m, q(j / 4), q((j + 1) / 4), r)); });
     // the egg
     const stopd = go >= f.t2, fall = smooth(go, f.t2, f.t2 + 0.62), roll = go * 9; let e = ex;
     if (S && go > f.t1) { const d = f.given(go), rest = mix([X + 0.08 + d - 0.03, f.at + 0.02 * d, 0], pocket, fall * fall); e = rest; drape(d * (1 - 0.94 * smooth(go, f.t2, f.t2 + 0.9)), mix(f.at, pocket[1] + 0.05, fall), 0); } else if (S) drape(0, f.at, 0);
-    theEgg.visible = S || go <= f.t1; theEgg.position.set(e[0] + (go < w ? 0.045 : 0), e[1] + (go < w ? 0.02 : 0), e[2]); theEgg.rotation.set(0, 0, go < w ? 0.5 : S && stopd ? 1.35 : 0.5 - Math.min(roll - w * 9, 14));
+    theEgg.visible = S || go <= f.t1; theEgg.position.set(e[0], e[1], e[2]); theEgg.rotation.set(0, 0, go < w ? 0.5 : S && stopd ? 1.35 : 0.5 - Math.min(roll - w * 9, 14));
     if (!S && go > f.t1) {
       const k = smooth(go, f.t1, f.t1 + 1.7), s = Math.pow(k, 0.45), dr = smooth(go, f.t1 + 1.0, f.t1 + 4.2); splat.position.set(X - 0.004, f.at, 0); wsp.scale.set(s * 1.1, s, 1); ysp.scale.set(s, s, 1); for (const q of splat.children) if (q.userData.fleck) q.visible = s > q.userData.fleck * 1.9;
       for (const d of drips) { const { z, l, r } = d.userData, L = 0.03 + l * dr; d.scale.set(1, L / (1 + 2 * r), 0.8); d.position.set(-0.008, -0.05 - L / 2, z); }
       const tt = (go - f.t1) * (go < f.t2 ? 0.16 : 1) + (go > f.t2 ? 0 : 0), rt = go < f.t2 ? (go - f.t1) * 0.16 : (f.t2 - f.t1) * 0.16 + (go - f.t2); void tt; for (const b of bits) { const { v, w: sp } = b.userData; b.visible = true; const y = f.at + v[1] * rt - 4.9 * rt * rt; b.position.set(X - 0.02 + v[0] * rt, Math.max(0.008, y), v[2] * rt * 0.6); const c = y > 0.008 ? rt : 0.8; b.rotation.set(sp[0] * c, sp[1] * c, sp[2] * c); }
     } else for (const b of bits) b.visible = false;
   }
-  const camera = (f, t, o) => { const wide = { pos: [-0.50, 1.80, 6.2], at: [0.52, 1.24, 0], fov: 42 }, near = f.sheet ? { pos: [-0.25, 1.72, 2.75], at: [1.92, 1.24, 0.02], fov: 36 } : { pos: [-0.10, 1.62, 2.35], at: [1.86, 1.30, 0], fov: 36 }; const u = o.wide === true || o.armed ? 0 : smooth(t, f.wind + 0.05, f.t1 + 0.1) ; const z = f.sheet && o.wide !== true && !o.armed ? smooth(t, f.t2 + 0.4, f.t2 + 1.6) : 0; if (z > 0) { const hem = { pos: [-0.62, 2.0, 5.9], at: [0.66, 1.12, 0], fov: 41 }; return { pos: mix(near.pos, hem.pos, z), at: mix(near.at, hem.at, z), fov: mix(near.fov, hem.fov, z), focus: [0.6, 0, 0], reach: 3 }; } return { pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u), fov: mix(wide.fov, near.fov, u), focus: [mix(-0.2, 1.2, u), 0, 0], reach: 3 }; };
-  return { group, update, camera, who, pocket, grip: () => ({ x: held[0] + 0.045, y: held[1] + 0.02, z: held[2] }), plane: () => ({ p: [0, 0, 0.3], n: [0, 0, 1] }) };
+  const camera = (f, t, o) => { const wide = o.wide === true ? { pos: [-0.75, 1.80, 6.1], at: [0.28, 1.22, 0], fov: 43 } : { pos: [-3.45, 2.16, 2.95], at: [-0.10, 1.36, 0.02], fov: 45 }, near = f.sheet ? { pos: [-0.25, 1.72, 2.75], at: [1.92, 1.24, 0.02], fov: 36 } : { pos: [-0.10, 1.62, 2.35], at: [1.86, 1.30, 0], fov: 36 }; const u = o.wide === true || o.armed ? 0 : smooth(t, f.wind + 0.05, f.t1 + 0.1) ; const z = f.sheet && o.wide !== true && !o.armed ? smooth(t, f.t2 + 0.4, f.t2 + 1.6) : 0; if (z > 0) { const hem = { pos: [0.62, 1.42, 1.42], at: [1.66, 0.86, 0.02], fov: 40 }; return { pos: mix(near.pos, hem.pos, z), at: mix(near.at, hem.at, z), fov: mix(near.fov, hem.fov, z), focus: [0.6, 0, 0], reach: 3 }; } return { pos: mix(wide.pos, near.pos, u), at: mix(wide.at, near.at, u), fov: mix(wide.fov, near.fov, u), focus: [mix(-0.2, 1.2, u), 0, 0], reach: 3 }; };
+  return { group, update, camera, pocket, grip: () => ({ x: held[0], y: held[1], z: 0 }), plane: () => ({ p: [0, 0, 0], n: [0, 0, 1] }) };
 }

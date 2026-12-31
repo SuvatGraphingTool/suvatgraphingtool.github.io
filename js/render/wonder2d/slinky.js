@@ -1,12 +1,17 @@
-import { TAU, clamp, smooth, yard, person2d } from './parts.js';
+import { TAU, clamp, smooth, yard } from './parts.js';
 
 /* ── the spring that waits ─────────────────────────────────────────────── */
-export const box = () => ({ x0: -1.7, x1: 1.7, y0: -0.05, y1: 2.55 });
+export const box = () => ({ x0: -1.7, x1: 1.7, y0: -0.05, y1: 2.95 });
 const hue = (q) => `hsl(${Math.round(353 - 288 * q)} 82% 56%)`;
+/** The hook's arm, and the string from its end (one for the 3D and the flat view). */
+export const ARM = { x: 0.40, up: 0.135, dip: 0.34 };
+export function cord(f, p, t, armed) { const d = ARM.dip * (armed ? p : 1 - 0.6 * smooth(t, 0.1, 0.5)), x = -ARM.x * Math.cos(d), y = f.h + ARM.up - ARM.x * Math.sin(d) - 0.026; return { pts: [[x, y, 0], [x, y - 0.40 - 0.16 * clamp(p, 0, 1.1), 0]], hang: [0, -1, 0], dir: [0, -1, 0], travel: 0.29, size: 1.5, words: 'left' }; }
 export function flat(g, f, t, S) {
-  yard(g, S, 'quay'); const { X, Y, k, armed } = S, go = armed ? 0 : t, open = smooth(go, f.wait - 0.14, f.wait + 0.12), H = 0.44;
-  g.fillStyle = '#8a5a30'; g.fillRect(X(-0.78), Y(H), 0.62 * k, H * k); g.strokeStyle = 'rgba(40,20,8,0.5)'; g.lineWidth = 2; for (let i = 0; i < 3; i++) g.strokeRect(X(-0.78), Y(H - i * H / 3), 0.62 * k, (H / 3) * k);
-  person2d(g, S, { hip: [-0.46, H + 0.92], neck: [-0.43, H + 1.48], head: [-0.39, H + 1.66], handN: [-0.08 - 0.10 * open, f.h + 0.05 * open], handF: [-0.07 - 0.02 * open, f.h + 0.02 + 0.12 * open], footN: [-0.36, H], footF: [-0.56, H] }, { top: '#c9553f', hair: '#33231a' });
+  yard(g, S, 'quay'); const { X, Y, k, armed } = S, go = armed ? 0 : t, tug = S.tug || 0, open = armed ? 0.1 * tug : 0.1 + 0.9 * smooth(go, f.wait - 0.09, f.wait + 0.04), dip = ARM.dip * (armed ? tug : 1 - 0.6 * smooth(go, 0.1, 0.5)), rod = (pts, W, c) => { g.strokeStyle = c; g.lineWidth = Math.max(2, W * k); g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); };
+  // the post and its arm, the hook on its rod, its two fingers, and the arm the string pulls
+  rod([[-1.23, 0.03], [-0.63, 0.03]], 0.06, '#2a3036'); rod([[-0.93, 0.05], [-0.93, 2.84]], 0.076, '#a8713e'); rod([[-1.02, 2.745], [0.10, 2.745]], 0.06, '#a8713e'); rod([[-0.90, 2.26], [-0.50, 2.72]], 0.028, '#2a3036'); rod([[0, 2.72], [0, f.h + 0.17]], 0.018, '#c6ccd2');
+  rod([[0.05 * Math.cos(dip), f.h + ARM.up + 0.05 * Math.sin(dip)], [-ARM.x * Math.cos(dip), f.h + ARM.up - ARM.x * Math.sin(dip)]], 0.017, '#aeb6bd'); g.fillStyle = '#d7a44c'; g.fillRect(X(-0.03), Y(f.h + 0.165), 0.06 * k, 0.08 * k);
+  for (const d of [1, -1]) { const a = d * 0.72 * open, c = Math.cos(a), q = Math.sin(a); rod([[0, 0], [0.078, -0.012], [0.108, -0.092], [0.064, -0.118]].map(([x, y]) => [d * x * c - y * q, f.h + 0.108 + d * x * q + y * c]), 0.017, '#2a3036'); }
   const N = 44, R = 0.086; g.lineWidth = Math.max(2, 0.011 * k); for (let i = 0; i < N; i++) { const q = (i + 0.5) / N, y = f.coil(q, go); g.strokeStyle = hue(q); g.beginPath(); g.ellipse(X(0), Y(y), R * k, 0.020 * k, 0, 0, TAU); g.stroke(); }
   if (f.tied) { g.strokeStyle = '#f2efe8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(0), Y(f.base)); g.lineTo(X(0), Y(f.base - 0.07)); g.stroke(); g.fillStyle = '#c9dc2e'; g.beginPath(); g.arc(X(0), Y(f.base - 0.102), 0.034 * k, 0, TAU); g.fill(); }
 }
@@ -22,7 +27,7 @@ export function over(g, f, t, S) {
     const c = at(0.10, f.top(go), 0), v = f.vTop(go), a = at(0, 0, 0), b = at(0, 1, 0), one = Math.abs(a.y - b.y), l = clamp(v * 0.05 * one, 22, 130); S.noteMover(g, at(0, f.top(go), 0).x, c.y, 10, { strong: true });
     if (!S.done) { S.arrow(g, c.x + 8, c.y, c.x + 8, c.y + l, { color: S.P.vel, width: 5, head: 15 }); L.add(`the top ${T`${num(v, 1)} [m s^-1]`}`, c.x + 24, c.y + l * 0.35, { color: '#ffffff', size: phone ? 13 : 16, weight: 800, align: 'left', pri: 8, maxPush: 30 }); }
     // the middle of all of it, which falls as anything would
-    const m = at(0.10, f.mid(go), 0), m0 = at(0.10, f.mid(0), 0); if (go > f.wait + 0.5) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 6; g.beginPath(); g.moveTo(m0.x + 34, m0.y); g.lineTo(m.x + 34, m.y); g.stroke(); g.strokeStyle = S.P.disp; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(m.x + 34, m.y, 5.5, 0, TAU); g.fill(); g.strokeStyle = S.P.disp; g.stroke(); g.restore(); L.add(S.done ? `its middle fell ${num(f.mid(0) - f.mid(go), 2)} m` : 'middle of mass', m.x + 46, S.done ? m0.y + 4 : m.y, { color: '#ffffff', size: phone ? 13 : 14, weight: 700, align: 'left', pri: 6, maxPush: 26 }); }
+    const m = at(0.10, f.mid(go), 0), m0 = at(0.10, f.mid(0), 0); if (go > f.wait + 0.5) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 6; g.beginPath(); g.moveTo(m0.x + 34, m0.y); g.lineTo(m.x + 34, m.y); g.stroke(); g.strokeStyle = S.P.disp; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(m.x + 34, m.y, 5.5, 0, TAU); g.fill(); g.strokeStyle = S.P.disp; g.stroke(); g.restore(); L.add(S.done ? `its middle fell ${num(f.mid(0) - f.mid(go), 2)} m` : 'centre of mass', m.x + 46, S.done ? m0.y + 4 : m.y, { color: '#ffffff', size: phone ? 13 : 14, weight: 700, align: 'left', pri: 6, maxPush: 26 }); }
   }
   const sl = f.slow(go); if (!armed && !S.done && sl > 1.1) L.add(`slowed ${num(sl, 0)} times`, w / 2, phone ? 150 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
 }
