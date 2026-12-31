@@ -21,7 +21,14 @@ export function asLine(res, words, name) {
   const of = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
   if (res.setup === 'both_pull') return { ...res, setup: 'level', pullers: of('n'), values: res.values.filter((q) => !['n', 'p'].includes(q.sym)) };
   if (/^engine_|^full_power/.test(res.setup)) { const m = of('m'), g = of('g') || 9.8, hill = res.setup === 'engine_hill', keep = res.values.filter((q) => !['P', 'v', 'D', 'V'].includes(q.sym) && !(q.sym === 'a' && !fin(of('v')))); return { ...res, setup: hill ? 'slope_up' : 'level', as: { P: 'D' }, power: of('P'), values: [...keep, { sym: 'P', value: of('D') }, { sym: 'u', value: of('v') ?? of('V') }, ...(fin(of('a')) && fin(of('v')) ? [] : [{ sym: 'a', value: 0 }]), ...(hill && fin(m) ? [{ sym: 'W', value: m * g }] : [])] }; }
+  // (one relation, one body: it moves as it says, its energy or its work written over it)
+  if (['moving_energy', 'work_along', 'work_speeds', 'steady_pace', 'wheel_along'].includes(res.setup)) {
+    const told = (k) => (res.values || []).some((q) => q.sym === k && q.given) || (res.asks || res.answers || []).some((q) => (q.ask?.sym ?? q.sym) === k), NOTE = { moving_energy: [['Ek', 'E_k', 'J'], ['p', 'p', 'kg m s^-1']], work_along: [['E', 'Work', 'J'], ['P', 'P', 'W']], work_speeds: [['E', 'Work', 'J']], wheel_along: [['r', 'r', 'm']] }[res.setup] || [], notes = NOTE.filter(([k]) => fin(of(k)) && told(k)).map(([k, s, u]) => [s, of(k), u]), val = (o) => Object.entries(o).filter(([, x]) => fin(x)).map(([sym, value]) => ({ sym, value, given: true })), u0 = of('u'), v0 = of('v');
+    const wee = /ball|bullet|pellet|puck|dart|arrow|bee|mouse|snail|marble/.test(res.things?.[0]?.is || '') ? 3 : 18;
+    return { ...res, setup: 'level', notes, ...(res.setup === 'work_along' ? { as: { P: 'F' } } : {}), values: val(res.setup === 'work_along' ? { P: of('F'), s: of('s'), a: 0, ...(fin(of('t')) ? { t: of('t'), u: of('s') / of('t') } : {}) } : res.setup === 'work_speeds' ? { m: of('m'), u: u0, v: v0, t: 4, a: (v0 - u0) / 4 } : { m: of('m'), u: v0, v: v0, a: 0, s: of('s'), t: of('t') ?? (fin(of('s')) ? of('s') / v0 : Math.min(5, wee / v0)) }) };
+  }
   if (res.setup === 'up_a_ramp') { const h = of('h'), L = of('L'); return { ...res, setup: 'slope_up', tall: h, values: [...res.values.filter((q) => !['h', 'L', 'E'].includes(q.sym)), { sym: 'theta', value: Math.asin(h / L) / RAD }, { sym: 's', value: L }, { sym: 'a', value: 0 }] }; }
+  if (res.setup === 'net_up') return { ...res, setup: 'upward', as: { P: 'F' } };
   if (res.setup !== 'slope_pull') return res; const a = (res.values || []).find((q) => q.sym === 'a')?.value; if (!fin(a) || (Math.abs(a) < 1e-9 && !/\b(steady|constant|uniform)\b/.test(words))) return res;
   const as = { T: 'P', R: 'N' }; return { ...res, setup: 'slope_up', things: [{ ...res.things[0], is: name || res.things[0]?.is || 'block' }], values: res.values.map((q) => ({ ...q, sym: as[q.sym] || q.sym })) };
 }
@@ -37,7 +44,7 @@ export function lineCourse(res, words) {
   // how it goes: the speeds and the time the question fixes; else ones that can be watched
   const big = /plane|aircraft|\bjet\b|airliner/.test(is) || VEHICLE.test(is) || RAIL.test(is) || AFLOAT.test(is), room = res.setup === 'upward' || res.setup === 'downward' ? 6 : /cycl|scooter|bike/.test(is) && !/motor/.test(is) ? 11 : big ? 32 : 4; let u = v('u'), t = v('t'), bare = false; const w = v('v'), s0 = v('s');
   if (res.setup !== 'tilt_slip' && !fin(a)) return null;
-  if (fin(a) && Math.abs(a) < 1e-9) { if (!(u > 0)) { u = big ? 9 : 1.6; bare = true; } if (!(t > 0)) t = s0 > 0 ? s0 / u : clamp(room / u, 3, 6); }
+  if (fin(a) && Math.abs(a) < 1e-9) { if (!(u > 0)) { u = /\bhover/.test(words) ? 0.02 : big ? 9 : 1.6; bare = true; } if (!(t > 0)) t = s0 > 0 ? s0 / u : clamp(room / u, 3, 6); }
   else if (fin(a) && a < 0) { if (!(u > 0)) { bare = true; u = Math.min(3 * -a, Math.sqrt(2 * -a * room)); } if (!(t > 0)) t = u / -a; }
   else if (fin(a)) { if (!fin(u)) { bare = !fin(w); u = 0; } if (!(t > 0)) t = s0 > 0 ? (Math.sqrt(u * u + 2 * a * s0) - u) / a : fin(w) && w > u ? (w - u) / a : (bare = bare || !given('u') && !/rest|released/.test(words), Math.min(5, (Math.sqrt(u * u + 2 * a * room) - u) / a)); }
   const s = fin(a) ? u * t + 0.5 * a * t * t : 0, stops = fin(a) && a < 0 && Math.abs(u + a * t) < 1e-6 * Math.max(1, u);
@@ -48,8 +55,8 @@ export function lineCourse(res, words) {
   }
   if (res.setup === 'upward' || res.setup === 'downward') {
     // (off the ground, or coming down to it: a load on a cable has a stage of its own)
-    if (/\b(crane|hoist|winch|cable|rope|chain)\b/.test(words)) return null; const up = res.setup === 'upward';
-    return { scene: { g, course: [{ piece: 'ground' }], things: [{ ...thing, ...(up ? {} : { start: { air: Math.max(big || /balloon|helicopter|drone/.test(is) ? 12 : 7, Math.abs(s) * 1.3) } }), moves: { speed: u, dir: up ? 'up' : 'down' }, story: [{ ...drive, dir: up ? 'up' : 'down' }] }], asks }, bare };
+    if (/\b(crane|hoist|winch|cable|rope|chain)\b/.test(words) || /\b(submarine|under ?water|sea ?bed|scuba)\b/.test(words)) return null; const up = res.setup === 'upward';
+    return { scene: { g, course: [{ piece: 'ground', ...(/drone|balloon|helicopter|rocket|bird|\bbee\b|kite/.test(is) ? { is: 'grass' } : {}) }], things: [{ ...thing, ...(up ? (/\bhover/.test(words) ? { start: { air: big ? 9 : /dragon|helicopter/.test(is) ? 5.2 : 1.1 } } : {}) : { start: { air: Math.max(big || /balloon|helicopter|drone/.test(is) ? 12 : 7, Math.abs(s) * 1.3) } }), moves: { speed: u, dir: up ? 'up' : 'down' }, story: [{ ...drive, dir: up ? 'up' : 'down' }] }], asks }, bare };
   }
   const th = v('theta'); if (!(th > 0.3 && th < 80)) return null; const down = res.setup !== 'slope_up', kind = /\b(roof|slide|ski|piste|hill|ramp|board|plank)\b/.exec(words)?.[1], icy = /\b(ice|icy|snow\w*|ski\w*|piste|sledge|toboggan|penguin)\b/.test(words) && !/block of ice/.test(words);
   const named = icy ? 'icy slope' : VEHICLE.test(is) ? 'hill' : kind === 'ski' || kind === 'piste' ? 'snow' : kind || 'slope';
@@ -67,7 +74,7 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
   const th = set === 'slope_down' || set === 'tilt_slip' ? -v('theta') * RAD : set === 'slope_up' ? v('theta') * RAD : 0, along = [Math.cos(th), Math.sin(th)], out1 = [-Math.sin(th), Math.cos(th)], z = b.size?.r || 0.4, up = (b.size?.lift ?? 0.4), B = out.scene.box, tall = B ? Math.min(B.yHi - B.yLo, (B.xHi - B.xLo) * 0.62) : 3, half = Math.max(b.size?.r || 0.3, 0.2);
   const m = v('m'), g = v('g') || 9.8, W = v('W') ?? (fin(m) && fin(v('N')) || set === 'swing_down' ? m * g : null), N = v('N'), P = v('P'), R = v('R'), F = v('F'), a = v('a'), T1 = v('T'), F0 = Math.max(...[W, N, P, R, F, T1].filter(fin).map(Math.abs), 1e-9), reach = clamp(Math.max(tall * 0.3, B ? (B.xHi - B.xLo) * 0.055 : 0), 0.7, Math.max(1.1, half * 3)), len = (f) => reach * (0.5 + (0.5 * Math.abs(f)) / F0);
   const word = (s, f, u = 'N') => said(res.as?.[s] || s, Math.abs(f), u), known = (s) => fin(v(s)) && Math.abs(v(s)) > 1e-9;
-  out.scene.noVel = out.scene.noVel || C.bare; if (fin(res.power)) { const old = out.scene.marks; out.scene.marks = (t) => { const p = b.pos(t); return [...(old?.(t) || []), { x: p.x, y: p.y + (b.size?.top || 1) + tall * 0.2, z: 0, label: said('P', res.power, 'W'), small: true }]; }; } if (C.bare) out.scene.ruler = false; b.accelAt = null;
+  out.scene.noVel = out.scene.noVel || C.bare; if (fin(res.power)) { const old = out.scene.marks; out.scene.marks = (t) => { const p = b.pos(t); return [...(old?.(t) || []), { x: p.x, y: p.y + (b.size?.top || 1) + tall * 0.2, z: 0, label: said('P', res.power, 'W'), small: true }]; }; } if (res.notes?.length) { const old = out.scene.marks; out.scene.marks = (t) => { const p = b.pos(t); return [...(old?.(t) || []), ...res.notes.map(([s, x, u], i) => ({ x: p.x, y: p.y + (b.size?.top || 1) + tall * (0.2 + 0.11 * i), z: 0, label: /^[A-Z][a-z]/.test(s) ? `${s} ${said('', x, u).replace(/^[^\d−-]*/, '')}` : said(s, x, u), small: true }))]; }; } if (C.bare) out.scene.ruler = false; b.accelAt = null;
   // those who pull it, ahead of it, each on a line of their own
   if (set === 'level' && res.pullers > 0 && out.scene.build) {
     const build0 = out.scene.build, who = /\b(dog|husky|huskies|horse|ox|oxen|reindeer|pony|ponies|elephant|camel|donkey|tug|child|man|men|boy|girl|student|sailor)\w*\b/.exec(words)?.[1] || 'person', one = { huskies: 'husky', oxen: 'ox', ponies: 'pony', men: 'man' }[who] || who, n = Math.min(8, Math.round(res.pullers));
@@ -80,6 +87,8 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
     out.scene.build = (c) => { build0(c); const f = figureOf(c, makeObjects(c.THREE, c.TEX), who), g = new c.THREE.Group(); g.add(f.o); c.add(g); g.rotation.z = th * 0.0; c.live((t, d, now) => { const p = b.pos(t), back = (b.size?.r || 0.4) + (f.person ? 0.5 : f.L / 2), s = p.x - b.pos(0).x; g.position.set(p.x - along[0] * back, p.y - along[1] * back, p.z || 0); if (f.person) f.live({ act: t > 0 && t < out.tMax ? 'run' : 'stand', dist: (s / f.h) * 0.55, now, pose: { sN: 1.3, sF: 1.3, eN: 0.12, eF: 0.12, aN: 0.04, aF: 0.04, lean: 0.24 } }); else { f.step?.(s); f.live?.({ now }); } }); };
     if (B) B.xLo -= 0.9;
   }
+  // (held up in the air, or going straight up: room for what holds it and what pulls it down)
+  if ((set === 'upward' || set === 'downward') && B) { const p0 = b.pos(0).y, p1 = b.pos(out.tMax).y; B.yHi = Math.max(B.yHi, Math.max(p0, p1) + up + reach * 1.9); B.yLo = Math.max(0, Math.min(B.yLo, Math.min(p0, p1) + up - reach * 1.25)); if (/\bhover/.test(words) && fin(a) && Math.abs(a) < 1e-9) { B.xLo = Math.min(B.xLo, -half * 1.6 - 0.8); B.xHi = Math.max(B.xHi, half * 1.6 + 0.8); B.yLo = 0; out.scene.cam = { fit: true, frame: 1.06, yaw: 14, pitch: 6, fov: 38, lookY: 0.5, lim: 70 }; } }
   out.scene.forces = (t) => {
     const p = b.pos(t), q = [], y = p.y + up, x = p.x, zz = (p.z || 0) + Math.min(half, 1.2), at = (dx, dy, ux, uy, f, label, hue) => q.push({ ...arrowAt(x + dx, y + dy, ux, uy, f, label, { z: zz, hue }) });
     if (set === 'swing_down') { const low = Math.abs(p.y - Math.min(b.pos(out.tMax / 2).y)) < 0.02 * tall; if (low && known('T') && !massless) at(0, 0.2, 0, 1, len(T1), word('T', T1)); if (low && !massless) at(0, 0, 0, -1, len(W), T`${n3(W)} [N]`); return q; }

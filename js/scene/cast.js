@@ -19,7 +19,7 @@ const DROP = /^(?:a|an|the|another|one|two|its|his|her|their|this|that|some|both
 export function pictured(phrase, can) {
   let p = String(phrase || '').toLowerCase().replace(/[^a-z\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
   for (let i = 0; i < 6 && !PLAIN.test(p) && !can(p) && DROP.test(p); i++) p = p.replace(DROP, '');
-  if (!p || PLAIN.test(p)) return null;
+  p = p.replace(/ (?:floating|away|off|forwards?|backwards?|drifting)$/, ''); if (!p || PLAIN.test(p)) return null;
   const [head, ...of] = p.split(/ (?:of|full of|containing|carrying|with) /), hs = head.split(' ');
   while (hs.length > 1 && /^[a-z]$/.test(hs.at(-1))) hs.pop();   // (particle P)
   // (a traffic light is not a light one)

@@ -11,6 +11,7 @@ import { FOURTH } from './setups-fourth.js';
 import { LINES, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
+import { FIRST } from './setups-first.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
@@ -126,7 +127,7 @@ export const MORE = {
 
   average_force: { what: 'a mass m going from speed u to v (the other way: negative) in a time t: change of momentum I, average force F', letters: { m: ['kg', 'mass'], u: ['m s^-1', 'speed before'], v: ['m s^-1', 'speed after'], t: ['s', 'time it takes'], I: ['N s', 'change of momentum'], F: ['N', 'average force'] }, eqs: [
     E('I = m(u - v)', ['I', 'm', 'u', 'v'], (q) => q.I - q.m * (q.u - q.v), 'the momentum it loses'), E('F = I/t', ['F', 'I', 't'], (q) => q.F * q.t - q.I, 'spread over the time it takes')],
-  has: /average force|mean force|force\b[^.]*(?:hit|exert|stop|act)|what[^.]*force/, not: /slope|height|resist|friction|power|driving|acceler|distance|drops?|falls?|engine/, read: ({ q, t }) => { const m = q.take('mass'), T = q.take('time'), n = q.count('speed'), u = q.take('speed'), v = q.take('speed'); if (n === 1 && !/stop|rest\b|halt|catch|caught|stationary/.test(t)) return null; if (!fin(T) || n > 2) return null;
+  has: /average force|mean force|contact time|in contact|force\b[^.]*(?:hit|exert|stop|act)|what[^.]*force/, not: /slope|height|resist|friction|power|driving|acceler|distance|drops?|falls?|engine/, read: ({ q, t }) => { const m = q.take('mass'), T = q.take('time'), n = q.count('speed'), u = q.take('speed'), v = q.take('speed'); if (n === 1 && !/stop|rest\b|halt|catch|caught|stationary/.test(t)) return null; if (!fin(T) || n > 2) return null;
     const back = /rebound|bounce|back|opposite|return/.test(t), w = thing(t, ['shopping trolley', 'supermarket trolley', 'trolley', 'car', 'lorry', 'football', 'tennis ball', 'cricket ball', 'hockey ball', 'golf ball', 'ball', 'hammer', 'egg', 'bullet', 'dart', 'arrow', 'cyclist', 'runner', 'van'], 'block'); return { given: { m, t: T, u, v: n === 1 ? 0 : back ? -v : v }, asks: [/force/.test(t) && 'F', /impulse|change (?:in|of) momentum/.test(t) && 'I'].filter(Boolean), of: { m: 'A' }, things: [['A', w === 'supermarket trolley' ? 'shopping trolley' : w, 'floor']], arrows: [F('A', 'u', 'right', 'velocity'), F('A', 'F', 'left')] }; } },
 
   penetrates: { what: 'a mass m going into something at speed u, coming to rest (or out the other side at v) in a distance d against a steady resistance R: energy lost E, deceleration a, time t', letters: { m: ['kg', 'mass'], u: ['m s^-1', 'speed as it goes in'], v: ['m s^-1', 'speed after'], d: ['m', 'distance into it'], R: ['N', 'average resistance'], E: ['J', 'energy lost'], a: ['m s^-2', 'deceleration'], t: ['s', 'time it takes'] }, eqs: [
@@ -210,7 +211,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...WORKS,
+  ...WORKS, ...FIRST,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
