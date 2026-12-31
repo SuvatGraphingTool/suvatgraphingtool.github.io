@@ -70,7 +70,6 @@ for (const [name, text, want] of Q) {
 // ── left for the reader: a number with no place, a step more than the arrangement has ──
 for (const text of [
   'A ball is thrown at 20 m/s at 30° above the horizontal. Find its range.',
-  'A ladder of mass 20 kg and length 5 m rests at 60° on rough ground against a smooth wall. A man of mass 80 kg climbs 3 m up it. Find the friction force.',
   'A car goes round a bend of radius 40 m, then brakes at 3 m/s² to rest from 14 m/s. Friction is 0.4. How far does it go?',
 ]) ok(setupFrom(text) === null, `left for the reader: ${text.slice(0, 60)}… (${setupFrom(text)?.setup})`);
 

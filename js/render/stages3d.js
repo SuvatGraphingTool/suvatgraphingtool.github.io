@@ -256,9 +256,9 @@ export function onAirTable({ v, like, mover, arrowAt }) {
 
 /* ── a lift: its car on a cable in a glazed shaft on the face of a building, someone or something standing in it ── */
 export function liftShaft({ res, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const a = v('a'), T = v('T'), man = res.setup === 'lift_man', m = v('m'), g = v('g') || 9.8, R = man ? v('R') : null; if (![a, T, m].every(fin) || (!man && !/\b(?:lift|elevator)\b/.test(words))) return null;
+  const a = v('a'), T = v('T'), stood = res.setup === 'lift_stood', man = res.setup === 'lift_man' || stood, m = v('m'), g = v('g') || 9.8, R = man ? v('R') : null; if (![a, m].every(fin) || (!stood && !fin(T)) || (!man && !/\b(?:lift|elevator)\b/.test(words))) return null;
   const down = a < 0 ? !/upward|\bup\b|ascend|rising/.test(words) : /down|descend/.test(words), sg = down ? -1 : 1, slow = sg * a < 0, tMax = 4, go = 5.5, u = (t) => { const q = clamp(t, 0, tMax) / tMax; return a === 0 ? q : slow ? 1 - (1 - q) ** 2 : q * q; }, y0 = down ? go + 0.6 : 0.6, y = (t) => y0 + sg * go * u(t), top = go + 5.4, W = 2.3, D = 2.1, H = 2.45;
-  const who = man ? things[1]?.is || 'person' : (words.match(/\b(man|woman|person|boy|girl|passenger|student)\b/) || [])[0], rel = Math.max(T, m * g, 1), len = (f) => 0.55 + (1.15 * Math.abs(f)) / rel, N = (s, f) => quantityText(s, f, 'N'), k2 = man ? Math.max(R, m * g) : 1;
+  const who = man ? things[1]?.is || 'person' : (words.match(/\b(man|woman|person|boy|girl|passenger|student)\b/) || [])[0], rel = Math.max(T || 0, m * g, 1), len = (f) => 0.55 + (1.15 * Math.abs(f)) / rel, N = (s, f) => quantityText(s, f, 'N'), k2 = man ? Math.max(R, m * g) : 1;
   return like('lift', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: sg }), { size: { lift: 1.2, r: 1.2, top: 2.5 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.1, xHi: 4.1, yLo: 0, yHi: top + 0.5 }, cam: { fit: true, frame: 1.04, yaw: 20, pitch: 5, fov: 38, lookY: 0.5, lim: 60 },
     build(c) {
@@ -272,7 +272,7 @@ export function liftShaft({ res, words, things, v, like, mover, arrowAt, figureO
       const f = who || man ? figureOf(c, O, who, { kg: m }) : figureOf(c, O, 'crate', { kg: m }); f.o.position.set(man ? -0.35 : 0, 0, 0.1); car.add(f.o); const cable = K.mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 12), steel); c.add(cable);
       c.live((t, done, now) => { const q = y(t); car.position.y = q; cable.position.set(0, (q + H + top) / 2, 0); cable.scale.y = Math.max(0.05, top - q - H); f.live?.({ act: 'stand', now }); });
     },
-    forces: (t) => { const q = y(t), z = D / 2 + 0.05, W0 = man ? (v('M') + m) * g : m * g, out = [arrowAt(0, q + H + 0.05, 0, 1, len(T), N('T', T), { z: 0.1 }), arrowAt(W / 2 + 0.55, q + 1.3, 0, -1, len(W0), N('', W0).replace(/^[^\d]*/, 'weight '), { z })]; if (man) out.push(arrowAt(0.35, q + 0.05, 0, 1, 0.4 + (0.9 * R) / k2, N('R', R), { z })); if (a) out.push({ ...arrowAt(-W / 2 - 0.6, q + 1.2, 0, Math.sign(a), 0.9, quantityText('a', Math.abs(a), 'm s^-2'), { z, hue: 'acc' }) }); return out; },
+    forces: (t) => { const q = y(t), z = D / 2 + 0.05, W0 = man && !stood ? (v('M') + m) * g : m * g, out = [...(stood ? [] : [arrowAt(0, q + H + 0.05, 0, 1, len(T), N('T', T), { z: 0.1 })]), arrowAt(W / 2 + 0.55, q + 1.3, 0, -1, len(W0), N('', W0).replace(/^[^\d]*/, 'weight '), { z })]; if (man) out.push(arrowAt(0.35, q + 0.05, 0, 1, 0.4 + (0.9 * R) / k2, N('R', R), { z })); if (a) out.push({ ...arrowAt(-W / 2 - 0.6, q + 1.2, 0, Math.sign(a), 0.9, quantityText('a', Math.abs(a), 'm s^-2'), { z, hue: 'acc' }) }); return out; },
   });
 }
 

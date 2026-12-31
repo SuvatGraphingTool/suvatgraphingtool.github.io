@@ -11,6 +11,7 @@ import { fitCanvas, palette, clamp, labels, arrow, withAlpha, hudBoxes, unview, 
 import { env, paper } from './scenery.js';
 import { labWall } from './bench.js';
 import { T, num } from '../notation.js';
+import { castNow } from '../scene/cast.js';
 
 const sf = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true });
 
@@ -43,7 +44,8 @@ export function render(canvas, cam, o) {
     g.strokeStyle = cord; g.lineWidth = f.elastic ? 2.6 : 2; g.beginPath(); g.moveTo(Ax, Ay); g.lineTo(px, py); g.stroke();
     const rr = clamp(k * 0.04, 8, 16), gr = g.createRadialGradient(px - rr * 0.35, py - rr * 0.35, 1, px, py, rr);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, '#c23a2c'); gr.addColorStop(1, '#5a1610');
-    g.fillStyle = gr; g.beginPath(); g.arc(px, py, rr * (front ? 1.08 : 0.92), 0, Math.PI * 2); g.fill();
+    const who = castNow(), n = who?.names?.A, w = clamp(k * 0.13, 28, 60) * (front ? 1.05 : 0.95);
+    if (!n || !who.flat?.(g, n, px, py - 2, w, w, { hung: true })) { g.fillStyle = gr; g.beginPath(); g.arc(px, py, rr * (front ? 1.08 : 0.92), 0, Math.PI * 2); g.fill(); }
   };
   if (!front) drawP();
   g.strokeStyle = withAlpha(P.disp, 0.85); g.lineWidth = 1.8; g.setLineDash([6, 4]);

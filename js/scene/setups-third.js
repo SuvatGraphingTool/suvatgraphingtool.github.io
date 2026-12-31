@@ -5,7 +5,6 @@
 // number must find its place, or the question is somebody else's.
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
-const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
 const E = (says, vars, f, what, roots) => ({ says, vars, f, what, ...(roots ? { roots } : {}) });
 const F = (of, sym, dir, kind = 'force') => ({ of, sym, kind, dir });
 const at = (t, re) => [...t.matchAll(re)].map((m) => m.index);
@@ -47,4 +46,3 @@ export const THIRD = {
       return { given, asks, of: { m1: 'A', m2: 'B' }, things: [['A', 'particle', 'floor'], ['B', 'particle', 'floor']], arrows: [F('A', 'u1', 'right', 'velocity'), ...(u2 ? [F('B', 'u2', u2 > 0 ? 'right' : 'left', 'velocity')] : [])] };
     } },
 };
-void sin; void cos;

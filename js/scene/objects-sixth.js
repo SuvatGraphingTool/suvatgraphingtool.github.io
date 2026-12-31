@@ -141,6 +141,11 @@ export const SIXTH = {
     ...all(2, (i) => ({ s: 'cyl', r: 0.46, h: 0.12, at: [-1.4 + i * 2.8, 0.46, 0.72], rot: [90, 0, 0], m: 'iron', mirror: 'z' })), ...all(2, (i) => ({ s: 'cyl', r: 0.36, h: 0.125, at: [-1.4 + i * 2.8, 0.46, 0.725], rot: [90, 0, 0], m: 'steel', mirror: 'z' })), ...all(2, (i) => cyl(0.06, 1.7, -1.4 + i * 2.8, 0.46, 0, 'iron', undefined, FACE)), ...all(2, (i) => box(0.5, 0.42, 0.1, -1.4 + i * 2.8, 0.78, 0.9, 'iron', undefined, Z)),
     box(0.14, 0.34, 2.3, 2.47, 1.04, 0, 'paint', '#b8322c', { mirror: 'x' }), ...[1, -1].flatMap((d) => [cyl(0.07, 0.22, d * 2.62, 1.04, 0.86, 'iron', undefined, { ...ALONG, ...Z }), cyl(0.2, 0.05, d * 2.76, 1.04, 0.86, 'steel', undefined, { ...ALONG, ...Z })]),
   ] },
+  // a lump of rock you could throw; a narrow boat for a canal, in metres
+  rock: up([ball(0.3, 0.2, 0.24, 0, 0.1, 0, 'stone', '#8a857c'), ball(0.2, 0.18, 0.2, 0.07, 0.13, 0.03, 'stone', '#98938a'), ball(0.18, 0.14, 0.2, -0.08, 0.09, -0.03, 'stone', '#7d7870')]),
+  barge: { size: [7.6, 1.7, 1.9], parts: [
+    slab([[-3.7, 0.1], [3.1, 0.1], [3.8, 0.75], [3.8, 0.86], [-3.8, 0.8], [-3.8, 0.5]], 1.9, 0, 0, 0, 'paint', '#1f3d5c'), box(7.5, 0.07, 1.96, 0, 0.8, 0, 'paint', '#c8322c'), box(4.4, 0.75, 1.5, -0.9, 1.18, 0, 'paint', '#2f6b4a'), box(4.6, 0.07, 1.62, -0.9, 1.58, 0, 'paint', '#e8dfc6'),
+    ...all(4, (i) => cyl(0.17, 1.53, -2.6 + i * 1.12, 1.2, 0, 'screen', '#22303a', FACE)), ...all(4, (i) => cyl(0.2, 1.51, -2.6 + i * 1.12, 1.2, 0, 'brass', undefined, FACE)), box(1.3, 0.3, 1.2, 2.2, 0.95, 0, 'wood', '#a9794a'), cyl(0.07, 0.4, -2.4, 1.78, 0.3, 'black', '#22252a'), cyl(0.05, 0.25, 3.4, 0.95, 0, 'iron')] },
 };
 
 /* other names for these */

@@ -434,7 +434,7 @@ function circular(f) {
       const bar = K.mesh(new THREE.CylinderGeometry(0.012, 0.012, W, 12), K.M.steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, A.y + 0.04, -0.25); c.add(bar);
       const arm = K.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 10), K.M.steel); arm.rotation.x = Math.PI / 2; arm.position.set(0, A.y + 0.04, -0.125); c.add(arm);
       const hook = K.mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 8), K.M.brass); hook.position.set(0, A.y + 0.02, 0); c.add(hook);
-      const b = K.bob(Math.min(0.09, Math.max(0.04, r * 0.13))), cd = K.cord(0.003); c.add(b, cd.o);
+      const b = named(c, Math.min(0.17, Math.max(0.07, r * 0.26)), { top: true }) || K.bob(Math.min(0.09, Math.max(0.04, r * 0.13))), cd = K.cord(0.003); c.add(b, cd.o);
       // the cone the string sweeps out, faintly, and its axis: the picture the question is named for
       const cone = new THREE.Mesh(new THREE.ConeGeometry(r, f.h, 72, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd666, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }));
       cone.rotation.x = Math.PI; cone.position.set(0, A.y - f.h / 2, 0); c.add(cone);
@@ -553,6 +553,14 @@ function com(f) {
 
 /* ── round a vertical circle: a bob on a string or a rod from a pivot on a stand, a bead on a wire hoop,
    a ball round the inside of a loop, or one over the top of a fixed dome ── */
+/** the thing the question names for a kit's one body, across `size` at most, or null: hung by its top, or its feet to the
+ *  outside of a circle whose track is `round` further out */
+function named(c, size, { top = false, round = 0, real = false } = {}) {
+  const who = castNow(), n = who?.names?.A; if (!n || !who.figure) return null;
+  const f = who.figure(c, n, {}), g = new c.THREE.Group(), k = Math.min(size / Math.max(f.L, f.h), real ? 1 : Infinity); f.o.scale.multiplyScalar(k); f.o.position.y = top ? -f.h * k * 0.5 : round ? -round : -f.h * k * 0.5; g.add(f.o);
+  g.userData.named = true; g.userData.w = f.L * k; return g;
+}
+
 function vcircle(f) {
   const tMax = f.tMax, a = f.a, hold = f.hold, out = !!f.outside, dome = f.ground === 'hemisphere';
   // the centre: a pivot high enough that the circle clears the floor; a dome's own centre on (or a ball's above) the ground
@@ -568,8 +576,8 @@ function vcircle(f) {
     backdrop: big ? 'field' : 'room', mood: big ? 'evening' : undefined, room: { x0: box.xLo - 2.5, x1: box.xHi + 2.5 }, box: { ...box, yLo: 0 },
     cam: { fit: true, frame: 1.02, yaw: 14, pitch: 8, fov: 40, lookY: 0.5, lim: 70 },
     build(c) {
-      const K = c.P, THREE = c.THREE, steel = K.M.steel;
-      const ball = hold === 'bead' ? K.mesh(new THREE.TorusGeometry(br * 0.7, br * 0.42, 14, 28), K.paint(0xd6452f)) : K.bob(br);
+      const K = c.P, THREE = c.THREE, steel = K.M.steel, it = hold === 'bead' || out ? null : named(c, clamp(a * 0.42, 0.12, 2.6), { round: hold === 'inside' ? br : 0, real: hold === 'inside' });
+      const ball = hold === 'bead' ? K.mesh(new THREE.TorusGeometry(br * 0.7, br * 0.42, 14, 28), K.paint(0xd6452f)) : it || K.bob(br);
       c.add(ball);
       // the circle itself, a fine line in its plane, wherever no hoop or loop already draws it
       if (hold === 'string' || hold === 'rod') { const ring = new THREE.Mesh(new THREE.TorusGeometry(a, Math.max(0.003, a * 0.004), 6, 160), new THREE.MeshBasicMaterial({ color: 0xffd666, transparent: true, opacity: 0.4 })); ring.position.set(C.x, C.y, 0); c.add(ring); }
@@ -586,7 +594,7 @@ function vcircle(f) {
       if (hold === 'bead' || hold === 'inside') {
         // a wire hoop, or a steel loop-the-loop track the ball runs round the inside of, held up by the same stand
         const hoop = hold === 'bead' ? K.mesh(new THREE.TorusGeometry(a, Math.max(0.004, br * 0.18), 10, 200), steel)
-          : K.mesh(new THREE.CylinderGeometry(a + br, a + br, br * 4, 160, 1, true), K.matt(0x9aa4ad, { metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }));
+          : K.mesh(new THREE.CylinderGeometry(a + br, a + br, Math.max(br * 4, it ? a * 0.34 : 0), 160, 1, true), K.matt(0x9aa4ad, { metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }));
         if (hold === 'inside') {
           hoop.rotation.x = Math.PI / 2;
           // the loop stands on two splayed feet and a floor plate
@@ -603,7 +611,7 @@ function vcircle(f) {
       const link = hold === 'string' ? K.cord(Math.max(0.003, br * 0.08)) : hold === 'rod' ? K.cord(Math.max(0.006, br * 0.16), steel) : null;
       if (link) c.add(link.o);
       c.live((t) => {
-        const p = P(t); ball.position.set(p.x, p.y, 0);
+        const p = P(t); ball.position.set(p.x, p.y, 0); if (it) it.rotation.z = Math.atan2(p.y - C.y, p.x - C.x) + Math.PI / 2;
         if (link) { const d = Math.hypot(p.x - C.x, p.y - C.y); link.set({ x: C.x, y: C.y, z: 0.02 }, { x: p.x, y: p.y, z: 0 }, hold === 'string' ? Math.max(0, a - d) * 0.6 : 0); }
       });
     },
