@@ -506,7 +506,7 @@ function gateOpen() {
   gateSync();
   if (gateBusy) return;
   $('exp-gate').hidden = true; gatePending = null;
-  document.activeElement?.blur?.(); dirty = true;     // (so that Space is the stage's again, not the hidden button's)
+  hand()?.opened?.(handCtx); document.activeElement?.blur?.(); dirty = true;     // (so that Space is the stage's again, not the hidden button's)
 }
 $('exp-gate').addEventListener('click', gateOpen);
 $('exp-gate').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); gateOpen(); } });
@@ -3469,6 +3469,7 @@ recap = initRecap({
   },
   onOpen: () => { closeResolve(); dirty = true; },
   onClose: () => { dirty = true; },
+  onSize: () => { dirty = true; },          // (the panel under the scene has grown or shrunk, and the scene with it)
   again: () => replay(),
   // Ask Suvat about the experiment that has just run: a written answer from the reader (worker/)
   ask: async (words) => {

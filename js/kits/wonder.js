@@ -61,7 +61,8 @@ function wonderKit(spec) {
     ending(s) {
       return { eyebrow: spec.name, title: s.title, body: s.notes.map((x) => `<p>${x}</p>`).join(''), real: true };
     },
-    recap: (s) => ({ title: s.title, cols: s.cols, units: s.units, beats: s.beats }),
+    // (formula, numbers, answer and then why, a step at a time: the numbers are in the steps, so there is no table of them as well)
+    recap: (s) => ({ title: s.title, because: s.f.because, beats: s.beats.map(({ t, h, say, eq }) => ({ t, h, say, eq })), uses: s.f.uses, asks: s.f.asks }),
   };
 }
 

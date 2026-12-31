@@ -40,7 +40,7 @@ def tube(P, r, m, n=12, closed=False):
         for j in range(n): a, b = i * n + j, i * n + (j + 1) % n; c, d = ((i + 1) % k) * n + j, ((i + 1) % k) * n + (j + 1) % n; F.append((a, b, d, c))
     if not closed: F += [tuple(reversed(range(n))), tuple((k - 1) * n + j for j in range(n))]
     return obj(V, F, m, True)
-def finish(name, objs, rays=48, ground=None):
+def finish(name, objs, rays=48, floor=.25):
     """Join what was made into one thing by material, and shade each vertex by how shut-in it is (Cycles, to vertices)."""
     dg = bpy.context.evaluated_depsgraph_get(); done = []
     for o in objs:
@@ -50,4 +50,4 @@ def finish(name, objs, rays=48, ground=None):
     bpy.context.view_layer.objects.active = done[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = name
     c = o.data.color_attributes.new('ao', 'BYTE_COLOR', 'CORNER'); o.data.color_attributes.active_color = c
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = rays; sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = .22; sc.render.bake.target = 'VERTEX_COLORS'
-    bpy.ops.object.bake(type='AO'); n = len(c.data); A = np.empty(n * 4, np.float32); c.data.foreach_get('color', A); A = A.reshape(-1, 4); A[:, :3] = .25 + .75 * A[:, :3]; c.data.foreach_set('color', A.ravel()); return o
+    bpy.ops.object.bake(type='AO'); n = len(c.data); A = np.empty(n * 4, np.float32); c.data.foreach_get('color', A); A = A.reshape(-1, 4); A[:, :3] = floor + (1 - floor) * A[:, :3]; c.data.foreach_set('color', A.ravel()); return o

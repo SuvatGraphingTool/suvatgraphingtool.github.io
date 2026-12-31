@@ -713,6 +713,12 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
     if (!b || busy) return;
     text.value = b.dataset.q; sync(); submit();
   });
+  // Home's box: a question to try, sent as if it had been typed
+  $('ask-slot').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-try]');
+    if (!b || busy) return;
+    text.value = b.dataset.try; sync(); submit();
+  });
   thread.addEventListener('click', async (e) => {
     const b = e.target.closest('.ask-copy');
     if (!b) return;

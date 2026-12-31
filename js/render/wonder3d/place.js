@@ -48,6 +48,7 @@ function kept(mat, lm, range, mirror) {
       { vec2 q = gl_FragCoord.xy / vec2(${mirror.size}); q.x = 1.0 - q.x; vec2 b = (normal.xz) * 0.012; float fr = 0.05 + 0.60 * pow(1.0 - max(dot(geometryViewDir, geometryNormal), 0.0), 4.0); vec3 m = vec3(0.0); float s = 0.0022;
         m += texture2D(uMirror, q + b).rgb * 0.28; m += texture2D(uMirror, q + b + vec2(0.0, s * 2.0)).rgb * 0.18; m += texture2D(uMirror, q + b - vec2(0.0, s * 2.0)).rgb * 0.18;
         m += texture2D(uMirror, q + b + vec2(s, s * 4.0)).rgb * 0.09; m += texture2D(uMirror, q + b + vec2(-s, -s * 4.0)).rgb * 0.09; m += texture2D(uMirror, q + b + vec2(s * 2.0, 0.0)).rgb * 0.09; m += texture2D(uMirror, q + b - vec2(s * 2.0, 0.0)).rgb * 0.09;
+        m = min(m, vec3(0.42));   // (a window is so bright that its reflection would stand on the boards like a ghost)
         outgoingLight = mix(outgoingLight, m, fr); }
       #include <opaque_fragment>`).replace(/vec2\(uSize\)/g, 'uSize').replace('uniform float uShade;', 'uniform float uShade; uniform vec2 uSize;');
     if (mirror) sh.uniforms.uSize = mirror.px;
