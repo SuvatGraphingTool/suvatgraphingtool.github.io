@@ -13,6 +13,7 @@ import { palette, fitCanvas } from './util.js';
 import { mathText } from '../notation.js';
 import { valueSrc } from './sketch2d.js';
 import { paintScene, kindOf } from './scene2d.js';
+import { pulledIn, pullsOn } from '../scene/pulls.js';
 import { mayBeAnimal, prepare } from './side.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -156,6 +157,16 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     if (!res?.run) { g.fillStyle = P.ball || '#eee'; g.strokeStyle = P.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fill(); g.stroke(); }
     else if (pinned != null) { g.strokeStyle = P.vel; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 9, 0, Math.PI * 2); g.stroke(); }
     if (res?.run) {
+      // (asked for a force: the forces on it, and its acceleration: js/scene/pulls.js)
+      const id = pulledIn(res.scene), tk = Math.min(tt, m.tMax - 1e-3), F = id && pullsOn(res, id, tk), pb = F && res.run.bodies[id].at(tk);
+      if (pb) {
+        const big = Math.max(...F.filter((q) => q.sym !== 'a').map((q) => q.value)), fx = X(pb.p[0]), fy = Y(pb.p[1]), up = F.every((q) => !q.dir[0]);
+        for (const q of F) {
+          const acc = q.sym === 'a', len = Math.min(w, h) * (acc ? 0.14 : 0.06 + (0.14 * q.value) / big), [dx, dy] = q.dir, ox = acc ? (up ? 34 : (-dx * len) / 2) : up ? -16 : 0, oy = acc ? (up ? (dy * len) / 2 : -Math.min(64, h * 0.22)) : up ? 0 : 14, x0 = fx + ox, y0 = fy + oy, x1 = x0 + dx * len, y1 = y0 - dy * len;
+          arrow(g, x0, y0, x1, y1, acc ? P.acc : P.ink, acc && dx ? [6, 4] : null);
+          const s = say(`${q.sym} = ${valueSrc(+q.value.toPrecision(4))} [${acc ? 'm s^-2' : 'N'}]`), right = up ? acc : dx > 0; label(g, s, Math.max(8, Math.min(w - 8, x1 + (up ? (right ? 8 : -8) : dx * 8))), y1, acc ? P.acc : P.ink, right ? 'left' : 'right');
+        }
+      }
       // over a picture the parts are said in a key in the corner — a line of each, dashed or solid — never on the thing
       const key = (s, y, dash) => {
         g.save(); g.strokeStyle = P.vel; g.lineWidth = 2.6; if (dash) g.setLineDash(dash);

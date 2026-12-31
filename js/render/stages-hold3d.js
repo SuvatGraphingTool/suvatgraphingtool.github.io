@@ -91,9 +91,11 @@ export function craneBalance({ v, like, mover, arrowAt, makeObjects }) {
 }
 
 /* ── barges in a line behind a tug, a rope between each and the next ── */
-export function bargeLine({ v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const [n, m, D, a, F, R] = ['n', 'm', 'D', 'a', 'T', 'R'].map((q) => v(q)); if (![n, m, D, a, F, R].every(fin) || n > 5) return null; const S = 5.2, P = 7.6, tMax = 5, far = 5, run = (t) => far * (clamp(t, 0, tMax) / tMax) ** 2, x = (i, t) => -i * P + run(t), big = Math.max(D, F), l = (f) => 0.6 + (1.5 * f) / big;
-  return like('barge-line', tMax, Array.from({ length: n }, (_, i) => mover('ABCDE'[i], i ? '' : T`${n3(m)} [kg]`, tMax, (t) => ({ x: x(i, t), y: 0 }), (t) => ({ x: (2 * far * t) / tMax ** 2, y: 0 }), { second: i > 0, size: { lift: 0.8, r: S / 2, top: 1.3 } })), {
+export function bargeLine({ res, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  // (two unlike: each its own mass and resistance)
+  const two = res?.setup === 'tow_pair', ms = two ? [v('m', 'A'), v('m', 'B')] : null, Rs = two ? [v('R1'), v('R2')] : null, sD = two ? 'P' : 'D';
+  const [n, m, D, a, F, R] = two ? [2, ms[0], v('P'), v('a'), v('T'), Rs[0]] : ['n', 'm', 'D', 'a', 'T', 'R'].map((q) => v(q)); if (![n, m, D, a, F, R].every(fin) || n > 5) return null; const S = 5.2, P = 7.6, tMax = 5, far = 5, run = (t) => far * (clamp(t, 0, tMax) / tMax) ** 2, x = (i, t) => -i * P + run(t), big = Math.max(D, F), l = (f) => 0.6 + (1.5 * f) / big;
+  return like('barge-line', tMax, Array.from({ length: n }, (_, i) => mover('ABCDE'[i], two ? T`${n3(ms[i])} [kg]` : i ? '' : T`${n3(m)} [kg]`, tMax, (t) => ({ x: x(i, t), y: 0 }), (t) => ({ x: (2 * far * t) / tMax ** 2, y: 0 }), { second: i > 0, size: { lift: 0.8, r: S / 2, top: 1.3 } })), {
     backdrop: 'sea', mood: 'day', ruler: false, ink: INK, box: { xLo: -(n - 1) * P - S / 2 - 1, xHi: far + S / 2 + 5.4, yLo: -0.4, yHi: 4.2 }, cam: { fit: true, frame: 1.02, yaw: 16, pitch: 12, fov: 36, lookY: 0.4, lim: 90, lean: 0 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), sea = K.mesh(new THREE.CircleGeometry(160, 64).rotateX(-Math.PI / 2), K.matt(0x3a86a6, { roughness: 0.3 }), false); sea.position.y = 0; c.add(sea); void O;
@@ -101,7 +103,7 @@ export function bargeLine({ v, like, mover, arrowAt, figureOf, makeObjects }) {
       const all = Array.from({ length: n }, (_, i) => hull(i)), tug = figureOf(c, O, 'boat', {}), tg = new THREE.Group(); tug.o.scale.multiplyScalar(4.6 / tug.L); tg.add(tug.o); c.add(tg); const cds = Array.from({ length: n }, () => { const q = K.cord(0.035); c.add(q.o); return q; });
       c.live((t) => { all.forEach((g, i) => { g.position.set(x(i, t), 0.03 * Math.sin(1.7 * t + i), 0); }); tg.position.x = x(0, t) + S / 2 + 4.6; cds.forEach((q, i) => (i ? q.set({ x: x(i - 1, t) - S / 2 + 0.25, y: 0.86, z: 0 }, { x: x(i, t) + S / 2 - 0.3, y: 0.86, z: 0 }) : q.set({ x: x(0, t) + S / 2 - 0.3, y: 0.86, z: 0 }, { x: tg.position.x - 2.2, y: 0.9, z: 0 }))); });
     },
-    forces: (t) => [arrowAt(x(0, t) + S / 2 + 0.1, 1.25, 1, 0, l(D), said('D', D, 'N'), { z: 0.6 }), arrowAt(x(0, t) - S / 2 - 0.05, 1.25, -1, 0, l(F) * 0.5, said('T', F, 'N'), { z: 0.6 }), arrowAt(x(1, t) + S / 2 + 0.05, 1.05, 1, 0, l(F) * 0.5, '', { z: 0.6 }), ...Array.from({ length: n }, (_, i) => arrowAt(x(i, t) - S / 2 + 0.1, 0.12, -1, 0, l(R) * 0.6, i ? '' : said('R', R, 'N'), { z: 1.25 }))],
+    forces: (t) => [arrowAt(x(0, t) + S / 2 + 0.1, 1.25, 1, 0, l(D), said(sD, D, 'N'), { z: 0.6 }), arrowAt(x(0, t) - S / 2 - 0.05, 1.25, -1, 0, l(F) * 0.5, said('T', F, 'N'), { z: 0.6 }), arrowAt(x(1, t) + S / 2 + 0.05, 1.05, 1, 0, l(F) * 0.5, '', { z: 0.6 }), ...Array.from({ length: n }, (_, i) => arrowAt(x(i, t) - S / 2 + 0.1, 0.12, -1, 0, l(two ? Rs[i] : R) * 0.6, two ? said(`R_${i + 1}`, Rs[i], 'N') : i ? '' : said('R', R, 'N'), { z: 1.25 })).filter((q, i) => !two || Rs[i] > 0)],
   });
 }
 const objectWheels = (noun) => /\b(?:car|van|lorry|truck|bus|motorbike|bicycle|taxi|tractor)\b/.test(noun);

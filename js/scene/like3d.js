@@ -40,6 +40,7 @@ import { buildingOf } from '../render/buildings3d.js';
 import { PLACE, placeOf } from '../render/places3d.js';
 import { outside, vantageOf } from './vantage.js';
 import { libraryStand } from './obstacle.js';
+import { massGuessed, pulledIn, pullsOn } from './pulls.js';
 
 /** a speed to one place, or a snail's to two figures: never 0.0 for something that moves */
 const slowly = (x) => (x > 1e-6 && x < 0.095 ? num(+x.toPrecision(2), 5, { trim: true }) : num(x, 1));
@@ -92,7 +93,7 @@ const STREAM = /\b(?:water|foam|oil|steam|hose|squirt|spray)[ -]?(?:jet|stream|s
 const MADE = /^(?:lead|iron|steel|metal|brass|heavy|small|smooth|solid|wooden|glass|copper|large|tiny|light)\s+/;
 /** aircraft that are not aeroplanes, each with a model of its own (js/scene/objects-third.js) */
 export const OTHER_CRAFT = /helicopter|chopper|biplane|triplane|spitfire|microlight|paraglider|hang[- ]?glider|concorde|airship|zeppelin|blimp/;
-const OWN = /\b(apple|banana|egg|coconut|orange|lemon|coin|brick|hammer|barrel|tyre|bowling ball|rugby ball|melon|watermelon|pumpkin|balloon|rocket|missile|firework|bucket|ladder|ice cream van|ice-cream van|(?:delivery |transit |post |white |removal )?van|jet[- ]?ski|cable[- ]car|ambulance|(?<!toy )tractor|fire (?:engine|truck)|roller[- ]?coaster(?: car| carriage)?|coaster car|jelly bab(?:y|ie)|van de graaff(?: generator)?|(?:plane|concave|convex) mirror|(?:electric|ceiling|desk) fan|record player|roast(?:ed)? chicken|gravy boat|bus stop|aircraft carrier|(?:cruise|container|battle|war|pirate|viking|sailing|cargo) ?ship|galleon|ghost train|train set|monster truck|formula (?:one|1) car|f1 car|racing car|limousine|limo|hearse|camper ?van|disco ball|steel ball[- ]bearing|ball[- ]bearing|milk float|vacuum cleaner|garden gnome|trainer|(?:bar of )?soap|chocolate bar|gold bar|bar of chocolate|bar of gold|pencil|branch|twig|roof tile|chess piece|hovercraft|air ?ship|zeppelin|space ?ship|unicorn|gorilla|bat|walking stick|skateboard)s?$/;
+const OWN = /\b(apple|banana|egg|coconut|orange|lemon|coin|brick|hammer|barrel|tyre|bowling ball|rugby ball|melon|watermelon|pumpkin|balloon|rocket|rocket (?:sledge|sled|car)|jet car|missile|firework|bucket|ladder|ice cream van|ice-cream van|(?:delivery |transit |post |white |removal )?van|jet[- ]?ski|cable[- ]car|ambulance|(?<!toy )tractor|fire (?:engine|truck)|roller[- ]?coaster(?: car| carriage)?|coaster car|jelly bab(?:y|ie)|van de graaff(?: generator)?|(?:plane|concave|convex) mirror|(?:electric|ceiling|desk) fan|record player|roast(?:ed)? chicken|gravy boat|bus stop|aircraft carrier|(?:cruise|container|battle|war|pirate|viking|sailing|cargo) ?ship|galleon|ghost train|train set|monster truck|formula (?:one|1) car|f1 car|racing car|limousine|limo|hearse|camper ?van|disco ball|steel ball[- ]bearing|ball[- ]bearing|milk float|vacuum cleaner|garden gnome|trainer|(?:bar of )?soap|chocolate bar|gold bar|bar of chocolate|bar of gold|pencil|branch|twig|roof tile|chess piece|hovercraft|air ?ship|zeppelin|space ?ship|unicorn|gorilla|bat|walking stick|skateboard)s?$/;
 /** What a body is drawn as: { family, sprite } (sprite: the 3D stage's own mover, or 'none' when the course builds it). */
 export function familyOf(noun, { swings = false, look = null } = {}) {
   const n = String(noun || '').trim(), lo = n.toLowerCase();
@@ -141,7 +142,7 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
   const camel = one.replace(/\s+(\w)/g, (_, c) => c.toUpperCase());
   const s0 = figureOf3(camel);
   if (s0 !== 'parcel' && camel !== n) return familyOf(camel, { swings, look });
-  if (figureOf3(n) === 'parcel' && (/ball$/.test(one) || PLAIN.test(one))) return { family: 'ball', sprite: /^(golf)/.test(one) ? 'golfBall' : /^(tennis|squash)/.test(one) ? 'tennisBall' : /^(cricket|base|hockey|rounders)/.test(one) ? 'cricketBall' : /^(basket|net)/.test(one) ? 'basketball' : PLAIN.test(one) ? 'shot' : 'football' };
+  if (figureOf3(n) === 'parcel' && (/ball$/.test(one) || PLAIN.test(one))) return { family: 'ball', sprite: /^(golf)/.test(one) ? 'golfBall' : /^(tennis|squash)/.test(one) ? 'tennisBall' : /^(cricket|base|hockey|rounders)/.test(one) ? 'cricketBall' : /^(basket|net)/.test(one) ? 'basketball' : PLAIN.test(one) || /^(?:wrecking|demolition|iron|steel|lead|metal|cannon)/.test(one) ? 'shot' : 'football' };
   const s = figureOf3(n);
   if (s === 'parcel') {
     // an ordinary thing: built from its parts (js/scene/objects.js), or as the reader described it
@@ -160,6 +161,7 @@ const WHICH = [
   [/^(knight|jockey|cowboy|cowgirl|rider|horse ?rider|horsem[ae]n|horsewom[ae]n|highwaym[ae]n|cavalry\w*|polo player|showjumper)s?$/, /\bhorse(?:back|s)?\b|\bpon(?:y|ies)\b|gallop|joust|canter/, 'horse'],
   [/^(genie|aladdin|jasmine|djinn|magician|wizard|prince|princess|person|man|woman|boy|girl)$/, /\b(magic|flying) carpet\b/, 'genie on a carpet'],
   [/^(witch|wizard|warlock|sorcerer|sorceress|magician)$/, /broom/, 'witch'],
+  [/^cart$/, /\b(?:horses?|pony|ponies|donkey|ox|oxen|mule|farm\w*|hay|market|village|cobble[sd]?)\b/, 'cart'],
   [/^(trolley|cart)$/, /shop|supermarket|grocer|car ?park|aisle|checkout|push(?:es|ed|ing)? (?:a|the|his|her) (?:loaded |full |heavy )?(?:trolley|cart)\b(?![^]*\b(?:runway|laboratory|track|collid|plunger))/, 'shopping trolley'], [/^(trolley|cart)$/, /./, 'dynamics trolley'],
   [/^(car|cart|carriage|train|truck|roller ?coaster)$/, /roller ?coaster|big dipper|theme park|fairground/, 'roller coaster car'],
 ];
@@ -354,7 +356,7 @@ export function sceneLike(result, { title = '' } = {}) {
       pos, vel, zAt: (t) => pos(t).z, speed(t) { const v = vel(t); return Math.hypot(v.x, v.y, v.z); },
       face: facer(segs, fam.family),
       flight: fly ? [fly.t0, Math.min(fly.t1, tMax)] : null,
-      drives: segs[0]?.kind === 'drive' && segs.every((s) => s.kind === 'drive' || s.kind === 'wait'),
+      drives: (segs[0]?.kind === 'drive' || segs[0]?.kind === 'wait' && !T.start?.in && !T.start?.hangs && !fin(T.start?.air) && segs.some((s) => s.kind === 'drive')) && segs.every((s) => s.kind === 'drive' || s.kind === 'wait'),   // (one that waits, then sets off, drives too)
       segs,
     };
     const sz = sizeFor(fam.family, o); if (sz) b.size = sz;
@@ -395,9 +397,9 @@ export function sceneLike(result, { title = '' } = {}) {
       b.size = { ...b.size, dx: k * N.dx, lift: N.lift, top: N.top };
     }
     if (fam.family === 'person' && fly) b.ay = -g;
-    if (fin(T.mass)) b.kg = T.mass;
+    if (fin(T.mass) && !massGuessed(result, T.id)) b.kg = T.mass;   // (a mass the scene had to say itself stands beside the picture, not on it)
     // a ball at its own size where the scene is small enough to see it (the stage draws balls larger than life across a field)
-    if (fam.family === 'ball' && REAL[fam.sprite]) b.ballR = REAL[fam.sprite];
+    if (fam.family === 'ball' && REAL[fam.sprite]) b.ballR = /^(?:wrecking|demolition) ball$/i.test(String(noun)) ? 0.5 : REAL[fam.sprite];
     return b;
   });
   const byKey = Object.fromEntries(bodies.map((b) => [b.key, b]));
@@ -693,7 +695,8 @@ export function sceneLike(result, { title = '' } = {}) {
     const q = [];
     const add = (x0, x1, y0, y1, z0 = -1, z1 = 1) => q.push({ x0, x1, y0, y1, z0, z1 });
     for (const c of cranes) add(c.xm - c.counter - 1, c.pivot[0] + 1.5, c.yb, c.yTop + 5.5, c.zm - 2, 1);
-    for (const b of bodies) { const p0 = b.pos(0), r = b.family === 'plane' ? 22 : b.size?.r || 0.3; add(p0.x - r, p0.x + r, p0.y - (b.family === 'plane' ? 6 : r), p0.y + (b.family === 'plane' ? 14 : b.size?.top || 0.6)); }
+    // (a plane opens at a third of the picture's width, the sky round it — not so close the camera is in its wing)
+    for (const b of bodies) { const p0 = b.pos(0), r = b.family === 'plane' ? 70 : b.size?.r || 0.3; add(p0.x - r, p0.x + r, p0.y - (b.family === 'plane' ? 30 : r), p0.y + (b.family === 'plane' ? 22 : b.size?.top || 0.6)); }
     return q;
   })();
   const lead = 0.35;
@@ -800,7 +803,7 @@ export function sceneLike(result, { title = '' } = {}) {
     // (a long run along the level — a chase, a car getting up to speed: the camera goes along with whoever is moving, close
     // enough to see them, drawing in as one catches the other; the scale along the ground goes past under them)
     if (running) {
-      const at1 = clamp(t, 0, tMax), xs = bodies.flatMap((b) => { const r = b.size?.r || 0.6; return [at1, Math.min(at1 + 0.3, tMax)].flatMap((q) => { const x = b.pos(q).x; return [x - r, x + r]; }); }), lo1 = Math.min(...xs), hi1 = Math.max(...xs), x0 = bodies[0].pos(at1).x, r0 = running * 0.62, near = 1 - smooth(running * 6, running * 14, hi1 - lo1), lo = near >= 1 ? lo1 : (x0 - r0) * (1 - near) + lo1 * near, hi = near >= 1 ? hi1 : (x0 + r0) * (1 - near) + hi1 * near,   // (two trains kilometres apart: with the first, until the other comes into sight)
+      const at1 = clamp(t, 0, tMax), xs = bodies.flatMap((b) => { const r = b.size?.r || 0.6; return [at1, Math.min(at1 + 0.3, tMax)].flatMap((q) => { const xn = b.pos(at1).x, x = xn + clamp(b.pos(q).x - xn, -0.4 * running, 0.4 * running); return [x - r, x + r]; }); }), lo1 = Math.min(...xs), hi1 = Math.max(...xs), x0 = bodies[0].pos(at1).x, r0 = running * 0.62, near = 1 - smooth(Math.max(running * 6, 170), Math.max(running * 14, 380), hi1 - lo1), lo = near >= 1 ? lo1 : (x0 - r0) * (1 - near) + lo1 * near, hi = near >= 1 ? hi1 : (x0 + r0) * (1 - near) + hi1 * near,   // (two trains kilometres apart: with the first, until the other comes into sight)
         w = Math.max((hi - lo) * 1.12, running), m = (lo + hi) / 2 + w * 0.06, h = Math.max(...bodies.map((b) => b.size?.top || 1.8));
       B = { ...B, x0: m - w / 2, x1: m + w / 2, y0: F.y0, y1: F.y0 + h * 1.15 };
     }
@@ -847,18 +850,20 @@ export function sceneLike(result, { title = '' } = {}) {
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
   // (a plane seen from far enough off to take in its drop is drawn larger than life too, up to a point: a twentieth of the width)
-  for (const b of bodies) if (b.family === 'plane' && b !== grounded) b.drawScale = clamp((frameH * 1.6 * 0.08) / 17, 2.2, 9);
+  for (const b of bodies) if (b.family === 'plane' && b !== grounded) { b.drawScale = clamp((frameH * 1.6 * 0.08) / 17, 2.2, 9); b.size = { ...b.size, top: 4.4 * b.drawScale }; }   // (its name over it as it is drawn, not on its side)
   // (one on the runway is an airliner at its own size, 37.6 m long, its name over its fin)
   if (grounded) { const light = /propell?er|light|cessna|prop\b|small|glider|trainer/.test(grounded.noun.toLowerCase()); grounded.size = light ? { lift: 3.2, r: 5, top: 3 } : { lift: 7, r: 19, top: 12.5 }; grounded.airliner = true; grounded.light = light; }
   // (in a long run what is far off is drawn larger than life, to three times, and comes down to its own size as the frame draws in)
   if (running) for (const b of bodies) if (['object', 'creature', 'person'].includes(b.family) && !b.rider) { const long = b.family === 'creature' ? (creatureOf(b.noun) || creatureOf('goat')).long : 9, wee = long < 0.7, len = wee ? long : Math.max(0.4, b.family === 'person' ? 1.2 : (b.obj ? b.obj.size[0] : (b.size?.r || 0.6) * 1.4)); b.vscale = 1; b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * (long < 0.2 ? 0.06 : 0.075)) / len, 1, wee ? 14 : 3); }; }
+  // (cars a long way apart on one road: larger than life while the frame is wide, their own size once they are close)
+  if (running) for (const b of bodies) if (['car', 'lorry', 'bus', 'motorbike'].includes(b.family) && bodies.length > 1 && !b.rides) { const long = 2 * (b.size?.r || 2.3); b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * 0.085) / long, 1, 3); }; }
   const sub = bodies[0];
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   // (an ordinary thing out in the open, seen from far off, is drawn larger than life as far as it must be to be seen; in a room it is its own size, near enough)
   for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? 0.075 : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? (/^flying/.test(String(b.bird || '')) ? 0.2 : 0.14) : onSlope(b) ? 0.13 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : big < 0.12 ? 3.2 : big < 0.22 ? 2.4 : 1.7) : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
   // (a block on its own: never under a sixteenth of the picture's height)
-  if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * (onSlope(sub) ? 0.065 : 0.05)) / sub.side, 1, onSlope(sub) ? 3 : 1.8);   /* (big enough to read, never a crate wider than the slope's own track) */ sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
+  if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * (onSlope(sub) ? 0.065 : 0.05)) / sub.side, 1, onSlope(sub) ? (indoor ? 1.5 : 3) : 1.8);   /* (big enough to read, never a crate wider than the slope's own track) */ sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
   for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : b.by ? 3.6 : b.flight ? 2.2 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
   // (and somebody flung a long way: seen from far off, to twice their size)
@@ -978,6 +983,17 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a ruler reads from where the flight begins, so the range is read off it: thrown from a window 27 m along, its 0 is there)
   const flier = bodies.filter((b) => b.flight).sort((p, q) => p.flight[0] - q.flight[0])[0], rulerX0 = flier ? flier.pos(flier.flight[0]).x : 0;
 
+  // asked for a force: every force on it, drawn where it acts, and its acceleration (js/scene/pulls.js)
+  const pulled = byKey[pulledIn(S)], forces = pulled && !(W.name === 'space') && pullsOn(result, pulled.key, pulled.t0 + 1e-3) ? (t) => {
+    const F = pullsOn(result, pulled.key, clamp(t, pulled.t0 + 1e-3, Math.max(pulled.t0 + 1e-3, pulled.tEnd - 1e-3))); if (!F) return [];
+    const p = pulled.pos(t), s = pulled.size, top = s.top || 1, big = Math.max(...F.filter((q) => q.sym !== 'a').map((q) => q.value)), z = (p.z || 0) + (pulled.family === 'lift' ? 1.2 : 0);
+    const up = F.every((q) => !q.dir[0]), side = Math.min(s.r || 1, frameH * 0.12), span = pulled.family === 'lift' ? Math.min(frameH, top * 3.4) : frameH, long = (q) => span * (up ? 0.03 + (0.085 * q.value) / big : 0.07 + (0.13 * q.value) / big), said = (q) => T`${q.sym} = ${num(q.value, q.value < 10 ? 3 : 0, { trim: true })} ${q.sym === 'a' ? '[m s^-2]' : '[N]'}`;
+    return F.map((q) => {
+      const [dx, dy] = q.dir, L = q.sym === 'a' ? span * 0.12 : long(q), at = q.sym === 'a' ? (up ? [side * 1.5, top * 0.5 - (dy * L) / 2] : [-(dx * L) / 2, top + frameH * 0.16]) : up ? (dy > 0 ? [-side * 0.3, top * 0.84] : [-side * 0.3, top * 0.42]) : [dx * (s.r || 1), Math.min(top * 0.3, frameH * 0.2)];
+      return { x: p.x + at[0], y: p.y + at[1], z, dx: dx * L, dy: dy * L, label: said(q), ...(q.sym === 'a' ? { hue: 'acc' } : {}) };
+    });
+  } : null;
+
   return {
     kind: 'lab', any3: true, kit3: 'scene', id: `scene:${title || order.join('+')}`, tMax, bodies, units: ['m'], title, moments,
     scene: {
@@ -990,7 +1006,7 @@ export function sceneLike(result, { title = '' } = {}) {
       // (and along a runway the air is clear: from the approach, 50 m up, the threshold, its lights and the PAPI are plain,
       // and the far end is still there)
       fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
-      arrows: { max: 0.16, label: true },
+      arrows: { max: 0.16, label: true }, ...(forces ? { forces } : {}),
       ink: { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
       follow: [subject],
       ...(indoor ? { room: plan.room } : {}),
@@ -1129,7 +1145,11 @@ function overScene(g, t, o, plan, bodies) {
     }
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3) dim([prev.to[0], s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - prev.to[0]), { side: 1, z: 0.62 });
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3 && fin(prev.mu) && prev.mu > 0 && !(s.mu > 0)) { const m = at((prev.to[0] + s.from[0]) / 2, s.from[1], 0.62); if (m.seen) L.add('smooth floor', m.x, m.y + 44, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 30 }); }
+    // (a gap jumped — a river, a ditch, a canyon: how wide it is, across it at the level it is jumped from)
+    if (s.piece === 'gap' && fin(s.length) && s.length >= 1 && !plan.untold?.(s.length)) dim([s.from[0], s.from[1] + 0.15], [s.from[0] + s.length, s.from[1] + 0.15], metres(s.length), { side: -1, z: 2.5 });
     // (off a table or a bench indoors: how high its edge is, from the floor, beside the edge it falls from)
+    // (and outdoors, what the question gives: a cliff's, a bridge's, a castle wall's height down its face, a bank's drop beside it)
+    if ((s.piece === 'cliff' || (s.piece === 'drop' && !plan.indoor)) && fin(s.height) && s.height >= 1 && s.edge && s.foot && !plan.untold?.(s.height) && !(plan.bars || []).some((q) => Math.abs(q.y1 - q.y0 - s.height) < 0.5)) { const x = s.edge[0] + (s.piece === 'cliff' ? -Math.max(0.6, s.height * 0.03) : 0.4); dim([x, s.foot[1]], [x, s.edge[1]], metres(s.height), { side: 1, z: s.piece === 'cliff' ? Math.max(2, s.height * 0.08) : 2.5 }); }
     if (s.piece === 'drop' && plan.indoor && fin(s.height) && s.height < 3 && s.edge && s.foot && !plan.untold?.(s.height)) dim([s.edge[0] + 0.06, s.foot[1]], [s.edge[0] + 0.06, s.edge[1]], metres(s.height), { side: 1, z: 0.72 });
     if (s.piece === 'box' && fin(s.height)) {
       if (s.id !== 'face' && !plan.untold?.(s.height)) dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
@@ -1175,7 +1195,7 @@ function overScene(g, t, o, plan, bodies) {
       const th0 = (() => { const q = b.pos(sw[0].t0); return Math.atan2(q.x - l.pivot[0], l.pivot[1] - q.y); })();
       // (shown while the swing is setting off, gone once it has left it: a stale angle points at nothing)
       const s0 = sw[0], fade = 1 - smooth(s0.t0 + (Math.min(s0.t1, plan.tMax) - s0.t0) * 0.35, s0.t0 + (Math.min(s0.t1, plan.tMax) - s0.t0) * 0.7, t);
-      if (Math.abs(th0) > 0.08 && fade > 0.02) {
+      if (Math.abs(th0) > 0.08 && fade > 0.02 && !l.noAngle) {
         const Rr = l.L * 0.3, arc = []; for (let i = 0; i <= 16; i++) { const th = (th0 * i) / 16; arc.push(at(l.pivot[0] + Rr * Math.sin(th), l.pivot[1] - Rr * Math.cos(th), l.pivot[2] || 0)); }
         const vert = [at(l.pivot[0], l.pivot[1], l.pivot[2] || 0), at(l.pivot[0], l.pivot[1] - Rr * 1.4, l.pivot[2] || 0)];
         shadowed(() => { line(vert, { width: 1.4, dash: [4, 4], alpha: 0.8 * fade }); line(arc, { width: 2, alpha: fade }); });

@@ -27,7 +27,7 @@ export const THIRD = {
       const by = (i) => raw.slice(Math.max(0, i - 40), i).match(/\b(?:[B-Z]|A(?= (?:of|has|with|and|is)\b|,))(?![\w’'])/g)?.at(-1), pair = /\b([A-Z]) and ([A-Z])\b(?:[^.]|[.](?=[0-9]))*\bmass(?:es)?\b/.exec(raw), l0 = pair ? pair[1] : by(M[0]), l1 = pair ? pair[2] : by(M[1]);
       const speeds = V.map((i) => ({ i, v: q.take('speed') })), rest = STILL.test(t);
       // a speed after the word that says "after" is one after the collision; the rest are before it
-      const cut = (() => { const w = /[.;,]\s*(?:immediately |just )?after (?:the|their|this) (?:collision|impact)/.exec(t); if (w) return w.index; const m = /[.;,]\s*(?:immediately |just )?(?:after|as a result|following)|\b(?:rebounds?|bounces? back|then moves?|moves? off|recoils?)\b/.exec(t.slice(Math.max(0, hit))); return m ? Math.max(0, hit) + m.index : Infinity; })();
+      const cut = (() => { const w = /[.;,]\s*(?:immediately |just )?after (?:the|their|this) (?:collision|impact)/.exec(t); if (w) return w.index; const m = /[.;,]\s*(?:immediately |just )?(?:after|as a result|following)|\b(?:rebounds?|bounces? back|then moves?|moves? off|recoils?|carries on|continues?|goes on|keeps (?:going|moving|rolling)|slows (?:down )?to)\b/.exec(t.slice(Math.max(0, hit))); return m ? Math.max(0, hit) + m.index : Infinity; })();
       const pre = speeds.filter((s) => s.i < cut), post = speeds.filter((s) => s.i >= cut); if (!pre.length || pre.length > 2 || post.length > 1) return null;
       let u1 = pre[0].v, u2, one = m1, two = m2;
       if (pre.length === 1) { if (!rest) return null; const r = t.search(STILL), near = (l0 && l1 && l0 !== l1 ? { [l0]: 0, [l1]: 1 }[raw.slice(Math.max(0, r - 26), r).match(/\b[A-Z]\b/g)?.at(-1)] : undefined) ?? (Math.abs(M[0] - r) < Math.abs(M[1] - r) && r < pre[0].i ? 0 : 1); if (near === 0) { one = m2; two = m1; } u2 = 0; }
@@ -43,7 +43,7 @@ export const THIRD = {
         const back = /\b(?:rebounds?|bounces? back|(?:moves?|travels?|goes|is moving|is travelling) (?:straight )?back(?:wards)?|recoils?|opposite direction|reversed?)\b/.test(t.slice(cut)); given[who ? 'v2' : 'v1'] = (back && !who ? -1 : 1) * post[0].v;
       } else if (!fin(e)) {
         // (it stops where it hit, and the other goes on)
-        if (!/\b(?:and|then|which|it|[ap]) (?:immediately |then )?(?:stops|comes to rest|is brought to rest|is stationary|is at rest|stops dead)\b/.test(t.slice(hit)) || u2 !== 0) return null; given.v1 = 0;
+        if (!/\b(?:and|then|which|it|[ap]|first(?: [a-z]+)?) (?:immediately |then )?(?:stops|comes to rest|is brought to rest|is stationary|is at rest|stops dead)\b/.test(t.slice(hit)) || u2 !== 0) return null; given.v1 = 0;
       }
       const asks = [!fin(given.v1) && (fin(e) || !post.length || !fin(given.v1)) && 'v1', !fin(given.v2) && 'v2', !fin(e) && /restitution/.test(t) && 'e', /impulse/.test(t) && 'I'].filter(Boolean);
       return { given, asks, of: { m1: 'A', m2: 'B' }, things: [['A', 'particle', 'floor'], ['B', 'particle', 'floor']], arrows: [F('A', 'u1', 'right', 'velocity'), ...(u2 ? [F('B', 'u2', u2 > 0 ? 'right' : 'left', 'velocity')] : [])] };

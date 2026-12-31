@@ -207,6 +207,9 @@ export function buildCourse(c, plan) {
   // offside edge), the central reservation round mid, carriageway B (the other way) from B0 to B1, towards the camera;
   // the crash barriers at far (beyond A's hard shoulder) and near (beyond B's)
   const HW = { lanes: 3, laneWidth: 3.65, centralBarrier: true, hardShoulder: true, crashBarrier: true, signs: true, lighting: true, traffic: 'light', ...(plan.road?.hw || {}) };
+  // (driving −x the motorway is turned end for end about the middle of the motion, so that the vehicle's carriageway,
+  // keeping left, is the near one: its hard shoulder by the camera, what goes out of its left side coming towards it)
+  const mwBack = plan.road?.kind === 'motorway' && things.some((b) => b.drives && b.vel(b.t0 + 0.01).x < -1e-6);
   const MW = (() => { const n = HW.lanes, lane = HW.laneWidth, sh = HW.hardShoulder ? 3.3 : 0.6, res = HW.centralBarrier ? 1.45 : 1.0, A1 = -lane / 2, A0 = A1 + n * lane, mid = A0 + res, B0 = mid + res, B1 = B0 + n * lane; return { n, lane, sh, A1, A0, mid, B0, B1, far: A1 - sh - 0.6, near: B1 + sh + 0.6 }; })();
   // (how far back from its straight line a cliff's edge bends, along it: the coast curving back to the land each side of the motion)
   const coastBend = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
@@ -267,6 +270,14 @@ export function buildCourse(c, plan) {
       { const a = inrun[inrun.length - 1], p = out[0], b = out[1]; if (b) { const s1 = (p[1] - a[1]) / Math.max(p[0] - a[0], 1e-9), s2 = (b[1] - p[1]) / Math.max(b[0] - p[0], 1e-9); if (s2 < s1 - 0.15) brows.push({ x: p[0], y: p[1], s1, s2 }); } }
       L.brows = brows;
       L.pts = core; L.hill = true;   // (built once, however often the course is: the trees, the net and the tracks stand on this land, not on the bare line under it)
+    }
+    // a river the course jumps: its banks slope down to the water, grassed, not walls of earth; the far bank at its
+    // own height (the engine's step up to the near bank's level and down again at its edge is no wall at all)
+    if (!L.snow && !L.banked) for (const g of (plan.shapes || []).filter((q) => q.piece === 'gap' && /river|stream|brook|canal|ditch/.test(q.is || '') && q.depth > 0.3)) {
+      const x0 = g.from[0], x1 = x0 + g.length, yT = g.from[1], yB = yT - g.depth, yF = Math.min(yT, along(core, x1 + 0.6));
+      const r0 = Math.min((yT - yB) * 1.15, g.length * 0.3), r1 = Math.min((yF - yB) * 1.15, g.length * 0.3);
+      core = [...core.filter((q) => q[0] < x0 - 1e-6), [x0, yT], [x0 + r0, yB], [x1 - r1, yB], [x1, yF], ...core.filter((q) => q[0] > x1 + 1e-6)];
+      L.pts = core; L.banked = true;
     }
     const pts = [[core[0][0] - BIG, core[0][1]], ...core, [core[core.length - 1][0] + BIG, core[core.length - 1][1]]].map(([x, y]) => [x, y < 1e-6 ? -0.08 : y]);
     // rows across: close together near the motion, further apart towards the horizon
@@ -344,7 +355,8 @@ export function buildCourse(c, plan) {
   const pieces = () => (madePieces ??= makePieces({ THREE, c, std, mesh, at, rbox, matt, paint, group, byKey, plan, groundAt, objects: smalls(), tex: texOf, vehicle: (of, color) => (/bus|coach/.test(of) ? coach(THREE, { L: 10, H: 3, color }).o : /lorr|truck/.test(of) ? lorry(8, 3.2, {}).o : sedan(THREE, { color }).o) })); let madePieces = null;
   if (plan.pieces?.length) pieces().build(plan.pieces);
   if (plan.building) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build(plan.building); if (q) c.add(q); }
-  if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
+  if (plan.stand && plan.stand.h > 6 && /\b(castle|city|fortress|town) walls?\b|\b(battlements?|ramparts?|fort(ress)?)\b/.test(plan.stand.what || '')) castleWall(plan.stand);
+  else if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
 
   /* ── the pieces of the course ──────────────────────────────────────────────── */
   for (const s of plan.shapes || []) {
@@ -819,11 +831,12 @@ export function buildCourse(c, plan) {
     if (plan.road?.kind === 'motorway') {
       // the verges of a motorway: mown grass beyond each crash barrier, a cutting's bank rising behind the near one, a
       // post-and-rail boundary fence along the far one; nothing wild grows between the two
-      mown(MW.near + 0.3, MW.near + 4); mown(MW.far - 4, MW.far - 0.3); bare.push([MW.far - 12, MW.near + 6]);
+      const O = mwBack ? { far: -MW.near, near: -MW.far } : MW;   // (turned end for end: its far edge is where the other carriageway's was)
+      mown(O.near + 0.3, O.near + 4); mown(O.far - 4, O.far - 0.3); bare.push([O.far - 12, O.near + 6]);
       const post = planks(0.2, 1, 0x7d6448), rail = planks(2, 0.2, 0x8a6e50);
-      for (let x = Math.ceil(xa / 3) * 3; x < xb; x += 3) c.add(at(rbox(0.12, 1.3, 0.12, 0.01, post), x, 0.65, MW.far - 6));
-      for (const y of [0.55, 1.05]) c.add(at(rbox(L, 0.12, 0.04, 0.01, rail), xm, y, MW.far - 6));
-      bare.farm = MW.far - 12;
+      for (let x = Math.ceil(xa / 3) * 3; x < xb; x += 3) c.add(at(rbox(0.12, 1.3, 0.12, 0.01, post), x, 0.65, O.far - 6));
+      for (const y of [0.55, 1.05]) c.add(at(rbox(L, 0.12, 0.04, 0.01, rail), xm, y, O.far - 6));
+      bare.farm = O.far - 12;
       return bare;
     }
     // (an airfield: mown grass from the far side of its terminal to well this side of the runway, nothing grown on it; the farmland beyond)
@@ -1949,7 +1962,13 @@ export function buildCourse(c, plan) {
       for (let k = -7; k <= 7; k++) if (Math.abs(k) > 2) app.push([th - 300, 1.5, z0 + k * 1.5]);
       glows(app, 0xfff6e6, 5);
       const stands = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 1, 6), std({ color: 0xe8642a, roughness: 0.7 }), 30), M4 = new THREE.Matrix4(), Sc = new THREE.Vector3(1, 1, 1), Q = new THREE.Quaternion(), V = new THREE.Vector3();
-      for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; stands.setMatrixAt(i, M4.compose(V.set(th - d, h / 2, z0), Q, Sc.set(1, h, 1))); } g.add(stands);
+      for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; stands.setMatrixAt(i, M4.compose(V.set(th - d, h / 2, z0), Q, Sc.set(2, h, 2))); } g.add(stands);
+      // (by day they are their frames: a grey bar across each mast that the five lamps sit on, and the long crossbar at
+      // 300 m — a line of them reaching out of the grass towards the plane, which reads as the way in to a runway)
+      { const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.2, 5.4), std({ color: 0x6a6e72, metalness: 0.4, roughness: 0.5 }), 31);
+        for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; bars.setMatrixAt(i, M4.compose(V.set(th - d, h + 0.02, z0), Q, Sc.set(1, 1, 1))); }
+        bars.setMatrixAt(30, M4.compose(V.set(th - 300, 1.52, z0), Q, Sc.set(1, 1, 22.6 / 5.4))); g.add(bars);
+        for (const sz of [-1, 1]) for (const k of [4.5, 10.5]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.5, 6), std({ color: 0xe8642a, roughness: 0.7 })); m.position.set(th - 300, 0.75, z0 + sz * k); g.add(m); } }
       // (the centre line's flush lights, every 15 m: seen only at night)
       if (night) { const cl = []; for (let x = th + 15; x < x1; x += 15) cl.push([x, -0.3, z0]); glows(cl, 0xfffaf0, 2.2); }
       // the PAPI: four boxes on the left of the approach beside the aiming point, two showing white and two red to a plane on the glide path
@@ -2232,6 +2251,7 @@ export function buildCourse(c, plan) {
       const car = sedan(THREE, { color: col }), o = group(car.o); o.rotation.y = dir < 0 ? Math.PI : 0; g.add(o);
       c.live((t) => { const x = xs + dir * v * t; o.position.set(x, 0, z); if (car.spin) car.spin(dir * x); });
     }
+    if (mwBack) { g.position.set(plan.box.xLo + plan.box.xHi, 0, 0); g.rotation.y = Math.PI; }   // (end for end about the motion's middle: x → its mirror, z → −z)
     return g;
   }
   /** A railway along x: ballast, timber sleepers every 0.65 m, two steel rails at standard gauge on chairs. */
@@ -2285,6 +2305,7 @@ export function buildCourse(c, plan) {
     const reach = (m, a, q) => { dv.set(q[0] - a[0], q[1] - a[1], q[2] - a[2]); const L = dv.length(); m.position.set(...a); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(yA, dv.normalize()); };
     c.live((t) => {
       const p = b.pos(t), f = b.face(t);
+      if (b.vscaleAt && !hung) g.scale.setScalar(b.vscaleAt(t));
       g.position.set(p.x, p.y, p.z); turn(g, hung ? { dir: f.dir, rz: 0 } : f);   // (hung from four slings it stays level, and falls so)
       // (parked side on, its window to where the throw goes: turned about the window, which stays where the engine has it)
       if (b.parked) { g.position.set(b.parked.x, p.y, b.parked.z); g.rotation.set(0, b.parked.turn, 0); }
@@ -2302,7 +2323,7 @@ export function buildCourse(c, plan) {
   }
   function vehicle(b, v) {
     c.add(v.o);
-    c.live((t) => { const p = b.pos(t), f = b.face(t); v.o.position.set(p.x, p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
+    c.live((t) => { const p = b.pos(t), f = b.face(t); if (b.vscaleAt) v.o.scale.setScalar(b.vscaleAt(t)); v.o.position.set(p.x, p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
   }
 
   /** A train: an open wagon (its floor 1.2 m up, where the one who rides it stands), a locomotive ahead, a wagon behind. */
@@ -2344,6 +2365,55 @@ export function buildCourse(c, plan) {
   }
 
   /** The gun a cannonball leaves: its muzzle where the flight begins, its barrel along the way it sets off. */
+  /** A castle fired from: the gun tower whose walk is the edge, square at the front corner with a low breastwork on the
+   * side towards the camera (so the gun on it is seen) and merlons on its face with an embrasure the shot leaves through;
+   * behind it the curtain wall along the line of the shot, its battlements facing the camera, a round tower half way, and
+   * the keep at the back with its turrets and its flag — a castle's front, not a slab seen end on. */
+  function castleWall({ x, h }) {
+    const g = group(), dir = 1, stoneT = T.stone ? T.stone() : null;
+    const stone = (tone = 0xcfc5b2) => std({ ...(stoneT ? { map: stoneT } : {}), color: tone, roughness: 0.94 });
+    // (a box between two corners, its UVs in metres so the coursed stone is the same size on every face)
+    const sb = (x0, x1, y0, y1, z0, z1, m) => { const w = x1 - x0, hh = y1 - y0, d = z1 - z0, geo = new THREE.BoxGeometry(w, hh, d), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) { const f = (i / 4) | 0, side = f !== 2 && f !== 3; uv.setXY(i, (uv.getX(i) * (f < 2 ? d : w)) / 2.6, (uv.getY(i) * (side ? hh : d)) / 2.6); }
+      const m_ = mesh(geo, m); m_.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.add(m_); return m_; };
+    const wallM = stone(0xe8dfcf), towerM = stone(0xe0d6c4), keepM = stone(0xd8cdb9), dark = matt(0x1c1a18);
+    const merlons = (x0, x1, z0, z1, y, along = 'x', tall = 1.5, skip = () => false) => { const L = along === 'x' ? x1 - x0 : z1 - z0, n = Math.max(2, Math.round(L / 1.9)), w = L / (2 * n - 1);
+      for (let i = 0; i < n; i++) { const a = (along === 'x' ? x0 : z0) + 2 * i * w; if (skip(a + w / 2)) continue; along === 'x' ? sb(a, a + w, y, y + tall, z0, z1, wallM) : sb(x0, x1, y, y + tall, a, a + w, wallM); } };
+    const slits = (x0, x1, y0, y1, z, n) => { for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const sx = x0 + ((i + 0.5) * (x1 - x0)) / n, sy = y0 + (j + 0.5) * (y1 - y0) / 2; sb(sx - 0.12, sx + 0.12, sy - 0.8, sy + 0.8, z, z + 0.05, dark); } };
+    // the gun tower: its face at x, its walk at h, 9 m deep along the shot's line, from z −6 to +3
+    const gx0 = x - 9, gz0 = -6, gz1 = 3;
+    sb(gx0, x, 0, h, gz0, gz1, towerM);
+    sb(gx0 - 0.3, x + 0.3, h - 0.9, h - 0.5, gz0 - 0.3, gz1 + 0.3, towerM);   // (the string course under the parapet)
+    merlons(x - 0.6, x, gz0, gz1, h + 0.1, 'z', 1.6, (zc) => Math.abs(zc) < 1.4);   // (the face: an embrasure where the gun fires through)
+    sb(x - 0.6, x, h, h + 0.1, gz0, gz1, wallM);
+    sb(gx0, x, h, h + 0.8, gz1 - 0.5, gz1, wallM);   // (the breastwork towards the camera: low, so the gun shows over it)
+    sb(gx0, x, h, h + 1.6, gz0, gz0 + 0.6, wallM);
+    slits(gx0 + 1, x - 1, h * 0.25, h * 0.75, gz1, 2);
+    // the curtain wall along the line of the shot, back from the gun tower, its battlements towards the camera
+    const ch = h * 0.78, cx1 = gx0, cx0 = x - 62, cz0 = -9, cz1 = -4.5;
+    sb(cx0, cx1, 0, ch, cz0, cz1, wallM);
+    sb(cx0, cx1, ch, ch + 0.1, cz0, cz1, wallM);
+    merlons(cx0, cx1, cz1 - 0.6, cz1, ch + 0.1, 'x', 1.5);
+    sb(cx0, cx1, ch, ch + 1.0, cz0, cz0 + 0.5, wallM);
+    slits(cx0 + 4, cx1 - 2, ch * 0.3, ch * 0.7, cz1, 6);
+    // a round tower half way along, a crenellated drum
+    { const tx = x - 34, tz = -6.5, R = 4.6, th = h * 1.12, drum = mesh(new THREE.CylinderGeometry(R, R * 1.06, th, 28), towerM); if (stoneT) drum.material = std({ map: tiled(T.stone(), (2 * Math.PI * R) / 2.6, th / 2.6), color: 0xe0d6c4, roughness: 0.94 }); drum.position.set(tx, th / 2, tz); g.add(drum);
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, m = mesh(new THREE.BoxGeometry(1.3, 1.5, 0.7), wallM); m.position.set(tx + Math.cos(a) * (R - 0.3), th + 0.75, tz + Math.sin(a) * (R - 0.3)); m.rotation.y = -a + Math.PI / 2; g.add(m); }
+      slits(tx - 1.2, tx + 1.2, th * 0.3, th * 0.8, tz + R - 0.02, 1); }
+    // the keep at the back: tall, square, a turret at each corner, a flag
+    { const kx0 = x - 76, kx1 = x - 58, kz0 = -24, kz1 = -8, kh = h * 1.45;
+      sb(kx0, kx1, 0, kh, kz0, kz1, keepM);
+      merlons(kx0, kx1, kz1 - 0.6, kz1, kh, 'x', 1.6); merlons(kx1 - 0.6, kx1, kz0, kz1, kh, 'z', 1.6);
+      for (const [qx, qz] of [[kx0, kz0], [kx1, kz0], [kx0, kz1], [kx1, kz1]]) { const tu = mesh(new THREE.CylinderGeometry(2, 2, kh + 4, 16), keepM); tu.position.set(qx, (kh + 4) / 2, qz); g.add(tu);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, m = mesh(new THREE.BoxGeometry(0.9, 1.2, 0.5), keepM); m.position.set(qx + Math.cos(a) * 1.75, kh + 4.6, qz + Math.sin(a) * 1.75); m.rotation.y = -a + Math.PI / 2; g.add(m); } }
+      slits(kx0 + 3, kx1 - 3, kh * 0.35, kh * 0.8, kz1, 3);
+      const pole = mesh(new THREE.CylinderGeometry(0.1, 0.12, 7, 8), matt(0x3a3530)); pole.position.set(kx1 - 2, kh + 4 + 3.5, kz1 - 2); g.add(pole);
+      const flagT = painted('scene3d-castleflag', 128, 80, (q, w, hh) => { q.fillStyle = '#b3242a'; q.fillRect(0, 0, w, hh); q.fillStyle = '#e9b83a'; q.fillRect(0, hh * 0.4, w, hh * 0.2); q.fillRect(w * 0.3, 0, w * 0.12, hh); });
+      const flag = mesh(new THREE.PlaneGeometry(3.6, 2.2), std({ ...(flagT ? { map: flagT } : { color: 0xb3242a }), roughness: 0.8, side: THREE.DoubleSide }), false); flag.position.set(kx1 - 2 + 1.85, kh + 4 + 5.8, kz1 - 2); g.add(flag);
+      c.live((t) => { flag.rotation.y = 0.15 * Math.sin(t * 2.1); }); }
+    // (the ground at the foot: a band of rough grass and a few stones fallen from the wall)
+    void dir; c.add(g);
+  }
   function cannon(b) {
     const p = b.pos(b.t0), v = b.vel(b.t0 + 1e-3), a = Math.atan2(v.y, Math.abs(v.x)), way = v.x < 0 ? -1 : 1, k = clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.03, /cannon ?ball/.test(b.noun || '') ? 1 : clamp((b.size?.top || 1.5) * 1.3, 1, 3.4), 6), O = smalls(), g = group(), L = 1.52, tilt = (a * 180) / Math.PI - 90;
     // (fired from the ground, the engine's point is where its charge sits, at the breech: the barrel lies along the way it
@@ -2352,7 +2422,24 @@ export function buildCourse(c, plan) {
     // (the axle, back from the muzzle along the barrel; the wheels are as tall as that puts it above the ground, near enough)
     const ax = mx - Math.cos(a) * 0.95, ay = my - Math.sin(a) * 0.95, bx = mx - Math.cos(a) * L, by = my - Math.sin(a) * L, R = low ? clamp(ay, 0.16, 0.5) : 0.42, foot = low ? 0.05 : ay - R + 0.05;
     const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, Math.max(foot + 0.06, ay - 0.24), 0.17], [ax - 1.35, foot, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
-    g.add(O.build({ parts })); g.scale.set(k * way, k, k); g.position.set(p.x, p.y, p.z || 0); c.add(g);
+    // (fired from a wall or a cliff top: the gun on its wheels on the walk behind the edge, its muzzle at the edge — not
+    // sunk into the stone with only its muzzle showing — and no more than two and a half times its size, so that it reads as a gun)
+    const kk = low ? k : clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.018, 1, 3.4), lift = low ? 0 : Math.max(0, -foot * kk);   // (the walk it stands on is the level it fires from)
+    g.add(O.build({ parts })); g.scale.set(kk * way, kk, kk); g.position.set(p.x, p.y + lift, p.z || 0); c.add(g);
+    // the shot: a flash at the muzzle and a cloud of white smoke rolling out of it along the barrel, rising, thinning
+    const mz = new THREE.Vector3(p.x + way * mx * kk, p.y + lift + my * kk, p.z || 0), dir = new THREE.Vector3(way * Math.cos(a), Math.sin(a), 0);
+    const flash = mesh(new THREE.SphereGeometry(0.35 * kk, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }), false); c.add(flash);
+    const puffs = [...Array(9)].map((_, i) => { const m = mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 1, transparent: true, opacity: 0, depthWrite: false }), false); c.add(m); return { m, d: 0.6 + i * 0.55, up: 0.1 + (i % 3) * 0.12, z: ((i * 37) % 7 - 3) * 0.12, s: 0.55 + (i % 4) * 0.18 }; });
+    c.live((t) => {
+      const u = t - b.t0;
+      flash.visible = u >= 0 && u < 0.12; if (flash.visible) { flash.position.copy(mz).addScaledVector(dir, 0.3 * kk); flash.material.opacity = 0.9 * (1 - u / 0.12); flash.scale.setScalar(1 + u * 8); }
+      for (const q of puffs) {
+        const on = u >= 0 && u < 3.2; q.m.visible = on; if (!on) continue;
+        const e = 1 - Math.exp(-u * 2.2), grow = (0.35 + e * 1.4) * q.s * kk;
+        q.m.position.copy(mz).addScaledVector(dir, q.d * e * kk).add(new THREE.Vector3(0, (q.up * e + u * 0.25) * kk, q.z * kk));
+        q.m.scale.setScalar(grow); q.m.material.opacity = 0.85 * Math.max(0, 1 - u / 3.2);
+      }
+    });
   }
 
   /** A plane: a high-winged twin-engined carrier, its hatch where what it drops leaves it. */
@@ -2684,7 +2771,7 @@ export function buildCourse(c, plan) {
     const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
     if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }
     const driven = /\b(truck|lorry|car|van|campervan|limousine|limo|hearse|tractor|bus|ambulance|fire engine|tank|bulldozer|kart|buggy|dodgem|chariot|cart|sleigh|jet ?ski|snowplough|steamroller|tuk-tuk|milk float|hovercraft|caravan)$/.test(b.noun || '');
-    const ahead = driven || /paper|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    const ahead = driven || /paper|rocket (?:sledge|sled|car)|jet car|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
     const thin = b.obj.size[1] < 0.22 * Math.max(b.obj.size[0], b.obj.size[2]) ? 0.65 : 0;   // (a flat thing banks as it flies: edge on, it is a line)
     let t0 = null;   // (when, by the clock on the wall, it struck at the very end of the run)
     c.live((t, done, now) => {

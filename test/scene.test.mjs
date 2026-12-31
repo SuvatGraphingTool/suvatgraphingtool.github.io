@@ -878,5 +878,26 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(s2?.library === 'held-in-equilibrium' && near(runOf(s2).T1, 14.7, 1e-9) && near(runOf(s2).T2, 14.7 * Math.sqrt(3), 1e-9), 'to a kit: 3 kg on strings at 30° and 60° — 14.7 N and 25.5 N');
 }
 
+// the forces on a thing in a scene: the engine's acceleration, F = ma, and nothing where no mass was given
+{
+  const { pullsOn } = await import('../js/scene/pulls.js'), { solve: run } = await import('../js/scene/ir.js'), { DEMOS: shown } = await import('../js/scene/demos.js');
+  const of = (scene, id, t) => Object.fromEntries((pullsOn(run(scene), id, t) || []).map((q) => [q.sym, q.value])), about = (a, b) => Math.abs(a - b) < 1e-3 * Math.abs(b);
+  const rise = (mass) => ({ course: [{ piece: 'ground', is: 'floor' }], set: [{ kind: 'building' }], things: [{ id: 'lift', is: 'lift', ...(mass ? { mass } : {}), moves: { speed: 0, dir: 'up', accel: 2, until: 3 } }], asks: [{ q: 'speed', thing: 'lift', at: 'end' }] });
+  const up = of(rise(800), 'lift', 1); ok(about(up.T, 800 * 11.8) && about(up.W, 7840) && about(up.a, 2), 'forces: an 800 kg lift going up at 2 m/s² hangs on 9440 N, and weighs 7840 N');
+  ok(Object.keys(of(rise(0), 'lift', 1)).length === 0, 'forces: a lift of no given mass has no newtons written on it');
+  const tr = of({ course: [{ piece: 'ground', is: 'rails' }], things: [{ id: 'train', is: 'train', mass: 200000, moves: { speed: 0, accel: 0.3, resistance: 15000, until: 20 } }], asks: [{ q: 'driving force', thing: 'train' }] }, 'train', 5);
+  ok(about(tr.D, 75000) && about(tr.R, 15000), 'forces: a 200 tonne train at 0.3 m/s² against 15 kN is driven by 75 kN');
+  const silent = Object.entries(shown).filter(([, d]) => d.scene && (d.scene.asks || []).length).filter(([, d]) => { const r = run(d.scene); return !r.ok || !r.answers.length || r.answers.some((a) => !a.ok); }).map(([k2]) => k2);
+  ok(silent.length === 0, `every demo answers what it asks${silent.length ? ` — not ${silent.join(', ')}` : ''}`);
+}
+
+// a wrecking ball that comes down 4 m on a cable of no given length: its speed at the bottom, and no angle, no tension and no speed on the way
+{
+  const { setupFrom } = await import('../js/scene/setups.js'), { solveSketch: work } = await import('../js/scene/sketch.js'), { sketchLike: draw } = await import('../js/render/sketch3d.js');
+  const said = 'A wrecking ball of mass 500 kg swings from rest, dropping through a vertical height of 4 m. Find its speed at the lowest point.', at0 = setupFrom(said), r = work(at0.sketch || at0), pic = draw(r, { title: said, text: said }), S3 = pic.scene || pic;
+  const words = [0, 0.25, 0.5, 0.75].flatMap((u) => (S3.forces?.(u * pic.tMax) || []).map((f) => f.label)).join(' ');
+  ok(S3.noVel && /8[.]85/.test(words) && !/T/.test(words), 'a swing of no given length: only the speed at the lowest point is written on it');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);

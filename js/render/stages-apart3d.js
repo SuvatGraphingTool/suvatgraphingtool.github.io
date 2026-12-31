@@ -3,14 +3,16 @@
 
 import { T, num } from '../notation.js';
 import { quantityText as said } from './sketch2d.js';
+import { seaAround } from './stages3d.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true });
 const INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
 
 /* ── two from the one place: the line between them grows, and its length is said as they stop ── */
 export function setApart({ res, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const [u, w, t0, d] = ['u', 'w', 't', 'd'].map((s) => v(s)); if (![u, w, t0, d].every((x) => fin(x) && x > 0)) return null;
-  const way = res.setup === 'apart_same' ? 0 : res.setup === 'apart_away' ? 1 : 2, tm = 6, tMax = tm + 1, far = Math.max(u, w) * t0, k = 7.5 / far, wet = /\b(?:boats?|ships?|yachts?|ferr(?:y|ies)|harbour|sea|swimmers?|ducks?|dolphins?)\b/.test(words), g = (t) => (clamp(t, 0, tm) / tm) * t0 * k;
+  // (from rest, each at an acceleration of its own: how far each goes is as the square of the time)
+  const acc = res.setup === 'apart_accel', t0 = v('t'), d = v('d'), u = acc ? (v('a') * t0) / 2 : v('u'), w = acc ? (v('b') * t0) / 2 : v('w'); if (![u, w, t0, d].every((x) => fin(x) && x > 0)) return null;
+  const way = res.setup === 'apart_same' || acc ? 0 : res.setup === 'apart_away' ? 1 : 2, tm = 6, tMax = tm + 1, far = Math.max(u, w) * t0, k = 7.5 / far, wet = /\b(?:boats?|ships?|yachts?|ferr(?:y|ies)|harbour|sea|swimmers?|ducks?|dolphins?)\b/.test(words), g = (t) => (clamp(t, 0, tm) / tm) ** (acc ? 2 : 1) * t0 * k;
   const X0 = way === 0 ? -4 : way === 1 ? (u - w) * t0 * k * 0.5 : -2.8, Z0 = way === 2 ? 3 : 0, dA = way === 1 ? [-1, 0] : [1, 0], dB = way === 2 ? [0, -1] : [1, 0], zA = way === 2 ? 0 : 0.75, zB = way === 2 ? 0 : -0.75;
   const A = (t) => ({ x: X0 + dA[0] * u * g(t), z: Z0 + zA }), B = (t) => ({ x: X0 + dB[0] * w * g(t), z: Z0 + zB + dB[1] * w * g(t) }), S = 1.15; let hA = 1, hB = 1;
   const xs = [A(0).x, A(tm).x, B(0).x, B(tm).x];
@@ -20,12 +22,13 @@ export function setApart({ res, words, things, v, like, mover, arrowAt, figureOf
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), put = (i, at, dir) => { const f = figureOf(c, O, things[i]?.is || 'person', { second: i === 1 }), o = new THREE.Group(); f.o.scale.multiplyScalar((f.person ? 1.5 : S) / Math.max(f.h, f.L, 1e-4)); o.add(f.o); o.rotation.y = Math.atan2(-dir[1], dir[0]); c.add(o); return { f, o, at }; };
       const a = put(0, A, dA), b = put(1, B, dB); hA = a.f.person ? 1.5 : (S * a.f.h) / Math.max(a.f.h, a.f.L); hB = b.f.person ? 1.5 : (S * b.f.h) / Math.max(b.f.h, b.f.L);
       c.add(K.country(0, 20, { back: way === 2 ? 14 : 9, trees: 26, seed: 71 })); if (wet) { const sea = K.mesh(new THREE.PlaneGeometry(200, 34).rotateX(-Math.PI / 2), K.matt(0x58b6d6, { roughness: 0.35 }), false); sea.position.set(0, 0.012, 10); sea.receiveShadow = true; c.add(sea); }
+      const wheels = /\b(?:cars?|lorr(?:y|ies)|vans?|bus(?:es)?|motorbikes?|cyclists?|trucks?|taxis?|scooters?)\b/.test(words); if (wheels && way !== 2) { const rd = K.rounded(90, 0.02, 3.1, 0.004, K.matt(0x5b5f64, { roughness: 1 })); rd.position.set(0, 0.004, 0); rd.castShadow = false; c.add(rd); for (let i = -20; i < 21; i++) { const q = K.rounded(0.7, 0.004, 0.06, 0.001, K.matt(0xf4f2ec)); q.position.set(i * 1.6, 0.02, 0); q.castShadow = false; c.add(q); } }
       const post = K.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 16), K.M.darkWood), flag = K.rounded(0.42, 0.24, 0.02, 0.006, K.paint(0xc9372c)); post.position.set(X0, 0.45, Z0 - (way === 2 ? -0.7 : 1.7)); flag.position.set(X0 + 0.22, 0.78, post.position.z); c.add(post, flag);
       const mat = new THREE.MeshBasicMaterial({ color: 0x1f6f68 }), line = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 8), mat), up = new THREE.Vector3(0, 1, 0), dv = new THREE.Vector3(); c.add(line);
       c.live((t, dn, now) => { for (const q of [a, b]) { const p = q.at(t), l = Math.hypot(p.x - q.at(0).x, p.z - q.at(0).z), going = t < tm - 0.01; q.o.position.set(p.x, 0, p.z); q.f.spin ? q.f.spin(l) : q.f.roll?.(l); q.f.step?.(l); q.f.live?.({ act: going ? 'run' : 'stand', dist: l * 0.6, now }); }
         const p = A(t), r = B(t), z1 = way === 2 ? p.z : 0, z2 = way === 2 ? r.z : 0; dv.set(r.x - p.x, 0, z2 - z1); const L = dv.length(); line.visible = L > 0.1; if (L > 0.1) { line.scale.set(1, L, 1); line.position.set((p.x + r.x) / 2, 0.06, (z1 + z2) / 2); line.quaternion.setFromUnitVectors(up, dv.normalize()); } });
     },
-    forces: (t) => { const p = A(t), r = B(t), big = Math.max(u, w), L = (s) => 0.55 + (1.1 * s) / big; return [arrowAt(p.x, hA * 0.55, dA[0], 0, L(u), said('', u, 'm s^-1').replace(/^[^\d]*/, ''), { z: p.z + 0.1, hue: 'vel' }), arrowAt(r.x, hB * 0.55, dB[0], 0, L(w), said('', w, 'm s^-1').replace(/^[^\d]*/, ''), { z: r.z, dz: dB[1], hue: 'vel' })]; },
+    forces: (t) => { const p = A(t), r = B(t), big = Math.max(u, w), L = (s) => 0.55 + (1.1 * s) / big; if (acc) return t >= tm ? [] : [arrowAt(p.x, hA + 0.2, 1, 0, L(u), said('a', v('a'), 'm s^-2'), { z: p.z + 0.1, hue: 'acc' }), arrowAt(r.x, hB + 0.2, 1, 0, L(w), said('a', v('b'), 'm s^-2'), { z: r.z, hue: 'acc' })]; return [arrowAt(p.x, hA * 0.55, dA[0], 0, L(u), said('', u, 'm s^-1').replace(/^[^\d]*/, ''), { z: p.z + 0.1, hue: 'vel' }), arrowAt(r.x, hB * 0.55, dB[0], 0, L(w), said('', w, 'm s^-1').replace(/^[^\d]*/, ''), { z: r.z, dz: dB[1], hue: 'vel' })]; },
     marks: (t) => { const p = A(t), r = B(t); return t < tm - 0.02 ? [] : [{ x: (p.x + r.x) / 2, y: 0.12, z: way === 2 ? (p.z + r.z) / 2 : 0, label: T`${n3(d)} [m]`, bare: true }]; },
   });
 }
@@ -49,5 +52,22 @@ export function heldLevel({ words, v, like, mover, arrowAt }) {
     },
     forces: () => { const z = castle ? 1.35 : 0.5; return [arrowAt(L / 2, y, 0, -1, len(W), said('W', W, 'N'), { z }), arrowAt(L - 0.12, y, 0, 1, len(P), said('T', P, 'N'), { z }), arrowAt(0, y, 0, 1, len(H), said('R', H, 'N'), { z })]; },
     marks: () => [...(fin(L0) ? [{ x: L * 0.3, y: y - 0.45, z: castle ? 1.3 : 0.5, label: said('L', L0, 'm'), small: true, bare: true }] : [])],
+  });
+}
+
+/* ── under the sea: a submarine lets a torpedo go and is pushed back; a squid and its water ── */
+export function firedUnderSea({ words, things, like, mover, arrowAt, castPlain, figureOf, makeObjects }, { m1, m2, v1, v2 }) {
+  if (!(v2 > 0) || !(m1 > 0) || !(m2 > 0)) return null; const { names } = castPlain(words, { A: m1, B: m2 }), big = names.A || things[0]?.is || 'submarine', shot = names.B || things[1]?.is || 'torpedo', tc = 1.3, tMax = tc + 2.6, Y = 2.5, go = (t) => Math.max(0, t - tc);
+  const LA = 3.6, LB = 1.5, kb = 4.3 / 2.6, ka = Math.min(kb, Math.max(kb * (v1 / v2), 0)), xa = (t) => -1.6 - ka * go(t), xb = (t) => -1.6 + LA * 0.42 + (kb - 0) * go(t), n = (m, w) => `${w[0].toUpperCase()}${w.slice(1)} · ${said('', m, 'kg').replace(/^[^\d]*/, '')}`;
+  return like('under_sea', tMax, [mover('A', '', tMax, (t) => ({ x: xa(t), y: Y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: LA / 2, top: 0.7 } }), mover('B', '', tMax, (t) => ({ x: xb(t), y: Y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: LB / 2, top: 0.3 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -5.6, xHi: 5.4, yLo: 0, yHi: 5.2 }, cam: { fit: true, frame: 1.02, yaw: 10, pitch: 4, fov: 38, lookY: 0.5, lim: 26 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), rnd = K.rng(53); seaAround(c, { top: 5, R: (a, b) => a + rnd() * (b - a) });
+      const put = (w, L, i) => { const f = figureOf(c, O, w, { second: i === 1 }), g = new THREE.Group(), s = L / Math.max(f.L, f.h, 1e-4); f.o.scale.multiplyScalar(s); f.o.position.y = (-f.h * s) / 2; g.add(f.o); c.add(g); return g; }, A = put(big, LA, 0), B = put(shot, LB, 1);
+      const bub = Array.from({ length: 26 }, (_, i) => { const q = K.mesh(new THREE.SphereGeometry(0.03 + 0.012 * (i % 4), 12, 9), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.55 }), false); q.visible = false; c.add(q); return q; });
+      c.live((t) => { A.position.set(xa(t), Y, 0); B.position.set(xb(t), Y - 0.08, 0); B.visible = t > tc - 0.02; bub.forEach((q, i) => { const born = tc + (i / 26) * 2.4, u = t - born; q.visible = u > 0 && u < 1.4; q.position.set(xb(born) - LB / 2, Y - 0.05 + 0.55 * u, 0.1 * Math.sin(i * 2.3)); }); });
+    },
+    forces: (t) => (t <= tc ? [] : [arrowAt(xa(t) - LA * 0.52, Y, -1, 0, 0.75, said('v_1', v1, 'm s^-1'), { z: 0.3, hue: 'vel' }), arrowAt(xb(t) + LB * 0.55, Y - 0.08, 1, 0, 1.1, said('v_2', v2, 'm s^-1'), { z: 0.3, hue: 'vel' })]),
+    marks: (t) => [{ x: xa(t), y: Y - 0.95, z: 0.6, label: n(m1, big), bare: true }, ...(t > tc + 0.3 ? [{ x: xb(t), y: Y - 0.6, z: 0.6, label: n(m2, shot), bare: true }] : [])],
   });
 }

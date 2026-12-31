@@ -861,7 +861,7 @@ export async function make(opts = {}) {
     const b = f.scene.box, S = { ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, map = (S.pitch || 0) >= 38, bw = b.xHi - b.xLo, bh = b.yHi - b.yLo, tan = Math.tan((7 * RAD) / 2), a = vw / vh;
     const d = (Math.max(map ? S.deep || bw * 0.62 : bh, bw / a) * 1.06) / (2 * tan), x = (b.xLo + b.xHi) / 2, vis = 2 * d * tan, y = b.yLo - 0.35 * (vis - bh) + vis / 2;   // (room to spare: a third of it under the ground line, the rest sky)
     // (indoors the wall behind the camera is cut away; in the open the ground runs on towards us, to the foot of the picture)
-    flatCam.aspect = a; flatCam.near = Math.max(0.2, map ? d - 12 : W.kind === 'room' || W.kind === 'lab' ? d - 3.6 : d * 0.12); flatCam.far = d + 6000;
+    flatCam.aspect = a; flatCam.near = Math.max(0.2, map ? d - (W.kind === 'room' || W.kind === 'lab' ? 2.2 : 12) : W.kind === 'room' || W.kind === 'lab' ? d - 3.6 : d * 0.12); flatCam.far = d + 6000;
     if (map) { flatCam.position.set(x, d, 0); flatCam.up.set(0, 0, -1); flatCam.lookAt(x, 0, 0); } else { flatCam.position.set(x, y + d * 0.05, d); flatCam.up.set(0, 1, 0); flatCam.lookAt(x, y, 0); }
     flatCam.updateProjectionMatrix(); flatCam.updateMatrixWorld(true); return d;
   }

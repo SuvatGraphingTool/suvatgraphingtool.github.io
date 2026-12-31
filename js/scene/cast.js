@@ -34,8 +34,9 @@ export function pictured(phrase, can) {
 
 /** every mass the words give, with what it is the mass of */
 export function castOf(words, can) {
-  const t = String(words || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' '), out = [];
-  const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hits?|strikes?|collides?|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|thrown|kicked|rolled|rolling|flying|coming|catches|catching|initially|going|drifting|floating|running|runs?|climbs?|sliding|slides?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
+  // ("weighs 40 N" names it as well as its mass would)
+  const t = String(words || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/\b(?:weighs|weighing|of weight|has (?:a )?weight(?: of)?|with weight) ([\d.]+) ?n\b/g, (m, x) => `of mass ${+x / 9.8} kg`), out = [];
+  const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hits?|strikes?|collides?|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|thrown|kicked|rolled|rolling|flying|coming|catches|catching|initially|going|drifting|floating|running|runs?|climbs?|sliding|slides?|jumps?|leaps?|steps?|dives?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
   const nameBefore = (i) => {
     // "… a monkey of mass", "the safe has a mass of", "the monkey's mass is", "a monkey, mass": what is left once the mass is taken off the end
     const s = t.slice(Math.max(0, i - 110), i), m = /^(.*?)[\s,(:]*(?:'s)?\s*(?:\b(?:of|with|has|have|had|having|is of|and its|whose|weighs?|weighing)\s+)*(?:(?:a|the|total|combined|its)\s+)*(?:\b(?:mass(?:es)?|weigh(?:s|ing)?)\b)?\s*(?:of|is|are|=|:)?\s*$/.exec(s);
@@ -68,7 +69,7 @@ export function castOf(words, can) {
   // ("Two ice skaters … One has mass 50 kg and the other has mass 80 kg": both are what the two are)
   // ("the 50 kg skater moves off": said again by its mass, the first of that mass is one too)
   for (const o of out) if (!o.noun) o.noun = out.find((q) => q !== o && q.noun && q.kg === o.kg)?.noun || null;
-  if (out.length > 1 && out.some((o) => !o.noun)) { const two = /\btwo\s+((?:[a-z-]+\s+){0,2}?[a-z-]+s)\b/.exec(t), n = two && (pictured(two[1], can) || pictured(two[1].split(' ').at(-1).replace(/s$/, ''), can)), n1 = n && n.replace(/(?<!s)s$/, ''); if (n1 && !out.some((o) => o.noun && !n1.endsWith(o.noun) && !o.noun.endsWith(n1))) for (const o of out) o.noun = n1; }
+  if (out.length > 1 && out.some((o) => !o.noun)) { const two = /\btwo\s+((?:[a-z-]+\s+){0,2}?[a-z-]+s)\b/.exec(t), n = two && (pictured(two[1], can) || pictured(two[1].split(' ').at(-1).replace(/s$/, ''), can)), n1 = n && n.replace(/(?<!s)s$/, ''); if (n1 && !out.some((o) => o.noun && !n1.endsWith(o.noun) && !o.noun.endsWith(n1) && !new RegExp(`^${n1}s?\\b`).test(o.noun))) for (const o of out) o.noun = n1; }
   // ("two ice skaters of mass 60 kg and 75 kg": each of them is one skater)
   if (/\btwo\b/.test(t)) for (const o of out) if (/[a-z]{3}(?<!s)s$/.test(o.noun || '') && new RegExp(`\\btwo\\b[^.]*\\b${o.noun}\\b`).test(t)) { const one = pictured(o.noun.slice(0, -1), can); if (one) o.noun = one; }
   return out;
@@ -82,7 +83,7 @@ export function castFor(words, masses, can) {
     used.add(i); if (list[i].noun) out[id] = list[i].noun;
   }
   // ("hits another at rest": another of the same)
-  const ids = Object.keys(masses), one = ids.find((k) => out[k]), other = ids.find((k) => !out[k]); if (ids.length === 2 && one && other && /\banother (?:one\b|at rest|which|that|just like|identical|the same|stationary(?! [a-z]))/i.test(words)) out[other] = out[one];
+  const ids = Object.keys(masses), one = ids.find((k) => out[k]), other = ids.find((k) => !out[k]); if (ids.length === 2 && one && other && /\banother (?:one\b|at rest|which|that|just like|identical|the same|stationary(?! [a-z]))|\b(?:an?|the|second) (?:identical|equal|similar) (?:ball|sphere|one|car|truck|trolley|puck|marble|particle|block|disc|coin)\b/i.test(words)) out[other] = out[one];
   return Object.keys(out).length ? out : null;
 }
 
