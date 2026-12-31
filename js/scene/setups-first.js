@@ -21,7 +21,7 @@ export const FIRST = {
 
   height_energy: { what: 'a weight W (mass m) raised a height h: the potential energy Ep it gains', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], W: ['N', 'weight'], h: ['m', 'height'], Ep: ['J', 'gain in potential energy'] }, eqs: [
     E('W = mg', ['W', 'm', 'g'], (q) => q.W - q.m * q.g, 'its weight'), E('E_p = Wh', ['Ep', 'W', 'h'], (q) => q.Ep - q.W * q.h, 'weight × height, that is mgh')],
-  has: /potential energy|\bgpe\b/, not: not('elastic|spring|kinetic|speed|slope|°|friction|resist|power|time|loses|lost'), read: ({ q, t, ask }) => {
+  has: /potential energy|\bgpe\b/, not: not('elastic|spring|kinetic|speed|how fast|slope|°|friction|resist|power|time|loses|lost'), read: ({ q, t, ask }) => {
     const m = q.take('mass'), g = { m, W: fin(m) ? undefined : q.take('force'), h: q.take('length'), Ep: q.take('energy') }, asks = settle(g, [/potential|\bgpe\b|energy/.test(ask) && 'Ep', /how high|height|how far/.test(ask) && 'h', /\bmass\b/.test(ask) && 'm', /\bweight\b/.test(ask) && 'W'], 2); return asks && { given: UP(g) && g, asks, things: [['A', bodyIn(t, 'crate'), 'air']], arrows: [F('A', 'W', 'down')] }; } },
 
   raised_power: { what: 'a weight W raised a height h in a time t: work done E, power P', letters: { W: ['N', 'weight'], h: ['m', 'height'], t: ['s', 'time'], E: ['J', 'work done'], P: ['W', 'power'] }, eqs: [

@@ -755,7 +755,7 @@ export const MORE_ALIAS = {
   'steam iron': 'clothes iron', 'electric iron': 'clothes iron', 'triangle instrument': 'musical triangle', goldfish: 'fish', cod: 'fish', salmon: 'fish', trout: 'fish', haddock: 'fish', tuna: 'fish',
   mackerel: 'fish', carp: 'fish', herring: 'fish', 'fish tank': 'fishbowl', 'goldfish bowl': 'fishbowl', aquarium: 'fishbowl', turtle: 'tortoise', terrapin: 'tortoise', 'sea turtle': 'tortoise',
   robin: 'bird', sparrow: 'bird', blackbird: 'bird', budgie: 'bird', canary: 'bird', 'blue tit': 'bird', starling: 'bird', wren: 'bird', pigeon: 'seagull', gull: 'seagull', dove: 'seagull',
-  albatross: 'seagull', hen: 'chicken', cockerel: 'chicken', rooster: 'chicken', chick: 'chicken', mallard: 'duck', duckling: 'duck', macaw: 'parrot', cockatoo: 'parrot', hawk: 'eagle', falcon: 'eagle',
+  albatross: 'seagull', gannet: 'seagull', tern: 'seagull', hen: 'chicken', cockerel: 'chicken', rooster: 'chicken', chick: 'chicken', mallard: 'duck', duckling: 'duck', macaw: 'parrot', cockatoo: 'parrot', hawk: 'eagle', falcon: 'eagle',
   kestrel: 'eagle', buzzard: 'eagle', vulture: 'eagle', goose: 'swan', cygnet: 'swan', stork: 'flamingo', heron: 'flamingo', 'grizzly bear': 'bear', 'brown bear': 'bear', alligator: 'crocodile',
   croc: 'crocodile', hippopotamus: 'hippo', rhinoceros: 'rhino', lioness: 'lion', porpoise: 'dolphin', orca: 'whale', 'blue whale': 'whale', 'sea lion': 'seal', walrus: 'seal', squid: 'octopus',
   prawn: 'lobster', shrimp: 'lobster', crayfish: 'lobster', llama: 'camel', alpaca: 'camel', wasp: 'bee', bumblebee: 'bee', honeybee: 'bee', ladybug: 'ladybird', beetle: 'ladybird', moth: 'butterfly',
