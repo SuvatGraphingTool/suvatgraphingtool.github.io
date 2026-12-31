@@ -828,8 +828,8 @@ const sigOf = (o) => JSON.stringify([o.f.kit3 ? uid(o.f) : 0, o.f.id, o.f.scene.
 const CAM = {
   cart: { yaw: 26, pitch: 12, near: 1.35, fov: 44 },
   'any:bullet': { yaw: 24, pitch: 4, follow: 4.2 }, 'any:monkey': { wide: true, yaw: 20, pitch: 6, dist: 0.95, lookY: 0.44, fov: 46 },
-  chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.62 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.55, lookY: 0.56 },
-  odd: { wide: true, yaw: -24, pitch: 4, dist: 1.25, lookY: 0.56 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7 }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
+  chords: { wide: true, yaw: 20, pitch: 4, lim: 55, dist: 0.66, lookY: 0.57, shape: 1.6 }, atwood: { wide: true, yaw: 22, pitch: 4, lim: 55, dist: 0.47, lookY: 0.52, shape: 1.6 },
+  odd: { wide: true, yaw: -24, pitch: 4, dist: 1.25, lookY: 0.56 }, cliff: { yaw: -40, pitch: 5 }, ship: { yaw: 30, pitch: 7, endWide: true }, backfire: { yaw: 38, pitch: 8 }, moonjump: { yaw: 24, pitch: 6 },
   'any:moondrop': { wide: true, yaw: 14, pitch: 3, dist: 0.5, lookY: 0.42, fov: 40 }, 'any:bow': { wide: true, yaw: -24, pitch: 5, dist: 0.8 },
 };
 const RAD = Math.PI / 180, lerp = (a, b, u) => a + (b - a) * u;
@@ -900,14 +900,16 @@ export async function make(opts = {}) {
     // the film's slow arc round the motion as it goes, and the crane down onto it as it starts (js/render/shots.js)
     const yaw = (film ? lerp(yawD + (film.drift || 0) * (S.drift ?? 7), 0, film.flat) : yawD) * RAD, pitch = (film ? lerp(pitchD + (film.crane || 0) * (S.crane ?? 6), 3, film.flat) : pitchD) * RAD, zoom = clamp(u.zoom || 1, 0.35, 3) * (film ? (S.frame ? 1 + (film.zoom - 1) * 0.35 : film.zoom) : 1);   // (a rig framed whole leans in only a little at its moment)
     const bw = box.xHi - box.xLo, bh = box.yHi - Math.max(box.yLo, 0), span = Math.max(bw, bh * 1.5, 4), wideOn = o.wide == null ? !!S.wide : !!o.wide;
-    const w = film ? film.wide : wideOn ? 1 : 0; wideNow = film ? w > 0.5 : wideOn;
+    let w = film ? film.wide : wideOn ? 1 : 0; wideNow = film ? w > 0.5 : wideOn;
+    // (it ends on the whole of it: where it was let go from, and where it came down)
+    if (S.endWide && o.wide == null && t > 0) { const e = clamp((t / f.tMax - 0.62) / 0.36, 0, 1); w = Math.max(w, e * e * (3 - 2 * e)); }
     // the middle of its movers over the last moments (so that it glides), and how far apart they are
     let mx = 0, my = 0, n = 0, spread = 0;
     const lag = view.each ? 0 : 0.12;   // (a round at hundreds of metres a second is followed exactly, not eased after)
     for (let i = 0; i < 4; i++) for (const m of view.of) { const q = m.b.pos(Math.max(t - i * lag, Math.min(t, 0))), z = sizeOf(m.b); mx += q.x + (z.dx || 0); my += q.y + z.lift; n++; }
     mx /= n || 1; my /= n || 1;
     for (const m of view.of) { const q = m.b.pos(t), z = sizeOf(m.b); spread = Math.max(spread, Math.hypot(q.x + (z.dx || 0) - mx, q.y + z.lift - my) + z.r); }
-    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1);
+    const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1) * (S.shape ? clamp(S.shape / (vw / vh), 1, 1.35) : 1);   // (in a narrow frame, far enough back for the whole of it)
     // (a setting built to real size keeps every mover in frame while it follows them: never nearer than their spread allows)
     let nearFit = S.fit ? Math.max(nearD, spread * 2.4 + nearD * 0.35) : nearD, farFit = farD;
     // (a rig on a bench is framed whole, always: the follow shot is only a little closer, and leans towards what moves)

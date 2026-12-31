@@ -252,12 +252,13 @@ function twice(k) {
 
 /* ── 13 · further every second ────────────────────────────────────────── */
 function odd(k) {
-  const g = g0(k), h = pick(k.h, 80);
+  const g = g0(k), h = pick(k.h, 78.5);
   if (!(g > 0 && h > 0)) return fail();
   const T = Math.sqrt((2 * h) / g), N = Math.min(4, Math.floor(T));
   if (N < 2) return fail('Give a tower high enough for the stone to fall for at least two seconds.');
   const stone = mover({ key: 'stone', name: 'Stone', sprite: 'shot', x: 0, y: h, ay: -g, tEnd: T });
-  const inSec = (t) => { const a = Math.floor(Math.min(t, T) - 1e-9), from = Math.max(a, 0); return stone.gone(Math.min(t, T)) - stone.gone(from); };
+  const onTick = T - N < 0.005;   // (it comes down on a whole second: that second is the last)
+  const inSec = (t) => { const to = Math.min(t, onTick ? N : T), a = Math.floor(to - 1e-9), from = Math.max(a, 0); return stone.gone(to) - stone.gone(from); };
   const each = (i) => stone.gone(i) - stone.gone(i - 1), words = ['', '', 'three', 'five', 'seven'];
   return lab({ id: 'odd', g, tMax: T, bodies: [stone], h, T,
     scene: { backdrop: 'field', box: { xLo: -h * 0.42, xHi: h * 0.42, yLo: 0, yHi: h + 6 }, props: [{ kind: 'tower', x: -1.2, h, w: h * 0.09 }, { kind: 'keeper', x: -2.1, y: h, roof: true, z: 0, watch: 'stone', look: 'c' }, ...Array.from({ length: N }, (_, i) => ({ kind: 'level', y: h - stone.gone(i + 1), short: true }))],
@@ -271,7 +272,7 @@ function odd(k) {
       { t: 1, h: 'One second', say: `In its first second it falls ${m(each(1))}.` },
       ...Array.from({ length: N - 1 }, (_, j) => ({ t: j + 2, h: ['Two seconds', 'Three seconds', 'Four seconds'][j],
         say: `In that second it fell ${m(each(j + 2))}: ${words[j + 2]} times as far as in the first.${j + 2 === N ? ' It gains the same speed every second, so every second it covers that much more ground.' : ''}` })),
-      { t: T, h: 'On the ground', say: `It lands after ${sec(T)}.`, eq: M`s = 1/2 gt^2` },
+      { t: T, same: onTick, h: 'On the ground', say: `It lands after ${sec(T)}.`, eq: M`s = 1/2 gt^2` },
     ],
     work: [{ f: M`s = 1/2 gt^2`, s: M`1/2 × ${n(g)} × 1^2`, r: M`${num(each(1), 1)} [m]` }, { f: M`s = 1/2 gt^2`, s: M`1/2 × ${n(g)} × 2^2`, r: M`${num(stone.gone(2), 1)} [m]` }] });
 }
