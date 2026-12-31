@@ -141,7 +141,7 @@ function rope(k) {
   const steps = [{ name: 'the piano', v: W }, ...Array.from({ length: N }, (_, i) => ({ name: i ? `after ${i + 1} turns` : 'after 1 turn', v: W * Math.exp(-mu * 2 * Math.PI * (i + 1)) })), { name: 'your hand', v: left, hand: true }];
   Object.assign(r.f, { wonder: 'rope', W, left, holds, land, free, drop, y, v, a, share, angle, steps, slip: (t) => drop - y(t), pull, handN,
     graph: { s: [{ label: 'Height of the piano above the mat', fn: y }], v: [{ label: 'Speed downwards', fn: (t) => -v(t) }], a: [{ label: 'Your hand’s pull', fn: handN }] }, graphUnits: ['m', 'm s⁻¹', 'N'], graphNames: ['Height–time', 'Speed–time', 'Pull–time'],
-    control: { key: 'turns', letGo: false, r: 0.07, hint: 'wind on more turns', say: (z) => (z.turns === 1 ? '1 turn round the post' : `${z.turns} turns round the post`) } });
+    control: { key: 'turns', letGo: false, r: 0.07, hint: 'wind it round the post', say: (z) => (z.turns === 1 ? '1 turn round the post' : `${z.turns} turns round the post`) } });
   return r;
 }
 
