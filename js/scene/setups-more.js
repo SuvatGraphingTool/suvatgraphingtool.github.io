@@ -7,6 +7,7 @@
 // number must find its place, or the question is somebody else's and goes to the reader as before.
 
 import { THIRD } from './setups-third.js';
+import { FOURTH } from './setups-fourth.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
@@ -157,9 +158,9 @@ export const MORE = {
 
   lift_man: { what: 'a lift of mass M carrying a load m, going up with acceleration a (negative: downwards): tension T in the cable, R between the load and the floor', letters: { M: ['kg', 'mass of the lift'], m: ['kg', 'mass inside'], g: ['m s^-2', 'gravity'], a: ['m s^-2', 'acceleration upwards'], T: ['N', 'tension'], R: ['N', 'force from the floor'] }, eqs: [
     E('T - (M + m)g = (M + m)a', ['T', 'M', 'm', 'g', 'a'], (q) => q.T - (q.M + q.m) * (q.g + q.a), 'the lift and what it carries, together'), E('R - mg = ma', ['R', 'm', 'g', 'a'], (q) => q.R - q.m * (q.g + q.a), 'the one inside, alone')],
-  has: /\b(?:lift|elevator)\b/, not: /slope|pulley|counterweight|resistance|friction|crane|balloon|efficien|power|height|metres/, read: ({ q, t }) => { if (q.count('mass') !== 2) return null; const near = /\b(?:man|woman|person|passenger|boy|girl|child|student|box|crate|parcel|package)\b[^.]{0,30}$/, m = q.take('mass', near) ?? undefined, M = q.take('mass'), a0 = q.take('acc'), T0 = !fin(a0) ? q.take('force') : undefined; if (!fin(m) || !fin(M)) return null;
+  has: /\b(?:lift|elevator)\b/, not: /slope|pulley|counterweight|resistance|friction|crane|balloon|efficien|power|height|metres/, read: ({ q, t }) => { if (q.count('mass') !== 2) return null; const near = /^(?![^]*\b(?:lift|elevator|cage)\b[^.\d]{0,22}$)/, m = q.take('mass', near) ?? undefined, M = q.take('mass'), a0 = q.take('acc'), T0 = !fin(a0) ? q.take('force') : undefined; if (!fin(m) || !fin(M)) return null;
     const down = /down|descend|lower/.test(t), up = /upward|\bup\b|ascend|rais|rising/.test(t), slow = /decelerat|retard|slow/.test(t), still = /constant (?:speed|velocity)|steady speed|at rest|stationary/.test(t); if (!still && down === up) return null; const s = (down ? -1 : 1) * (slow ? -1 : 1), a = still && !fin(a0) ? 0 : fin(a0) ? s * a0 : undefined;
-    const asks = [/tension|cable/.test(t) && !fin(T0) && 'T', /force (?:between|exerted|on)|reaction|push|floor/.test(t) && 'R', fin(T0) && /accelerat/.test(t) && 'a'].filter(Boolean); return { given: { M, m, a, ...(fin(T0) ? { T: T0 } : {}) }, asks, things: [['A', 'lift', 'string'], ['B', thing(t, ['man', 'woman', 'boy', 'girl', 'child', 'student', 'crate', 'box', 'parcel'], 'person'), 'air']], arrows: [F('A', 'T', 'up'), F('B', 'R', 'up')] }; } },
+    const asks = [/tension|cable/.test(t) && !fin(T0) && 'T', /force (?:between|exerted|on)|reaction|push|floor/.test(t) && 'R', fin(T0) && /accelerat/.test(t) && 'a'].filter(Boolean); return { given: { M, m, a, ...(fin(T0) ? { T: T0 } : {}) }, asks, things: [['A', 'lift', 'string'], ['B', (/\b(?:an?|the)\s+((?!(?:goods )?(?:lift|elevator))[a-z]+(?: (?!of|has|with|stands?|is|in)[a-z]+)?)\s+(?:of|with|has)(?: an?)? mass/.exec(t) || [])[1] || thing(t, ['man', 'woman', 'boy', 'girl', 'child', 'student', 'crate', 'box', 'parcel'], 'person'), 'air']], arrows: [F('A', 'T', 'up'), F('B', 'R', 'up')] }; } },
 
   steady_fall: { what: 'falling at a steady speed: the air resistance D equals the weight W = mg', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], W: ['N', 'weight'], D: ['N', 'air resistance'] }, eqs: [
     E('W = mg', ['W', 'm', 'g'], (q) => q.W - q.m * q.g, 'its weight'), E('D = W', ['D', 'W'], (q) => q.D - q.W, 'a steady speed: no resultant force')],
@@ -203,6 +204,7 @@ export const MORE = {
   seesaw_extra: { what: 'F1 at d1 against F2 at d2 on the other side and an extra push F beside it, in balance', letters: { F1: ['N', 'weight of the first'], d1: ['m', 'its distance from the pivot'], F2: ['N', 'weight of the second'], d2: ['m', 'its distance'], F: ['N', 'extra force'] }, eqs: [E('F_1 d_1 = (F_2 + F)d_2', ['F1', 'd1', 'F2', 'F', 'd2'], (q) => q.F1 * q.d1 - (q.F2 + q.F) * q.d2, 'the moments balance')],
   has: /see-?saw|pivot/, not: /uniform|mass\b|\bkg\b|third/, read: ({ q, t }) => { if (!/extra|additional|more/.test(t) || !/force|push|weight/.test(t) || q.count('force') !== 2 || q.count('length') !== 2) return null; const F1 = q.take('force'), d1 = q.take('length'), F2 = q.take('force'), d2 = q.take('length'); const near = F1 * d1 > F2 * d2; return { given: near ? { F1, d1, F2, d2 } : { F1: F2, d1: d2, F2: F1, d2: d1 }, asks: ['F'], things: [['A', 'child', 'floor'], ['B', 'child', 'floor']], arrows: [F('A', 'F1', 'down'), F('B', 'F2', 'down'), F('B', 'F', 'down')] }; } },
   ...THIRD,
+  ...FOURTH,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */

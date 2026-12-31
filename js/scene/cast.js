@@ -59,6 +59,10 @@ export function castOf(words, can) {
     }
     out.push({ kg, noun }); lastEnd = end;
   }
+  // ("Two ice skaters … One has mass 50 kg and the other has mass 80 kg": both are what the two are)
+  // ("the 50 kg skater moves off": said again by its mass, the first of that mass is one too)
+  for (const o of out) if (!o.noun) o.noun = out.find((q) => q !== o && q.noun && q.kg === o.kg)?.noun || null;
+  if (out.length > 1 && out.some((o) => !o.noun)) { const two = /\btwo\s+((?:[a-z-]+\s+){0,2}?[a-z-]+s)\b/.exec(t), n = two && (pictured(two[1], can) || pictured(two[1].split(' ').at(-1).replace(/s$/, ''), can)), n1 = n && n.replace(/(?<!s)s$/, ''); if (n1 && !out.some((o) => o.noun && !n1.endsWith(o.noun) && !o.noun.endsWith(n1))) for (const o of out) o.noun = n1; }
   return out;
 }
 

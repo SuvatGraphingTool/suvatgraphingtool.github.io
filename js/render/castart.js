@@ -21,12 +21,13 @@ const VEHICLE = { car: [4.4, 1.45], taxi: [4.4, 1.45], jeep: [4.4, 1.6], van: [4
 /** the ones the flat road figures draw */
 const ROAD = { car: 'car', taxi: 'car', jeep: 'car', van: 'lorry', lorry: 'lorry', truck: 'lorry', motorbike: 'motorcycle', motorcycle: 'motorcycle', scooter: 'motorcycle' };
 const YOUNG = /\b(boy|girl|child|kid|toddler|baby|brother|sister)\b/i, BOX = /^(crate|box|parcel|package)$/;
-const vehicle = (n) => VEHICLE[String(n).split(' ').at(-1)];
+const BOARDED = /\b(skateboarder|snowboarder|surfer|skier)$/;
+const vehicle = (n) => (/roller-?\s?coaster/.test(n) ? [2.5, 1.25] : null) || VEHICLE[String(n).split(' ').at(-1)];
 /** whether there is a picture of it */
-export const can = (n) => !!(vehicle(n) || BOX.test(n) || objectOf(n) || WHO.test(n) || creatureOf(n));
+export const can = (n) => !!(vehicle(n) || BOX.test(n) || BOARDED.test(n) || objectOf(n) || WHO.test(n) || creatureOf(n));
 /** its length and height as it stands, in metres */
 export function sizeOf(n, kg = 5) {
-  if (WHO.test(n)) { const h = YOUNG.test(n) ? 1.32 : 1.76; return [0.5, h]; }
+  if (BOARDED.test(n)) return [0.8, 1.8]; if (WHO.test(n)) { const h = YOUNG.test(n) ? 1.32 : 1.76; return [0.5, h]; }
   const v = vehicle(n); if (v) return v; const C = creatureOf(n); if (C) return [C.long, C.top];
   const o = objectOf(n); if (o) { const s = grown(n, o, kg); return [o.size[0] * s, o.size[1] * s]; }
   const s = Math.max(0.18, Math.min(0.9, 0.3 * Math.cbrt((kg || 5) / 5))); return [s, s * 0.85];
@@ -43,12 +44,14 @@ export function figure(c, n, { kg = null, scale = 1, second = false } = {}) {
  *  the size it was drawn, or null if it cannot be */
 export function flat(g, n, x, y, w, h, { flip = false, spin = 0, kg = null, hung = false } = {}) {
   const [L, H] = sizeOf(n, kg), k = Math.min(w / L, h / H), P = palette(), last = String(n).split(' ').at(-1); g.save(); g.translate(x, y + (hung ? H * k : 0)); if (spin) g.rotate(spin); if (flip) g.scale(-1, 1); let ok = true;
-  if (WHO.test(n)) drawFigure(g, 'runner', H * k * 0.2, 0, H * k, P, { dir: 1, still: true, phase: 0 });
+  if (WHO.test(n) || BOARDED.test(n)) drawFigure(g, 'runner', H * k * 0.2, 0, H * k, P, { dir: 1, still: true, phase: 0 });
   else if (/\bmonkey$/.test(n)) monkey(g, 0, -H * k * 0.46, H * k * 1.15, P, {});
-  else if (ROAD[last]) drawFigure(g, ROAD[last], (L * k) / 2, 0, L * k, P, { dir: 1, phase: 0 });
-  else { const it = creatureOf(n) ? sideOf(n) : null, o = it ? null : objectOf(n); if (it) it.draw(g, 0, 0, it.long * k, {}); else if (o && flatOf(o)) drawFlat(g, o, 0, 0, k * grown(n, o, kg)); else ok = false; }
+  else if (ROAD[last] && !/roller-?\s?coaster/.test(n)) drawFigure(g, ROAD[last], (L * k) / 2, 0, L * k, P, { dir: 1, phase: 0 });
+  else { const it = creatureOf(n) ? sideOf(n) : null, o = it ? null : objectOf(/roller-?\s?coaster/.test(n) ? 'roller coaster car' : n); if (it) it.draw(g, 0, 0, it.long * k, {}); else if (o && flatOf(o)) drawFlat(g, o, 0, 0, k * grown(n, o, kg)); else ok = false; }
   g.restore(); return ok ? { w: L * k, h: H * k } : null;
 }
+/** the same for a stage that is already a solid one (js/render/sketch3d.js): named or not */
+export const castPlain = (words, masses) => ({ names: castFor(words, masses, can) || {}, words: String(words || '').toLowerCase(), sizeOf, figure, meet, turned });
 /** the cast of a question for a kit: names by body with the art to draw them, or null when it names nothing it could draw */
 export async function castArt(words, masses) {
   const names = castFor(words, masses, can); if (!names) return null;

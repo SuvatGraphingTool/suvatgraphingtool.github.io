@@ -19,6 +19,8 @@ import { creatureOf } from './course3d.js';
 import { quantityText } from './sketch2d.js';
 import { T } from '../notation.js';
 import { hingedRod, elasticDrop, chain, underSea, onChart, toAndFro, alongLine, onAirTable, liftShaft, cornerWalk, steadyFall, onRiver, turningWheel, leaningLadder, caught, goesInto, courseOf } from './stages3d.js';
+import { drumRound, sprungUp, climbsUp, smoothRun, windFlight, overBoard, hauled } from './stages-more3d.js';
+import { castPlain } from './castart.js';
 import { solve } from '../scene/ir.js';
 import { sceneLike } from '../scene/like3d.js';
 
@@ -74,7 +76,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
   const called = [...words.matchAll(/\b(?:a|an|the|her|his|one)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\b/g)].map((m) => m[1].split(/\s+/).at(-1)).filter((w) => !NOT.test(w) && (objectOf(w) || beastOf(w) || PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w)));
   if (things.length === 1 && PLAIN.test(String(things[0].is || 'particle')) && called.length && !/\bparticle\b/.test(words)) things[0] = { ...things[0], is: called[0] };
   const X = { res, words, things, v, say, nounAt, unitFor: unitOf, like, mover, arrowAt, figureOf, makeObjects };
-  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl, sticks_energy: combine, seesaw_extra: seesaw, efficiency: climb, hinged_rod: hingedRod, elastic_drop: elasticDrop, chain, depth_pressure: underSea, vector_path: onChart, shm: toAndFro, varying: alongLine, vector_forces: onAirTable, lift: liftShaft, lift_man: liftShaft, river_across: onRiver, river_steer: onRiver, corner_walk: cornerWalk, steady_fall: steadyFall, rim_speed: turningWheel, ladder: leaningLadder, average_force: caught, penetrates: goesInto }[res.setup];
+  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl, sticks_energy: combine, seesaw_extra: seesaw, efficiency: climb, hinged_rod: hingedRod, elastic_drop: elasticDrop, chain, depth_pressure: underSea, vector_path: onChart, shm: toAndFro, varying: alongLine, vector_forces: onAirTable, lift: liftShaft, lift_man: liftShaft, river_across: onRiver, river_steer: onRiver, corner_walk: cornerWalk, steady_fall: steadyFall, rim_speed: turningWheel, ladder: leaningLadder, average_force: caught, penetrates: goesInto, lift_stood: liftShaft, round_bend: bend, drum: drumRound, big_wheel: drumRound, spring_up: sprungUp, climb_steady: climbsUp, smooth_run: smoothRun, wind: windFlight, overhang: overBoard, recoil }[res.setup];
   try {
     // (a motion along a course after all: the course engine's own stage, run on the numbers found)
     const course = courseOf(res, words); if (course) { const r = solve(course), out = r.ok && sceneLike(r, { title }); if (out) return out; }
@@ -103,8 +105,16 @@ export function figureOf(c, O, noun, { kg = null, scale = 1, look = null, second
     const H = (/baby|toddler/i.test(n) ? 0.85 : YOUNG.test(n) ? 1.32 : 1.76) * scale, g = c.person(/astronaut|cosmonaut/i.test(n), n, second); g.scale.setScalar(H);
     return { o: g, h: H, L: 0.5 * H, person: true, live: (o) => g.userData.animate?.(o) };
   }
+  // somebody on a board, or on skis: stood on it, side on to the way it goes
+  if (/\b(skateboarder|snowboarder|surfer|skier)\b/i.test(n)) {
+    const ski = /skier/i.test(n), H = 1.72 * scale, g = new THREE.Group(), p = c.person(false, 'person', second), up = (/skateboarder/i.test(n) ? 0.13 : 0.04) * scale; p.scale.setScalar(H); p.position.y = up; g.add(p);
+    if (/skateboarder/i.test(n)) g.add(O.build(objectOf('skateboard'), { scale })); else for (const z of ski ? [-0.1, 0.1] : [0]) { const b = K.rounded((ski ? 1.7 : 1.5) * scale, 0.025, (ski ? 0.08 : 0.28) * scale, 0.01, K.paint(ski ? 0xc8322c : 0x2f77b5)); b.position.set(0.1, 0.02, z); g.add(b); }
+    return { o: g, h: H + up, L: 0.8 * scale, person: true, live: (o) => p.userData.animate?.(o) };
+  }
   const wheels = (o, h, L, ws, r) => ({ o, h, L, roll: (s) => { for (const w of ws || []) w.rotation.z = -s / r; } });
   if (TOWED.test(n) && !/\bcoach\b/i.test(n)) { const s = /caravan/i.test(n) ? caravan : trailer; return { o: O.build(s), h: s.size[1], L: s.size[0], towed: true }; }
+  if (/roller-?\s?coaster/i.test(n)) { const s = objectOf('roller coaster car'); return { o: O.build(s), h: s.size[1], L: s.size[0] }; }
+  if (/\btractor\b/i.test(n)) { const s = objectOf('tractor'); return { o: O.build(s), h: s.size[1], L: s.size[0] }; }
   if (LORRY.test(n)) return { o: O.build(lorry), h: lorry.size[1], L: lorry.size[0] };
   if (BULLET.test(n)) return { o: O.build(bulletSpec), h: 0.016, L: 0.05 };
   if (VAN.test(n)) { const s = van(/ambulance/i.test(n) ? '#f3f1ea' : '#e9e6dd'); return { o: O.build(s), h: s.size[1], L: s.size[0] }; }
@@ -223,10 +233,11 @@ function climb({ words, things, v, nounAt, say }) {
 }
 
 /* ── one vehicle towing another along a road ── */
-function tow({ words, things, v, say }) {
+function tow(X0) {
+  const h = hauled({ ...X0, castPlain }); if (h) return h; const { words, v, say } = X0;
   const a = v('a'), D = v('D'), Te = v('T'), R1 = v('R1'), R2 = v('R2'); if (!fin(a)) return null;
   const tMax = clamp(Math.sqrt(60 / Math.max(Math.abs(a), 0.05)), 4, 8), s = (t) => 0.5 * a * t * t, front = (words.match(/\b(lorry|truck|tractor|van|car|bus|locomotive|engine)\b/) || ['car'])[0], back = (words.match(/\b(caravan|trailer|horse ?box|carriage|truck|car)\b(?!.*\bcaravan\b)/) || words.match(/caravan/) || ['trailer'])[0], second = front === back ? 'trailer' : back;
-  const LF = LORRY.test(front) ? 7 : 4.4, LB = /caravan/.test(second) ? 4.6 : CAR.test(second) ? 4.4 : LORRY.test(second) ? 7 : 3.2, bar = 1.3, S = s(tMax), xB = -LF / 2 - bar - LB / 2;
+  const LF = front === 'tractor' ? 3.46 : LORRY.test(front) ? 7 : 4.4, LB = /caravan/.test(second) ? 4.6 : CAR.test(second) ? 4.4 : LORRY.test(second) ? 7 : 3.2, bar = 1.3, S = s(tMax), xB = -LF / 2 - bar - LB / 2;
   const big = Math.max(D || 0, Te || 0, R1 || 0, R2 || 0, 1e-6), len = (f) => 3.4 * (0.3 + 0.7 * Math.abs(f) / big);
   return like('tow', tMax, [mover('A', '', tMax, (t) => ({ x: s(t), y: 0 }), (t) => ({ x: a * t, y: 0 }), { size: { lift: 0.7, r: LF / 2, top: 1.6 }, line: true })], {
     backdrop: 'hill', mood: 'day', box: { xLo: xB - LB / 2 - 3, xHi: S + LF / 2 + 5, yLo: 0, yHi: 4 },
@@ -404,6 +415,13 @@ function combine({ words, v }) {
       return V ? [one(V > 0 ? xb(t) : xa(t), V, V > 0 ? 1 : 0, V > 0 ? Lb : La, 'v')] : [];
     },
   });
+}
+
+/* ── two at rest together, then thrown apart: a cannon and its shell, two skaters who push off each other ── */
+function recoil({ words, v }) {
+  const m1 = v('m', 'A') ?? v('m1'), m2 = v('m', 'B') ?? v('m2'), v1 = v('v1'), v2 = v('v2'); if (![m1, m2, v1, v2].every(fin)) return null;
+  const who = castPlain(words, { A: m1, B: m2 }), shot = /\b(fires?|fired|shoots?|throws?|recoils?)\b/.test(words) && m2 < m1 / 4, tc = 1.2, tMax = tc + 2.4, go = (t) => Math.max(0, t - tc);
+  return who.meet({ tMax, tc, mA: m1, mB: m2, xA: (t) => -v1 * go(t), xB: (t) => v2 * go(t), velA: (t) => (t > tc ? -v1 : 0), velB: (t) => (t > tc ? v2 : 0), apart: true, shot }, who, { like: (id, tm, bodies, scene) => like('recoil', tm, bodies, scene), mover });
 }
 
 /* ── anything else: the things stood where the sketch says, on the floor, a table, a slope, a string, in the air, in space ── */

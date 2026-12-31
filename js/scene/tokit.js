@@ -92,12 +92,13 @@ const circles = (res) => (res.motion || []).some((m) => m.kind === 'circle') || 
 /** round a vertical circle: on a string or a rod, a bead on a wire, inside a loop or on top of a sphere */
 function vcircle(res) {
   const t = res.text;
+  if (res.setup === 'loop') { const m = valueOf(res, 'm'); return { library: 'round-a-vertical-circle', boxes: { a: valueOf(res, 'r'), m, hold: 'inside', th0: 0, from: 'down', u0: valueOf(res, 'u'), g: gOf(res) }, masses: { A: m } }; }
   if (!circles(res) || !/vertical circle|\bloop|\btop\b|\bbottom\b|highest|lowest|sphere|hemisphere|bead|leaves? the surface|loop-the-loop/.test(t) || /horizontal circle|conical|banked|\bbend\b|turntable/.test(t)) return null;
   const a = givenOf(res, 'r', 'a', 'L', 'l'), u = givenOf(res, 'v', 'u'), m = givenOf(res, 'm') ?? valueOf(res, 'm');
   if (!fin(a) || !(a > 0) || !fin(u)) return null;
   const hold = /\bbead|\bwire\b/.test(t) ? 'bead' : /\brod\b/.test(t) ? 'rod' : /on top of|outside|hemisphere|leaves? the surface/.test(t) ? 'outside' : /inside|\bloop|track|roller ?coaster|bowl/.test(t) ? 'inside' : 'string';
   const atTop = /(?:at|from) the top|highest/.test(t) && !/(?:at|from) the bottom|lowest/.test(t);
-  return { library: 'round-a-vertical-circle', boxes: { a, m: fin(m) ? m : 1, hold, th0: 0, from: atTop || hold === 'outside' ? 'up' : 'down', u0: u, g: gOf(res) } };
+  return { library: 'round-a-vertical-circle', boxes: { a, m: fin(m) ? m : 1, hold, th0: 0, from: atTop || hold === 'outside' ? 'up' : 'down', u0: u, g: gOf(res) }, ...(fin(m) ? { masses: { A: m } } : {}) };
 }
 
 /** a conical pendulum: a particle on a string, round a horizontal circle */
@@ -110,7 +111,7 @@ function conical(res) {
   // one more fact fixes it: the angle, else the radius, the depth, the speed, the angular speed or the tension
   for (const [k, syms] of [['theta', ['theta', 'alpha']], ['r', ['r']], ['h', ['h']], ['v', ['v']], ['omega', ['omega']], ['T', ['T']]]) {
     const v = givenOf(res, ...syms);
-    if (fin(v)) { boxes[k] = v; return { library: 'round-a-horizontal-circle', boxes }; }
+    if (fin(v)) { boxes[k] = v; return { library: 'round-a-horizontal-circle', boxes, ...(fin(m) ? { masses: { A: m } } : {}) }; }
   }
   return null;
 }
@@ -133,6 +134,7 @@ function ladder(res) {
   if (!/\bladder\b|\brod\b.*\bhinged\b|\bhinged\b.*\brod\b/.test(t)) return null;
   const L = givenOf(res, 'L', 'l'), m = givenOf(res, 'm') ?? valueOf(res, 'm'), W = givenOf(res, 'W');
   if (!fin(L) || !(fin(m) || fin(W))) return null;
+  if (res.setup === 'ladder_stood') return { library: 'ladder-against-a-wall', boxes: { setup: 'ladder', L, m, mp: valueOf(res, 'M'), xp: valueOf(res, 'x'), theta: valueOf(res, 'theta'), g: gOf(res), find: 'mu' }, masses: { P: valueOf(res, 'M') } };
   const boxes = { setup: /hinged/.test(t) ? 'hinge' : 'ladder', L, g: gOf(res) };
   if (fin(m)) boxes.m = m; else boxes.W = W;
   // (a hinged rod's angle is its string's, turned up from the rod; the string at its far end)
