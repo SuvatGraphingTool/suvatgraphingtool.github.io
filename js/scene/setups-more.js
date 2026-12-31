@@ -19,6 +19,8 @@ import { SIMPLE, fallsFor } from './setups-simple.js';
 import { SHORT } from './setups-short.js';
 import { TRAPS } from './setups-traps.js';
 import { PASSING } from './setups-passing.js';
+import { CLASSIC } from './setups-classic.js';
+import { refuses } from './traps.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
@@ -233,7 +235,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT, ...TRAPS, ...PASSING,
+  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT, ...TRAPS, ...PASSING, ...CLASSIC,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -278,7 +280,7 @@ export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set(
   for (const f of [raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
-    if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;
+    if (skip.has(name) || !S.has.test(t) || refuses(S.not, t)) continue;
     let r = null; const q0 = taker(raw); try { r = S.read({ q: q0, t, raw, take: taker, ask: last(t) }); } catch { r = null; }
     if (!r || !r.asks.length || (r.q || q0).left()) continue;
     const given = Object.fromEntries(Object.entries(r.given).filter(([, x]) => fin(x))), of = r.of || {}, unit = (k) => r.units?.[k] ?? S.letters[k][0], say = (k) => r.says?.[k] || S.letters[k][1] || k, sym = (k) => (of[k] ? 'm' : k), key = (k) => (of[k] ? `m@${of[k]}` : k);

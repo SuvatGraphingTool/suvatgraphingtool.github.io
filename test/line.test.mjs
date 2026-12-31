@@ -1276,13 +1276,67 @@ const ASKED = [
   ["A lorry 15 m long travelling at 22 m/s is overtaken by a car 4 m long travelling at 30 m/s. How long does the car take to pass it completely?", 'passes_same_way', 2.375],
   ["Drops of water fall from a tap every 0.4 s. How far apart are the first and second drops when the third drop leaves the tap?", 'fall_apart', 2.352],
   ["Two stones are dropped from a bridge 1 s apart. How far apart are they 3 s after the first was dropped?", 'fall_apart', 24.5],
+  ["A van of mass 1600 kg tows a trailer of mass 400 kg along a straight horizontal road. The resistances to motion are 300 N on the van and 100 N on the trailer. The driving force of the van is 2400 N. Find the acceleration of the van.", 'tow', 1],
+  ["A particle P of mass 0.4 kg is projected up a line of greatest slope of a rough plane inclined at 30 degrees to the horizontal with speed 6 m/s. The coefficient of friction is 0.25. Find the distance P travels before coming to rest.", 'slope_up', 2.563459],
+  ["A uniform beam AB has length 8 m and mass 30 kg. It rests horizontally on supports at A and at C, where AC = 6 m. Find the reaction at C.", 'beam', [98, 196]],
+  ["A ball of mass 0.3 kg is dropped from 2.5 m onto a hard floor and rebounds to 1.6 m. Find the impulse exerted by the floor on the ball.", 'rebound_impulse', 3.78],
+  ["A cyclist starts from rest and reaches 8 m/s after travelling 20 m with constant acceleration. Find how long this takes.", 'steady_run', 5],
+  ["Particles of mass 3 kg and 2 kg move towards each other at 4 m/s and 6 m/s. After they collide the 3 kg particle is at rest. Find the speed of the 2 kg particle.", 'one_stops', 0],
+  ["A mass of 5 kg hangs in equilibrium from two strings each at 35 degrees to the horizontal. Find the tension in each string.", 'two_ropes', [42.71445, 42.71445]],
+  ["A horizontal force of 40 N pushes a 6 kg block up a smooth slope of 20 degrees. Find the acceleration of the block.", 'level_push', 2.91282],
+  ["A car of mass 1200 kg has a maximum power of 30 kW. The resistance to motion is 600 N. Find its maximum speed on a level road.", 'full_power', 50],
+  ["A satellite goes round the Earth in a circle of radius 7000 km at 7.5 km/s. How long does one orbit take?", 'round_fast', 5864.306],
+  ["A gun of mass 800 kg fires a 4 kg shell horizontally at 400 m/s. Find the speed of recoil of the gun.", 'recoil', 2],
+  ["A child on a sledge has a combined mass of 45 kg. They slide 30 m down a slope at 12 degrees from rest against a constant resistance of 40 N. Find their speed at the bottom.", 'slope_down', 8.301731],
+  ["A bullet is fired horizontally at 250 m/s from a height of 1.8 m above level ground. How far does it travel horizontally before landing?", 'level_off', 151.5229],
+  ["An athlete runs 100 m in 10.4 s. What is her average speed in km/h?", 'steady_pace', 9.615385],
+  ["The brakes of a train of mass 200 tonnes provide a force of 100 kN. How far does it travel in stopping from 25 m/s?", 'level', 625],
+  ["A spring of stiffness 200 N/m is compressed by 0.1 m and launches a ball of mass 0.05 kg straight up. How high does the ball go above its starting point?", 'spring_up', 2.040816],
+  ["A plank of mass 12 kg and length 4 m overhangs a table by 1 m. What is the greatest mass that can be placed on its overhanging end without tipping it?", 'tips_over', 12],
+  ["A toy car goes round a loop-the-loop of radius 0.2 m. Find the least height it must be released from on a smooth track.", 'loop_from', 0.5],
+  ["A bag of sugar has a weight of 9.8 N. What is its mass?", 'weight_here', 1],
+  ["A trolley of mass 2 kg is pulled along a level track by a falling mass of 0.5 kg attached by a string over a pulley. Find the acceleration.", 'pulley_table', 1.96],
+  ["Two tugs pull a barge with forces of 8000 N each at 25 degrees either side of its path. Find the total forward pull.", 'either_side', 14500.92],
+  ["A hiker walks 3 km east then 4 km north. How far is she from her starting point, and on what bearing?", 'two_legs', [5, 36.8699]],
+  ["A ball is kicked from ground level at 18 m/s at 35 degrees. How long is it in the air?", 'kicked', 2.107015],
+  ["A drone of mass 1.5 kg with four propellers hovers. What lift must each propeller provide?", 'hovers', [14.7, 3.675]],
+  ["A ball is thrown vertically upwards at 21 m/s. Find the two times at which it is 12.6 m above the point of projection.", 'so_high_twice', [0.7214465, 3.564268]],
+  ["A crate of weight 300 N is dragged at constant speed by a horizontal force of 120 N. Find the coefficient of friction.", 'level', 0.4],
+  ["A motorcyclist rides at 90 km/h round a bend of radius 125 m. What is her acceleration?", 'turning', 5],
+  ["An 800 g kitten falls off a 1.8 m bookcase. How much kinetic energy does it have just before it lands?", 'lands_with', 14.112],
+  ["A trolley of mass 2 kg on a smooth level track is pulled by a 0.5 kg mass hanging from a string over a pulley. Find the acceleration.", 'pulley_table', 1.96],
+  ["A block of mass 3 kg on a smooth table is attached by a string over a pulley to a hanging mass of 2 kg. Find the acceleration.", 'pulley_table', 3.92],
+  ["A ball of mass 0.2 kg falls from a height of 5 m and rebounds to a height of 1.8 m. Find the impulse on the ball.", 'rebound_impulse', 3.167838],
+  ["Particles of mass 3 kg and 2 kg move towards each other at 5 m/s and 6 m/s. After they collide the 3 kg particle is at rest. Find the speed of the 2 kg particle.", 'one_stops', 1.5],
+  ["Particles of mass 3 kg and 2 kg move towards each other at 5 m/s and 6 m/s. After they collide the 3 kg particle is brought to rest. Find the speed of the 2 kg particle after the collision.", 'one_stops', 1.5],
+  ["A uniform plank of length 6 m and mass 30 kg lies on a roof with 2 m projecting over the edge. Find the mass of the heaviest child who can stand on the end without it tipping.", 'tips_over', 15],
+  ["From what minimum height must a marble be released to complete a loop of radius 15 cm?", 'loop_from', 0.375],
+  ["A roller coaster car starts from rest at a height h and goes round a vertical loop of radius 8 m. Find the least value of h for it to complete the loop.", 'loop_from', 20],
+  ["Two horses pull a canal boat with forces of 500 N each, one on each bank, at 20 degrees to the canal. Find the resultant force on the boat.", 'either_side', 939.6926],
+  ["Two people pull a sledge with ropes, each with a force of 100 N at 15 degrees to the direction of motion. Find the total force forwards.", 'either_side', 193.1852],
+  ["A helicopter of mass 2000 kg hovers. Find the lift force on it.", 'upward', 19600],
+  ["A car of mass 1200 kg stands on level ground. What is the force on each of its four tyres?", 'legs_share', 2940],
+  ["A table of mass 20 kg stands on four legs. Find the force on each leg.", 'legs_share', 49],
+  ["A ball is thrown vertically upwards at 21 m/s. When is it 12.6 m above the ground?", 'so_high_twice', [0.7214465, 3.564268]],
+  ["A stone is thrown upwards at 25 m/s. Find the times when it is 20 m high.", 'so_high_twice', [0.9934349, 4.108606]],
+  ["A car travels round a bend of radius 50 m at 10 m/s. Find its acceleration.", 'turning', 2],
+  ["A cyclist rides at 8 m/s round a corner of radius 16 m. Find her centripetal acceleration.", 'turning', 4],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
-  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'one_stops', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+}
+// two entries under one name: the later one would take the other's place without a word said
+{
+  const { readdirSync } = await import('node:fs'), dir = new URL('../js/scene/', import.meta.url), at = {};
+  for (const f of readdirSync(dir).filter((f) => /^setups-(?!more).*\.js$/.test(f))) for (const v of Object.values(await import(new URL(f, dir)))) if (v && typeof v === 'object') for (const [k, e] of Object.entries(v)) if (e?.read && e.eqs) (at[k] ??= new Set()).add(e);
+  for (const [k, set] of Object.entries(at)) check(`one entry called ${k}`, set.size === 1, `${set.size}`);
+  // and what a rule turns away is a word, not a piece of one
+  const { refuses } = await import('../js/scene/traps.js');
+  for (const [rule, t, yes] of [[/rope/, 'four propellers', false], [/rope/, 'propellers on a rope', true], [/rough/, 'moves through 3 m', false], [/truck/, 'struck by a truck', true], [/\befficien/, 'the coefficient', false], [/plane/, 'an aeroplane', true]]) check(`turns away: ${t}`, refuses(rule, t) === yes);
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
