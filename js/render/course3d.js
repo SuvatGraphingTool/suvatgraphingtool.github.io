@@ -1957,7 +1957,13 @@ export function buildCourse(c, plan) {
       for (let k = -7; k <= 7; k++) if (Math.abs(k) > 2) app.push([th - 300, 1.5, z0 + k * 1.5]);
       glows(app, 0xfff6e6, 5);
       const stands = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 1, 6), std({ color: 0xe8642a, roughness: 0.7 }), 30), M4 = new THREE.Matrix4(), Sc = new THREE.Vector3(1, 1, 1), Q = new THREE.Quaternion(), V = new THREE.Vector3();
-      for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; stands.setMatrixAt(i, M4.compose(V.set(th - d, h / 2, z0), Q, Sc.set(1, h, 1))); } g.add(stands);
+      for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; stands.setMatrixAt(i, M4.compose(V.set(th - d, h / 2, z0), Q, Sc.set(2, h, 2))); } g.add(stands);
+      // (by day they are their frames: a grey bar across each mast that the five lamps sit on, and the long crossbar at
+      // 300 m — a line of them reaching out of the grass towards the plane, which reads as the way in to a runway)
+      { const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.2, 5.4), std({ color: 0x6a6e72, metalness: 0.4, roughness: 0.5 }), 31);
+        for (let i = 0; i < 30; i++) { const d = 30 + i * 30, h = 0.3 + d * 0.004; bars.setMatrixAt(i, M4.compose(V.set(th - d, h + 0.02, z0), Q, Sc.set(1, 1, 1))); }
+        bars.setMatrixAt(30, M4.compose(V.set(th - 300, 1.52, z0), Q, Sc.set(1, 1, 22.6 / 5.4))); g.add(bars);
+        for (const sz of [-1, 1]) for (const k of [4.5, 10.5]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.5, 6), std({ color: 0xe8642a, roughness: 0.7 })); m.position.set(th - 300, 0.75, z0 + sz * k); g.add(m); } }
       // (the centre line's flush lights, every 15 m: seen only at night)
       if (night) { const cl = []; for (let x = th + 15; x < x1; x += 15) cl.push([x, -0.3, z0]); glows(cl, 0xfffaf0, 2.2); }
       // the PAPI: four boxes on the left of the approach beside the aiming point, two showing white and two red to a plane on the glide path
