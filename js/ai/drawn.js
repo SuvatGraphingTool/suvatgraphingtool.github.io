@@ -253,7 +253,8 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
       if (s?.ok) {
         const side = $('dr-side'), box = document.createElement('div'); box.className = 'st-sketch'; side.replaceChildren(box);
         $('dr-2d-btn').hidden = false; show.two = true; show.graphs = false; sideOn();
-        const flat = openSketch(d.sketch, box, { title: d.title });
+        // (the same stage, side on; the plain sketch where a stage has none)
+        const flat = s.side?.(box) || openSketch(d.sketch, box, { title: d.title });
         studio = { setTime() {}, destroy() { flat.destroy?.(); box.remove(); } };
       } else { stage.replaceChildren(); s = openSketch(d.sketch, stage, { title: d.title }); }
     }

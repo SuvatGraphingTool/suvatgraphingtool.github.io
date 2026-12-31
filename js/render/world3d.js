@@ -841,6 +841,18 @@ export async function make(opts = {}) {
   let doneAt = null;   // when the motion last ended, for the swing to the side view
   const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), ray = new THREE.Raycaster();
 
+  /** The same stage flat: the whole of it square on through a very long lens, or from straight above where it is a map
+      (the main camera looks steeply down on it). Nothing nearer than a few metres in front of the motion is in the way. */
+  const flatCam = new THREE.PerspectiveCamera(7, 1, 0.2, 6000);
+  function flatOn(f, vw, vh) {
+    const b = f.scene.box, S = { ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, map = (S.pitch || 0) >= 38, bw = b.xHi - b.xLo, bh = b.yHi - b.yLo, tan = Math.tan((7 * RAD) / 2), a = vw / vh;
+    const d = (Math.max(map ? bw * 0.62 : bh, bw / a) * 1.06) / (2 * tan), x = (b.xLo + b.xHi) / 2, vis = 2 * d * tan, y = b.yLo - 0.35 * (vis - bh) + vis / 2;   // (room to spare: a third of it under the ground line, the rest sky)
+    // (indoors the wall behind the camera is cut away; in the open the ground runs on towards us, to the foot of the picture)
+    flatCam.aspect = a; flatCam.near = Math.max(0.2, map ? d - 12 : W.kind === 'room' || W.kind === 'lab' ? d - 3.6 : d * 0.12); flatCam.far = d + 6000;
+    if (map) { flatCam.position.set(x, d, 0); flatCam.up.set(0, 0, -1); flatCam.lookAt(x, 0, 0); } else { flatCam.position.set(x, y + d * 0.05, d); flatCam.up.set(0, 1, 0); flatCam.lookAt(x, y, 0); }
+    flatCam.updateProjectionMatrix(); flatCam.updateMatrixWorld(true); return d;
+  }
+
   /** One view's camera for this instant: close on its movers and going with them, or back on the whole scene.
       A pure function of the time, so the bar can take it anywhere. */
   function aim(view, o, t, vw, vh, F = null) {
@@ -986,6 +998,19 @@ export async function make(opts = {}) {
       const F = o.f.film ? shotAt(o.f.film, t, o.done ? Math.max(0, (o.now - doneAt) / 1000) : null) : null;
       const S0 = CAM[o.f.id] || {}, wide0 = o.wide == null ? !!S0.wide : !!o.wide, V = W.each && !wide0 ? W.each : W.views;
       const n = V.length, vw = w / n; let dist = 0;
+      // the flat view beside it (o.side: { w, h, put(canvas, x, y, w, h) }): the same instant of the same place, drawn first
+      // in a corner of this canvas and copied from there, so that one renderer does for both
+      let side = null;
+      if (o.side && o.side.w > 20 && o.side.h > 20) {
+        const q = Math.min(1, w / o.side.w, h / o.side.h), sw = Math.floor(o.side.w * q), sh = Math.floor(o.side.h * q), d = flatOn(o.f, sw, sh), fog = W.scene.fog; W.scene.fog = null;
+        for (const dm of W.domes) { dm.position.copy(flatCam.position); dm.scale.setScalar(flatCam.far * 0.5); }
+        renderer.setScissorTest(true); renderer.setViewport(0, 0, sw, sh); renderer.setScissor(0, 0, sw, sh); renderer.render(W.scene, flatCam); W.scene.fog = fog;
+        const r = renderer.domElement.height / h; o.side.put?.(renderer.domElement, 0, (h - sh) * r, sw * r, sh * r);
+        side = { canvas: renderer.domElement, reach: d, w: o.side.w, h: o.side.h, split: 0, wide: true, shot: null, sizeOf, fireAt: () => null, toPlane: () => null, visible: () => true, project(x, y, z = 0) {
+          const depth = -v4.set(x, y, z).applyMatrix4(flatCam.matrixWorldInverse).z; v3.set(x, y, z).project(flatCam);
+          return { v: 0, x: (v3.x * 0.5 + 0.5) * o.side.w, y: (-v3.y * 0.5 + 0.5) * o.side.h, s: o.side.h / (2 * Math.tan((7 * RAD) / 2) * depth), seen: Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15 };
+        } };
+      }
       renderer.setScissorTest(n > 1);
       V.forEach((view, i) => {
         dist = aim(view, o, t, vw, h, F);
@@ -995,7 +1020,7 @@ export async function make(opts = {}) {
       });
       last = { n, vw, w, h, dist };
       return {
-        canvas: renderer.domElement, reach: dist, w, h, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
+        side, canvas: renderer.domElement, reach: dist, w, h, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
         /** Where a point of the motion's plane is in the picture: { x, y, s (pixels to a metre there), seen }. */
         project(x, y, z = 0) {
           let i = n > 1 && x >= 0 ? 1 : 0;

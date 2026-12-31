@@ -183,3 +183,64 @@ export function hauled({ words, v, like, mover, arrowAt, castPlain, figureOf, ma
     marks: () => [],
   });
 }
+
+/** who or what does the pulling, read off the words: "a husky pulls a sledge" */
+const pullerIn = (words) => { const m = /\b(?:an?|the|her|his|one|two)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\s+(?:of mass [\d.]+ ?kg\s+)?(?:is |are )?(?:pull(?:s|ing)?|drag(?:s|ging)?|haul(?:s|ing)?|tow(?:s|ing)?)\b/.exec(words); return m ? m[1].split(' ').at(-1) : null; };
+
+/* ── dragged along the level on a rope at an angle: a husky and its sledge, a child and a toy, a man and a crate ── */
+export function dragged({ words, things, v, like, mover, arrowAt, castPlain, figureOf, makeObjects }) {
+  const m = v('m'), Pq = v('P'), th = v('theta'), a = v('a') || 0, R = v('R'), Fr = v('F'); if (![m, Pq, th].every(fin) || th < 3 || th > 70 || !/pull|drag|haul|tow/.test(words)) return null;
+  const { names, sizeOf } = castPlain(words, { A: m }), what = names.A || things[0]?.is || 'crate', who = pullerIn(words), g = v('g') || 9.8, snow = /\b(snow|ice|husky|huskies|sledge|sled|sleigh)\b/.test(words) && !/grass|sand/.test(words), rad = (th * Math.PI) / 180;
+  const [LB, hB] = sizeOf(what, m), real = 0.5 * Math.abs(a) * 16, k = real > 5 ? 5 / real : 1, steady = !a && /constant|steady|uniform/.test(words), tMax = 4, s = (t) => (steady ? 0.8 * clamp(t, 0, tMax) : 0.5 * a * clamp(t, 0, tMax) ** 2 * k), big = Math.max(Pq, m * g, 1e-9), len = (f) => 0.35 + (0.95 * Math.abs(f)) / big;
+  const see = { y1: 1, x1: 1.4 }, y0 = Math.max(0.12, hB * 0.45);
+  return like('dragged', tMax, [mover('A', '', tMax, (t) => ({ x: s(t), y: 0 }), (t) => ({ x: steady ? 0.8 : a * t, y: 0 }), { size: { lift: hB / 2, r: LB / 2, top: hB }, line: true })], {
+    backdrop: snow ? 'snow' : 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -LB / 2 - 1.3, xHi: s(tMax) + LB / 2 + 3.2, yLo: 0, yHi: Math.max(2, hB + 1.3) }, cam: { fit: true, frame: 1.08, yaw: 18, pitch: 9, fov: 38, lookY: 0.4, lim: 65 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), B = figureOf(c, O, what, { kg: m }), gB = new THREE.Group(), A = figureOf(c, O, who || 'person', {}), gA = new THREE.Group(); gB.add(B.o); gA.add(A.o); c.add(gB, gA);
+      if (snow) { const f = K.mesh(new THREE.PlaneGeometry(400, 300).rotateX(-Math.PI / 2), K.matt(0xf1f5f8, { roughness: 1 }), false); f.position.y = 0.004; f.receiveShadow = true; c.add(f); }
+      // the rope leaves the thing at the angle the question gives, and is as long as it takes to reach whoever pulls
+      const up = A.person ? A.h * 0.55 : A.h * 0.58, y1 = Math.max(up, y0 + 0.14), gap = clamp((y1 - y0) / Math.tan(rad), 0.35, 3.2), yT = y0 + gap * Math.tan(rad); see.y1 = yT; see.x1 = LB / 2 + gap; const cd = K.cord(0.012); c.add(cd.o); const behind = A.person ? 0.12 : A.L * 0.18;
+      c.add(K.country(0, 26, { back: 11, trees: 30, seed: 31 }));
+      c.live((t, done, now) => { const q = s(t); gB.position.x = q; gA.position.x = q + see.x1 + behind; cd.set({ x: q + LB / 2 - 0.03, y: y0, z: 0 }, { x: q + see.x1, y: Math.min(yT, y1 + 0.25), z: 0 }); A.step?.(q); if (A.person) A.live({ act: 'stand', now, pose: { lean: -0.2, sN: -0.5, sF: -0.35, eN: 0.3, eF: 0.3, aN: 0.12, aF: 0.12, hN: 0.35 * Math.sin(q * 3), hF: -0.35 * Math.sin(q * 3), kN: 0.2 + 0.25 * Math.max(0, Math.sin(q * 3 + 1.6)), kF: 0.2 + 0.25 * Math.max(0, -Math.sin(q * 3 + 1.6)) } }); B.roll?.(q); });
+    },
+    forces: (t) => { const x = s(t), z = 0.45, out = [arrowAt(x + LB / 2, y0, Math.cos(rad), Math.sin(rad), len(Pq), T`${n3(Pq)} [N]`, { z }), arrowAt(x, y0, 0, -1, len(m * g), T`${n3(m * g)} [N]`, { z })]; if (R > 0) out.push(arrowAt(x, hB, 0, 1, len(R), said('R', R, 'N'), { z })); if (Fr > 0) out.push(arrowAt(x - LB / 2, 0.06, -1, 0, len(Fr), said('F', Fr, 'N'), { z })); if (a) out.push({ ...arrowAt(x, hB + 0.75, Math.sign(a), 0, 0.7, said('a', Math.abs(a), 'm s^-2'), { z, hue: 'acc' }) }); return out; },
+    marks: (t) => [{ x: s(t) + LB / 2 + 0.75, y: y0 + 0.08, z: 0.3, label: `${n3(th)}°`, small: true }],
+  });
+}
+
+/* ── hung from two ropes at their own angles: a chandelier from its ceiling, a pair of boots off a wire between poles ── */
+export function hungByTwo({ words, things, v, like, mover, arrowAt, castPlain, figureOf, makeObjects }) {
+  const m = v('m'), a1 = v('theta1'), a2 = v('theta2'), T1 = v('T1'), T2 = v('T2'), g = v('g') || 9.8; if (![a1, a2, T1, T2].every(fin) || !(a1 > 0) || !(a2 > 0) || a1 >= 89 || a2 >= 89) return null; const tan = (d) => Math.tan((d * Math.PI) / 180), sn = (d) => Math.sin((d * Math.PI) / 180), cs = (d) => Math.cos((d * Math.PI) / 180);
+  const W = v('W') ?? m * g, { names, sizeOf } = castPlain(words, { A: m || 0 }), what = names.A || (things[0]?.is && !/load|particle|weight|mass/.test(things[0].is) ? things[0].is : null) || 'weight', [L0, h0] = names.A ? sizeOf(what, m) : [0.35, 0.3], wire = /\b(wire|washing line|clothes ?line|tightrope|telephone|telegraph|poles?|trees?|lamp ?posts?|street|traffic lights?|cable car|zip)\b/.test(words) && !/\bceiling\b/.test(words);
+  const H = clamp(3.4 / (tan(a1) + tan(a2)), 0.22, 1.25), xl = -H * tan(a1), xr = H * tan(a2), fit = clamp(0.95 / Math.max(L0, h0), 0.05, Math.max(1, 0.3 / Math.max(L0, h0))), hh = h0 * fit, top = wire ? 3.4 : 2.9, knot = top - H, big = Math.max(T1, T2, W, 1e-9), len = (f) => 0.22 + (0.6 * f) / big, x9 = Math.max(-xl, xr) + 0.5;
+  return like('two-ropes', 4, [mover('A', '', 4, () => ({ x: 0, y: knot }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.3, top: 0.2 } })], {
+    backdrop: wire ? 'field' : 'room', mood: 'day', ruler: false, ink: INK, ...(wire ? {} : { room: { home: 'living', x0: -x9 - 1.2, x1: x9 + 1.2, back: -1.7, front: 4, h: top, stand: null } }), box: { xLo: xl - 0.45, xHi: xr + 0.45, yLo: wire ? 0.6 : Math.max(0, knot - hh - 1), yHi: top + (wire ? 0.35 : 0.02) }, cam: { fit: true, frame: 1.1, yaw: 14, pitch: 2, fov: 38, lookY: 0.52, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), chain = /\bchains?\b/.test(words), r = chain ? 0.02 : 0.011, mat = chain ? K.M.steel : wire ? K.M.black : K.M.cord;
+      for (const x of [xl, xr]) { const l = Math.hypot(x, H); if (chain) { const n = Math.max(6, Math.round(l / 0.075)); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, k = K.mesh(new THREE.TorusGeometry(0.03, 0.0085, 8, 16), mat); k.scale.set(0.7, 1.45, 1); k.position.set(x * u, knot + H * u, 0); k.rotation.set(0, 0, Math.atan2(-x, H)); k.rotateY(i % 2 ? Math.PI / 2 : 0); c.add(k); } } else { const q = K.mesh(new THREE.CylinderGeometry(r, r, l, 10), mat); q.position.set(x / 2, knot + H / 2, 0); q.rotation.z = Math.atan2(-x, H); c.add(q); }
+        if (wire) { const p = K.mesh(new THREE.CylinderGeometry(0.09, 0.12, top + 0.35, 16), K.M.darkWood), arm = K.rounded(0.12, 0.1, 1.1, 0.02, K.M.darkWood); p.position.set(x + Math.sign(x) * 0.09, (top + 0.35) / 2, 0); arm.position.set(x + Math.sign(x) * 0.09, top + 0.1, 0); c.add(p, arm); for (const z of [-0.45, 0.45]) { const s = K.mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 12), K.paint(0xf4f4f1)); s.position.set(x + Math.sign(x) * 0.09, top + 0.2, z); c.add(s); } } else { const pl = K.mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 28), K.M.brass), ey = K.mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 18), K.M.brass); pl.position.set(x, top - 0.01, 0); ey.position.set(x, top - 0.035, 0); c.add(pl, ey); } }
+      if (!wire) { const ce = K.rounded(2 * x9 + 3, 0.05, 5.2, 0.01, new THREE.MeshBasicMaterial({ color: 0xe6e1d6 })); ce.position.set(0, top + 0.025, 0.85); ce.castShadow = false; c.add(ce); }
+      const ring = K.mesh(new THREE.TorusGeometry(0.032, 0.009, 10, 24), K.M.brass); ring.position.set(0, knot, 0); c.add(ring); const f = figureOf(c, O, what === 'weight' ? 'load' : what, { kg: m }), q = new THREE.Group(); f.o.scale.multiplyScalar(fit); f.o.position.y = -hh - 0.04; q.add(f.o); q.position.y = knot; c.add(q); if (wire) c.add(K.country(0, 24, { back: 11, trees: 30, seed: 17 }));
+      c.live((t, done, now) => { q.rotation.y = 0.05 * Math.sin((now || 0) / 1300); f.live?.({ act: 'stand', now }); });
+    },
+    forces: () => [arrowAt(0, knot, -sn(a1), cs(a1), len(T1), said('T_1', T1, 'N'), { z: 0.14 }), arrowAt(0, knot, sn(a2), cs(a2), len(T2), said('T_2', T2, 'N'), { z: 0.14 }), arrowAt(0, knot - hh * 0.5, 0, -1, len(W) + hh * 0.5, T`${n3(W)} [N]`, { z: 0.3 })],
+    marks: () => [],
+  });
+}
+
+/* ── raised on the forks of a truck: the truck stands, the load goes up its mast ── */
+export function forkLift({ words, v, like, mover, arrowAt, castPlain, figureOf, makeObjects }) {
+  const h = v('h'), m = v('m'), T0 = v('t'), Pw = v('P'), g = v('g') || 9.8; if (!(h > 0) || !fin(m) || !/fork-?\s?lift/.test(words)) return null; const { names, sizeOf } = castPlain(words, { A: m }), what = names.A && !/fork/.test(names.A) ? names.A : 'crate', [L0, h0] = sizeOf(what, m), k = Math.min(1, 5 / h), H = h * k, fit = clamp(1.05 / Math.max(L0, h0), 0.2, 2.2), LB = L0 * fit, hB = h0 * fit, tMax = clamp(T0 || 5, 3, 8), y = (t) => 0.16 + (H * clamp(t, 0, tMax)) / tMax, mast = Math.max(2.2, H + 0.9), xM = 1.02;
+  return like('forks', tMax, [mover('A', '', tMax, (t) => ({ x: xM + 0.14 + LB / 2, y: y(t) }), () => ({ x: 0, y: H / tMax }), { size: { lift: hB / 2, r: LB / 2, top: hB } })], {
+    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -2.6, xHi: xM + LB + 1.7, yLo: 0, yHi: Math.max(mast, H + hB) + 0.7 }, cam: { fit: true, frame: 1.1, yaw: 24, pitch: 7, fov: 38, lookY: 0.48, lim: 65 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), truck = objectOf('forklift'), tr = O.build({ ...truck, parts: truck.parts.filter((p) => !((p.at?.[0] || 0) > 0.25 && !/rubber|gloss|black/.test(p.m) || /wood|card|parcel/.test(p.m))) }); tr.position.x = xM - 0.32; c.add(tr); const steel = K.M.satin, dark = K.paint(0x2c3036), yard = K.rounded(26, 0.06, 12, 0.02, K.M.concrete); yard.position.y = -0.03; c.add(yard);
+      // the mast, as tall as the lift needs; the carriage and its two forks, going up it; its chain
+      for (const z of [-0.34, 0.34]) { const p = K.rounded(0.09, mast, 0.09, 0.01, dark); p.position.set(xM, mast / 2 + 0.05, z); c.add(p); } for (const yy of [0.3, mast * 0.5, mast]) { const b = K.rounded(0.07, 0.09, 0.7, 0.01, dark); b.position.set(xM - 0.03, yy, 0); c.add(b); }
+      const car = new THREE.Group(), pl = K.rounded(0.06, 0.55, 0.78, 0.01, dark); pl.position.set(xM + 0.09, 0.3, 0); car.add(pl); for (const z of [-0.24, 0.24]) { const f = K.rounded(LB * 0.5 + 0.55, 0.05, 0.12, 0.01, steel); f.position.set(xM + 0.12 + (LB * 0.5 + 0.55) / 2, -0.03, z); car.add(f); } const it = figureOf(c, O, what, { kg: m }); it.o.scale.multiplyScalar(fit); it.o.position.set(xM + 0.14 + LB / 2, 0, 0); car.add(it.o); c.add(car);
+      const ch = K.mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 8), K.M.steel); c.add(ch, K.country(0, 30, { back: 13, trees: 30, seed: 21 })); c.live((t, d, now) => { const q = y(t); car.position.y = q; ch.position.set(xM + 0.02, (q + 0.5 + mast) / 2, 0); ch.scale.y = Math.max(0.05, mast - q - 0.5); it.live?.({ act: 'stand', now }); });
+    },
+    forces: (t) => [arrowAt(xM + 0.14 + LB / 2, y(t) + hB * 0.5, 0, -1, 1.1, T`${n3(m * g)} [N]`, { z: 0.7 }), arrowAt(xM + LB + 0.55, y(t), 0, 1, 0.8, T`${n3(h / (T0 || tMax))} [m s^-1]`, { z: 0.4, hue: 'vel' })],
+    marks: () => [{ x: xM + LB + 0.75, y: 0.16 + H, label: T`${n3(h)} [m]` }, ...(fin(Pw) ? [{ x: -1.9, y: mast * 0.95, label: bare(Pw, 'W') }] : [])],
+  });
+}

@@ -67,6 +67,8 @@ function collision(res) {
 function power(res) {
   const P = valueOf(res, 'P'), R = valueOf(res, 'R') ?? valueOf(res, 'resistance'), m = valueOf(res, 'm');
   if (!fin(P) || !fin(R) || !fin(m) || P < 50) return null;
+  // (a P in newtons is a pull: a husky's on its sledge was sent here once, and came out a car on a hill)
+  if ((res.values || []).some((q) => q.sym === 'P' && q.unit && !/^(?:k|M)?W$/.test(q.unit))) return null;
   // (up a hill, whichever of them was asked: read from the words, every letter known)
   if (res.setup === 'power_hill') {
     const known = (s) => (res.values || []).some((q) => q.sym === s && q.given), v = valueOf(res, 'v'), a = valueOf(res, 'a'), find = ['P', 'v', 'a', 'R'].find((s) => !known(s)); if (!find || !(v > 0) || !(valueOf(res, 'theta') > 0)) return null;
@@ -160,8 +162,9 @@ function strings(res) {
   if (angles.length !== 2 || !(fin(m) || fin(W))) return null;
   const boxes = { mode: 'strings', a1: angles[0], a2: angles[1], g: gOf(res) };
   if (fin(W)) boxes.W = W; else boxes.m = m;
-  if (/to the vertical/.test(t)) boxes.fromVertical = 'yes';
-  return { library: 'held-in-equilibrium', boxes };
+  // (the laws of two ropes measure both angles from the vertical, whatever the words did: js/scene/setups.js)
+  if (res.setup === 'two_ropes' || /(?:to|with) the (?:upward |downward )?vertical/.test(t)) boxes.fromVertical = 'yes';
+  return { library: 'held-in-equilibrium', boxes, ...(fin(m) ? { masses: { A: m } } : {}) };
 }
 
 const TRY = [pulley, collision, power, vcircle, conical, bungee, ladder, strings];

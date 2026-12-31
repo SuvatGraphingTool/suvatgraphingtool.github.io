@@ -268,15 +268,16 @@ export async function peek(key, at = '0', o = {}) {
   seen.length = 0;
   const cam = { yaw: o.yaw || 0, pitch: o.pitch || 0, zoom: o.zoom || 1 };
 if (after) { world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + t * 1000, cam, wide: null }); seen.length = 0; }
-    const D = world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + (t + after) * 1000, cam, wide: o.wide ? true : null });
-  const shot = seen[seen.length - 1];
+    const D = world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + (t + after) * 1000, cam, wide: o.wide ? true : null, side: o.flat ? { w, h } : null });
+  // (--flat: the same stage side on, as the 2D panel beside a sketch has it)
+  const shot = o.flat ? seen[0] : seen[seen.length - 1], DD = o.flat ? D.side : D; if (o.flat) shot.scene.fog = null;
   shot.cam.updateMatrixWorld(true); shot.scene.updateMatrixWorld(true);
   const col = raster(shot.scene, shot.cam, w * SS, h * SS);
   const bg = png(col, w * SS, h * SS);
   // the stage's own overlay, as the page lays it over the picture
   const cv = makeCanvas(w, h), g = cv.getContext('2d');
   const P = palette(), L = labels();
-  try { overlay3(g, like, t, D, P, L, { flown: t > 0, done }); L.draw(g, w, h); } catch (e) { console.error('overlay', e); }
+  try { overlay3(g, like, t, DD, P, L, { flown: t > 0, done }); L.draw(g, w, h); } catch (e) { console.error('overlay', e); }
   const svg = cv.svg().replace('</defs>', `</defs><image href="data:image/png;base64,${bg.toString('base64')}" x="0" y="0" width="${w}" height="${h}"/>`);
   const name = `${key}-${String(at).replace('%', 'pc')}${after ? '-after' : ''}`;
   const sp = path.join(OUT, `${name}.svg`), pp = path.join(OUT, `${name}.png`);
@@ -290,7 +291,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const which = process.argv[2] || 'all', keys = which === 'all' ? Object.keys(DEMOS) : which.split(',');
   const ats = String(arg('at', '0,50%,end')).split(',');
   for (const k of keys) for (const a of ats) {
-    const r = await peek(k, a, { yaw: +arg('yaw', 0), pitch: +arg('pitch', 0), zoom: +arg('zoom', 1), wide: process.argv.includes('--wide') });
+    const r = await peek(k, a, { yaw: +arg('yaw', 0), pitch: +arg('pitch', 0), zoom: +arg('zoom', 1), wide: process.argv.includes('--wide'), flat: process.argv.includes('--flat') });
     console.log(r.file);
   }
   process.exit(0);

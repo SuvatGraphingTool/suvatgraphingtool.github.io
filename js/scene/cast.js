@@ -22,7 +22,8 @@ export function pictured(phrase, can) {
   if (!p || PLAIN.test(p)) return null;
   const [head, ...of] = p.split(/ (?:of|full of|containing|carrying|with) /), hs = head.split(' ');
   while (hs.length > 1 && /^[a-z]$/.test(hs.at(-1))) hs.pop();   // (particle P)
-  if (PLAIN.test(hs.at(-1))) return null;
+  // (a traffic light is not a light one)
+  if (PLAIN.test(hs.at(-1))) return hs.length > 1 && hs.at(-1) === 'light' && can(hs.join(' ')) ? hs.join(' ') : null;
   for (let i = 0; i < hs.length; i++) {
     const h = hs.slice(i).join(' '); if (PLAIN.test(h)) return null;
     for (const q of [of.length ? `${h} of ${of.join(' of ')}` : null, h, h.replace(/s$/, '')]) if (q && q.length > 1 && can(q)) return q;
