@@ -170,6 +170,13 @@ export const LINES = {
 /* ── the ones that are a path through the air: a scene for the course engine, not a sketch ── */
 export function flightFrom(raw, taker) {
   const t = raw.toLowerCase().replace(/\s+/g, ' ');
+  // let go from something that hovers: from rest, so high up
+  const hov = /\b(helicopter|hot[- ]air balloon|balloon|drone|airship)\b[^.]{0,40}\b(?:hover\w*|stationary|at rest|still)\b|\b(?:hovering|stationary) (helicopter|hot[- ]air balloon|balloon|drone|airship)\b/.exec(t);
+  if (hov && /\b(?:dropped|drops|falls?|fallen|released|lets? go|let go)\b/.test(t) && !/force|resist|parachute|wind|thrown|horizontal|m\/s|second (?:ball|stone)|sound/.test(t)) {
+    const q = taker(raw), h = q.take('length'), T = q.take('time'), m = q.take('mass'), ask = t.split(/(?<=[.?])\s/).filter((s) => /find|calculate|how|what|work out|determine/.test(s)).join(' ') || t; if (!(h > 0) || q.left() || (T > 0 && T >= Math.sqrt(h / 4.9))) return null; let who = bodyIn(t.replace(/\b(?:hot[- ]air )?(?:helicopter|balloon|drone|airship)\b/g, ' '), 'parcel'); const host = (hov[1] || hov[2]).replace(/-/g, ' ');
+    const at = T > 0 ? { time: T } : 'lands', a = [/speed|velocity|how fast/.test(ask) && { q: 'speed', thing: who, at }, T > 0 && /how far|distance|fallen/.test(ask.replace(/when it has fallen/, '')) && { q: 'drop', thing: who, at }, T > 0 && /height|how high/.test(ask) && { q: 'height', thing: who, at }, !(T > 0) && /how long|\btime\b/.test(ask) && { q: 'time', thing: who, at }].filter(Boolean); if (!a.length) return null;
+    return { setup: 'dropped', scene: { course: [{ piece: 'ground', is: 'grass' }], things: [{ id: host.replace(/ /g, '_'), is: host, start: { air: h }, moves: { speed: 0 } }, { id: who, is: who, ...(m > 0 ? { mass: m } : {}), start: { in: host.replace(/ /g, '_') } }], asks: a } };
+  }
   if (/force|resist|friction(?!less)|bounc|to the vertical|vertically|upward|\bwind\b|train|\bcar\b|plane|balloon|helicopter|speed of sound|sound|after (?:it|the)|second (?:ball|stone)|two |wall [\d.]|clear|hit(?:s)? (?!the (?:ground|floor|water|bottom|surface|sea|river|lake|pavement|road|street|grass))/.test(t)) return null;
   // (something asked that is none of these — what colour it is — is not left out without a word: the reader's)
   if (/\bwhat (?!is\b|was\b|are\b|will\b|speed|velocity|height|depth|distance|time|angle|horizontal|total|kinetic)[a-z]+/.test(t)) return null;

@@ -11,6 +11,7 @@ import { FOURTH } from './setups-fourth.js';
 import { LINES, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
+import { PAPER } from './setups-paper.js';
 import { FIRST } from './setups-first.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -63,7 +64,7 @@ export const MORE = {
   rest_to_rest: { what: 'a journey of d from rest to rest: a1 up to speed V, steady, then braking at a2; times t1, t2, t3 and T', letters: { d: ['m', 'whole distance'], a1: ['m s^-2', 'acceleration'], a2: ['m s^-2', 'braking'], V: ['m s^-1', 'greatest speed'], t1: ['s', 'time speeding up'], t2: ['s', 'time at steady speed'], t3: ['s', 'time braking'], T: ['s', 'time for the journey'] }, eqs: [
     E('V = a_1 t_1', ['V', 'a1', 't1'], (q) => q.V - q.a1 * q.t1, 'speeding up from rest'), E('V = a_2 t_3', ['V', 'a2', 't3'], (q) => q.V - q.a2 * q.t3, 'braking to rest'), E('T = t_1 + t_2 + t_3', ['T', 't1', 't2', 't3'], (q) => q.T - q.t1 - q.t2 - q.t3, 'the three stages'), E('d = (1/2)(T + t_2)V', ['d', 'T', 't2', 'V'], (q) => q.d - ((q.T + q.t2) * q.V) / 2, 'the area of the speed–time graph, a trapezium')],
   has: /\b(?:from rest|starts? (?:at|from) rest|stationary)\b/, not: /overtak|meets?|second (?:car|train)|another|mass|force|slope|up\b.*down|height|lift/, read: ({ q, t, ask }) => {
-    if (!/(?:to|at) rest\b|stops?\b/.test(t.replace(/from rest/, '')) || !/constant (?:speed|velocity)|steady|maintains?|top speed|maximum speed/.test(t)) return null;
+    if (!/(?:to|at) rest\b|stops?\b/.test(t.replace(/from rest/, '')) || !/constant (?:speed|velocity)|steady|maintains?|top speed|maximum speed|(?:this|that|the same) speed/.test(t)) return null;
     const n = q.count('length'), d = q.take('length'), V = q.take('speed'), as = q.count('acc'), a1 = q.take('acc'), a2 = q.take('acc'); if (n > 1 || as > 2) return null;
     const nt = q.count('time'), order = []; let T, t1, t2, t3;
     if (nt) { T = q.take('time', /(?:total|whole|altogether|entire)[^.]*$|journey (?:takes|lasts)[^.]*$/); if (/then|before|finally/.test(t)) { if (fin(a1) && fin(V)) { t2 = q.take('time'); t3 = q.take('time'); } else { t1 = q.take('time'); t2 = q.take('time'); t3 = q.take('time'); } } }
@@ -73,17 +74,19 @@ export const MORE = {
 
   varying: { what: 'motion in a line with an acceleration that changes with time, a = A + B t + C t²: velocity v and displacement s at time t, from u at t = 0', letters: { A: ['m s^-2', 'acceleration at the start'], B: ['m s^-3', 'how the acceleration changes each second'], C: ['m s^-4', 'its change in t²'], u: ['m s^-1', 'velocity at the start'], t: ['s', 'time'], a: ['m s^-2', 'acceleration'], v: ['m s^-1', 'velocity'], s: ['m', 'displacement'] }, eqs: [
     E('a = A + Bt + Ct^2', ['a', 'A', 'B', 'C', 't'], (q) => q.a - q.A - q.B * q.t - q.C * q.t * q.t, 'the acceleration at t'),
-    E('v = u + At + (1/2)Bt^2 + (1/3)Ct^3', ['v', 'u', 'A', 'B', 'C', 't'], (q) => q.v - q.u - q.A * q.t - (q.B * q.t ** 2) / 2 - (q.C * q.t ** 3) / 3, 'integrated once', { t: (q) => cubic(q.u - q.v, q.A, q.B / 2, q.C / 3) }),
+    E('v = u + At + (1/2)Bt^2 + (1/3)Ct^3', ['v', 'u', 'A', 'B', 'C', 't'], (q) => q.v - q.u - q.A * q.t - (q.B * q.t ** 2) / 2 - (q.C * q.t ** 3) / 3, 'integrated once', { t: (q) => { const x = cubic(q.u - q.v, q.A, q.B / 2, q.C / 3), y = x.filter((z) => z > 1e-9); return y.length ? y : x; } }),
     E('s = ut + (1/2)At^2 + (1/6)Bt^3 + (1/12)Ct^4', ['s', 'u', 'A', 'B', 'C', 't'], (q) => q.s - q.u * q.t - (q.A * q.t ** 2) / 2 - (q.B * q.t ** 3) / 6 - (q.C * q.t ** 4) / 12, 'integrated twice', { t: () => [] })],
   has: /\bt\b/, not: /\bmass\b|\bforce\b|\bkg\b|\bi\b|\bj\b|\btwo particles\b|\bshow\b/, read: ({ raw, take }) => {
     const p = polyOf(raw); if (!p) return null; const q = take(p.rest.replace(/\bt\s*=\s*0\b/g, ' at the start ')), t = p.rest.toLowerCase(), c = p.c, k = p.sym === 'a' ? { A: c[0], B: c[1], C: c[2] } : p.sym === 'v' ? { u: c[0], A: c[1], B: 2 * c[2], C: 3 * c[3] } : { u: c[1], A: 2 * c[2], B: 6 * c[3], C: 12 * c[4] };
     if (p.sym === 'a' && (c[3] || c[4])) return null; if (p.sym === 'v' && c[4]) return null; if (/[xsr]/.test(p.sym) && c[0] && /displacement|distance|position/.test(t.slice(t.search(/find|calculate|what|how/)))) return null;
     if (p.sym === 'a') { k.u = /from rest|at rest (?:when|at)/.test(t) ? 0 : q.take('speed'); if (!fin(k.u)) return null; }
     const ask = t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|how|determine|work out)\b/))), stop = /\bat rest\b|instantaneously|stationary|comes to rest|changes direction/.test(ask), v1 = stop ? 0 : undefined, tm = q.take('time') ?? q.take(null, /\bt\s*=\s*$|\bafter\s*$/); if (stop === fin(tm)) return null;
-    const asks = stop ? ['t'] : [p.sym !== 'v' && /\bvelocity\b|\bspeed\b|how fast/.test(ask) && 'v', /accelerat/.test(ask) && p.sym !== 'a' && 'a', /displacement|distance|how far|position/.test(ask) && 's'].filter(Boolean); if (stop && /accelerat|distance|displacement/.test(ask)) return null;
+    const asks = stop ? ['t'] : [p.sym !== 'v' && /\bvelocity\b|\bspeed\b|how fast/.test(ask) && 'v', /accelerat/.test(ask) && p.sym !== 'a' && 'a', /displacement|distance|how far|position/.test(ask) && 's'].filter(Boolean); // (at rest: the first time after the start that v = 0, and how far it has gone by then)
+    if (stop && p.sym === 'v') { const at = cubic(k.u, k.A, k.B / 2, k.C / 3).filter((x) => x > 1e-9)[0]; if (!fin(at) || /accelerat|\btimes\b|\bvalues\b|total|second time/.test(ask)) return null; return { q, given: { ...k, v: 0 }, asks: ['t', .../distance|displacement|how far/.test(ask) ? ['s'] : []], things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity'), F('A', 'a', 'right', 'acceleration')], motion: [] }; }
+    if (stop && /accelerat|distance|displacement/.test(ask)) return null;
     // (a distance is a displacement only if it never turns back)
     if (asks.includes('s') && /distance|how far/.test(ask)) { const f = (x) => k.u + k.A * x + (k.B * x * x) / 2 + (k.C * x ** 3) / 3; let sg = 0; for (let i = 1; i < 200; i++) { const y = f((tm * i) / 200); if (Math.abs(y) > 1e-9) { if (sg && Math.sign(y) !== sg) return null; sg = Math.sign(y); } } }
-    if (stop && p.sym === 'v') return null;
+    
     return { q, given: { ...k, ...(fin(v1) ? { v: v1 } : { t: tm }) }, asks, things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity'), F('A', 'a', 'right', 'acceleration')], motion: fin(tm) ? [{ of: 'A', kind: 'line', dir: 'right', u: 'u', a: 'A', for: Math.min(tm, 4) }] : [] }; } },
 
   vector_forces: { what: 'forces with parts (X1, Y1) and (X2, Y2) in i and j on a mass m: resultant R, acceleration a', letters: { X1: ['N'], Y1: ['N'], X2: ['N'], Y2: ['N'], X: ['N', 'resultant along i'], Y: ['N', 'resultant along j'], R: ['N', 'resultant'], m: ['kg', 'mass'], a: ['m s^-2', 'size of the acceleration'] }, eqs: [
@@ -145,7 +148,7 @@ export const MORE = {
 
   hold_on_slope: { what: 'a mass m kept from sliding down a rough slope at theta by a force P up it, on the point of slipping down: friction F helps, up the slope', letters: { m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'slope'], mu: ['', 'coefficient of friction'], R: ['N', 'normal reaction'], F: ['N', 'friction'], P: ['N', 'force up the slope'] }, eqs: [
     E('R = mg cos(theta)', ['R', 'm', 'g', 'theta'], (q) => q.R - q.m * q.g * cos(q.theta), 'across the slope'), E('P + F = mg sin(theta)', ['P', 'F', 'm', 'g', 'theta'], (q) => q.P + q.F - q.m * q.g * sin(q.theta), 'up the slope, both holding it'), E('F = mu R', ['F', 'mu', 'R'], (q) => q.F - q.mu * q.R, 'friction at its limit')],
-  has: /\b(?:slope|incline|inclined|plane|ramp|hill)\b/, not: /horizontal force|horizontally|pulley|m\/s|accelerat|up the (?:slope|plane) at|angle of .* (?:to|with) the (?:plane|slope)|begin|then/, read: ({ q, t }) => { if (!/(?:about|point|verge) (?:to|of) (?:slid|slip|mov)\w*(?: down)?|(?:least|minimum|smallest) force|(?:prevent|stop|keep)s? it (?:from )?slid/.test(t) || /(?:slid|slip|mov)\w* up/.test(t) || !/up the|parallel to|along the/.test(t) || !/down|prevent|stop|least|minimum|smallest/.test(t)) return null; const m = q.take('mass'), th = q.take('angle'), P = q.take('force'), mu = q.take(null, /coefficient of friction (?:is|of|between .{0,60} is)\s*$/); if (!fin(m) || !fin(th) || fin(P) === fin(mu)) return null;
+  has: /\b(?:slope|incline|inclined|plane|ramp|hill)\b/, not: /horizontal force|horizontally|pulley|m\/s|accelerat|up the (?:slope|plane) at|angle of .* (?:to|with) the (?:plane|slope)|begin|then/, read: ({ q, t }) => { if (!/(?:about|point|verge) (?:to|of) (?:slid|slip|mov)\w*(?: down)?|(?:least|minimum|smallest) (?:force|tension|pull|push)|(?:prevent|stop|keep)s? it (?:from )?slid/.test(t) || /(?:slid|slip|mov)\w* up/.test(t) || !/up the|parallel to|along the/.test(t) || !/down|prevent|stop|least|minimum|smallest/.test(t)) return null; const m = q.take('mass'), th = q.take('angle'), P = q.take('force'), mu = q.take(null, /coefficient of friction (?:is|of|between .{0,60} is)\s*$/); if (!fin(m) || !fin(th) || fin(P) === fin(mu)) return null;
     return { given: { m, theta: th, P, mu }, asks: [...(fin(P) ? ['mu'] : ['P']), 'R', 'F'], of: { m: 'A' }, things: [['A', thing(t, ['crate', 'box', 'sledge', 'block', 'parcel', 'barrel', 'piano'], 'particle'), 'slope', th]], arrows: [F('A', 'P', th), F('A', 'F', th), F('A', 'R', 90 + th)] }; } },
 
   friction_on_slope: { what: 'a mass m going d down a rough slope at theta from speed u to v: work done against friction W, friction F, coefficient mu', letters: { m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'slope'], d: ['m', 'distance down the slope'], u: ['m s^-1', 'speed at the top'], v: ['m s^-1', 'speed at the bottom'], W: ['J', 'work done against friction'], F: ['N', 'friction'], R: ['N', 'normal reaction'], mu: ['', 'coefficient of friction'] }, eqs: [
@@ -211,7 +214,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...WORKS, ...FIRST,
+  ...WORKS, ...FIRST, ...PAPER,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
