@@ -10,9 +10,9 @@ export function flat(g, f, t, S) {
 }
 export function over(g, f, t, S) {
   const { at, w, phone, P, L, num, T, armed } = S, go = armed ? 0 : t, gold = '#ffe08a', y = Math.max(f.y(go), 0), c = at(0, y + f.r, 0), b = at(0, f.Y(go) + f.R, 0);
-  const level = (h, x0, x1, col, s) => { const p = at(x0, h, 0), q = at(x1, h, 0); g.save(); g.setLineDash([4, 7]); g.lineCap = 'round'; for (const [cc, W] of [['rgba(0,0,0,0.4)', 5], [col, 2.4]]) { g.strokeStyle = cc; g.lineWidth = W; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); L.add(s, q.x + 8, q.y, { color: col, size: phone ? 13 : 15, weight: 700, align: 'left', pri: 7, maxPush: 24 }); };
+  const level = (h, x0, x1, col, s) => { const p = at(x0, h, 0), q = at(x1, h, 0); g.save(); g.setLineDash([4, 7]); g.lineCap = 'round'; for (const [cc, W] of [['rgba(0,0,0,0.4)', 5], [col, 2.4]]) { g.strokeStyle = cc; g.lineWidth = W; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); if (s) L.add(s, q.x + 8, q.y, { color: col, size: phone ? 13 : 15, weight: 700, align: 'left', pri: 7, maxPush: 24 }); };
   if (!armed && go > f.start) level(f.h + 2 * f.R, -0.35, 0.5, '#ffffff', 'dropped from here');
-  if (go >= f.t3 - 1e-9) level(f.reach + f.r, -0.5, 0.5, gold, f.bangs ? 'the roof' : T`${num(f.reach, 2)} [m]`);
+  if (go >= f.t3 - 1e-9) { level(f.reach + f.r, -0.5, 0.5, gold, ''); const q = at(-0.5, f.reach + f.r, 0); L.add(f.bangs ? 'the roof' : T`${num(f.reach, 2)} [m]`, q.x - 10, q.y, { color: gold, size: phone ? 16 : 22, weight: 800, align: 'right', pri: 9, maxPush: 12 }); }
   if (go > f.t2) { const pts = []; const e = Math.min(go, f.t3); for (let i = 0; i <= 24; i++) pts.push(at(0, f.y(f.t2 + ((e - f.t2) * i) / 24) + f.r, 0)); stroke(g, pts, { color: P.disp, width: 2.6 }); }
   if (go >= f.t3 - 1e-9 && c.seen) { g.save(); { const q = g.createRadialGradient(c.x, c.y, 8, c.x, c.y, 46); q.addColorStop(0, 'rgba(120,235,255,0.75)'); q.addColorStop(1, 'rgba(120,235,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(c.x, c.y, 46, 0, TAU); g.fill(); } g.fillStyle = '#18a5c4'; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, Math.max(phone ? 8 : 11, f.r * c.s), 0, TAU); g.fill(); g.stroke(); g.restore(); S.noteMover(g, c.x, c.y, 13, { strong: true }); }
   // the pole's metres, to read it off by

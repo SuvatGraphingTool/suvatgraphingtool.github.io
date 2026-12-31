@@ -3,7 +3,7 @@ import { TAU, clamp, smooth, stroke, yard, person2d } from './parts.js';
 /* ── the egg you can't break ───────────────────────────────────────────── */
 export const box = () => ({ x0: -2.8, x1: 4.6, y0: -0.05, y1: 2.75 });   // (with room on the right for the two shapes)
 const X0 = 1.70, back = (f) => clamp((f.v - 5) / 17, 0, 1), handAt = (f, t, armed) => { const w = f.wind, A = [-2.12 - 0.36 * back(f), 1.62 - 0.08 * back(f)], u = armed ? 0 : t < w ? smooth(t, 0.1, w) ** 2 : 1, B = [-1.96, 1.95], C = f.from; if (!armed && t >= w) { const k = smooth(t, w, w + 0.55); return [C[0] + (-1.42 - C[0]) * k, C[1] + (1.02 - C[1]) * k]; } return [0, 1].map((i) => (1 - u) ** 2 * A[i] + 2 * u * (1 - u) * B[i] + u * u * C[i]); };
-const POCKET = [1.52, 0.80];
+const POCKET = [1.433, 0.841];
 export const grip = (f, S) => { const h = handAt(f, 0, true); void S; return { x: h[0] + 0.03, y: h[1] + 0.03, z: 0 }; };
 export const drag = (p) => clamp(Math.round(5 + 17 * clamp((-2.05 - p.x) / 0.46, 0, 1)), 5, 22);
 export function flat(g, f, t, S) {
@@ -15,13 +15,35 @@ export function flat(g, f, t, S) {
   if (go < f.wind) oval(h[0] + 0.03, h[1] + 0.03, -0.5); else if (go <= f.t1 || f.sheet) oval(p.x + (f.sheet && go > f.t1 ? -0.04 - (p.x - X0 + 0.10) * fall : 0), p.y - (p.y - 0.76) * fall * (go > f.t1 ? 1 : 0), go * 5);
   else { const s = Math.pow(smooth(go, f.t1, f.t1 + 1.7), 0.45); g.fillStyle = '#f6efda'; g.beginPath(); g.ellipse(X(X0 - 0.01), Y(f.at), 0.03 * k * s, 0.17 * k * s, 0, 0, TAU); g.fill(); g.fillStyle = '#f59a12'; g.beginPath(); g.ellipse(X(X0 - 0.02), Y(f.at), 0.035 * k * s, 0.08 * k * s, 0, 0, TAU); g.fill(); g.fillRect(X(X0 - 0.02), Y(f.at), 0.016 * k, 0.55 * k * smooth(go, f.t1 + 1, f.t1 + 4.2)); }
 }
+/** One round close-up: an egg lying whole in a fold of the sheet, or what is left of one on a wall. */
+function lens(g, x, y, r, a, whole) {
+  g.save(); g.globalAlpha = a; g.beginPath(); g.arc(x, y, r, 0, TAU); g.save(); g.clip();
+  if (whole) {
+    const s = g.createLinearGradient(x, y - r, x, y + r); s.addColorStop(0, '#5d95d8'); s.addColorStop(1, '#234f90'); g.fillStyle = s; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    g.lineCap = 'round'; for (const [d, c] of [[0.16, 'rgba(12,34,72,0.45)'], [0.34, 'rgba(255,255,255,0.20)'], [0.60, 'rgba(12,34,72,0.30)']]) { g.strokeStyle = c; g.lineWidth = r * 0.09; g.beginPath(); g.moveTo(x - r, y - r * (0.35 - d)); g.quadraticCurveTo(x, y + r * (0.62 + d * 0.8), x + r, y - r * (0.35 - d)); g.stroke(); }
+    g.translate(x, y + r * 0.04); g.rotate(-0.42); const e = g.createRadialGradient(-r * 0.16, -r * 0.20, r * 0.04, 0, 0, r * 0.62); e.addColorStop(0, '#fffdf7'); e.addColorStop(0.55, '#f3e8d5'); e.addColorStop(1, '#b8a68c'); g.fillStyle = e; g.beginPath(); g.moveTo(-r * 0.50, 0); g.bezierCurveTo(-r * 0.50, -r * 0.46, r * 0.10, -r * 0.46, r * 0.46, -r * 0.16); g.bezierCurveTo(r * 0.60, -r * 0.05, r * 0.60, r * 0.05, r * 0.46, r * 0.16); g.bezierCurveTo(r * 0.10, r * 0.46, -r * 0.50, r * 0.46, -r * 0.50, 0); g.fill();
+  } else {
+    g.fillStyle = '#8f5340'; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.fillStyle = '#cbbfac'; for (let i = -4; i <= 4; i++) { g.fillRect(x - r, y + i * r * 0.27, 2 * r, r * 0.035); for (let j = -2; j <= 2; j++) g.fillRect(x + (j + (i % 2 ? 0.5 : 0)) * r * 0.72, y + i * r * 0.27, r * 0.035, r * 0.27); }
+    const blob = (R, sd, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 90; i++) { const b = (i / 90) * TAU, q = R * (1 + 0.16 * Math.sin(b * 3 + sd) + 0.13 * Math.sin(b * 5 + sd * 2) + 0.22 * Math.max(0, Math.sin(b * 8 + sd)) ** 3); g[i ? 'lineTo' : 'moveTo'](x + q * Math.cos(b), y - r * 0.12 + q * Math.sin(b)); } g.fill(); };
+    blob(r * 0.52, 1.3, 'rgba(252,247,232,0.88)'); g.fillStyle = '#f59a12'; for (const [d, l] of [[-0.16, 0.62], [0.04, 0.86], [0.20, 0.46]]) { g.beginPath(); g.roundRect(x + d * r - r * 0.035, y - r * 0.1, r * 0.07, l * r, r * 0.035); g.fill(); } blob(r * 0.25, 2.9, '#f59a12');
+    g.fillStyle = '#f6efe2'; for (const [d, h, b] of [[-0.55, -0.42, 0.4], [0.50, -0.50, 1.3], [0.58, 0.18, 2.2], [-0.46, 0.34, 0.9], [0.02, -0.66, 2.9]]) { g.save(); g.translate(x + d * r, y + h * r); g.rotate(b); g.beginPath(); g.moveTo(-r * 0.10, r * 0.04); g.lineTo(0, -r * 0.09); g.lineTo(r * 0.10, r * 0.05); g.closePath(); g.fill(); g.restore(); }
+  }
+  g.restore(); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.restore();
+}
 export function over(g, f, t, S) {
   const { at, w, phone, P, L, num, T, armed } = S, go = armed ? 0 : t;
   if (go > f.wind) {
     const pts = []; const e = Math.min(go, f.sheet && go < f.t2 + 0.3 ? f.t2 : f.t1); for (let i = 0; i <= 40; i++) { const q = f.pos(f.wind + ((e - f.wind) * i) / 40), a = at(q.x, q.y, 0); if (a.seen) pts.push(a); } if (pts.length > 1) stroke(g, pts, { color: P.disp, width: 2.2 });
     if (go < f.t2) { const p = f.pos(go), v = f.vel(go), a = at(p.x, p.y, 0), b = at(p.x + v.x * 0.035, p.y + v.y * 0.035, 0); if (a.seen && Math.hypot(b.x - a.x, b.y - a.y) > 12 && go < f.t1) { S.arrow(g, a.x + 10, a.y, b.x + 10, b.y, { color: P.vel, width: 3, head: 10 }); L.add(T`${num(Math.hypot(v.x, v.y), 0)} [m s^-1]`, b.x + 18, b.y - 16, { color: '#ffffff', size: 15, weight: 700, align: 'left', pri: 8, maxPush: 26 }); } if (a.seen) S.noteMover(g, a.x, a.y, 16, { strong: true }); }
   }
-  if (f.sheet && go > f.t2 + 0.62) { const q = at(...(S.flat ? [1.60, 0.86] : POCKET), 0); if (q.seen) { S.noteMover(g, q.x, q.y, Math.max(13, 0.07 * q.s), { strong: true }); L.add('still whole', q.x, q.y - Math.max(24, 0.13 * q.s), { color: '#ffffff', size: phone ? 15 : 18, weight: 800, align: 'center', pri: 9, maxPush: 30 }); } }
+  // how it ended, both ways, close up: the egg in the pocket, and the same egg against the wall
+  if (go > f.t2 + 0.62) {
+    const q = f.sheet ? at(...(S.flat ? [1.60, 0.86] : POCKET), 0) : at(X0, f.at, 0), r = phone ? 44 : clamp(S.h * 0.125, 56, 84), k = smooth(go, f.t2 + 0.62, f.t2 + 1.1), y = S.h - r - (phone ? 118 : 74), x1 = phone ? w * 0.29 : w * 0.35, x2 = x1 + r * 2 + (phone ? 26 : 56);
+    if (q.seen) { S.noteMover(g, q.x, q.y, Math.max(13, 0.07 * q.s), { strong: true }); g.save(); g.globalAlpha = 0.8 * k; g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.setLineDash([4, 5]); const cx = f.sheet ? x1 : x2, a = Math.atan2(q.y - y, q.x - cx); g.beginPath(); g.moveTo(cx + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(q.x - Math.cos(a) * 16, q.y - Math.sin(a) * 16); g.stroke(); g.restore(); }
+    lens(g, x1, y, r, k * (f.sheet ? 1 : 0.62), true); lens(g, x2, y, r, k * (f.sheet ? 0.72 : 1), false);
+    const FS = f.sheet ? f.F : f.Fo, FW = f.sheet ? f.Fo : f.F, sz = phone ? 13 : 15; for (const [x, a, F, c, on] of [[x1, 'sheet', FS, '#ffe08a', f.sheet], [x2, 'wall', FW, '#ffab94', !f.sheet]]) L.add(`${a} ${T`${num(F, 0)} [N]`}`, x, y + r + 15, { color: c, size: sz, weight: on ? 800 : 700, align: 'center', pri: 10, maxPush: 8 });
+    L.add(f.sheet ? 'still whole' : 'smashed', f.sheet ? x1 : x2, y - r - 13, { color: '#ffffff', size: phone ? 14 : 17, weight: 800, align: 'center', pri: 10, maxPush: 8 });
+  }
   if (f.force(go) > 0) { const p = f.pos(go), a = at(p.x - 0.06, p.y, 0), l = clamp(20 + 34 * Math.log10(f.F), 30, 150); S.arrow(g, a.x, a.y, a.x - l, a.y - l * 0.04, { color: S.FORCE, width: f.whole ? 3 : 6, head: f.whole ? 11 : 18 }); L.add(T`${num(f.F, 0)} [N]`, a.x - l - 8, a.y - 18, { color: S.FORCE, size: phone ? 16 : 21, weight: 800, align: 'right', pri: 9, maxPush: 30 }); }
   const sl = f.slow(go); if (!armed && sl > 1.5 && go < f.t2) { const n = sl > 100 ? Math.round(sl / 10) * 10 : Math.round(sl); L.add(`slowed ${n} times`, w / 2, phone ? 150 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 }); }
   // force against time, for both: two shapes, one area. (The wall's is cut off at the top: it would go through the roof.)

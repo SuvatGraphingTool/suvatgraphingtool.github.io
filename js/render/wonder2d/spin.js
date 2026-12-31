@@ -15,7 +15,7 @@ export function flat(g, f, t, S) {
 export const grip = (f, S) => { const r = S.held ? f.rin : f.out; return { x: r, y: 1.49, z: 0 }; };
 export const drag = (p) => clamp(Math.round(Math.hypot(p.x, p.z || 0) * 50) / 50, 0.16, 0.8);
 export function over(g, f, t, S) {
-  const { at, w, phone, P, L, num, armed } = S, r = armed ? (S.held ? f.rin : f.out) : f.r(t), I = f.I(r), om = f.w(r), rps = om / TAU;
+  const { at, w, phone, P, L, num, armed } = S, r = S.reach ?? (armed ? (S.held ? f.rin : f.out) : f.r(t)), I = f.I(r), om = f.w(r), rps = om / TAU;
   // which way, and how fast: an arrow round the turntable that grows with the spin
   if (!S.flat) {
     // the circle the weights went round in, and the one they go round in now

@@ -100,7 +100,6 @@ box(XA, DOOR[0] - wd / 2 - .02, Y - .07, Y, 0, .62, 'stone', .02); box(DOOR[0] +
 for x in (XA, XB): box(min(x, x + (.0 if x < 0 else -.0)) - (.0 if x > 0 else .0), x + .01, Y, Y + 9, 0, HT, 'brick')
 for x in (XA + .16, XB - .16): box(x - .30, x + .30, Y - .06, Y, .62, HT - .55, 'brick')
 obj('roof', [(XA - .2, Y, HT), (XB + .2, Y, HT), (XB + .2, Y + 5, HT + 2.6), (XA - .2, Y + 5, HT + 2.6)], [(0, 1, 2, 3)], 'slate')
-s0, s1, z0, z1 = -3.1, .9, 3.30, 3.94; obj('sign', [(s0, Y - .10, z0), (s1, Y - .10, z0), (s1, Y - .10, z1), (s0, Y - .10, z1)], [(0, 1, 2, 3)], 'sign', uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); box(s0 - .05, s1 + .05, Y - .095, Y, z0 - .05, z1 + .05, 'timber')
 # the loading gantry: two riveted jibs out from the wall over the yard, a cross beam under them, tied back up to the wall
 GZ = 6.62
 for x in (-1.63, .92):

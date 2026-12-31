@@ -71,6 +71,20 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again, ask, pr
     const p = $('recap-punch'); p.hidden = !last; if (last) say(p, data.punch);
     $('recap-back').disabled = at === 0;
     $('recap-next').hidden = last; $('recap-again').hidden = !last;
+    fitTable();
+  }
+
+  /** The row this step is about is always in sight. Where the card is too short for everything, the bars go first
+      (the table says the same numbers), then the steps not reached yet, then the ones between the start and here. */
+  function fitTable() {
+    const table = $('recap-table'), bars = $('recap-bars'), box = $('recap-beat').parentElement, rows = table.querySelectorAll ? [...table.querySelectorAll('tbody tr')] : [];
+    bars.style.display = ''; for (const r of rows) r.style.display = '';
+    if (!rows.length || !box?.getBoundingClientRect) return;
+    const now = rows.filter((r) => +r.dataset.beat <= at).pop() || rows[0], over = () => now.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom - 4;
+    if (over()) bars.style.display = 'none';
+    if (over()) for (const r of rows) if (+r.dataset.beat > at) r.style.display = 'none';
+    for (let i = rows.indexOf(now) - 1; i > 0 && over(); i--) rows[i].style.display = 'none';
+    if (over()) table.scrollIntoView?.({ block: 'end' });
   }
 
   function goTo(i, then) {

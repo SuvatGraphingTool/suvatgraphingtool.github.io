@@ -92,7 +92,7 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
       low.fov = cam.fov; low.aspect = cam.aspect; low.near = cam.near; low.far = cam.far; low.position.set(cam.position.x, -cam.position.y, cam.position.z); low.up.set(0, -1, 0); low.lookAt(at.x, -at.y, at.z); if (o.sink) low.setViewOffset(w, h, 0, -o.sink, w, h); else low.clearViewOffset(); low.updateProjectionMatrix(); low.updateMatrixWorld(true);
       if (place.floor) { place.floor.visible = false; R.setRenderTarget(rt); R.clear(); R.render(scene, low); R.setRenderTarget(null); place.floor.visible = true; }
       R.render(scene, cam); last = { cam, w, h };
-      return { canvas: R.domElement, project, toPlane, grip: s.grip, plane: s.plane?.(o.f, o.t, o) };
+      return { canvas: R.domElement, project, toPlane, grip: s.grip, reach: s.reach?.(), plane: s.plane?.(o.f, o.t, o) };
     },
   };
   function project(x, y, z = 0) {

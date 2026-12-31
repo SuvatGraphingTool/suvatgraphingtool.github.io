@@ -27,7 +27,7 @@ export function over(g, f, t, S) {
     const a = at(xs[0] - 0.30, y, z), b = at(xs[1] + 0.30, y, z); if (!S.done) dash(a, b, 'rgba(255,255,255,0.75)', 1.8);
     if (S.done) { const p = at(xs[0] - 0.42, y, z), r = at(xs[1] + 0.34, y, z); dash(p, r, gold, 3); L.add(T`${num(f.top, 2)} [m]`, (q[0].x + q[1].x) / 2, p.y + (phone ? 16 : 22), { color: gold, size: phone ? 15 : 20, weight: 800, align: 'center', pri: 9, maxPush: 26 }); }
     const v = f.vy(go), l = 0.075 * v; if (l > 0.05) for (const x of xs) { const s = at(x, y + 0.02, z), e = at(x, y + 0.02 + l, z); S.arrow(g, s.x, s.y, e.x, e.y, { color: P.vel, width: 5, head: 15 }); }
-    if (l > 0.05) L.add(T`${num(v, 1)} [m s^-1]`, (q[0].x + q[1].x) / 2, at(0, y + 0.10, z).y, { color: '#ffffff', size: phone ? 13 : 16, weight: 800, align: 'center', pri: 8, maxPush: 30 });
+    if (l > 0.05) xs.forEach((x, i) => { const e = at(x, y + 0.02 + l, z); if (!i || !phone) L.add(T`${num(v, 1)} [m s^-1]`, e.x + (i ? 14 : -14), e.y + 6, { color: '#ffffff', size: phone ? 13 : 16, weight: 800, align: i ? 'left' : 'right', pri: 8, maxPush: 30 }); });
     if (f.off > 0 && go > f.fire + 0.5) L.add(`${num(f.rev, 1)} turns a second`, phone ? (q[0].x + q[1].x) / 2 : q[1].x + 0.13 * q[1].s, S.done ? q[1].y + (phone ? 40 : 24) : q[1].y - (phone ? 0.36 : 0.17) * q[1].s, { color: '#ffffff', size: phone ? 13 : 15, weight: 700, align: phone ? 'center' : 'left', pri: 7, maxPush: 34 });
     q.forEach((c) => S.noteMover(g, c.x, c.y, 0.09 * c.s, { strong: true }));
   }

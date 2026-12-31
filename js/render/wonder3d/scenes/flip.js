@@ -5,9 +5,9 @@ export function flip(K) {
   const { THREE } = K, group = new THREE.Group(), TURN = 0.50, across = new THREE.Group(), who = K.person({ look: 'c' }), pal = K.person({ look: 'a' }); across.rotation.y = TURN; across.position.set(-0.80, 0, 0.42); group.add(across); across.add(who.group, pal.group);
   const c = Math.cos(TURN), s = Math.sin(TURN), out = (x, y, z = 0) => ({ x: across.position.x + x * c + z * s, y, z: across.position.z - x * s + z * c });
   // (its own red and blue, strong enough to be told apart in the air)
-  const paint = { red: K.std({ color: 0xe2331f, roughness: 0.42, side: THREE.DoubleSide }), blue: K.std({ color: 0x1668d8, roughness: 0.42, side: THREE.DoubleSide }) }, make = (ghost) => { const g = K.prop('racket'); g.traverse((m) => { if (!m.isMesh) return; const n = m.material === K.PM.red ? 'red' : m.material === K.PM.blue ? 'blue' : null; if (n) m.material = paint[n]; if (ghost) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = ghost; m.castShadow = false; } }); across.add(g); return g; };
+  const paint = { red: K.std({ color: 0xe2331f, roughness: 0.42, side: THREE.DoubleSide }), blue: K.std({ color: 0x1668d8, roughness: 0.42, side: THREE.DoubleSide }) }, make = (ghost) => { const g = K.prop('racket'); g.traverse((m) => { if (!m.isMesh) return; const n = m.material === K.PM.red ? 'red' : m.material === K.PM.blue ? 'blue' : null; if (n) m.material = paint[n]; if (n && ghost) (g.userData.faces ||= []).push(m); if (ghost) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = ghost; m.castShadow = false; } }); across.add(g); return g; };
   // where it was on its way over: left hanging in the air behind it
-  const bat = make(0), AT = [0, 0.17, 0.34, 0.50, 0.66, 0.83], were = AT.map(() => make(0.62)), q = new THREE.Quaternion(), HOLD = 0.265;
+  const bat = make(0), AT = [0, 0.17, 0.34, 0.50, 0.66, 0.83], were = AT.map(() => make(0.80)), q = new THREE.Quaternion(), HOLD = 0.265;
   // the engine's axes are the handle, across it, and up through the red side; the page's are x, y up, z
   const turned = (Q) => q.set(Q[1], Q[3], -Q[2], Q[0]);
   let grab = { x: 0, y: 1.2, z: 0 };
@@ -16,7 +16,7 @@ export function flip(K) {
     const go = o.armed ? 0 : t, free = go > f.wait && go < f.tMax - 1e-6, over = f.tMax - f.wait;
     // before it leaves the hand it dips and comes up with it; afterwards it is the engine's
     const u = go < f.wait ? go / f.wait : 1, dip = go < f.wait ? -0.16 * Math.sin(Math.PI * Math.min(1, u)) : 0, y = f.y(go) + dip, x = f.x(go); bat.position.set(x, y, 0); bat.quaternion.copy(turned(f.quat(go))); grab = out(0.10, y);
-    were.forEach((g, i) => { const at = f.wait + AT[i] * over, seen = !o.armed && go > at + 0.10 * over; g.visible = seen; if (seen) { g.position.set(f.x(at), f.y(at), 0); g.quaternion.copy(turned(f.quat(at))); } });
+    were.forEach((g, i) => { const at = f.wait + AT[i] * over, seen = !o.armed && go > at + 0.10 * over; g.visible = seen; if (seen) { g.position.set(f.x(at), f.y(at), 0); g.quaternion.copy(turned(f.quat(at))); for (const m of g.userData.faces) m.material.color.copy(paint[f.over(at) < 90 ? 'red' : 'blue'].color); } });
     const h = new THREE.Vector3(-HOLD, 0, 0).applyQuaternion(bat.quaternion), gone = smooth(go, f.wait, f.wait + 0.40), at = [h.x, y + h.y, h.z], R = free || go >= f.tMax - 1e-6 ? mix(at, [-0.30, 1.02, 0.12], Math.min(1, gone * 1.4)) : at, fist = gone < 0.05;
     who.pose({ at: [-0.80, -0.06], yaw: 1.45, now: o.now, lean: 0.05 - 0.05 * gone, look: [x + 0.05, y, 0], hips: { y: -0.02 + 0.18 * dip },
       hand: { R: { fist, at: fist ? [at[0], at[1] + 0.028, at[2]] : R, dir: fist ? [0.10, 0.05, 1] : [0.7, 0.5, 0.1], back: fist ? [0, 1, 0] : [0.3, -0.9, 0], pole: [-0.5, -1, -0.5] }, L: { at: [-0.44, 1.08 - 0.06 * gone, -0.34], dir: [0.8, 0.35, 0], pole: [-0.4, -1, 0.5] } }, feet: { L: [0.14, 0, 0.12, 0.2], R: [-0.14, 0, -0.10, -0.25] } });

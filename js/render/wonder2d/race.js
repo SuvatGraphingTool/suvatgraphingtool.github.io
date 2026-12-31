@@ -19,15 +19,20 @@ export function over(g, f, t, S) {
   g.save(); g.fillStyle = 'rgba(10,12,18,0.82)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, W, H, 12); g.fill(); g.stroke(); g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = `700 14px ${S.FONT}`; g.fillText('Where its energy goes', x + 14, y + 20);
   f.lanes.forEach((b, i) => { const Y = y + 46 + i * rowH; g.font = `600 13px ${S.FONT}`; g.fillStyle = '#ffffff'; g.fillText(phone ? b.name.split(' ').pop() : b.name, x + 14, Y, bx - x - 20); g.save(); g.beginPath(); g.roundRect(bx, Y - 7, bw, 14, 5); g.clip(); g.fillStyle = P.vel; g.fillRect(bx, Y - 7, bw * (1 - b.turning), 14); g.fillStyle = '#ffc64a'; g.fillRect(bx + bw * (1 - b.turning), Y - 7, bw * b.turning, 14); g.restore(); });
   g.font = `600 13px ${S.FONT}`; g.fillStyle = P.vel; g.fillText('along', bx, y + H - 14); g.fillStyle = '#ffc64a'; g.textAlign = 'right'; g.fillText('turning', bx + bw, y + H - 14); g.restore(); L.reserve({ x, y, w: W, h: H });
-  if (armed) { if (!S.flat && !phone) for (const b of f.lanes) { const p = place(f, 0.78 + 0.30 * f.lanes.indexOf(b), 0), q = at(p[0], p[1], LANE[b.key]); if (q.seen) L.add(b.name, q.x, q.y, { color: '#ffffff', size: 15, weight: 800, align: 'center', pri: 9, maxPush: 10 }); } return; }
+  // (a name painted on its own lane, ahead of the thing it names, and a dotted line back to it)
+  const paint = (txt, x, y, c, align, size) => { g.save(); g.font = `800 ${size}px ${S.FONT}`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,10,14,0.9)'; g.lineWidth = 5; g.strokeText(txt, x, y); g.fillStyle = c; g.fillText(txt, x, y); g.restore(); };
+  if (armed) {
+    if (!S.flat && !phone) f.lanes.forEach((b, i) => { const z = LANE[b.key], u = place(f, 0.34, 0), v = place(f, 0.62 + 0.34 * i, 0), p = at(u[0], u[1], z), q = at(v[0], v[1], z); if (!q.seen) return; g.save(); g.setLineDash([3, 6]); g.lineCap = 'round'; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x - 6, q.y); g.stroke(); g.restore(); paint(b.name, q.x, q.y, '#ffffff', 'left', 15); });
+    return;
+  }
   // a line across the lanes through the first of them: the other one's nose is on it too
   if (!S.flat && c > 0.3) { const n = place(f, f.lanes[1].s(go), 0.004), p = at(n[0], n[1], 0.76), q = at(n[0], n[1], -0.76); g.save(); g.lineCap = 'round'; for (const [cc, lw] of [['rgba(0,0,0,0.4)', 5], [gold, 2.6]]) { g.strokeStyle = cc; g.lineWidth = lw; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); }
   for (const b of f.lanes) {
     const d = b.s(go), p = place(f, d, 2 * b.R), q = at(p[0], p[1], S.flat ? 0 : LANE[b.key]), tie = b.key === 'ball' || b.key === 'marble'; if (!q.seen) continue;
     if (tie) S.noteMover(g, q.x, at(p[0], p[1] - b.R, S.flat ? 0 : LANE[b.key]).y, Math.max(9, b.R * q.s), { strong: true });
     if (c >= b.T && S.flat) { const r = at(0.45, 1.62 - 0.25 * f.lanes.indexOf(b)); L.add(T`${b.name}  ${num(b.T, 2)} [s]`, r.x, r.y, { color: tie ? gold : '#ffffff', size: phone ? 13 : 16, weight: 800, align: 'center', pri: 9, maxPush: 20 }); }
-    else if (c >= b.T) L.add(T`${num(b.T, 2)} [s]`, q.x + (phone ? 40 : 58), q.y + (b.key === 'marble' ? 0 : b.R * q.s), { color: tie ? gold : '#ffffff', size: phone ? 13 : tie ? 18 : 15, weight: 800, align: 'center', pri: tie ? 9 : 7, maxPush: 44 });
-    else if (S.done && !tie) L.add(S.flat || phone ? `${b.name}: ${num(f.L - b.s(f.wait + f.lanes[1].T), 2)} m behind` : `${num(f.L - b.s(f.wait + f.lanes[1].T), 2)} m behind`, q.x - (S.flat || phone ? 0 : 0.34 * q.s), S.flat || phone ? q.y - 16 : at(p[0], p[1] - b.R, LANE[b.key]).y, { color: '#ffffff', size: phone ? 13 : 16, weight: 800, align: 'center', pri: 8, maxPush: 40 });
+    else if (c >= b.T) L.add(phone ? T`${num(b.T, 2)} [s]` : `${b.name} ${T`${num(b.T, 2)} [s]`}`, q.x + b.R * q.s + 16, q.y + (b.key === 'marble' ? 6 : b.R * q.s - 6), { color: tie ? gold : '#ffffff', size: phone ? 13 : tie ? 17 : 15, weight: 800, align: 'left', pri: tie ? 9 : 7, maxPush: 44 });
+    else if (S.done && !tie) L.add(`${b.name}: ${num(f.L - b.s(f.wait + f.lanes[1].T), 2)} m behind`, S.flat || phone ? q.x : q.x - b.R * q.s - 14, S.flat || phone ? q.y - 16 : at(p[0], p[1] - b.R, LANE[b.key]).y, { color: '#ffffff', size: phone ? 13 : 15, weight: 800, align: S.flat || phone ? 'center' : 'right', pri: 9, maxPush: 90 });
     else if (b.key === 'marble' && c > 0.15) L.add('marble', q.x, q.y + 2 * b.R * q.s + 24, { color: '#ffffff', size: phone ? 13 : 15, weight: 700, align: 'center', pri: 7, maxPush: 34 });
   }
 }

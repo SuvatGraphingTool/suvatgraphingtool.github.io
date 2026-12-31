@@ -76,7 +76,7 @@ function nose(k) {
 /* ── arms in: turning ─────────────────────────────────────────────────────
    Someone turns freely on a turntable, a weight in each hand, arms out. They pull the weights in. Nothing outside turns
    them, so spread × spin (angular momentum) cannot change: less spread, more spin. */
-const SPIN = { out: 0.80, body: 1.9, arm: 3.2, rev: 0.35, pull: [1.4, 2.5], T: 5.2 };
+const SPIN = { out: 0.80, body: 1.9, arm: 3.2, rev: 0.35, pull: [0.55, 1.75], T: 4.6 };
 const ease = (x) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
 function spin(k) {
   const kg = pick(k.kg, 3), rin = pick(k.rin, 0.16), rev = pick(k.rev, SPIN.rev);
@@ -170,17 +170,17 @@ function egg(k) {
   const res = lab({ id: 'egg', g, tMax, bodies: [body], v, into: into === 'sheet' ? 1 : 0,
     scene: { backdrop: 'lab', box: { xLo: -2.6, xHi: 2.6, yLo: 0, yHi: 2.6 }, props: [] },
     title: whole ? 'Not a crack. It just took longer to stop.' : `Smashed: ${num(F, 0)} N on the shell.`,
-    clock: real, clockDp: 3, cols: ['Time', 'Momentum', 'Force on the egg'], units: ['kg m s^-1', 'N'], dp: [2, 0], hot: [1],
+    clock: (t) => Math.min(real(t), fly + stop), clockDp: 3, cols: ['Time', 'Momentum', 'Force on the egg'], units: ['kg m s^-1', 'N'], dp: [2, 0], hot: [1],
     vals: (t) => [kg * (t <= wind ? v : speed(t)), force(t)],
     beats: [
       { t: 0, h: 'Thrown', say: `The egg leaves your hand at ${ms(v, 0)}. All that matters now is its momentum, which something has to take away.`, eq: M`p = mv = ${n(kg, 3)} × ${n(v, 1)} = ${num(kg * v, 2)} [kg m s^-1]` },
-      { t: (t1 + t2) / 2, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
-      { t: tMax, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, 2)}/${num(stop, stop < 0.01 ? 5 : 3)} = ${num(F, 0)} [N]` },
+      { t: (t1 + t2) / 2, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The egg arrives with ${M`${num(p, 2)} [kg m s^-1]`} to lose. The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
+      { t: tMax, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, 3)}/${num(stop, stop < 0.01 ? 6 : 4)} = ${num(F, 0)} [N]` },
     ],
     work: [{ f: M`t = 2s/v`, s: M`2 × ${n(s, 3)}/${num(hit, 1)}`, r: M`${num(stop, stop < 0.01 ? 5 : 3)} [s]` }, { f: M`Ft = mv`, s: M`F × ${num(stop, stop < 0.01 ? 5 : 3)} = ${n(kg, 3)} × ${num(hit, 1)}`, r: M`F = ${num(F, 0)} [N]` }] });
-  Object.assign(res.f, { wonder: 'egg', sheet: into === 'sheet', whole, F, Fo, stop, stopo: p / Fo, p, hit, t1, t2, wind, give: s, given, force, real, slow, clock: real, breaks, from, D, at, dir: th,
-    graph: { s: [{ label: 'Momentum', fn: (t) => kg * speed(t) }], v: [{ label: 'Speed', fn: speed }], a: [{ label: 'Force on the egg', fn: force }] }, graphUnits: ['kg m s⁻¹', 'm s⁻¹', 'N'], graphNames: ['Momentum–film', 'Speed–film', 'Force–film'],
-    control: { key: 'v', letGo: true, r: 0.05, hint: 'pull the egg back', say: (z) => `Thrown at ${num(z.v, 0)} metres a second` } });
+  Object.assign(res.f, { wonder: 'egg', sheet: into === 'sheet', whole, F, Fo, stop, stopo: p / Fo, p, hit, t1, t2, wind, give: s, given, force, real, slow, breaks, from, D, at, dir: th,
+    clock: (t) => Math.min(real(t), fly + stop), graph: { s: [{ label: 'Momentum', fn: (t) => kg * speed(t) }], v: [{ label: 'Speed', fn: speed }], a: [{ label: 'Force on the egg', fn: force }] }, graphUnits: ['kg m s⁻¹', 'm s⁻¹', 'N'], graphNames: ['Momentum–film', 'Speed–film', 'Force–film'],
+    control: { key: 'v', letGo: true, r: 0.05, hint: 'draw the egg further back to throw it harder', say: (z) => `Thrown at ${num(z.v, 0)} metres a second` } });
   return res;
 }
 
@@ -232,11 +232,11 @@ function drum(k) {
     scene: { backdrop: 'lab', box: { xLo: -1.6, xHi: 2.4, yLo: 0, yHi: 2 }, props: [] },
     title: stuck ? 'Dead on: it will not go either way.' : way < 0 ? 'You pull it closer, and it rolls away.' : 'Held lower, it comes to you.',
     clock: (t) => Math.max(0, Math.min(t, end) - start), cols: ['Time', way < 0 ? 'Rolled away from you' : 'Rolled towards you', 'Speed'], units: ['m', 'm s^-1'], dp: [2, 2], hot: [0],
-    vals: (t) => [Math.abs(x(t)), Math.abs(v(Math.min(t, end - 1e-6)))],
+    vals: (t) => [Math.abs(x(t)), hits && t > end + 0.05 ? 0 : Math.abs(v(Math.min(t, end - 1e-6)))],
     beats: [
       { t: 0, h: 'The rope is tight', say: `The rope comes off the underneath of the drum’s middle, and you hold it at ${M`${n(deg)}°`} to the floor. The drum touches the floor at one point, and it can only roll by turning about that point.` },
       { t: start + 0.55 * T, h: 'You pull', say: stuck ? 'Carry the rope’s line on down and it goes straight through the point the drum stands on. A pull through that point cannot turn it.' : way < 0 ? 'Carry the rope’s line on down and it meets the floor on your side of the point the drum stands on. So your pull turns the drum backwards, away from you.' : 'Carry the rope’s line on down and it meets the floor behind the point the drum stands on. So your pull turns the drum forwards, towards you.', eq: M`F(R cos(theta) - r) = ${n(F)}(${n(R)} × ${num(c, 3)} - ${n(r)}) = ${num(moment, 2)} [N m]` },
-      { t: tMax, h: stuck ? 'Going nowhere' : way < 0 ? 'Away it went' : 'Here it is', say: `${stuck ? 'Pull harder and it only skids.' : `It rolled ${m(Math.abs(x(tMax)))} ${way < 0 ? 'away from you' : 'towards you'}${way > 0 ? ', and wound the rope up as it came' : ', and let out more rope as it went'}.`} The changeover is at ${M`${num(crit, 0)}°`}: hold the rope lower than that and it comes, higher and it goes.`, eq: M`cos(theta) = r/R = ${n(r)}/${n(R)}` },
+      { t: tMax, h: stuck ? 'Going nowhere' : way < 0 ? 'Away it went' : 'Here it is', say: `${stuck ? 'Pull harder and it only skids.' : `It rolled ${m(Math.abs(x(tMax)))} ${way < 0 ? 'away from you' : 'towards you'}${way > 0 ? ', and wound the rope up as it came' : ', and let out more rope as it went'}${hits ? ', until the chock stopped it' : ''}.`} The changeover is at ${M`${num(crit, 0)}°`}: hold the rope lower than that and it comes, higher and it goes.`, eq: M`cos(theta) = r/R = ${n(r)}/${n(R)}` },
     ],
     work: [{ f: M`F(R cos(theta) - r)`, s: M`${n(F)}(${n(R)} × ${num(c, 3)} - ${n(r)})`, r: M`${num(moment, 2)} [N m]` }, { f: M`F(R cos(theta) - r) = 3/2 mRa`, s: M`${num(moment, 2)} = 3/2 × ${n(kg)} × ${n(R)}a`, r: M`a = ${num(a, 2)} [m s^-2]` }] });
   Object.assign(res.f, { wonder: 'drum', R, F, o, th, crit, arm, way, stuck, moment, a, start, end, hits, room, x, v, cx, leaves, hand, handFor, meets, pull: (t) => (t > 0.2 && t < end ? F * clamp((t - 0.2) / 0.25, 0, 1) : 0),

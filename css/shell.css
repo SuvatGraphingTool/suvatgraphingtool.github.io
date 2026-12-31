@@ -1246,7 +1246,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .recap-table tr { cursor: pointer; transition: opacity var(--dur-2) var(--ease); }
 .recap-table tbody tr[data-on='false'] { opacity: 0.18; }
 .recap-table tbody tr[aria-current='true'] td { color: var(--ink); font-weight: var(--w-semi); }
-.recap-table td[data-hot='true'] { color: var(--accent); font-weight: var(--w-bold); }
+.recap-table td[data-hot='true'], .recap-table tbody tr[aria-current='true'] td[data-hot='true'] { color: var(--accent); font-weight: var(--w-bold); }
 .recap-punch { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); background: var(--accent-soft); border: 1px solid var(--accent); font-size: var(--fs-lg); font-weight: var(--w-bold); line-height: 1.3; animation: done-rise 320ms cubic-bezier(.2,.8,.25,1) both; }
 .recap-punch[hidden] { display: none; }
 .recap-acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; }

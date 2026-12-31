@@ -26,7 +26,7 @@ export function gyro(K) {
       feet: { L: [0.13, 0.05 * Math.sin(Math.PI * back), 0.10 * (1 - back), 0.15], R: [-0.13, 0, -0.10 * (1 - back), -0.15] } });
   }
   const camera = (f, t, o) => {
-    const a = { pos: [-0.55, 1.62, 3.70], at: [0.22, 1.16, 0], fov: 35, reach: 2.2 }, b = { pos: [-0.35, 2.62, 2.75], at: [0.16, 1.30, 0], fov: 35, reach: 2.2 };
+    const a = { pos: [-0.55, 1.62, 3.70], at: [0.22, 1.16, 0], fov: 35, reach: 2.2 }, b = { pos: [-0.28, 2.42, 2.35], at: [0.13, 1.36, 0], fov: 35, reach: 2.2 };
     if (o.wide === true) return { pos: [-1.6, 2.1, 5.6], at: [0.1, 1.5, 0], fov: 38, reach: 2.6 }; const u = o.armed ? 0 : smooth(t, 0.4, 2.0); return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 35, reach: 2.2 };
   };
   return { group, update, camera, who, grip: () => end, plane: () => ({ p: [0, 0, end.z], n: [0, 0, 1] }) };

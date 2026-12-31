@@ -11,7 +11,7 @@ export function block(K) {
   const LV = [0.88, 0.26], stand = K.prop('lever'), arm = K.prop('lever_arm'); stand.position.set(LV[0], 0, LV[1]); arm.position.set(LV[0], 0.32, LV[1]); group.add(stand, arm); hose([-0.20, 0.445, -0.78], [0.25, 0.20, -0.66], [0.70, 0.03, -0.30], [LV[0] - 0.02, 0.05, LV[1] - 0.10]);
   const blocks = X.map(() => { const q = make('billet'); group.add(q); return q; });
   // where each has just been, as a camera with a flash would have it: the same heights for both
-  const NG = 3, ghosts = X.map(() => Array.from({ length: NG }, (_, j) => { const q = make('billet'); q.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = [0.20, 0.30, 0.42][j]; o.material.depthWrite = false; o.castShadow = false; }); group.add(q); return q; }));
+  const NG = 3, ghosts = X.map(() => Array.from({ length: NG }, (_, j) => { const q = make('billet'); q.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = [0.38, 0.50, 0.62][j]; o.material.depthWrite = false; o.castShadow = false; }); group.add(q); return q; }));
   // splinters out of the hole it goes in by, and a puff of the gun's air
   const chips = X.map((x, j) => Array.from({ length: 12 }, (_, i) => { const a = i * 2.4 + j, q = mesh(new THREE.BoxGeometry(0.007, 0.005, 0.022 + 0.012 * (i % 3)), pine, false); q.userData = { v: [Math.cos(a) * (0.35 + 0.1 * (i % 4)), 0.4 + 0.22 * (i % 5), Math.sin(a) * (0.35 + 0.1 * (i % 3))], w: [i, i * 1.7, i * 0.6] }; group.add(q); return q; }));
   // the puff of air each gun lets go, out sideways under the block, and the slug itself, a brass end in the underside

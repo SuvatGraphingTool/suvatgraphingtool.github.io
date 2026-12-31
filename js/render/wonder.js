@@ -118,7 +118,7 @@ export function render(canvas, cam, o) {
     VIEW[f.wonder].flat(g, f, t, { X, Y, k, w, h, P, armed, done, held: !!rig.drag, now: now() }); dark = true;
   }
   rig.inv = inv;
-  const S = { at, w, h, P, L, armed, done, since, phone, flat: !D, held: !!rig.drag, now: now(), ink: '#ffffff', FORCE: '#bef264', arrow, num, T, FONT: FONT(), noteMover: rig.rest ? () => {} : noteMover, HUD, cardX: (W, left = null) => (!card ? -9999 : left !== null && !phone ? left : w - W - (phone ? 10 : 16)) };
+  const S = { at, w, h, P, L, armed, done, since, phone, flat: !D, held: !!rig.drag, reach: D?.reach, now: now(), ink: '#ffffff', FORCE: '#bef264', arrow, num, T, FONT: FONT(), noteMover: rig.rest ? () => {} : noteMover, HUD, cardX: (W, left = null) => (!card ? -9999 : left !== null && !phone ? left : w - W - (phone ? 10 : 16)) };
   VIEW[f.wonder].over(g, f, t, S);
 
   // ── what the student takes hold of: a ring that breathes on it, until it is taken
@@ -172,7 +172,8 @@ export function render(canvas, cam, o) {
     say(f.ui?.prompt || 'Start it', y0, phone ? 16 : 19, 800);
     say(`${C ? `${C.hint}, ` : ''}${C?.letGo ? 'and let go' : phone ? 'then tap to start' : 'then click to start'}`, y0 + dy, 14, 600, '#e6e6ea', 9);
   } else if (rig.drag && C?.say) say(C.say(f), y0, phone ? 16 : 19, 800);
-  if (done && since > 0.15) say(f.title, y0, phone ? 17 : 22, 800, '#ffe08a');
+  // (the card has it as its heading, once the card is open)
+  if (done && since > 0.15 && !(telling && card)) say(f.title, y0, phone ? 17 : 22, 800, '#ffe08a');
   if (coming()) say('Setting up the 3D…', h - 40, 14, 600);
   void dark; L.draw(g, w, h); unview(g); return null;
 }
