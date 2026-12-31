@@ -62,7 +62,7 @@ export function floatsPart({ things, v, like, mover, arrowAt }) {
       const X = L / 2 + 0.2; c.add(...upright(K, X, wl - deep, wl, 0.4, 0.014));
     },
     // (the two that balance: the same size, whatever it is)
-    forces: (t) => [arrowAt(-0.14, y(t), 0, -1, 0.62, 'Weight', { z: 0.5 }), arrowAt(0.14, y(t) - Hh / 2 + 0.02, 0, 1, 0.62, 'Upthrust', { z: 0.5 })], marks: (t) => [{ x: L / 2 + 0.52, y: wl - deep / 2, z: 0.4, label: `${n3(f * 100)}% ${'under'}`, bare: true }, { x: 0, y: y(t) + Hh / 2 + 0.2, z: 0.3, label: T`${n3(D0)} [kg m^-3]`, bare: true }, { x: -W2 / 2 + 0.42, y: 0.32, z: dp / 2, label: T`${n3(w)} [kg m^-3]`, bare: true, small: true }],
+    forces: (t) => [arrowAt(-0.14, y(t), 0, -1, 0.62, 'Weight', { z: 0.5 }), arrowAt(0.14, y(t) - Hh / 2 + 0.02, 0, 1, 0.62, 'Upthrust', { z: 0.5 })], marks: (t) => [{ x: L / 2 + 0.52, y: wl - deep / 2, z: 0.4, label: v('U') > 0 ? T`${n3(v('U'))} [m^3] ${'under'}` : `${n3(f * 100)}% ${'under'}`, bare: true }, ...(v('U') > 0 ? [{ x: L / 2 + 0.52, y: wl + (Hh - deep) / 2 + 0.12, z: 0.4, label: T`${n3(v('A'))} [m^3] ${'above'}`, bare: true }] : []), { x: 0, y: y(t) + Hh / 2 + 0.2, z: 0.3, label: T`${n3(D0)} [kg m^-3]`, bare: true }, { x: -W2 / 2 + 0.42, y: 0.32, z: dp / 2, label: T`${n3(w)} [kg m^-3]`, bare: true, small: true }],
   });
 }
 

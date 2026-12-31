@@ -428,11 +428,11 @@ export function inTheRain({ words, things, v, like, mover, arrowAt, figureOf, ma
 }
 
 /* ── stood still on a trampoline: the bed gives under the weight until it holds it up ── */
-export function onTrampoline({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const W = v('W'), N = v('N'), m = v('m'); if (!/\btrampoline\b/.test(words) || !(W > 0)) return null; const noun = things[0]?.is || 'person', big = /\b(?:cow|horse|elephant|hippo\w*|rhino\w*|bull|bear|camel|giraffe|buffalo|walrus)\b/.test(noun), tMax = 4, rad = big ? 2.5 : 1.7, rim = big ? 1.35 : 0.95, sag = big ? 0.5 : 0.24, give = (t) => sag * (1 + 0.05 * Math.exp(-1.3 * t) * Math.cos(7 * t)), foot = (t) => rim - give(t), L = 1.15;
+export function onTrampoline({ hop, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const W = v('W'), N = v('N'), m = v('m'); if (!/\btrampoline\b/.test(words) || !(W > 0)) return null; const noun = things[0]?.is || 'person', big = /\b(?:cow|horse|elephant|hippo\w*|rhino\w*|bull|bear|camel|giraffe|buffalo|walrus)\b/.test(noun), tMax = hop?.tMax || 4, rad = big ? 2.5 : 1.7, rim = big ? 1.35 : 0.95, sag = big ? 0.5 : 0.24, give = hop ? hop.dip : (t) => sag * (1 + 0.05 * Math.exp(-1.3 * t) * Math.cos(7 * t)), foot = hop ? (t) => rim + hop.y(t) : (t) => rim - give(t), L = 1.15;
   let mid = 0.9, tall = 1.8;
   return like('on-a-trampoline', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: foot(t) }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0.9, r: 0.4, top: 1.8 } })], {
-    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -rad - 0.7, xHi: rad + 0.7, yLo: 0, yHi: rim + (big ? 2.4 : 1.95) + 0.5 }, cam: { fit: true, frame: 1.04, yaw: 14, pitch: 13, fov: 36, lookY: 0.5, lim: 40 },
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -rad - 0.7, xHi: rad + 0.7, yLo: 0, yHi: rim + (big ? 2.4 : 1.95) + (hop ? hop.top : 0.5) }, cam: { fit: true, frame: 1.04, yaw: 14, pitch: 13, fov: 36, lookY: 0.5, lim: 40 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), steel = K.M.steel, pad = K.matt(0x2f6fc4, { roughness: 0.6 }), mat = K.matt(0x20242b, { roughness: 0.75, side: THREE.DoubleSide }), ring = K.mesh(new THREE.TorusGeometry(rad, 0.045, 14, 72).rotateX(Math.PI / 2), steel); ring.position.y = rim - 0.05;
       const pads = K.mesh(new THREE.TorusGeometry(rad - 0.02, 0.15, 12, 72).rotateX(Math.PI / 2), pad); pads.scale.y = 0.34; pads.position.y = rim; c.add(ring, pads, K.country(0, 34, { back: 11, trees: 30, seed: 71 }));
@@ -583,7 +583,7 @@ export function knockedAside({ v, like, mover, arrowAt }) {
 /** a ramp, a row of cars side by side, a ramp to come down on, and the rider over them all: it lands where the engine says, on the ramp or short of it */
 export function overTheRow({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const [S, th, R, L, over] = ['S', 'theta', 'R', 'L', 'c'].map((q) => v(q)), g = v('g') || 9.8; if (![S, th, R, L, over].every(fin) || !(R > 0) || !(L > 0) || L > 120) return null;
-  const a = th * RAD, ux = S * Math.cos(a), uy = S * Math.sin(a), T0 = R / ux, h = 1.75, tMax = T0, top = h + (uy * uy) / (2 * g), at = (t) => { const q = clamp(t, 0, tMax); return { x: ux * q, y: h + uy * q - 0.5 * g * q * q }; }, vel = (t) => ({ x: ux, y: uy - g * clamp(t, 0, tMax) }), kind = /\b(buses|lorries|trucks|vans)\b/.exec(words)?.[1], one = kind === 'vans' ? 2.3 : kind ? 2.9 : 2.1, n = Math.max(1, Math.floor(L / one)), step = L / n, name = { buses: 'bus', lorries: 'lorry', trucks: 'lorry', vans: 'van' }[kind] || 'car', far = Math.max(R, L);
+  const a = th * RAD, ux = S * Math.cos(a), uy = S * Math.sin(a), T0 = R / ux, h = 1.75, tMax = T0, top = h + (uy * uy) / (2 * g), at = (t) => { const q = clamp(t, 0, tMax); return { x: ux * q, y: h + uy * q - 0.5 * g * q * q }; }, vel = (t) => ({ x: ux, y: uy - g * clamp(t, 0, tMax) }), kind = /\b(buses|lorries|trucks|vans)\b/.exec(words)?.[1], one = kind === 'vans' ? 2.3 : kind ? 2.9 : 2.1, n = v('N') > 0 ? v('N') : Math.max(1, Math.floor(L / one)), step = L / n, name = { buses: 'bus', lorries: 'lorry', trucks: 'lorry', vans: 'van' }[kind] || 'car', far = Math.max(R, L);
   return like('over-the-row', tMax, [mover('A', '', tMax, at, vel, { size: { lift: 0.8, r: 1, top: 1.9 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.5, xHi: far + 4.5, yLo: 0, yHi: top + 2.4 }, cam: { fit: true, frame: 1.02, yaw: 16, pitch: 9, fov: 38, lookY: 0.45, lim: 70 },
     build(c) {
@@ -596,7 +596,7 @@ export function overTheRow({ words, things, v, like, mover, arrowAt, figureOf, m
       c.live((t, d, now) => { const p = at(t), w = vel(t); g0.position.set(p.x, p.y, 0); g0.rotation.z = Math.atan2(w.y, w.x) * 0.85; f.spin?.(p.x); });
     },
     forces: (t) => { const p = at(t), w = vel(t), k = 3.2 / S; return [arrowAt(p.x + 0.6, p.y + 0.9, 1, 0, Math.abs(w.x) * k, said('', w.x, 'm s^-1').replace(/^[^\d−-]*/, ''), { z: 0.4, hue: 'vel' }), arrowAt(p.x, p.y + 0.2, 0, Math.sign(w.y) || 1, Math.abs(w.y) * k, '', { z: 0.4, hue: 'vel' })]; },
-    marks: (t) => [{ x: L / 2, y: 0.35, z: 2.9, label: `row ${only(L, 'm')}`, bare: true }, ...(t >= tMax - 1e-6 ? [{ x: R, y: h + 2.6, z: 0.3, label: over >= 0 ? `clear by ${only(over, 'm')}` : `${only(-over, 'm')} short`, bare: true }] : [])],
+    marks: (t) => [{ x: L / 2, y: 0.35, z: 2.9, label: v('N') > 0 ? `${n} ${kind || 'cars'}: ${only(L, 'm')}` : `row ${only(L, 'm')}`, bare: true }, ...(t >= tMax - 1e-6 ? [{ x: R, y: h + 2.6, z: 0.3, label: over >= 0 ? `clear by ${only(over, 'm')}` : `${only(-over, 'm')} short`, bare: true }] : [])],
   });
 }
 

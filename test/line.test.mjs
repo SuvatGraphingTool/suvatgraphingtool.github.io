@@ -2278,13 +2278,55 @@ const ASKED = [
   ["A pendulum completes 10 oscillations in 15 s. Calculate its length.", 'pendulum', 0.558533],
   ["Find the frequency of a pendulum of length 40 cm.", 'pendulum', 0.7877768],
   ["An escalator 12 m long moves at 0.6 m/s. How long does the ride take?", 'steady_pace', 20],
+  ["A 0.4 kg hedgehog curls into a ball and rolls from rest down a 6 m bank inclined at 20 degrees, ignoring friction. How fast is it going at the bottom?", 'slope_down', 6.342048],
+  ["A trampolinist lands at 7 m/s and leaves at 7 m/s after 0.4 s in contact. Her mass is 55 kg. Find the average force from the trampoline.", 'lands_leaves', [2464, 1925]],
+  ["A 0.5 kg basketball hits the floor at 6 m/s and leaves at 5 m/s after 0.05 s. Find the average force from the floor.", 'lands_leaves', [114.9, 110]],
+  ["A gymnast lands at 4 m/s and leaves at 3 m/s after 0.4 s. Her mass is 55 kg. Find the average force from the floor.", 'lands_leaves', [1501.5, 962.5]],
+  ["A ball of mass 0.2 kg hits the ground at 8 m/s and rebounds at 5 m/s. Find the impulse on the ball.", 'lands_leaves', 2.6],
+  ["A 0.4 kg hedgehog curls into a ball and rolls from rest down a 6 m bank inclined at 20 degrees, ignoring friction. How fast is it going at the bottom?", 'slope_down', 6.342048],
+  ["A window cleaner's bucket falls 28 m from a skyscraper. With what speed does it hit the pavement?", 'dropped', 23.42648],
+  ["Two magnets on frictionless trolleys repel. The 0.3 kg trolley moves off at 0.8 m/s. The other has mass 0.5 kg. How fast does it move?", 'recoil', 0.48],
+  ["A grandfather clock's pendulum takes 2 s for one complete swing. How long is it?", 'pendulum', 0.9929476],
+  ["A gannet dives vertically into the sea from 30 m up, starting from rest. Find how long the dive lasts.", 'let_fall', 2.474358],
+  ["A bin lorry of mass 12000 kg brakes from 15 m/s to rest in 50 m. Find the braking force.", 'level', 27000],
+  ["A marble rolls off a kitchen worktop 0.9 m high and lands 0.6 m from its base. How fast was it rolling?", 'sent_off_level', 1.4],
+  ["A Ferris wheel of radius 60 m turns once every 30 minutes. How fast do the passengers move?", 'once_round', 0.2094395],
+  ["A crossbow bolt of mass 0.02 kg leaves at 90 m/s and sinks 6 cm into a target. Find the average resistive force.", 'penetrates', 1350],
+  ["A shopping bag weighing 40 N hangs from two handles, each at 25 degrees to the vertical. Find the tension in each handle.", 'two_ropes', [22.06756, 22.06756]],
+  ["A sprinter accelerates from rest at 4 m/s^2 for 2.5 s then runs at a constant speed. How long does she take to run 100 m?", 'stages', 11.25],
+  ["A stunt car leaves a ramp at 25 m/s at 20 degrees to the horizontal. How many 2 m wide cars can it clear?", 'how_many_over', [20, 40.99411]],
+  ["A hammer thrower swings a 7.26 kg hammer in a circle of radius 1.8 m at 25 m/s. Find the force needed.", 'turning', 2520.833],
+  ["A 1500 kg car goes over a humpback bridge of radius 40 m at 15 m/s. Find the reaction from the road at the top.", 'hump', 6262.5],
+  ["A dog of mass 20 kg jumps off a 60 kg rowing boat at 3 m/s. Find the speed of the boat.", 'recoil', 1],
+  ["A tap drips. A drop falls 45 cm to the sink. How long does it take?", 'falls_by', 0.3030458],
+  ["A lift accelerates upwards at 1.2 m/s^2. A 5 kg parcel sits on the lift floor. Find the force between them.", 'lift_stood', 55],
+  ["A gardener pushes a wheelbarrow with a horizontal force of 80 N against a resistance of 50 N. The barrow has mass 30 kg. How far does it go in 4 s from rest?", 'level', 8],
+  ["A cat jumps vertically and reaches a shelf 1.5 m high. What was its take off speed?", 'thrown_up', 5.422177],
+  ["A child slides down a 4 m slide at 35 degrees to the horizontal. The coefficient of friction is 0.3. How fast is the child moving at the bottom?", 'slope_down', 5.069708],
+  ["A bus travelling at 12 m/s passes a cyclist at rest. The cyclist sets off at once at 1.5 m/s^2. When does the cyclist catch the bus?", 'catches_up', 16],
+  ["A plank 3 m long of mass 10 kg rests on supports at its ends. A 50 kg painter stands 1 m from one end. Find the forces at the supports.", 'beam_loads', [375.6667, 212.3333]],
+  ["A cork pops out of a champagne bottle vertically at 14 m/s. How high does it rise above the bottle?", 'thrown_up', 10],
+  ["A 65 kg skier travelling at 18 m/s hits a patch of rough snow and stops in 40 m. Find the coefficient of friction.", 'level', 0.4132653],
+  ["A remote control car moves 5 m east then 12 m north in 10 s. Find its average speed and average velocity.", 'corner_walk', [1.7, 1.3]],
+  ["A hot air balloon rising at 3 m/s drops a sandbag from 40 m. How long does the sandbag take to reach the ground?", 'let_go', 3.179618],
+  ["A trampolinist lands at 7 m/s and leaves at 7 m/s after 0.4 s in contact. Her mass is 55 kg. Find the average force from the trampoline.", 'lands_leaves', [2464, 1925]],
+  ["An iceberg of volume 500 m^3 and density 917 kg/m^3 floats in sea water of density 1025 kg/m^3. What volume is under the water?", 'float_under', 447.3171],
+  ["A Mars rover of mass 900 kg drives at a steady 0.04 m/s. How far does it go in an hour?", 'level', 144],
+  ["A rock is thrown straight up at 12 m/s on Mars. How long until it lands?", 'thrown_up', 6.486486],
+  ["A bicycle wheel has a radius of 35 cm. The bike moves at 7 m/s. How many times does the wheel turn each second?", 'wheel_along', 3.183099],
+  ["A crane lifts a 2 tonne container 15 m in 25 s. Find its useful power.", 'climb', 11760],
+  ["A spring stretches 4 cm when a 200 g mass is hung on it. How far does it stretch with 500 g?", 'same_spring', 0.1],
+  ["A motorbike leaves a 30 degree ramp at 22 m/s. How many buses, each 2.5 m wide, can it jump?", 'how_many_over', [17, 42.77105]],
+  ["A train travels at 30 m/s. How far does it go in an hour?", 'steady_pace', 108000],
+  ["A wooden block of volume 0.02 m^3 and density 600 kg/m^3 floats in water. What volume is above the water?", 'float_under', 0.008],
+  ["A ball of mass 0.2 kg hits the floor at 6 m/s and rebounds at 4 m/s. The contact lasts 0.05 s. Find the impulse.", 'lands_leaves', 2],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'pulley_slope', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'one_stops', 'before_joining', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill', 'high_and_far', 'bounce_lost', 'weight_elsewhere', 'above_at_angle', 'past_the_top', 'jump_time', 'up_for', 'above_from', 'slower_than', 'between_bounces', 'angle_over', 'up_then_off', 'between_marks', 'work_speeds', 'work_lost'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|Mars rover of mass|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill', 'high_and_far', 'bounce_lost', 'weight_elsewhere', 'above_at_angle', 'past_the_top', 'jump_time', 'up_for', 'above_from', 'slower_than', 'between_bounces', 'angle_over', 'up_then_off', 'between_marks', 'work_speeds', 'work_lost'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // two entries under one name: the later one would take the other's place without a word said
 {
@@ -2310,7 +2352,6 @@ for (const q of [
   'A car accelerates at 2 m/s² from rest for 5 s and then travels at a constant speed for 10 s. How far does it go?',
   'A car of mass 900 kg works at 20 kW. The resistance is kv, where k is a constant. Its greatest speed is 40 m/s. Find k.',
   'A stone is thrown vertically upwards at 12 m/s from the top of a tower 30 m high while another stone is dropped. When do they pass?',
-  'A ball of mass 0.2 kg hits the floor at 6 m/s and rebounds at 4 m/s. The contact lasts 0.05 s. Find the impulse.',
 ]) { const s = setupFrom(q), r = s?.sketch && solveSketch(s.sketch); check(`left alone: ${q.slice(0, 60)}`, !s || !r?.ok, `${s?.setup} ${JSON.stringify((r?.answers || []).map((a) => a.value))}`); }
 // a letter for a force nobody named never shows in the working
 { const s = setupFrom('A shopping trolley of mass 30 kg is pushed with a horizontal force of 45 N against a resistance of 15 N. Find its acceleration.'), r = solveSketch(s.sketch); check('a force that is not there is not written', r.steps.some((x) => /P - R = ma/.test(x.says)) && !r.steps.some((x) => /- F\b/.test(x.says)), JSON.stringify(r.steps.map((x) => x.says))); }
