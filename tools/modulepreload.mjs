@@ -63,12 +63,27 @@ export function later() {
   return graph('js/kits/index.js').filter((m) => !first.has(m));
 }
 
+/** What a question drawn in 3D needs: three.js, the stage and the places (js/kits/held.js names these when somebody starts to type). */
+export const SCENE = ['js/render/scene3d.js', 'js/render/sketch3d.js', 'js/render/world3d.js', 'js/scene/like3d.js', 'js/scene/looks.js', 'js/scene/ir.js', 'js/scene/motion.js', 'js/render/studio.js', 'js/render/sketch2d.js'];
+/** the places and the models the stage asks for as it is made (its own import()s of them), so that they are not a second wave */
+export function places() {
+  const out = new Set();
+  for (const f of ['js/render/world3d.js', 'js/render/parts3d.js', 'js/render/course3d.js']) for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/import\('(\.\/(?:models3d|sets3d)\/[\w.-]+\.js)'\)/g)) out.add(path.posix.normalize(path.posix.join('js/render', m[1])));
+  return [...out];
+}
+export function drawing() {
+  const first = new Set(graph()), out = new Set();
+  for (const e of [...SCENE, ...places()]) for (const m of graph(e)) if (!first.has(m)) out.add(m);
+  return [...out];
+}
+
 /** The exact block index.html should contain, entry excluded: the <script>
     tag already starts that one, and naming it twice is a wasted hint. */
 export function block(indent = '') {
   const mods = graph().slice(1);
   return [BEGIN, ...mods.map((m) => `<link rel="modulepreload" href="./${m}">`),
-    `<script type="application/json" id="kit-modules">${JSON.stringify(later())}</script>`, END]
+    `<script type="application/json" id="kit-modules">${JSON.stringify(later())}</script>`,
+    `<script type="application/json" id="scene-modules">${JSON.stringify(drawing())}</script>`, END]
     .map((l) => indent + l).join('\n');
 }
 

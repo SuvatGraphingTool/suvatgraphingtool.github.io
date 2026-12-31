@@ -27,7 +27,7 @@ import { standInFor } from './compose/standins.js';
 import { LIBRARY } from './library.js';
 import { EXPERIMENTS } from './experiments.js';
 import { cover } from './render/covers.js';
-import { KITS, kitsIn, withKits, hintKits } from './kits/held.js';
+import { KITS, kitsIn, withKits, hintKits, hintScene } from './kits/held.js';
 import { buildWorking, obstacleCheck, resolveAt } from './working.js';
 import { resolveKit } from './kitresolve.js';
 import * as stage3 from './render/stage3.js';
@@ -524,6 +524,8 @@ function openCard(id) {
 function kitsReady() {
   return withKits()?.catch((e) => { shell?.toast('That did not load. Check the connection and try again.', { tone: 'warn' }); throw e; }) ?? null;
 }
+// (somebody typing a question will want it drawn: what draws it is asked for now, not when they press send)
+for (const e of ['input', 'paste']) document.addEventListener(e, (x) => { if (x.target?.matches?.('textarea')) hintScene(); }, { capture: true, passive: true });
 /** The kits, asked for as soon as the page is up; the cards' pictures drawn when they land. */
 function fetchKits() {
   if (kitsIn()) return;

@@ -15,7 +15,7 @@ import { rodBalanced, onThread, oneOff, swoop, hammered, toHeight, burrows, band
 import { parted, compass, atWork, lightRuns } from './stages-simple3d.js';
 import { upAndDown } from './stages-stream3d.js';
 import { rightThrough } from './stages-rail3d.js';
-import { askedCourse, holdsUp, intoWater } from './stages-asked3d.js';
+import { askedCourse, holdsUp, intoWater, caughtFalling } from './stages-asked3d.js';
 import { classicCourse, classicMarks, overAnEdge, loopFrom, onItsLegs, eitherSide } from './stages-classic3d.js';
 import { passingCourse, passingEnd, passingMarks, onePastAnother, dropsOnto, dripping, metreRule, liftedAllDay } from './stages-passing3d.js';
 import { trapCourse, trapMarks, partWayBack, pushedTwoWays, oneOnAnother } from './stages-traps3d.js';
@@ -118,6 +118,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
     // (a skydiver at a steady speed: falling through the sky, the air's push and the weight on them)
     if (res.setup === 'downward' && v('R') > 0 && Math.abs(v('a') || 0) < 1e-9 && /\bsky-?diver/.test(words)) { const out = steadyFall({ ...X, v: (s, of) => (s === 'D' ? v('R') : v(s, of)) }); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'downward' && /\b(?:water|sea|pool|lake)\b/.test(words) && v('u') > 0) { const out = intoWater(X); if (out) { out.title = title; out.moments = []; return out; } }
+    if (res.setup === 'downward' && /\b(?:catch\w*|caught)\b/.test(words) && v('u') > 0) { const out = caughtFalling(X); if (out) { out.title = title; out.moments = []; return out; } }
     const one = asLine(res, words, res.setup === 'slope_pull' ? castPlain(words, { A: v('m') }).names.A : null), way = lineCourse(one, words); if (way) { const r = solve(way.scene); if (r.ok) { if (way.noSwing) for (const l of Object.values(r.compiled?.world?.links || {})) l.noAngle = true; for (const s of r.compiled?.shapes || []) if (!fin(way.told)) delete s.mu; else if (fin(s.mu)) s.mu = way.told; if (!way.long) for (const s of r.compiled?.shapes || []) { s.unsaid = true; if (way.noAngle) s.noAngle = true; if (fin(way.tall ?? one.tall)) { s.tall = way.tall ?? one.tall; s.noAngle = true; } } /* the question is about the slope: it ends at the foot of it, not out on the floor */ const foot = one.setup === 'slope_down' && r.answers?.[0]?.ask?.at === 'bottom' ? r.answers[0].t : null; if (foot > 0.05 && foot < r.run.end) r.run.end = foot; const out = sceneLike(r, { title }); if (out) return withForces(out, one, way, arrowAt, { words, figureOf, makeObjects }); } else console.warn('line', res.setup, r.errors?.[0]); }
     const out = (res.setup === 'two_forces' && sledDogs(X)) || make?.(X) || general(X);
     if (out) { out.title = title; out.moments = []; }
