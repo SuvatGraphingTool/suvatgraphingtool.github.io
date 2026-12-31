@@ -11,7 +11,8 @@
 // The equations are solved by js/scene/laws.js like any others. Nothing here is a worked answer.
 
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
-import { looser } from './setups-wide.js';
+import { looser, stillOne } from './setups-wide.js';
+import { inUnits } from './units.js';
 import { MORE_SETUPS, moreFrom } from './setups-more.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -108,6 +109,7 @@ export function expandSetup(L) {
 /* ── straight from the words ────────────────────────────────────────────── */
 
 const UNITS = [
+  [/^km\s*\/\s*s²/, 'acc', 1000], [/^cm\s*\/\s*s²/, 'acc', 0.01], [/^mm\s*\/\s*s²/, 'acc', 1e-3], [/^km\s*\/\s*s\b/, 'speed', 1000], [/^cm\s*\/\s*s\b/, 'speed', 0.01], [/^mm\s*\/\s*s\b/, 'speed', 1e-3], [/^m\s*\/\s*min/, 'speed', 1 / 60], [/^knots?\b/, 'speed', 0.514444], [/^kN\s*\/\s*m\b/, 'stiff', 1000], [/^N\s*\/\s*cm\b/, 'stiff', 100], [/^N\s*\/\s*mm\b/, 'stiff', 1000], [/^kN\s*m\b/, 'moment', 1000], [/^g\s*\/\s*cm³/, 'density', 1000], [/^MPa\b/, 'pressure', 1e6], [/^MJ\b/, 'energy', 1e6], [/^hours?\b/, 'time', 3600],
   [/^(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²))/, 'acc', 1], [/^(?:km\s*\/\s*h|kmh|kph)\b/, 'speed', 1 / 3.6], [/^mph\b/, 'speed', 0.44704], [/^(?:m\s*\/\s*s|m\s*s\s*(?:\^?[-−]1|⁻¹)|metres? per second|meters? per second)/, 'speed', 1],
   [/^(?:rpm\b|rev(?:olution)?s?\s*(?:per|\/|a)\s*min)/, 'rpm', 1], [/^rev(?:olution)?s?\s*(?:per|\/|a)\s*s/, 'rpm', 60],
   [/^rad(?:ians?)?\s*(?:\/\s*s|s\s*⁻¹|per second)/, 'omega', 1], [/^(?:N\s*\/\s*m|N\s*m\s*(?:\^?[-−]1|⁻¹))/, 'stiff', 1], [/^(?:N\s*m|newton[- ]met(?:re|er)s?)\b/, 'moment', 1], [/^N\s*\/\s*kg/, 'acc', 1],
@@ -184,8 +186,8 @@ const RECIPES = [
     if ((a == null) === (T == null)) return null; return { m, theta, mu: friction(q, t), ...(a != null ? { a } : { T }) }; }, (v) => ({ things: [['A', 'box', 'slope', v.theta]], ask: ['T', 'a', 'R', 'F'], arrows: [['T', v.theta], ['R', 90 + v.theta]] })],
   ['pull', /\b(?:horizontal|level|floor|ground|table|surface)\b/, /pulley|slope|incline|\bramp|hill|\bwall|wind|thrown|kick|project|fired|m\/s\b(?!²)|below the horizontal|downward|equilibrium|\btwo\b|work done|\bpower\b|\bkw\b|on the point|just|least|greatest|ladder/, (q, t) => {
     if (!/\b(?:pull\w*|drag\w*|tow\w*|haul\w*|rope|string|force)\b/.test(t) || !/(?:above|to|with) the horizontal/.test(t)) return null;
-    const m = q.take('mass'), P = q.take('force'), theta = q.take('angle'), a = q.take('acc'); if (theta == null) return null;
-    const mu = friction(q, t); if ([P, a, mu].filter((x) => x == null).length !== 1) return null; return { m, theta, ...(P != null ? { P } : {}), ...(a != null ? { a } : {}), ...(mu != null ? { mu } : {}), some: 4 }; }, (v) => ({ things: [['A', 'box', 'floor']], ask: ['a', 'R', 'F', 'mu', 'P'], arrows: [['P', v.theta], ['R', 90]] })],
+    const m = q.take('mass'), P = q.take('force'), theta = q.take('angle'); let a = q.take('acc'); if (theta == null) return null;
+    const mu = friction(q, t); if (P == null && a == null && /\b(?:constant|steady|uniform) (?:speed|velocity)|steadily/.test(t)) a = 0; if ([P, a, mu].filter((x) => x == null).length !== 1) return null; return { m, theta, ...(P != null ? { P } : {}), ...(a != null ? { a } : {}), ...(mu != null ? { mu } : {}), some: 4 }; }, (v) => ({ things: [['A', 'box', 'floor']], ask: ['a', 'R', 'F', 'mu', 'P'], arrows: [['P', v.theta], ['R', 90]] })],
   ['beam', /\buniform\b[^.]*\b(?:plank|beam|rod|bar|pole|bridge)\b/, /ladder|\bwall\b|hinge|tilt|on the point|rope|string|cable|\bangle\b|°|non-uniform|smooth peg|accelerat/, (q, t, raw) => beamOf(q, raw), (v) => ({ things: [['A', 'plank', 'supports']], ask: ['R1', 'R2'] })],
   ['vertical_circle', /vertical circle/, /\bmass\b.*tension|rod\b|bridge|loop|projected|given a speed|horizontal|hump/, (q, t) => { if (!/\b(?:least|minimum|smallest|slowest|just)\b/.test(t) || !/string|rope|cord|chain|swung|whirled|bucket/.test(t)) return null; return { r: q.take('length'), some: 1, spare: q.take('mass') }; }, () => ({ things: [['A', 'ball', 'string']], ask: ['v', 'u'], circle: true })],
   ['floor_grip', /\b(?:lorry|truck|van|bus|train|car|trailer|coach|pick-?up)\b/, /slope|incline|hill|bend|corner|circle|m\/s\b(?!²)|\bheight\b|tow/, (q, t) => { if (!/(?:slip|slid|mov)/.test(t) || !/friction/.test(t) || !/(?:greatest|maximum|largest|most)\b[^.]*(?:accel|decel|retard)|(?:accel|decel|retard)\w*[^.]*(?:greatest|maximum|largest)/.test(t)) return null; return { mu: q.take(null, /friction|μ|\bmu\b/), spare: q.take('mass') }; }, () => ({ things: [['A', 'parcel', 'floor']], ask: ['a'] })],
@@ -196,7 +198,7 @@ const RECIPES = [
   ['combine', /\b(?:sticks?|stuck|coalesce\w*|embeds?|embedded|grabs?|couples?|coupled|joins?|joined|join together|lock\w* together|combine\w*|move off together|moves? (?:off |on )?together|picks? up|jumps? (?:on|onto|into)|hugs?|catches|holds? on(?:to)?|cling\w*)\b/, /height|friction|slope|incline|pendulum|swing|how far|distance|energy|impulse|string|rope|restitution|vertical|falls|dropped|accelerat|bounc|rebound|\bramp|\bhill\b|how high|\bthen\b/, (q, t) => {
     if (q.count('mass') !== 2) return null; const at = (re) => [...t.matchAll(re)].map((m) => m.index), ms = at(/\d[\d.]*\s*(?:kg|g|tonnes?|grams?)\b/g), vs = at(/\d[\d.]*\s*(?:m\s*\/\s*s|km\s*\/\s*h|mph)/g), rest = at(/at rest|stationary|standing still|not moving|\bstill\b/g);
     const m1 = q.take('mass'), m2 = q.take('mass'), n = q.count('speed'), a = q.take('speed'), b = q.take('speed');
-    if (n === 1 && rest.length) { const still = Math.abs(ms[0] - rest[0]) < Math.abs(ms[1] - rest[0]); return { m1: still ? m2 : m1, m2: still ? m1 : m2, u1: a, u2: 0 }; }
+    if (n === 1 && rest.length) { const still = stillOne(t, ms, vs[0], rest[0]) === 0; return { m1: still ? m2 : m1, m2: still ? m1 : m2, u1: a, u2: 0 }; }
     if (n === 2 && vs[0] > ms[0] && (vs[0] < ms[1] || vs[1] > ms[1])) return { m1, m2, u1: a, u2: /opposite|towards (?:each other|one another|it|him|her|the first)|head-?on|other way|coming the other/.test(t) ? -b : /same (?:direction|way|line)|ahead|behind|catches up|in front/.test(t) ? b : undefined };
     return null; }, () => ({ things: [['A', 'block', 'floor'], ['B', 'block', 'floor']], ask: ['v'], after: true })],
 ];
@@ -224,7 +226,7 @@ const LAST = (t) => { const s = t.split(/(?<=[.?!])\s+/).filter((x) => /\b(?:fin
  * @returns {{ sketch, setup } | null}
  */
 export function setupFrom(words) {
-  const text = String(words || '').replace(/[ ]/g, ' ').trim();
+  const text = inUnits(String(words || '').replace(/[\u00a0\u2009\u202f]/g, ' ')).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b[^.]*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
   // (g said in the question is g, and no one else's number)
   let g = 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
@@ -249,7 +251,7 @@ function fromPlain(rest, g) {
     if (name === 'conical' && !('m' in given)) { if (ASKS.T.test(asked)) continue; }
     // (nothing moves if the hanging load cannot beat friction or the slope: a question for the reader)
     if (/^pulley_/.test(name) && !(given.m2 > given.m1 * ((given.mu || 0) * (given.theta ? cos(given.theta) : 1) + (given.theta ? sin(given.theta) : 0)))) continue;
-    let asks = look.ask.filter((k) => !(k in given) && (!ASKS[k] || ASKS[k].test(asked)));
+    let asks = look.ask.filter((k) => !(k in given) && (!ASKS[k] || (name === 'pull' && k === 'P' ? /force|tension|\bpull/ : ASKS[k]).test(asked)));
     if (name === 'two_ropes') asks = ['T1', 'T2']; if (name === 'seesaw') asks = ['d2']; if (name === 'beam') asks = ['R1', 'R2']; if (name === 'combine') asks = ['v']; if (name === 'floor_grip') asks = ['a'];
     if (name === 'vertical_circle') asks = /bottom|lowest/.test(asked) ? ['u'] : ['v']; if (name === 'two_forces') asks = /direction|\bangle\b/.test(asked) ? ['R', 'alpha'] : ['R'];
     if (name === 'slope_pull' && 'a' in given) asks = ['T'];

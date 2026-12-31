@@ -10,6 +10,18 @@ const E = (says, vars, f, what, roots) => ({ says, vars, f, what, ...(roots ? { 
 const WORDED = /\btwice\b|\bdoubles?d?\b|\btripled?\b|\bhalf\b|\ba (?:third|quarter|tenth)\b|per ?cent|%|proportional|\bvar(?:ies|iable|ying)\b|\bgraph\b|show that|\bin terms of\b/;
 const not = (s) => new RegExp(`${WORDED.source}|\\b(?:${s})`), asked = (t) => t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|when|how|determine|work out|where|at what)\b/)));
 
+/**
+ * Which of two bodies is the one at rest (0 or 1), and so which the one speed is said of. By how it is said, not by what is
+ * nearest: "an astronaut at rest catches a 2 kg ball moving at 7 m/s" has the ball's mass nearer to "at rest".
+ */
+export function stillOne(t, ms, speed, rest) {
+  const which = [...t.slice(Math.max(0, rest - 60), rest).split(/[.;]/).at(-1).matchAll(/\b(first|former|second|other|latter)\b/g)].at(-1)?.[1]; if (which) return /first|former/.test(which) ? 0 : 1;
+  // ("a stationary truck": what comes next; and "a truck at rest, of mass": the same)
+  if (/\b(?:an?|the|another|his|her|its|onto|into|with|hits?)\s+(?:initially\s+)?$/.test(t.slice(0, rest)) && /^(?:stationary|still)\s+(?!and\b|when\b)[\da-z]/.test(t.slice(rest))) return rest < ms[0] ? 0 : 1;
+  if (speed < ms[1]) return speed < ms[0] && rest > ms[0] && rest < ms[1] ? 0 : rest < ms[0] && speed > ms[0] ? (/\b(?:an?|the)\s[^.]*$/.test(t.slice(rest, speed)) ? 1 : 0) : 1;
+  return rest < ms[1] ? 0 : 1;
+}
+
 export const WIDE = {
   drift_apart: { what: 'm1 and m2 at rest push off from each other: m2 goes at v2, m1 the other way at v1; D apart after a time t', letters: { m1: ['kg'], m2: ['kg'], v1: ['m s^-1', 'speed of the other'], v2: ['m s^-1', 'speed of the first'], t: ['s', 'time'], D: ['m', 'distance apart'] }, eqs: [
     E('m_1 v_1 = m_2 v_2', ['m1', 'v1', 'm2', 'v2'], (q) => q.m1 * q.v1 - q.m2 * q.v2, 'momentum: none before, so equal and opposite after'), E('D = (v_1 + v_2)t', ['D', 'v1', 'v2', 't'], (q) => q.D - (q.v1 + q.v2) * q.t, 'both going, opposite ways')],
@@ -18,7 +30,19 @@ export const WIDE = {
     const second = /\b(?:heavier|larger|bigger)\b/.test(t) ? b > a : /\b(?:lighter|smaller)\b/.test(t) ? b < a : /\bsecond\b/.test(t), [m1, m2] = second ? [a, b] : [b, a], is = /skater/.test(t) ? 'skater' : bodyIn(t, 'person');
     return { given: { m1, m2, v2: v, t: T }, of: { m1: 'A', m2: 'B' }, asks: ['D', 'v1'], things: [['A', is, 'floor'], ['B', is, 'floor']], arrows: [F('A', 'v1', 'left', 'velocity'), F('B', 'v2', 'right', 'velocity')] }; } },
 
-  sent_off: { what: 'a mass m sent off from rest by an average force F over a distance s: energy E given to it, speed v', letters: { m: ['kg', 'mass'], F: ['N', 'average force'], s: ['m', 'distance it acts over'], E: ['J', 'energy given'], v: ['m s^-1', 'speed it leaves at'] }, eqs: [
+spring_gun: { what: 'a spring of stiffness k squashed by x sends off a mass m along the level: energy E in it, speed v', letters: { m: ['kg', 'mass'], k: ['N m^-1', 'stiffness'], x: ['m', 'compression'], E: ['J', 'energy stored'], v: ['m s^-1', 'speed as it leaves the spring'] }, eqs: [
+    E('E = (1/2)k x^2', ['E', 'k', 'x'], (q) => q.E - 0.5 * q.k * q.x * q.x, 'stored in the spring', { x: (q) => root((2 * q.E) / q.k) }), E('E = (1/2)m v^2', ['E', 'm', 'v'], (q) => q.E - 0.5 * q.m * q.v * q.v, 'all of it kinetic as it leaves', { v: (q) => root((2 * q.E) / q.m) })],
+  has: /\bspring\b/, not: not('hang\\w*|slope|elastic string|oscillat\\w*|period|friction|rough|resist\\w*|vertical\\w*|upwards?|height|how high|falls?|lands?|angle|°|distance|how far|trolleys|two|table'), read: ({ q, t }) => {
+    if (!/compress|squash|pushed (?:in|back)/.test(t) || !/fires?|fired|launch|shoots?|released|let go|pushes|sends?/.test(t)) return null; const m = q.take('mass'), k = q.take('stiff'), x = q.take('length'), v = q.take('speed'); if (![m, k].every((a) => a > 0) || fin(x) === fin(v)) return null; const ask = asked(t);
+    return { given: { m, k, x, v }, asks: [!fin(v) && /speed|velocity|how fast/.test(ask) && 'v', !fin(x) && /compress|squash/.test(ask) && 'x', /energy/.test(ask) && 'E'].filter(Boolean), things: [['A', bodyIn(t.replace(/\ba spring\b/, 'it'), 'ball'), 'table']], arrows: [F('A', 'v', 'right', 'velocity')] }; } },
+
+  cable_strut: { what: 'a weight W at the end of a level strut held up by a cable at theta to the horizontal: tension T, thrust C along the strut', letters: { W: ['N', 'weight'], m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'angle of the cable'], T: ['N', 'tension in the cable'], C: ['N', 'thrust in the strut'] }, eqs: [
+    E('W = mg', ['W', 'm', 'g'], (q) => q.W - q.m * q.g, 'its weight'), E('T sin(theta) = W', ['T', 'theta', 'W'], (q) => q.T * sin(q.theta) - q.W, 'up and down, where the cable, the strut and the load meet'), E('C = T cos(theta)', ['C', 'T', 'theta'], (q) => q.C - q.T * cos(q.theta), 'along the strut')],
+  has: /\b(?:strut|bracket|light rod|light beam|boom)\b/, not: not('uniform|hinge|friction|accelerat|two cables|vertical strut|to the (?:wall|vertical)'), read: ({ q, t }) => {
+    if (!/cable|rope|chain|wire|string|tie/.test(t) || !/horizontal (?:light )?(?:strut|bracket|rod|beam|boom)/.test(t)) return null; const th = q.take('angle'), m = q.take('mass'), W = fin(m) ? undefined : q.take('force'); if (!(th > 0 && th < 90) || (!fin(m) && !fin(W))) return null;
+    return { given: { theta: th, m, W }, spare: fin(m) ? null : { m: W / 9.8 }, asks: ['T', 'C'], things: [['A', bodyIn(t, (/\b(sign|lamp|lantern|basket|bell|flower basket|load)\b/.exec(t) || [])[1] || 'sign'), 'strut']], arrows: [F('A', 'W', 'down'), F('A', 'T', 180 - th), F('A', 'C', 'right')] }; } },
+
+    sent_off: { what: 'a mass m sent off from rest by an average force F over a distance s: energy E given to it, speed v', letters: { m: ['kg', 'mass'], F: ['N', 'average force'], s: ['m', 'distance it acts over'], E: ['J', 'energy given'], v: ['m s^-1', 'speed it leaves at'] }, eqs: [
     E('E = Fs', ['E', 'F', 's'], (q) => q.E - q.F * q.s, 'the work done on it'), E('E = (1/2)m v^2', ['E', 'm', 'v'], (q) => q.E - 0.5 * q.m * q.v * q.v, 'all of it kinetic', { v: (q) => root((2 * q.E) / q.m) })],
   has: /\b(?:bow|arrow|catapult|crossbow|barrel|gun|rifle|cannon|dart|sling|slingshot|javelin|shot)\b/, not: not('slope|friction|resist|height|vertically|angle|°|block|target|recoil|time|seconds|above'), read: ({ q, t }) => {
     if (!/force/.test(t) || !/leaves?|leaving|fired|launched|released|thrown|speed/.test(t)) return null; const m = q.take('mass'), P = q.take('force'), s = q.take('length'), v = q.take('speed'); if (!(m > 0) || !(s > 0) || fin(P) === fin(v)) return null; const ask = asked(t);
@@ -67,7 +91,24 @@ export const WIDE = {
     return { given: { u, theta: th, h }, asks: [/how far|distance|range/.test(ask) && 'x', /how long|\btime\b/.test(ask) && 't'].filter(Boolean), things: [['A', /golf/.test(t) ? 'golf ball' : bodyIn(t, 'ball'), 'air']], arrows: [F('A', 'u', th, 'velocity')] }; } },
 };
 
+/** does it stop in time? the braking distance, and what is left of the road in front of what it must not hit */
+export function shortOf(raw, taker) {
+  const t = raw.toLowerCase(); if (!/\b(?:brak\w*|decelerat\w*|slows?)\b/.test(t) || !/\b(?:ahead|in front|away)\b/.test(t) || !/will (?:he|she|it|they|the \w+)|does (?:he|she|it|the \w+)|stopping distance|how (?:far|close)|before/.test(t) || /mass|force|friction|think|reaction|°|slope|hill|two |another/.test(t)) return null;
+  const q = taker(raw), v = q.take('speed'), a = q.take('acc'), D = q.take('length', null) ?? undefined; if (!(v > 0) || !(a > 0) || !(D > 0) || q.left()) return null; const who = (/\b(lorry|van|bus|motorbike|motorcyclist|cyclist|train|tram|taxi|truck|tractor|scooter|skater)\b/.exec(t) || [, 'car'])[1], what = (/\b(wall|deer|tree|cat|dog|sheep|cow|barrier|gate|lorry|bus|cone|fallen tree|level crossing|junction|red light|traffic lights?|crossing|hedgehog|duck|badger|fox|child)\b(?=[^.]*\b(?:ahead|in front|away)\b)/.exec(t) || [])[1]; if (!what || what === who || (v * v) / (2 * a) >= D) return null;
+  const goal = /wall|tree|barrier|gate|cone|lorry|bus/.test(what); return { setup: 'stops_short', scene: { course: [{ piece: 'ground', is: 'road', ...(goal ? { length: D } : {}) }, ...(goal ? [{ piece: 'box', is: what, gap: 0, height: /tree/.test(what) ? 5 : /cone/.test(what) ? 0.7 : /wall|barrier|gate/.test(what) ? 1.6 : 3, length: /lorry|bus/.test(what) ? 9 : 0.5 }] : [])], things: [{ id: who, is: who, start: { at: 'ground.start' }, moves: { speed: v }, story: [{ do: 'drive', accel: -a, until: 'stops', name: 'braking' }] }], asks: [{ q: 'distance', thing: who, at: 'stops' }] } };
+}
+
+/** thrown at an angle from so high up: where it is a while later */
+export function whereAfter(raw, taker) {
+  const t = raw.toLowerCase(); if (!/\bafter\b/.test(t) || !/°|degrees/.test(t) || !/horizontal/.test(t) || !/height of|above the (?:ground|floor)|from (?:a )?height/.test(t) || !/\b(?:thrown|throws?|kicked|hit|launched|projected|fired|tossed|shot)\b/.test(t) || /mass|force|wind|bounc|two |wall|slope|cliff|tower|building|table|window|greatest|maximum|below/.test(t)) return null;
+  const q = taker(raw), v = q.take('speed'), th = q.take('angle'), h = q.take('length'), T = q.take('time'); if (!(v > 0) || !(th > 0 && th < 90) || !(h > 0) || !(T > 0) || q.left()) return null; const w = v * sin(th); if (h + w * T - 4.9 * T * T <= 0) return null; const ask = asked(t), who = bodyIn(t, 'ball'), at = { time: T };
+  const asks = [/height|how high/.test(ask) && { q: 'height', thing: who, at, from: 'ground' }, /how far|horizontal distance/.test(ask) && { q: 'distance', thing: who, at, from: 'ground.start' }, /speed|velocity|how fast/.test(ask) && { q: 'speed', thing: who, at }].filter(Boolean); if (!asks.length) return null;
+  return { setup: 'where_after', scene: { course: [{ piece: 'ground', is: 'grass' }], things: [{ id: who, is: who, start: { at: 'ground.start', height: h }, launch: { speed: v, angle: th } }], asks } };
+}
+
 /** said another way again: a bank that slopes is a slope, a cord over a nail is two cords, a lift going down descends */
-export const looser = (s) => s.replace(/\b(?:[a-z-]+ )?(?:bank|driveway|drive|lawn|field|street|path|track|gangway|chute|gully|bridge|road|lane|dune|glacier|slipway|roof|board|tray) (?:sloping|which slopes|that slopes|slanting|tilted|sloped)(?: down)? at (?:an angle of )?/gi, 'slope inclined at ')
+export const looser = (s) => s.replace(/\bneeds (?:a speed of|to reach|to be (?:moving|travelling) at) ([^.]{1,18}?) to (?:take off|lift off)\b/gi, 'starts from rest and takes off at $1').replace(/\b(?:its|the|a) runway is ([^.]{1,14}?)(?: metres)? long\b/gi, (m, d) => `It runs along a distance of ${d}`).replace(/\b(?:least|minimum|smallest) (acceleration|deceleration)(?: (?:it|he|she|they) needs?| needed| required)?/gi, '$1')
+  .replace(/\bhow many met(?:re|er)s of [a-z]+ can (?:he|she|it|they) clear(?: if (?:he|she|it|they) lands? at the same (?:height|level))?/gi, 'How far does it go before it lands').replace(/\bleaves a ramp at\b(?=[^.]*(?:degrees|°) to the horizontal)/gi, 'is launched at')
+  .replace(/\b(?:[a-z-]+ )?(?:bank|driveway|drive|lawn|field|street|path|track|gangway|chute|gully|bridge|road|lane|dune|glacier|slipway|roof|board|tray) (?:sloping|which slopes|that slopes|slanting|tilted|sloped)(?: down)? at (?:an angle of )?/gi, 'slope inclined at ')
   .replace(/\blift of (?:total )?mass\b(?=[^.]*\b(?:down|descend\w*)\b)/gi, 'lift cage of mass').replace(/\b(lift cage[^.]*?)\b(?:going|moving|travelling) down(?:wards)?\b/gi, '$1descending')
   .replace(/\bby a (cord|string|wire|rope|chain)\b(?: (?:over|looped over|passing over) (?:a|the) (?:nail|hook|peg))?([^.]*\.) Each (?:half|side|part) of the \1\b/gi, (m, c, rest) => `by two strings${rest} Each string`).replace(/\bfrom a (?:nail|hook|peg) (by two)/gi, '$1');

@@ -12,7 +12,7 @@ import { LINES, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
-import { WIDE } from './setups-wide.js';
+import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -144,7 +144,7 @@ export const MORE = {
   sticks_energy: { what: 'm1 at u1 and m2 at u2 stick and go on at v: kinetic energy before E1, after E2, lost E', letters: { m1: ['kg'], m2: ['kg'], u1: ['m s^-1', 'speed of the first'], u2: ['m s^-1', 'speed of the second'], v: ['m s^-1', 'speed together'], E1: ['J', 'kinetic energy before'], E2: ['J', 'kinetic energy after'], E: ['J', 'kinetic energy lost'] }, eqs: [
     E('m_1 u_1 + m_2 u_2 = (m_1 + m_2)v', ['m1', 'u1', 'm2', 'u2', 'v'], (q) => q.m1 * q.u1 + q.m2 * q.u2 - (q.m1 + q.m2) * q.v, 'momentum is conserved'), E('E_1 = (1/2)m_1 u_1^2 + (1/2)m_2 u_2^2', ['E1', 'm1', 'u1', 'm2', 'u2'], (q) => 2 * q.E1 - q.m1 * q.u1 ** 2 - q.m2 * q.u2 ** 2, 'before'), E('E_2 = (1/2)(m_1 + m_2)v^2', ['E2', 'm1', 'm2', 'v'], (q) => 2 * q.E2 - (q.m1 + q.m2) * q.v ** 2, 'after'), E('E = E_1 - E_2', ['E', 'E1', 'E2'], (q) => q.E - q.E1 + q.E2, 'what is lost')],
   has: /(?:kinetic )?energy/, not: /height|friction|slope|swing|string|rough|bullet[^.]*block[^.]*rise|restitution/, read: ({ q, t }) => { if (!/stick|join|couple|coalesce|together/.test(t) || !/lost|loss|dissipat/.test(t) || q.count('mass') !== 2) return null; const n = q.count('speed'), m1 = q.take('mass'), m2 = q.take('mass'), a = q.take('speed'), b = q.take('speed'), still = /at rest|stationary|not moving|\bstill\b/; let r = null;
-    if (n === 1 && still.test(t)) { const s = t.search(still), ms = [...t.matchAll(/\d[\d.]*\s*(?:kg|g|tonnes?)\b/g)].map((m) => m.index), first = Math.abs(ms[0] - s) < Math.abs(ms[1] - s); r = first ? { m1: m2, m2: m1, u1: a, u2: 0 } : { m1, m2, u1: a, u2: 0 }; } else if (n === 2 && /opposite|towards each other|head-?on/.test(t)) r = { m1, m2, u1: a, u2: -b }; else if (n === 2 && /same (?:direction|line)|ahead|behind|catches/.test(t)) r = { m1, m2, u1: a, u2: b }; if (!r) return null;
+    if (n === 1 && still.test(t)) { const s = t.search(still), ms = [...t.matchAll(/\d[\d.]*\s*(?:kg|g|tonnes?)\b/g)].map((m) => m.index), first = stillOne(t, ms, t.search(/\d[\d.]*\s*(?:m\s*\/\s*s|m\s*s\s*⁻¹|km\s*\/\s*h|mph)/), s) === 0; r = first ? { m1: m2, m2: m1, u1: a, u2: 0 } : { m1, m2, u1: a, u2: 0 }; } else if (n === 2 && /opposite|towards each other|head-?on/.test(t)) r = { m1, m2, u1: a, u2: -b }; else if (n === 2 && /same (?:direction|line)|ahead|behind|catches/.test(t)) r = { m1, m2, u1: a, u2: b }; if (!r) return null;
     const w = thing(t, ['trolley', 'truck', 'wagon', 'car', 'ball', 'skater'], 'block'); return { given: r, asks: ['E', ...(/speed|velocity/.test(t.slice(t.search(/find|calculate|what|work out/))) ? ['v'] : [])], of: { m1: 'A', m2: 'B' }, things: [['A', w, 'floor'], ['B', w, 'floor']], arrows: [F('A', 'u1', 'right', 'velocity'), F('A', 'v', 'right', 'velocity')], motion: [{ of: 'A', kind: 'line', dir: 'right', u: 'u1', v: 'v', for: 2 }] }; } },
 
   hold_on_slope: { what: 'a mass m kept from sliding down a rough slope at theta by a force P up it, on the point of slipping down: friction F helps, up the slope', letters: { m: ['kg', 'mass'], g: ['m s^-2'], theta: ['°', 'slope'], mu: ['', 'coefficient of friction'], R: ['N', 'normal reaction'], F: ['N', 'friction'], P: ['N', 'force up the slope'] }, eqs: [
@@ -263,7 +263,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, flightFrom, motionsFrom, journeysFrom]) { const r = f(raw, taker); if (r) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom]) { const r = f(raw, taker); if (r) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (!S.has.test(t) || S.not.test(t)) continue;
