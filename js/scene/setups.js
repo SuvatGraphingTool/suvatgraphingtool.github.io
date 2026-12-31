@@ -154,7 +154,7 @@ const RECIPES = [
   ['pulley_table', /pulley/, /two pulleys|third|breaks|slope|incline/, (q, t) => {
     if (!/table|horizontal|bench|surface|desk|shelf/.test(t) || !/hang/.test(t)) return null;
     // (the one on the table is the one named with it)
-    const a = q.take('mass'), b = q.take('mass'), first = t.search(/table|bench|desk|surface/) < t.search(/hang/); return { m1: first ? a : b, m2: first ? b : a, mu: friction(q, t) }; }, () => ({ things: [['A', 'particle', 'table'], ['B', 'particle', 'air']], ask: ['a', 'T'] })],
+    const a = q.take('mass'), b = q.take('mass'), first = t.search(/table|bench|desk|surface/) < t.search(/hang/); const F = /friction/.test(t) && !/coefficient|μ|\bmu\b/.test(t) && q.count('force') === 1 ? q.take('force') : undefined; if (F != null) return { m1: first ? a : b, m2: first ? b : a, F }; return { m1: first ? a : b, m2: first ? b : a, mu: friction(q, t) }; }, () => ({ things: [['A', 'particle', 'table'], ['B', 'particle', 'air']], ask: ['a', 'T'] })],
   ['pulley', /pulley/, /two pulleys|third|breaks|slope|incline|table|rough|friction/, (q) => { const a = q.take('mass'), b = q.take('mass'); return { m1: Math.min(a, b), m2: Math.max(a, b) }; }, () => ({ things: [['A', 'particle', 'string'], ['B', 'particle', 'string']], ask: ['a', 'T'] })],
   ['tow', /\b(?:tow\w*|trailer|caravan|tow-?bar|carriage|truck)\b|\b(?:pulls?|pulling|drags?|hauls?)\b(?:[^.]|[.](?=[0-9]))*\b(?:barge|boat|sledge|sled|cart|wagon|plough|log|sleigh)\b/, /slope|incline|hill|breaks|disconnect|decelerat|brak|power|\bkw\b/, (q, t) => {
     const m1 = q.take('mass'), m2 = q.take('mass'), D = q.take('force', /driv\w+ force|engine|thrust|tractive|force (?:of|is)?\s*$/); let R1 = q.take('force'), R2 = q.take('force'); if (!/resist|friction|drag/.test(t) || /\bno (?:other )?(?:resist|friction)|(?:resist\w*|friction) (?:is|are|can be|may be) (?:negligible|ignored|neglected)|ignor\w* (?:any |all )?(?:resist|friction)|without (?:any )?(?:resist|friction)|smooth/.test(t)) { R1 ??= 0; R2 ??= 0; } const a = D == null ? q.take('acc') : null; return { m1, m2, ...(a > 0 ? { a } : { D }), R1, R2 }; }, () => ({ things: [['A', 'car', 'floor'], ['B', 'trailer', 'floor']], ask: ['a', 'T', 'D'] })],
@@ -232,7 +232,16 @@ const LAST = (t) => { const s = t.split(/(?<=[.?!])\s+/).filter((x) => /\b(?:fin
 /** a fall or a throw, its mass said and not needed: said without it */
 const massless = (t) => (/\b(?:force|weigh\w*|energy|work|power|momentum|impulse|tension|friction|coefficient|resist\w*|drag|newtons?|joules?|N|kN|J|mass (?:is|of the))\b/.test(t) || (t.match(/\d ?(?:kg|g|tonnes?)\b/g) || []).length !== 1 ? t : t.replace(/,? (?:of|has a|with a|whose) (?:total )?mass (?:of |is )?[\d.,]+ ?(?:kg|g|tonnes?)\b,?/i, '').replace(/\b[\d.,]+ ?(?:kg|g|tonnes?) /i, ''));
 
-export function setupFrom(words) {
+/* where it happens, when the words say: a dolphin leaps out of the sea and not out of a field; a crane's load hangs from its hook before it falls */
+const SWIMS = /\b(?:dolphin|whale|orca|porpoise|salmon|shark|fish|seal|marlin|manta ray|penguin)s?\b/i;
+function placed(s, words) {
+  const S = s?.scene; if (!S?.course || !S.things?.length) return s; const floor = S.course.length === 1 && S.course[0].piece === 'ground' ? S.course[0] : null;
+  if (floor && SWIMS.test(words) && /\b(?:leaps?|jumps?|breach\w*|shoots?|bursts?|launch\w*)\b/i.test(words) && /\b(?:water|sea|ocean|surface|river|lake|pool)\b/i.test(words)) { S.course[0] = { piece: 'water' }; for (const t of S.things) if (/^ground/.test(t.start?.at || '')) t.start = { ...t.start, at: t.start.at.replace('ground', 'water') }; }
+  for (const t of S.things) if (floor && /\bcrane\b(?:[^.]|[.](?=[0-9]))*\b(?:drops?|releases?|lets?|loses?|slips?)\b|\b(?:slips?|falls?|drops?) (?:off|from) (?:a|the) crane\b/i.test(words) && t.start?.at === 'ground.start' && t.start.height > 0 && !(t.launch?.speed > 0)) { t.start = { air: t.start.height }; delete t.launch; }
+  return s;
+}
+export function setupFrom(words) { return placed(madeFrom(words), String(words || '')); }
+function madeFrom(words) {
   const text = inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' ')).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
   // (g said in the question is g, and no one else's number)
