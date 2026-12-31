@@ -24,6 +24,9 @@ export function asLine(res, words, name) {
 /** the course a sketch's one body runs along, on the sketch's own numbers: { scene, bare: true when its speeds were chosen here } or null */
 export function lineCourse(res, words) {
   const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, is = res.things?.[0]?.is || 'block', g = v('g') || 9.8, m = v('m'), given = (s) => (res.values || []).some((q) => q.sym === s && fin(q.value) && !q.assumed), thing = { id: is, is, ...(given('m') ? { mass: m } : {}) };
+  if (res.setup === 'steady_run') return lineCourse({ ...res, setup: 'level' }, words);
+  if (res.setup === 'lowest_point') { const L = v('L'), c = 1 - v('v') ** 2 / (2 * g * L); if (!(c >= 0 && c < 0.9994)) return null; return lineCourse({ ...res, setup: 'swing_down', values: [...res.values, { sym: 'theta', value: Math.acos(c) / RAD }] }, words); }
+  if (res.setup === 'rolls_down') { const h = v('h'), th = 20, way = lineCourse({ ...res, setup: 'slope_down', values: [...res.values.filter((q) => q.sym !== 'v'), { sym: 'theta', value: th }, { sym: 'a', value: (g * Math.sin(th * RAD)) / (1 + v('c')) }, { sym: 's', value: h / Math.sin(th * RAD) }, { sym: 'u', value: 0 }] }, words); if (way) { way.tall = h; way.long = false; } return way; }
   if (res.setup === 'swing_down') { const L = v('L'), th = v('theta'); if (![L, th].every(fin) || !(th > 2 && th <= 90)) return null; return { scene: { g, course: [{ piece: 'ground' }], things: [{ ...thing, start: { hangs: 'rope' }, story: [{ do: 'swing', on: 'rope', until: 'turn' }] }], links: [{ id: 'rope', is: /rod/.test(words) ? 'rod' : 'string', length: L, angle: -th, holds: is }], asks: [{ q: 'speed', thing: is, at: 'bottom' }] }, bare: false }; }
   const a = v('a'); if (!['level', 'slope_down', 'slope_up', 'upward', 'downward', 'tilt_slip'].includes(res.setup)) return null;
   // how it goes: the speeds and the time the question fixes; else ones that can be watched
@@ -41,7 +44,7 @@ export function lineCourse(res, words) {
   if (res.setup === 'upward' || res.setup === 'downward') {
     // (off the ground, or coming down to it: a load on a cable has a stage of its own)
     if (/\b(crane|hoist|winch|cable|rope|chain)\b/.test(words)) return null; const up = res.setup === 'upward';
-    return { scene: { g, course: [{ piece: 'ground' }], things: [{ ...thing, ...(up ? {} : { start: { air: Math.max(12, Math.abs(s) * 1.4) } }), moves: { speed: u, dir: up ? 'up' : 'down' }, story: [{ ...drive, dir: up ? 'up' : 'down' }] }], asks }, bare };
+    return { scene: { g, course: [{ piece: 'ground' }], things: [{ ...thing, ...(up ? {} : { start: { air: Math.max(big || /balloon|helicopter|drone/.test(is) ? 12 : 7, Math.abs(s) * 1.3) } }), moves: { speed: u, dir: up ? 'up' : 'down' }, story: [{ ...drive, dir: up ? 'up' : 'down' }] }], asks }, bare };
   }
   const th = v('theta'); if (!(th > 0.3 && th < 80)) return null; const down = res.setup !== 'slope_up', kind = /\b(roof|slide|ski|piste|hill|ramp|board|plank)\b/.exec(words)?.[1], icy = /\b(ice|icy|snow\w*|ski\w*|piste|sledge|toboggan|penguin)\b/.test(words) && !/block of ice/.test(words);
   const named = icy ? 'icy slope' : VEHICLE.test(is) ? 'hill' : kind === 'ski' || kind === 'piste' ? 'snow' : kind || 'slope';

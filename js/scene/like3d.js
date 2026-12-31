@@ -1101,6 +1101,7 @@ function overScene(g, t, o, plan, bodies) {
     const prev = plan.shapes[i - 1];
     if ((s.piece === 'slope' || s.piece === 'hill' || s.piece === 'ramp') && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT) {
       const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]), d = Math.min(len * 0.3, Math.max(0.32, 0.22 + Math.max(0, ...plan.things.filter((b) => ['block', 'object', 'parcel', 'ball'].includes(b.family)).map((b) => (b.size?.top || 0))))), ux = (s.to[0] - s.from[0]) / len, uy = (s.to[1] - s.from[1]) / len;
+      if (fin(s.tall)) { const hi = s.from[1] > s.to[1] ? s.from : s.to, lo = hi === s.from ? s.to : s.from, x = hi[0] - Math.sign(lo[0] - hi[0]) * 0.35; dim([x, lo[1]], [x, hi[1]], metres(s.tall), { side: 1, z: 0.62 }); }
       if (!s.unsaid) dim([s.from[0] - uy * d, s.from[1] + ux * d], [s.to[0] - uy * d, s.to[1] + ux * d], metres(len), { side: -Math.sign(ux) || 1, z: 0.62, along: 0.76 });   // (its size towards the foot, clear of the arrows on what slides)
       // rough or smooth, said on the slope itself, below it (the length is above): what the question says of its surface
       if (fin(s.mu)) { const m = at((s.from[0] + s.to[0]) / 2 + uy * 0.5, (s.from[1] + s.to[1]) / 2 - ux * 0.5, 0.62); if (m.seen) L.add(s.mu > 0 ? `rough, ${T`mu = ${num(s.mu, 2, { trim: true })}`}` : 'smooth', m.x, m.y + 14, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 18 }); }
@@ -1127,7 +1128,7 @@ function overScene(g, t, o, plan, bodies) {
   // the angles of the slopes and ramps, as an arc from the level with the size in degrees: a short slope's at its foot,
   // between it and the floor it runs onto; a hillside's where it starts, below the level it leaves
   for (const s of plan.shapes) {
-    if (!(s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill') || !fin(s.angle)) continue;
+    if (!(s.piece === 'ramp' || s.piece === 'slope' || s.piece === 'hill') || !fin(s.angle) || s.noAngle) continue;
     const short = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT, footUp = short && s.to[1] < s.from[1];
     const rise = s.to[1] > s.from[1] || footUp, v = footUp ? s.to : s.from, far = footUp ? s.from : s.to, dx = Math.sign(far[0] - v[0]) || 1, a = (s.angle * Math.PI) / 180;
     const R = Math.min(Math.hypot(far[0] - v[0], far[1] - v[1]) * 0.45, Math.max(1.2, plan.frame ? (plan.frame.x1 - plan.frame.x0) * 0.08 : 2));

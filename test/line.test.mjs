@@ -74,13 +74,43 @@ const ASKED = [
   ["A tractor of mass 3000 kg moves from rest to 5 m/s in 20 m on level ground. The resistance is 600 N. Find the driving force.", 'level', 3000 * (25 / 40) + 600],
   ["A child of mass 30 kg sits on a sledge of mass 5 kg and slides down a hill inclined at 12° with resistance 20 N. Find the acceleration.", 'slope_down', g * sin(12) - 20 / 35],
   ["Asha slides down a smooth water slide inclined at 28° to the horizontal. Find her acceleration.", 'slope_down', g * sin(28)],
+  // ── more of what one body does (js/scene/setups-body.js) ──
+  ["A car of mass 1500 kg travels along a straight horizontal road. The engine of the car produces a constant driving force of 2200 N and the total resistance to motion is modelled as a constant force of 700 N. Find the acceleration of the car.", 'level', 1],
+  ["A parachutist of mass 80 kg falls vertically with an acceleration of 4 m s⁻². Calculate the magnitude of the air resistance acting on the parachutist.", 'downward', 80 * (g - 4)],
+  ["A small stone is thrown vertically upwards with speed 14 m/s from a point 2 m above the ground. Find the greatest height above the ground reached by the stone and the total time it is in the air.", 'thrown_up', [2 + 196 / (2 * g), 14 / g + Math.sqrt((2 * (2 + 196 / (2 * g))) / g)]],
+  ["A golf ball is hit from level ground at 40 m/s at an angle of 35° to the horizontal. Find the maximum height and the range.", 'kicked', [(40 * sin(35)) ** 2 / (2 * g), (1600 * sin(70)) / g]],
+  ["A girl of mass 40 kg on a swing with ropes 3 m long passes through the lowest point at 4 m/s. Find the tension in the ropes.", 'lowest_point', 40 * g + (40 * 16) / 3],
+  ["A motorcyclist rides around the inside of a vertical cylinder (a wall of death) of radius 5 m at 12 m/s. Find the smallest coefficient of friction needed.", 'wall_ride', (g * 5) / 144],
+  ["A catapult stretches a rubber band storing 5 J of energy and fires a stone of mass 0.1 kg. Find the speed of the stone.", 'fired_by_energy', 10],
+  ["A cyclist accelerates uniformly from 3 m/s to 9 m/s in 12 s. How far does the cyclist travel?", 'steady_run', 72],
+  ["A block of mass 3 kg hangs from a newton meter in water. The reading is 20 N. Find the upthrust.", 'under_water', 3 * g - 20],
+  ["A hockey ball of mass 0.16 kg is moving at 12 m/s. A player hits it so that it moves in the opposite direction at 18 m/s. Find the impulse on the ball.", 'struck', 0.16 * 30],
+  ["An ice skater of mass 50 kg pulls in her arms and her moment of inertia halves. She was spinning at 2 rad/s. What is her new angular speed?", 'arms_in', 4],
+  ["A solid sphere of mass 2 kg and radius 0.1 m rolls without slipping down a slope of height 1.4 m. Find its speed at the bottom.", 'rolls_down', Math.sqrt((10 / 7) * g * 1.4)],
+  ["A spider of mass 2 g hangs from a thread in a gust of wind. The thread makes 20° with the vertical. Find the horizontal force of the wind on the spider.", 'blown_aside', 0.002 * g * (sin(20) / cos(20))],
+  ["A squash ball of mass 24 g hits a wall at 30 m/s and rebounds at 20 m/s. Find the change in momentum.", 'struck', 0.024 * 50],
+  ["A crown weighs 25 N in air. When fully immersed in water, hung from a string, the tension in the string is 22 N. Find the upthrust.", 'under_water', 3],
+  ["A Christmas bauble of mass 50 g hangs on a thread. A horizontal force of 0.3 N holds it aside. Find the angle the thread makes with the vertical.", 'blown_aside', (Math.atan(0.3 / (0.05 * g)) * 180) / Math.PI],
+  ["An archer's bow stores 45 J of energy when drawn. It fires an arrow of mass 0.05 kg. Find the speed of the arrow.", 'fired_by_energy', Math.sqrt(1800)],
+  ["A train slows uniformly from 40 m/s to 10 m/s over a distance of 1.5 km. Find its deceleration.", 'steady_run', -0.5],
+  ["A cheetah accelerates from rest at 8 m/s² for 3 s. How far does it run?", 'steady_run', 36],
+  ["A firework is launched vertically upwards at 45 m/s. How high does it go?", 'thrown_up', 2025 / (2 * g)],
+  ["A rugby ball is kicked from the ground at 25 m/s at 50° to the horizontal. How far away does it land, and for how long is it in the air?", 'kicked', [(625 * sin(100)) / g, (50 * sin(50)) / g]],
+  ["A hoop rolls without slipping from rest down a ramp of height 0.8 m. How fast is it going at the bottom?", 'rolls_down', Math.sqrt(0.8 * g)],
+  ["A ballet dancer spinning at 3 rad/s brings her arms in, so that her moment of inertia falls to a third. What is her new angular speed?", 'arms_in', 9],
+  ["A tennis ball of mass 58 g reaches a racket at 25 m/s and is hit straight back at 35 m/s. Find the impulse given to the ball.", 'struck', 0.058 * 60],
+  ["A stunt rider goes round the inside of a vertical cylindrical wall of radius 6 m. The coefficient of friction is 0.5. Find the least speed needed.", 'wall_ride', Math.sqrt(12 * g)],
+  ["A bus decelerates at 1.5 m/s² and stops in 8 s. How fast was it going?", 'steady_run', 12],
+  ["A pendulum bob of mass 0.3 kg on a string 1.2 m long has a tension of 5 N at its lowest point. Find its speed there.", 'lowest_point', Math.sqrt(((5 - 0.3 * g) * 1.2) / 0.3)],
+  ["A frog jumps straight up at 3 m/s. How long is it in the air?", 'thrown_up', 6 / g],
+  ["A lantern of weight 12 N hangs from a chain and is blown by the wind so that the chain is at 15° to the vertical. Find the tension in the chain.", 'blown_aside', 12 / cos(15)],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && like.kit3 !== 'general', like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.length > 0 || /Tarzan/.test(q)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && a.label && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.length > 0 || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && a.label && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
@@ -90,6 +120,10 @@ for (const q of [
   'A car of mass 1000 kg has a driving force of 3000 N and a resistance of 500 N. Find the resultant force and the acceleration.',
   'A box of mass 10 kg on a rough floor is pushed with a force of 50 N. Find its acceleration.',
   'A lorry of mass 4000 kg accelerates from rest to 10 m/s in 8 s, then the resistance doubles. Find the new acceleration.',
+  'A ball is kicked at 20 m/s at 40° to the horizontal towards a crossbar 2.4 m high. Does it clear it?',
+  'A car accelerates at 2 m/s² from rest for 5 s and then travels at a constant speed for 10 s. How far does it go?',
+  'A stone is thrown vertically upwards at 12 m/s from the top of a tower 30 m high. How long does it take to land?',
+  'A ball of mass 0.2 kg hits the floor at 6 m/s and rebounds at 4 m/s. The contact lasts 0.05 s. Find the impulse.',
 ]) { const s = setupFrom(q), r = s?.sketch && solveSketch(s.sketch); check(`left alone: ${q.slice(0, 60)}`, !s || !r?.ok, `${s?.setup} ${JSON.stringify((r?.answers || []).map((a) => a.value))}`); }
 // a letter for a force nobody named never shows in the working
 { const s = setupFrom('A shopping trolley of mass 30 kg is pushed with a horizontal force of 45 N against a resistance of 15 N. Find its acceleration.'), r = solveSketch(s.sketch); check('a force that is not there is not written', r.steps.some((x) => /P - R = ma/.test(x.says)) && !r.steps.some((x) => /- F\b/.test(x.says)), JSON.stringify(r.steps.map((x) => x.says))); }
