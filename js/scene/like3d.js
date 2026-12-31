@@ -142,7 +142,7 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
   const camel = one.replace(/\s+(\w)/g, (_, c) => c.toUpperCase());
   const s0 = figureOf3(camel);
   if (s0 !== 'parcel' && camel !== n) return familyOf(camel, { swings, look });
-  if (figureOf3(n) === 'parcel' && (/ball$/.test(one) || PLAIN.test(one))) return { family: 'ball', sprite: /^(golf)/.test(one) ? 'golfBall' : /^(tennis|squash)/.test(one) ? 'tennisBall' : /^(cricket|base|hockey|rounders)/.test(one) ? 'cricketBall' : /^(basket|net)/.test(one) ? 'basketball' : PLAIN.test(one) ? 'shot' : 'football' };
+  if (figureOf3(n) === 'parcel' && (/ball$/.test(one) || PLAIN.test(one))) return { family: 'ball', sprite: /^(golf)/.test(one) ? 'golfBall' : /^(tennis|squash)/.test(one) ? 'tennisBall' : /^(cricket|base|hockey|rounders)/.test(one) ? 'cricketBall' : /^(basket|net)/.test(one) ? 'basketball' : PLAIN.test(one) || /^(?:wrecking|demolition|iron|steel|lead|metal|cannon)/.test(one) ? 'shot' : 'football' };
   const s = figureOf3(n);
   if (s === 'parcel') {
     // an ordinary thing: built from its parts (js/scene/objects.js), or as the reader described it
@@ -398,7 +398,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (fam.family === 'person' && fly) b.ay = -g;
     if (fin(T.mass) && !massGuessed(result, T.id)) b.kg = T.mass;   // (a mass the scene had to say itself stands beside the picture, not on it)
     // a ball at its own size where the scene is small enough to see it (the stage draws balls larger than life across a field)
-    if (fam.family === 'ball' && REAL[fam.sprite]) b.ballR = REAL[fam.sprite];
+    if (fam.family === 'ball' && REAL[fam.sprite]) b.ballR = /^(?:wrecking|demolition) ball$/i.test(String(noun)) ? 0.5 : REAL[fam.sprite];
     return b;
   });
   const byKey = Object.fromEntries(bodies.map((b) => [b.key, b]));
@@ -1147,6 +1147,8 @@ function overScene(g, t, o, plan, bodies) {
     // (a gap jumped — a river, a ditch, a canyon: how wide it is, across it at the level it is jumped from)
     if (s.piece === 'gap' && fin(s.length) && s.length >= 1 && !plan.untold?.(s.length)) dim([s.from[0], s.from[1] + 0.15], [s.from[0] + s.length, s.from[1] + 0.15], metres(s.length), { side: -1, z: 2.5 });
     // (off a table or a bench indoors: how high its edge is, from the floor, beside the edge it falls from)
+    // (and outdoors, what the question gives: a cliff's, a bridge's, a castle wall's height down its face, a bank's drop beside it)
+    if ((s.piece === 'cliff' || (s.piece === 'drop' && !plan.indoor)) && fin(s.height) && s.height >= 1 && s.edge && s.foot && !plan.untold?.(s.height) && !(plan.bars || []).some((q) => Math.abs(q.y1 - q.y0 - s.height) < 0.5)) { const x = s.edge[0] + (s.piece === 'cliff' ? -Math.max(0.6, s.height * 0.03) : 0.4); dim([x, s.foot[1]], [x, s.edge[1]], metres(s.height), { side: 1, z: s.piece === 'cliff' ? Math.max(2, s.height * 0.08) : 2.5 }); }
     if (s.piece === 'drop' && plan.indoor && fin(s.height) && s.height < 3 && s.edge && s.foot && !plan.untold?.(s.height)) dim([s.edge[0] + 0.06, s.foot[1]], [s.edge[0] + 0.06, s.edge[1]], metres(s.height), { side: 1, z: 0.72 });
     if (s.piece === 'box' && fin(s.height)) {
       if (s.id !== 'face' && !plan.untold?.(s.height)) dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
@@ -1192,7 +1194,7 @@ function overScene(g, t, o, plan, bodies) {
       const th0 = (() => { const q = b.pos(sw[0].t0); return Math.atan2(q.x - l.pivot[0], l.pivot[1] - q.y); })();
       // (shown while the swing is setting off, gone once it has left it: a stale angle points at nothing)
       const s0 = sw[0], fade = 1 - smooth(s0.t0 + (Math.min(s0.t1, plan.tMax) - s0.t0) * 0.35, s0.t0 + (Math.min(s0.t1, plan.tMax) - s0.t0) * 0.7, t);
-      if (Math.abs(th0) > 0.08 && fade > 0.02) {
+      if (Math.abs(th0) > 0.08 && fade > 0.02 && !l.noAngle) {
         const Rr = l.L * 0.3, arc = []; for (let i = 0; i <= 16; i++) { const th = (th0 * i) / 16; arc.push(at(l.pivot[0] + Rr * Math.sin(th), l.pivot[1] - Rr * Math.cos(th), l.pivot[2] || 0)); }
         const vert = [at(l.pivot[0], l.pivot[1], l.pivot[2] || 0), at(l.pivot[0], l.pivot[1] - Rr * 1.4, l.pivot[2] || 0)];
         shadowed(() => { line(vert, { width: 1.4, dash: [4, 4], alpha: 0.8 * fade }); line(arc, { width: 2, alpha: fade }); });
