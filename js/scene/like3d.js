@@ -1129,6 +1129,8 @@ function overScene(g, t, o, plan, bodies) {
     }
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3) dim([prev.to[0], s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - prev.to[0]), { side: 1, z: 0.62 });
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3 && fin(prev.mu) && prev.mu > 0 && !(s.mu > 0)) { const m = at((prev.to[0] + s.from[0]) / 2, s.from[1], 0.62); if (m.seen) L.add('smooth floor', m.x, m.y + 44, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 30 }); }
+    // (a gap jumped — a river, a ditch, a canyon: how wide it is, across it at the level it is jumped from)
+    if (s.piece === 'gap' && fin(s.length) && s.length >= 1 && !plan.untold?.(s.length)) dim([s.from[0], s.from[1] + 0.15], [s.from[0] + s.length, s.from[1] + 0.15], metres(s.length), { side: -1, z: 2.5 });
     // (off a table or a bench indoors: how high its edge is, from the floor, beside the edge it falls from)
     if (s.piece === 'drop' && plan.indoor && fin(s.height) && s.height < 3 && s.edge && s.foot && !plan.untold?.(s.height)) dim([s.edge[0] + 0.06, s.foot[1]], [s.edge[0] + 0.06, s.edge[1]], metres(s.height), { side: 1, z: 0.72 });
     if (s.piece === 'box' && fin(s.height)) {
