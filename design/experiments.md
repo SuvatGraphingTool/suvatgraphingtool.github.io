@@ -502,6 +502,12 @@ letting go. `js/core/wonders.js` calculates, `js/wonders.js` is the data, `js/re
 | A little ball on a big one | SUVAT and momentum | pulls the clamp’s string | five times as high as it fell |
 | The spring that waits | balanced forces | pulls the hook’s string | the bottom hangs still until the top arrives |
 | The race nobody can fix | energy | pulls the gate up | a marble ties with a bowling ball |
+| Which string snaps? | forces | pulls the string itself, slowly or with a yank | slowly the top one goes, fast the bottom one |
+| The leak that stops | free fall | pulls the hook’s string | it falls, and the jets stop at once |
+| The longer road wins | SUVAT | pulls the gate up | further to go, and there first |
+
+In "Which string snaps?" the speed of the pull is the student’s own: `pullcord.js` times it, and `wonder.js` hands it to the
+solver (`f.felt` names the value) before the clock starts.
 
 "Pull your arms in" is held back: it needs a person, and angular momentum is past A-level.
 

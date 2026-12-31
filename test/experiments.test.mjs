@@ -244,6 +244,18 @@ console.log('\nBeyond SUVAT (js/core/wonders.js)');
   ok([65 / 2, 65, 390].every((m) => { const f = W.walk({ m }).f; return [0.2, 0.5, 0.9].every((u) => near(65 * f.you(u * f.tMax) + m * f.car(u * f.tMax), 0, 1e-9)); }), 'the car and the plank: mass times distance is the same both ways, all the way');
   ok(WONDERS.filter((x) => x.wonder !== 'spin').every((x) => { const f = W[x.wonder](x.example).f; return !!f.cord !== !!f.control?.letGo && (!f.cord || typeof VIEW[x.wonder].cord === 'function'); }), 'each is started by the student: a string to pull, or the thing itself to pull back and let go');
   ok(WONDERS.filter((x) => VIEW[x.wonder].cord).every((x) => { const f = W[x.wonder](x.example).f, a = VIEW[x.wonder].cord(f, 0, 0, true), b = VIEW[x.wonder].cord(f, 1, 0, true), e = (c) => c.pts.at(-1); return near(Math.hypot(...e(b).map((v, i) => v - e(a)[i])), a.travel, 0.08) && e(b).reduce((q, v, i) => q + (v - e(a)[i]) * a.dir[i], 0) > 0; }), 'and pulled right out, a string has moved the way it is drawn, as far as it says');
+  // which string: a slow pull takes the top one, a yank the bottom one, and nothing goes before its 80 N
+  const slow = W.snap({ g, m: 5, v: 0.2 }).f, yank = W.snap({ g, m: 5, v: 3 }).f, most = (f) => { let a = 0, b = 0; for (let i = 0; i <= 4000; i++) { const t = (i / 4000) * f.tA; a = Math.max(a, f.top(t)); b = Math.max(b, f.bottom(t)); } return [a, b]; };
+  ok(slow.topGoes && !yank.topGoes && W.snap({ g, m: 2, v: 0.2 }).f.topGoes && !W.snap({ g, m: 2, v: 3 }).f.topGoes, 'the strings: pulled slowly the top one goes, yanked the bottom one, light ball or heavy');
+  { const [a, b] = most(slow), [c, d] = most(yank); ok(near(a, 80, 1) && b < 45 && near(d, 80, 1.5) && c < 70, 'and the one that goes is the one that reached 80 N, the other nowhere near it'); }
+  // the leak: ρ(g − a)h at a hole, so √(2(g − a)h) out of it; nothing at all in free fall, the same as ever at a steady speed
+  const free = W.leak({ g, a: g }).f, half = W.leak({ g, a: g / 2 }).f, calm = W.leak({ g, a: 0 }).f, mid = (f) => f.speeds(f.wait + (f.tA - f.wait || f.tMax - f.wait) * 0.6);
+  ok(near(free.speeds(0)[2], Math.sqrt(2 * g * 0.42), 1e-6) && mid(free).every((v) => v < 1e-6), 'the leak: √(2gh) while it hangs, and nothing the moment it falls');
+  ok(near(half.speeds(half.wait + 0.4)[2] / half.speeds(0)[2], Math.SQRT1_2, 1e-3) && near(calm.speeds(calm.tMax - 0.05)[2], calm.speeds(0)[2], 1e-3), 'at half g it is weaker by √2, and lowered steadily it leaks as before');
+  // the two roads: longer, yet first, and level in speed at the line; over a hill, last
+  const dip = W.roads({ g, d: 0.5 }).f, hill = W.roads({ g, d: -0.1 }).f, far = (A) => A.reduce((s, p) => s + p.s, 0), last = (A) => A[A.length - 1].v;
+  ok(far(dip.B) > far(dip.A) && dip.TB < dip.TA && far(hill.B) > far(hill.A) && hill.TB > hill.TA, 'the roads: the longer one wins through a dip, and loses over a hill');
+  ok([dip, hill].every((f) => near(last(f.A), last(f.B), 1e-6) && near(last(f.A), Math.sqrt(2 * g * 0.16), 0.02)) && dip.vals(0).every((v) => v === 0), 'and both cross the line at the same speed');
   ok(!W.nose({ g: 0 }).ok && !W.race({ g: 0 }).ok && !W.stack({ g, h: -1 }).ok && !W.spin({ kg: -1 }).ok, 'numbers that make no sense are refused');
 }
 

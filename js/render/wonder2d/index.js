@@ -7,4 +7,7 @@ import * as pail from './pail.js';
 import * as stack from './stack.js';
 import * as slinky from './slinky.js';
 import * as race from './race.js';
-export const VIEW = { nose, spin, egg, walk, pail, stack, slinky, race };
+import * as snap from './snap.js';
+import * as leak from './leak.js';
+import * as roads from './roads.js';
+export const VIEW = { nose, spin, egg, walk, pail, stack, slinky, race, snap, leak, roads };

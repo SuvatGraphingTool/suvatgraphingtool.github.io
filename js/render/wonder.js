@@ -95,7 +95,11 @@ export const hand = {
   press(ctx) { const f = ctx.solved?.f; if (f && rig.phase === 'armed' && !rig.drag && !rig.cord.held) { choices.settle(rig.choose); setOff(f, true); return true; } return rig.phase === 'auto'; },
   step(dt, ctx) {
     const f = ctx.solved?.f; if (!f) return false;
-    if (f.cord && cord.step(rig.cord, dt) && pending()) { begin(ctx); return true; }
+    if (f.cord && cord.step(rig.cord, dt) && pending()) {
+      // (where it matters how fast it was pulled, that is the student's own hand: how far the handle went, in the time it took)
+      if (f.felt && rig.cord.took) { const C = rig.cord, v = clamp((0.85 * VIEW[f.wonder].cord(f, 0, 0, true).travel) / C.took, f.vMin, f.vMax); ctx.set({ [f.felt]: Math.round(v * 100) / 100 }); rig.cord = C; }
+      begin(ctx); return true;
+    }
     if (rig.phase === 'auto') {
       if (f.cord) { if (rig.wait > 0 && (rig.wait -= dt) <= 0) rig.cord.auto = true; return true; }
       if (rig.auto != null) { const C = f.control, v = Math.min(rig.auto, Math.round((f[C.key] + Math.max(0.5, (C.hi - C.lo) * dt * 0.9)) * 2) / 2); if (v > f[C.key]) { ctx.set({ [C.key]: v }); return true; } rig.auto = null; rig.wait = 0.35; }

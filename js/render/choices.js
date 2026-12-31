@@ -48,6 +48,7 @@ function lay(g, list, f, { size, x0, x1, y, middle, phone }) {
 /** Draw them, and say where each is: [{ x, y, w, h, key, v }]. `rest`: { x0, x1, y } their place along the top. */
 export function draw(g, Q, f, list, { w, h, phone, rest }) {
   if (!list?.length) return { hits: [], big: 0 };
+  if (Q.waits) return { hits: [], big: 1, bottom: 0 };   // (the Start button is over them: they come up when it is pressed)
   const u = big(Q), hits = [], A = lay(g, list, f, { size: phone ? 15 : 17, ...rest, phone });
   let B = null; if (u > 0) { const size = phone ? 20 : clamp(w / 36, 22, 32), first = lay(g, list, f, { size, x0: 18, x1: w - 18, y: 0, middle: true }); B = lay(g, list, f, { size, x0: 18, x1: w - 18, y: Math.max(16, (h - first.bottom) / 2), middle: true }); }
   if (u > 0) { g.save(); g.globalAlpha = u; g.fillStyle = 'rgba(6,8,14,0.62)'; g.fillRect(0, 0, w, h); g.restore(); }

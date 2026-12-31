@@ -1,7 +1,7 @@
 // wonders.js — the experiments beyond SUVAT, as data. The engine is js/core/wonders.js, the stage js/render/wonder.js,
 // the kit js/kits/wonder.js. Each is something you do with your own hand on the picture (pull a string, draw a bucket
 // back) and one surprise; what each is about is in `about`. Nobody in the picture does it for you.
-// (one marked `held` is on the dev machine and in the tests, and nowhere else. The one that is needs an angular momentum
+// (one marked `held` is on the dev machine and in the tests, and nowhere else. The turntable needs an angular momentum
 // to explain, which GCSE and A-level do not teach: an experiment here has to be one whose formula a student has met.)
 const ALL = [
   { id: 'nose-pendulum', wonder: 'nose', about: 'Energy', name: 'The ball that can’t hit you', sub: 'a bowling ball, let go from your own nose', you: 'Pull the ball to your nose, and let go',
@@ -45,7 +45,7 @@ const ALL = [
     note: 'A little car with a pin on its nose stands on a long plank, and the plank is on wheels. The balloon is two and a half metres away, and the car is set to drive three. Pull the string: it drives its three metres and stops a metre and a half short, because the plank has shot away backwards underneath it. A car goes forwards by pushing the road back, and this road can move.',
     place: 'A quay, a car on a plank with wheels, and a balloon',
     fields: [{ key: 'd', label: 'How far the car drives along the plank (m)' }, { key: 'm', label: 'The plank’s mass (kg)' }, { key: 'M', label: 'The car’s mass (kg)', optional: true, placeholder: '65' }], example: { d: 3, m: 32.5, M: 65, g: 9.81 },
-    chips: [{ key: 'm', name: 'The plank weighs', values: [32.5, 65, 390], words: ['half the car', 'the same', 'six times the car'] }],
+    chips: [{ key: 'm', name: 'The plank', values: [32.5, 65, 390], words: ['half the car', 'the same', 'six times the car'] }],
     why: [
       ['The wheels', 'real ones rub a little, which lets the ground push on the plank, so the balance point can creep. Here they roll freely.'],
       ['Stopping', 'when the car brakes, the plank stops too. Neither can be left with any momentum if there was none to start with.'],
@@ -100,6 +100,42 @@ const ALL = [
       ['A bicycle', 'is made with light rims for this reason: mass at the rim has to be got going twice, along and round.'],
     ],
     caveat: 'The engine takes them as perfectly round and hard, rolling without slipping, with nothing lost on the way down.' },
+  { id: 'which-string-snaps', wonder: 'snap', about: 'Forces', name: 'Which string snaps?', sub: 'a stone ball, with a string above it and one below', you: 'Pull the string: slowly, or with a yank',
+    claim: 'Two strings. Your hand decides which one snaps.',
+    note: 'A stone ball hangs on a string, and the very same string hangs underneath it. Take hold of the bottom one and pull. Pull it slowly and the top string snaps, and the ball comes down. Yank it and the bottom string snaps, and the ball stays where it is. Nothing is different but your hand: how fast you really pull is what the engine uses.',
+    place: 'A farmyard, a stone ball between two strings, and a box of sand',
+    fields: [{ key: 'm', label: 'Mass of the ball (kg)' }, { key: 'v', label: 'How fast you pull (m s⁻¹)' }], example: { m: 5, v: 0.2, g: 9.81 },
+    chips: [{ key: 'm', name: 'The ball', unit: ' kg', values: [2, 5] }],
+    why: [
+      ['The tablecloth', 'comes out from under the plates for the same reason. Pull it fast, and there is no time for the plates to get moving.'],
+      ['A tow rope', 'snaps when it is jerked, though it would pull the same car quite happily if it were drawn tight first.'],
+      ['A heavier ball', 'is harder to get moving, so it makes the yank easier. With a light one you have to be much quicker.'],
+    ],
+    caveat: 'The engine takes both strings as springs that snap at 80 N, and leaves out their own weight. The film is slowed so that you can see which goes.' },
+  { id: 'leak-that-stops', wonder: 'leak', about: 'Falling', name: 'The leak that stops', sub: 'a bottle full of holes, let go', you: 'Pull the string to let it go',
+    claim: 'Drop a leaking bottle. It stops leaking.',
+    note: 'A bottle of water with three holes in its side hangs from a hook, and the water shoots out of all three. Pull the string and it falls. The jets stop at once, all three of them, and the water that was already out flies on without them. What pushes water out of a hole is the weight of the water resting on top, and while it falls nothing rests on anything.',
+    place: 'A harbour yard, a bottle with three holes, and a hook that opens',
+    fields: [{ key: 'a', label: 'How fast its speed grows, coming down (m s⁻²)' }], example: { a: 9.81, g: 9.81 },
+    chips: [{ key: 'a', name: 'It comes down', values: [9.81, 4.905, 0], words: ['in free fall', 'at half g', 'steadily'] }],
+    why: [
+      ['In a lift', 'you feel this as it sets off downwards: for a moment you press on the floor a little less. If its rope were cut you would not press on it at all.'],
+      ['The holes', 'are the same size, and the lowest one throws furthest because it has the most water above it.'],
+      ['Try it', 'with a plastic bottle and a pin, over a bath. Hold it up with the lid off, let go, and watch the holes.'],
+    ],
+    caveat: 'The engine keeps the water level where it is for the second this takes, and leaves the air out. The film is slowed.' },
+  { id: 'longer-road-wins', wonder: 'roads', about: 'SUVAT', name: 'The longer road wins', sub: 'two cars, one start, one finish', you: 'Pull the string up to lift the gate',
+    claim: 'The car with further to go gets there first.',
+    note: 'Two toy cars wait behind one gate. The red one has a level road to the finish. The blue one’s road goes down into a dip and climbs all the way back up, so it is longer. Pull the string, and the blue car wins easily. They cross the line at exactly the same speed. What decides it is how fast each was going on the way.',
+    place: 'A physics hall, two toy cars, and two roads',
+    fields: [{ key: 'd', label: 'Depth of the dip (m); minus for a hill' }], example: { d: 0.5, g: 9.81 },
+    chips: [{ key: 'd', name: 'The blue road', values: [0.5, 0.15, -0.1], words: ['a deep dip', 'a little dip', 'a hill'] }],
+    why: [
+      ['Same speed at the end', 'whatever the road does in between. Going down adds to the speed exactly what coming back up takes away.'],
+      ['Too deep', 'stops helping in the end: the road gets so much longer that the extra speed no longer pays for it.'],
+      ['Friction', 'is left out. On a real track the blue car would lose a little more of its speed, having further to roll.'],
+    ],
+    caveat: 'The engine gives each straight piece its own constant acceleration, g sin θ, with nothing lost to friction or the air, and the wheels taken as light.' },
 ];
 
 const here = typeof location === 'undefined' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
