@@ -112,6 +112,11 @@ export function plainly(s0) {
   // "slides down a smooth icy track dropping 100 m in height"; "hits an identical ball at rest. The first ball stops"
   s = s.replace(/\bsmooth icy\b|\bsmooth,? frozen\b/i, 'smooth').replace(/\b(track|slope|hill|run|slide|chute) dropping ([\d.]+ ?m)(?: in height| vertically)?\b/i, '$1 which drops $2');
   { const k = /\b(?:of mass ([\d.]+ ?(?:kg|g))|mass of ([\d.]+ ?(?:kg|g)))\b/.exec(s); if (k && /\bfirst (?:[a-z]+ )?(?:stops|comes to rest|is brought to rest|is stopped)\b/i.test(s)) s = s.replace(/\b(?:hits|strikes|collides with) (?:an identical|another identical|a second identical|an equal) ([a-z]+(?: [a-z]+)?) (?:which is |that is )?(at rest|stationary)\b/i, `collides with a second ${(/^\s*an? ((?:[a-z]+ )?[a-z]+) (?:of mass|has a mass)/i.exec(s)?.[1]) || '$1'} of mass ${k[1] || k[2]} $2`); }
+  // "passes a signal at 10 m/s and a second signal 600 m further on at 20 m/s"
+  s = s.replace(/\bpasses (?:an?|the|one|the first|a first) ([a-z]+(?: [a-z]+)?) at ([\d.]+) ?m\/s and (?:then |passes )?(?:an?other|a second|the second|the next|the other)(?: [a-z]+(?: [a-z]+)?)?,? ([\d.]+ ?k?m) (?:further on|further along|later|away|on|beyond|down the (?:line|road|track)),? at ([\d.]+) ?m\/s\b/i, (m, w, a, d, b) => `${+b > +a ? 'accelerates' : 'decelerates'} uniformly from ${a} m/s to ${b} m/s over a distance of ${d}`);
+  if (/\buniformly from [\d.]+ m\/s to\b/.test(s)) s = s.replace(/\bthe time (?:it takes )?between (?:the|them)(?: two)?(?: [a-z]+)?/i, 'the time taken');
+  // (at a steady speed nobody gives: the work is still the force times how far)
+  if (/\bwork\b/i.test(s) && !/m\/s|resist|coefficient|slope|°|\bkg\b/i.test(s)) s = s.replace(/,? at (?:a )?(?:constant|steady|uniform) speed\b/i, '').replace(/\brough (?=floor|ground|surface|table)/i, '');
   // (a mass called over again in what is asked)
   if (/pulley/i.test(s)) s = s.replace(/\b(how far does|how far will|the distance (?:that )?)(?: the)? [\d.]+ ?kg (?:mass|particle|load|block|weight) (?:fall|falls|descend|descends|rise|rises|move|moves|drop|drops)(?: down| up)?/i, (m, h) => (/does|will/i.test(h) ? `${h} each move` : 'the distance each moves'));
   s = s.replace(/\b(falls|descends|drops) at a (steady|constant) (?=[\d.]+ ?m\/s)/i, '$1 at a $2 speed of ');

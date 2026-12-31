@@ -3,6 +3,8 @@
 
 import { T, num } from '../notation.js';
 import { quantityText as said } from './sketch2d.js';
+import { objectOf } from '../scene/objects.js';
+import { pullerIn } from './stages-more3d.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true });
 const INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
@@ -65,18 +67,41 @@ export function floatsPart({ things, v, like, mover, arrowAt }) {
 }
 
 /* ── down on to the ground, and stopped there: how fast it came, and the push that stopped it ── */
-export function landsHard({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const m = v('m'), u = Math.abs(v('u') ?? NaN), F = Math.abs(v('F') ?? NaN), tt = v('t'); if (![m, u, F].every(fin) || !/\b(?:ground|floor|pavement|mat|sand|grass|trampoline|concrete|deck)\b/.test(words) || /\bwall\b|bounce|rebound|horizontal|slides?|°/.test(words)) return null;
-  const noun = things[0]?.is || 'ball', tc = 1.6, th = 0.45, tMax = 4, top = 2.1, y = (t) => (t < tc ? top * (1 - (clamp(t, 0, tc) / tc) ** 2) : 0), inside = /\b(?:floor|mat)\b/.test(words);
+export function landsHard({ res, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const fell = res?.setup === 'drop_stopped', m = v('m'), u = Math.abs((fell ? v('v') : v('u')) ?? NaN), h = fell ? v('h') : null, F = Math.abs((fell ? v('R') : v('F')) ?? NaN), W = fell ? m * (v('g') || 9.8) : null, tt = v('t'), soft = /\b(?:pillow|cushion|mattress|crash mat|foam)\b/.exec(words)?.[0]; if (![m, u, F].every(fin) || !fell && !/\b(?:ground|floor|pavement|mat|sand|grass|trampoline|concrete|deck)\b/.test(words) || !fell && /\bwall\b|bounce|rebound|horizontal|slides?|°/.test(words)) return null;
+  const noun = things[0]?.is || 'ball', tc = 1.6, th = 0.45, tMax = 4, y0 = soft ? 0.34 : 0, top = 2.1, y = (t) => (t < tc ? y0 + (top - y0) * (1 - (clamp(t, 0, tc) / tc) ** 2) : y0 - (soft ? 0.12 * Math.min(1, (t - tc) / th) : 0)), inside = !!soft || /\b(?:floor|mat|kitchen|carpet|worktop)\b/.test(words);
   return like('lands-hard', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), (t) => ({ x: 0, y: t < tc ? -u : 0 }), { size: { lift: 0.2, r: 0.2, top: 0.4 } })], {
     backdrop: inside ? 'room' : 'field', mood: 'day', ruler: false, ink: INK, ...(inside ? { room: { x0: -3, x1: 3 } } : {}), box: { xLo: -1.5, xHi: 1.7, yLo: 0, yHi: top + 0.75 }, cam: { fit: true, frame: 1.05, yaw: 12, pitch: 7, fov: 36, lookY: 0.46, lim: 60 },
     build(c) {
-      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, noun, { kg: m }), g = new THREE.Group(), k = f.person ? 1 : clamp(0.42 / Math.max(f.L, f.h, 1e-4), 0.02, 8); f.o.scale.multiplyScalar(k); g.add(f.o); c.add(g); if (!inside) c.add(K.country(0, 26, { back: 12, trees: 32, seed: 71 }));
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, noun, { kg: m }), g = new THREE.Group(), k = f.person ? 1 : clamp(0.42 / Math.max(f.L, f.h, 1e-4), 0.02, 8); f.o.scale.multiplyScalar(k); g.add(f.o); c.add(g); if (!inside) c.add(K.country(0, 26, { back: 12, trees: 32, seed: 71 })); if (h > 0) c.add(...upright(K, -0.95, y0, top, 0.1)); let pad = null; if (soft) { const sp = objectOf(/pillow|cushion/.test(soft) ? 'pillow' : 'mattress'), o = O.build(sp, { scale: 1.45 / sp.size[0] }), q = new THREE.Group(); o.scale.y *= 0.36 / (sp.size[1] * 1.45 / sp.size[0]); q.add(o); pad = q; c.add(q); }
       const ring = K.mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }), false); ring.position.y = 0.012; c.add(ring);
       // (it gives as it is stopped, and comes back to its shape)
-      c.live((t, d, now) => { const q = clamp((t - tc) / th, 0, 1), sq = t < tc ? 0 : 0.2 * Math.sin(Math.PI * q); g.position.y = y(t); g.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6); const w = clamp((t - tc) / 0.7, 0, 1); ring.visible = t > tc && w < 1; ring.scale.setScalar(0.2 + 0.7 * w); ring.material.opacity = 0.8 * (1 - w); f.live?.({ act: 'stand', now }); });
+      c.live((t, d, now) => { const q = clamp((t - tc) / th, 0, 1), sq = t < tc ? 0 : 0.2 * Math.sin(Math.PI * q); g.position.y = y(t); g.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6); const w = clamp((t - tc) / 0.7, 0, 1); if (pad) pad.scale.y = 1 - 0.28 * clamp((t - tc) / th, 0, 1); ring.visible = !pad && t > tc && w < 1; ring.scale.setScalar(0.2 + 0.7 * w); ring.material.opacity = 0.8 * (1 - w); f.live?.({ act: 'stand', now }); });
     },
-    forces: (t) => (t < tc ? [arrowAt(0.42, y(t) + 0.3, 0, -1, clamp(y(t) + 0.2, 0.12, 0.6), said('u', u, 'm s^-1'), { z: 0.2, hue: 'vel' })] : [arrowAt(-0.4, 0.05, 0, 1, 1.15, said('F', F, 'N'), { z: 0.2 })]),
-    marks: (t) => [{ x: 0, y: y(t) + 0.66, z: 0.2, label: T`${n3(m)} [kg]`, bare: true, small: true }, ...(t >= tc && fin(tt) ? [{ x: 0.62, y: 0.2, z: 0.3, label: T`${'stopped in'} ${n3(tt)} [s]`, bare: true }] : [])],
+    forces: (t) => (t < tc ? [arrowAt(0.42, y(t) + 0.3, 0, -1, clamp(y(t) + 0.2, 0.12, 0.6), said('u', u, 'm s^-1'), { z: 0.2, hue: 'vel' })] : [arrowAt(-0.4, 0.05, 0, 1, 1.15, said(fell ? 'R' : 'F', F, 'N'), { z: 0.2 }), ...(fin(W) ? [arrowAt(0.4, y(t) + 0.62, 0, -1, clamp((1.15 * W) / F, 0.16, 1.1), T`${n3(W)} [N]`, { z: 0.2 })] : [])]),
+    marks: (t) => [{ x: 0, y: y(t) + 0.66, z: 0.2, label: T`${n3(m)} [kg]`, bare: true, small: true }, ...(h > 0 ? [{ x: -1.2, y: (y0 + top) / 2, z: 0.1, label: T`${n3(h)} [m]`, bare: true }] : []), ...(t >= tc && fin(tt) ? [{ x: 0.62, y: 0.2, z: 0.3, label: T`${'stopped in'} ${n3(tt)} [s]`, bare: true }] : [])],
+  });
+}
+
+/** snow all round, firs standing in it */
+export function snowField(c, { back = 7, n = 60, seed = 19 } = {}) {
+  const { P: K, THREE } = c, fl = K.mesh(new THREE.PlaneGeometry(400, 300).rotateX(-Math.PI / 2), K.matt(0xf3f7fb, { roughness: 1 }), false), r = K.rng(seed), M = new THREE.Matrix4(); fl.position.y = 0.006; fl.receiveShadow = true; c.add(fl);
+  const at = Array.from({ length: n }, () => [-32 + r() * 64, -back - r() * 24, 1 + r() * 1.3]), put = (geo, mat, y) => { const q = new THREE.InstancedMesh(geo, mat, n); at.forEach(([x, z, k], i) => { M.makeScale(k, k, k); M.setPosition(x, y * k, z); q.setMatrixAt(i, M); }); q.castShadow = true; c.add(q); };
+  put(new THREE.CylinderGeometry(0.09, 0.12, 0.7, 8), K.matt(0x5a4330), 0.3); [[1.05, 1.3, 1.1], [0.82, 1.15, 1.85], [0.55, 1, 2.55]].forEach(([w, h, y], j) => { put(new THREE.ConeGeometry(w, h, 9), K.matt(0x2f5a4c, { roughness: 1, flatShading: true }), y); put(new THREE.ConeGeometry(w * 0.62, h * 0.55, 9), K.matt(0xfbfdff, { roughness: 1, flatShading: true }), y + h * 0.27 + 0.01 * j); });
+}
+
+/* ── two in a line on land behind whatever pulls them: a husky and its two sledges, a tractor and two trailers ── */
+export function pairInTow({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [P, a, F] = ['P', 'a', 'T'].map((k) => v(k)), m = [v('m', 'A'), v('m', 'B')], R = [v('R1') || 0, v('R2') || 0]; if (![P, a, F, ...m].every(fin)) return null;
+  const what = things[0]?.is || 'sledge', who = pullerIn(words) || 'person', snow = /sledge|sled|husk|snow|ice/.test(words), big = Math.max(P, F), S = /sledge|sled/.test(what) ? 1.54 : 3.2, gap = 1.15, tMax = 5, far = 4, run = (t) => far * (clamp(t, 0, tMax) / tMax) ** 2, x = (i, t) => run(t) - i * (S + gap), len = (f) => 0.4 + (1.15 * f) / big, k = S / 3.2, hy = 0.32 + 0.4 * k;
+  return like('pair-in-tow', tMax, m.map((q, i) => mover('AB'[i], T`${n3(q)} [kg]`, tMax, (t) => ({ x: x(i, t), y: 0 }), (t) => ({ x: (2 * far * t) / tMax ** 2, y: 0 }), { second: i > 0, noPath: true, size: { lift: 0.5, r: S / 2, top: 0.7 + 0.8 * k } })), {
+    backdrop: snow ? 'snow' : 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -S * 1.5 - gap - 0.8, xHi: far + S / 2 + 4.6, yLo: 0, yHi: 3 }, cam: { fit: true, frame: 1.02, yaw: 16, pitch: 9, fov: 36, lookY: 0.4, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); if (snow) snowField(c); else c.add(K.country(0, 34, { back: 13, trees: 30, seed: 31 }));
+      const all = m.map((q, i) => { const f = figureOf(c, O, what, { kg: q, second: i > 0 }), g = new THREE.Group(); f.o.scale.multiplyScalar(S / Math.max(f.L, 1e-4)); g.add(f.o); c.add(g); return { f, g }; }), h = figureOf(c, O, who), hg = new THREE.Group(), front = S / 2 + 1.1 + h.L / 2; hg.add(h.o); c.add(hg); const cds = [0, 1].map(() => { const q = K.cord(0.022); c.add(q.o); return q; });
+      c.live((t, d, now) => { all.forEach((q, i) => { q.g.position.x = x(i, t); q.f.roll?.(run(t)); }); hg.position.x = run(t) + front; h.step?.(run(t)); h.spin ? h.spin(run(t)) : h.roll?.(run(t)); if (h.person) h.live({ act: 'walk', now, s: run(t) }); cds[0].set({ x: run(t) + S / 2, y: hy * 0.7, z: 0 }, { x: run(t) + front - h.L * 0.4, y: h.person ? 0.95 : h.h * 0.55, z: 0 }); cds[1].set({ x: x(1, t) + S / 2, y: hy * 0.7, z: 0 }, { x: x(0, t) - S / 2, y: hy * 0.7, z: 0 }); });
+    },
+    forces: (t) => [arrowAt(x(0, t) + S / 2, hy + 0.25, 1, 0, len(P), said('P', P, 'N'), { z: 0.4 }), arrowAt(x(1, t) + S / 2, hy + 0.05, 1, 0, Math.min(len(F), gap * 0.95), said('T', F, 'N'), { z: 0.4 }), ...R.map((r, i) => (r > 0 ? arrowAt(x(i, t) - S / 2 + 0.2, 0.12, -1, 0, Math.min(0.75, len(r) * 0.7), said(`R_${i + 1}`, r, 'N'), { z: 0.75 }) : null)).filter(Boolean)],
+    marks: () => [],
   });
 }

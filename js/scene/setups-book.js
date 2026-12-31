@@ -123,7 +123,7 @@ export function letGoFrom(raw, taker) {
 
 /** one chases the other, a start between them, both at steady speeds: a scene with the two of them in it */
 export function chaseFrom(raw, taker) {
-  const t = raw.toLowerCase(); if (!/\bcatch(?:es)?(?: up)?\b|\bovertakes?\b|\bcaught\b/.test(t) || /accelerat|\brest\b|thrown|ball|height|slope|bearing|north|then stops|mass|force/.test(t)) return null;
+  const t = raw.toLowerCase(); if (!/\bcatch(?:es)?(?: up)?\b|\bovertakes?\b|\bcaught\b/.test(t) || /accelerat|\brest\b|thrown|(?<!\b(?:after|chases) (?:an?|the|his|her) )(?<!\bthe (?=ball is [\d.]+ ?m (?:ahead|in front)))(?<!\bcatch(?:es)? (?:the |up with the )?)ball|height|slope|bearing|north|then stops|mass|force/.test(t)) return null;
   const q = taker(raw); if (q.count('speed') !== 2 || q.count('length') + q.count('time') !== 1) return null; const u1 = q.take('speed'), u2 = q.take('speed'), s = q.take('length'), T = q.take('time'); if (![u1, u2].every((x) => x > 0) || u1 === u2 || q.left()) return null;
   if (fin(T) ? !/later|after|behind/.test(t) : !/\bstart\b|ahead|behind|in front|away|apart/.test(t)) return null;
   const nouns = [...t.matchAll(/\b(?:an?|the|his|her)\s+(?!start\b|head\b|time\b|distance\b|second\b|road\b|same\b)([a-z]+(?: car| van| bike)?)\s+(?:[\d.]+ ?k?m (?:ahead|away|in front)(?: of (?:it|him|her|them))? )?(?=(?:which |who |that )?(?:walks?|runs?|hops?|bounds?|sprints?|trots?|plods?|scuttles?|races?|jogs?|cycles|drives|moves|travels|swims|flies|is|starts?|sets|gives?|chases|leaves|passes|goes|crawls|gallops|waddles|charges|at [\d.]+ ?m\/s)\b)/g)].map((m) => m[1]), names = [...new Set(nouns)]; if (names.length !== 2) return null;
