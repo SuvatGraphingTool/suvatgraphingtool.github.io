@@ -4,7 +4,7 @@
 
 import { bodyIn } from './setups-line.js';
 import { BODIES } from './setups-body.js';
-import { vectorsOf } from './setups-more.js';
+import { vectorsOf } from './vectors.js';
 const HOW_MANY = { two: 2, three: 3, four: 4, six: 6, eight: 8 };
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), root = (x) => (x >= 0 ? [Math.sqrt(x)] : []), RAD = Math.PI / 180, sn = (d) => Math.sin(d * RAD), cn = (d) => Math.cos(d * RAD);

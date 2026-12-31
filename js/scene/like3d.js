@@ -704,7 +704,8 @@ export function sceneLike(result, { title = '' } = {}) {
   const lead = 0.35;
   const least = Math.max(...bodies.map((b) => clamp((b.size?.r || 0.6) * 5, homely ? 5 : 7, 26)));   // (the least of the ground that is ever in the picture: m)
   const longRoom = homely && !sloped.length && fw > 8 && STAND !== 'stand';   // (along a corridor, an aisle, a lane)
-  const running = (kind === 'field' || longRoom) && !tiny && !saucer && (!spot || pool) && bodies.some((b) => Math.abs(b.pos(b.t0).x - b.pos(b.tEnd).x) > 1) && bodies.every((b) => b.drives || Math.abs(b.pos(b.t0).x - b.pos(b.tEnd).x) < 1e-6) && fw > least * 1.7 ? least : 0;
+  const goes = (b) => { let m = 0; for (let i = 1; i <= 24; i++) m = Math.max(m, Math.abs(b.pos(b.t0 + ((b.tEnd - b.t0) * i) / 24).x - b.pos(b.t0).x)); return m; };   // (the farthest it gets from where it set out: there and back is a long run too)
+  const running = (kind === 'field' || longRoom) && !tiny && !saucer && (!spot || pool) && bodies.some((b) => goes(b) > 1) && bodies.every((b) => b.drives || goes(b) < 1e-6) && fw > least * 1.7 ? least : 0;
   // (a long way down a hill, or up one, on wheels or on foot: the camera goes along with whoever it is)
   const wheeled = (b) => ['car', 'bus', 'lorry', 'motorbike'].includes(b.family) || /\b(van|car|lorry|truck|bus|taxi|tractor|cart|trolley|bicycle|cyclist|scooter|skateboard)\b/i.test(b.noun || '');
   const shallow = inclines.length > 0 && inclines.every((q) => Math.abs(q.to[1] - q.from[1]) < 0.22 * Math.abs(q.to[0] - q.from[0]));   // (a long gentle slope is a sliver, all of it at once)

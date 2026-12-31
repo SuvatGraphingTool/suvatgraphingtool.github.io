@@ -356,3 +356,52 @@ export function carriedOn({ words, things, v, like, mover, arrowAt, figureOf, ma
     marks: (t) => (m > 0 ? [{ x: x(t) - 0.42, y: top + 0.55, z: 0.3, label: only(m, 'kg'), small: true, bare: true }] : []),
   });
 }
+
+/* ── two boxes touching, somebody pushing the back one: P on the first, S where they touch ── */
+export function shovedPair({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [P, S, a, m1, m2, mu] = ['P', 'S', 'a', 'm1', 'm2', 'mu'].map((q) => v(q)); if (!(P > 0) || !(S > 0) || !fin(a) || !(m1 > 0) || !(m2 > 0)) return null; const size = (m) => 0.74 * clamp(Math.cbrt(m / Math.max(m1, m2)), 0.62, 1), h1 = size(m1), h2 = size(m2), tMax = 4, far = 0.9, s = (t) => (a > 1e-9 ? far * (clamp(t, 0, tMax) / tMax) ** 2 : 0), noun = things[0]?.is || 'box';
+  const yH = h1 * 0.88, bent = 0.95, sink = 0.11, ys = 0.83 - sink + 0.55 * Math.cos(bent), cosS = clamp((ys - yH) / 0.6, 0.12, 0.97), reach = Math.acos(cosS), back = 0.55 * Math.sin(bent) + 0.6 * Math.sin(reach) - 0.05, arm = reach + bent, x1 = -h1 / 2, x2 = h2 / 2, big = Math.max(P, S), len = (f) => 0.35 + (0.65 * f) / big;
+  return like('shoved-pair', tMax, [mover('A', '', tMax, (t) => ({ x: s(t), y: 0 }), (t) => ({ x: (2 * far * t) / tMax ** 2, y: 0 }), { noPath: true, size: { lift: 0.4, r: h1, top: h1 }, line: true })], {
+    backdrop: 'room', mood: 'evening', ruler: false, room: { x0: -5, x1: 6, back: -2.6, front: 4, h: 3.4 }, box: { xLo: -h1 - back - 0.7, xHi: far + h2 + 0.7, yLo: 0, yHi: 1.95 }, cam: { fit: true, frame: 1.0, lean: 0, yaw: 14, pitch: 9, fov: 44, lookY: 0.45, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), g = new THREE.Group(), who = figureOf(c, O, 'person'); for (const [h, x, m, sec] of [[h1, x1, m1, false], [h2, x2, m2, true]]) { const f = figureOf(c, O, noun, { kg: m, second: sec }), q = h / Math.max(f.h, f.L, 0.02); f.o.scale.multiplyScalar(q); f.o.scale.x *= h / Math.max(f.L * q, 1e-3); f.o.position.x = x; g.add(f.o); } c.add(g, who.o); void K;
+      c.live((t, done, now) => { const q = s(t); g.position.x = q; who.o.position.set(q - h1 - back, -sink, 0); who.live({ act: 'stand', now, pose: { lean: -bent, head: 0.45, sN: arm, sF: arm, eN: 0.04, eF: 0.04, aN: 0.04, aF: 0.04, hN: 0.75 + 0.2 * Math.sin(q * 3), hF: -0.2 - 0.2 * Math.sin(q * 3), kN: 1.0, kF: 0.45 } }); });
+    },
+    forces: (t) => { const x = s(t); return [arrowAt(x - h1 + 0.12 - len(P), h1 + 0.2, 1, 0, len(P), said('P', P, 'N'), { z: 0.3 }), arrowAt(x, Math.min(h1, h2) * 0.4, 1, 0, len(S), said('S', S, 'N'), { z: 0.55 }), ...(a > 1e-9 ? [arrowAt(x - 0.35, 1.62, 1, 0, 0.7, said('a', a, 'm s^-2'), { hue: 'acc' })] : [])]; },
+    marks: (t) => [{ x: s(t) + x1, y: h1 * 0.72, z: h1 / 2, label: only(m1, 'kg'), small: true, bare: true }, { x: s(t) + x2, y: h2 * 0.72, z: h2 / 2, label: only(m2, 'kg'), small: true, bare: true }, ...(mu > 0 ? [{ x: far / 2, y: 0.02, z: 1.2, label: said('mu', mu, ''), small: true, bare: true }] : [])],
+  });
+}
+
+/* ── one thing pulled along by two ropes alike, each as far round from the way it goes: from above and behind ── */
+export function ropesAhead({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [T, R, th, a, m] = ['T', 'R', 'theta', 'a', 'm'].map((q) => v(q)); if (!(T > 0) || !(th > 0) || th > 80 || !fin(a)) return null; const is = things[0]?.is || 'boat', wet = /boat|barge|ship|canoe|yacht|raft|ferry|tanker|liner/.test(is), k = wet ? 1 : 0.42, tMax = 6, far = 5 * k, s = (t) => far * (a > 1e-9 ? (clamp(t, 0, tMax) / tMax) ** 2 : clamp(t, 0, tMax) / tMax), LB = 7.2 * k, D = 9.5 * k, c0 = Math.cos(th * RAD), s0 = Math.sin(th * RAD), nose = LB / 2, big = Math.max(T, R || 0), len = (f) => k * (1.4 + (2.6 * f) / big), y = 1.25 * k;
+  return like('ropes-ahead', tMax, [mover('A', '', tMax, (t) => ({ x: s(t), y: 0 }), (t) => ({ x: (2 * far * t) / tMax ** 2, y: 0 }), { noPath: true, size: { lift: 0.4, r: LB / 2, top: 1.5 * k } })], {
+    backdrop: wet ? 'sea' : 'field', mood: 'day', ruler: false, box: { xLo: -LB / 2 - 8.5 * k, xHi: far + nose + D * c0 + 4 * k, yLo: -0.4, yHi: 4 * k }, cam: { fit: true, frame: 1.02, yaw: -8, pitch: 42, fov: 38, lookY: 0.4, lean: 0, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), body = new THREE.Group(); if (wet) { const b = riverBoat(THREE, { color: 0x1f4f7a }); body.add(b.o || b); } else { const f = figureOf(c, O, is, { kg: m }); f.o.scale.multiplyScalar(LB * 0.7 / Math.max(f.L, 0.1)); body.add(f.o); c.add(K.country(0, 26, { back: 13, trees: 30, seed: 31 })); } c.add(body);
+      const team = [1, -1].map((q) => { const g = new THREE.Group(), cd = K.cord(wet ? 0.045 : 0.018); let f = null; if (wet) { const b = riverBoat(THREE, { color: 0xa8322a }); g.add(b.o || b); g.scale.setScalar(0.55); } else { f = figureOf(c, O, 'horse', { second: q < 0 }); g.add(f.o); } g.rotation.y = q * th * RAD; c.add(g, cd.o); return { g, cd, q, f }; }), front = wet ? nose - 0.2 : LB * 0.35, up = wet ? 0.95 : 0.6;
+      c.live((t) => { const x = s(t); body.position.set(x, 0, 0); for (const { g, cd, q, f } of team) { g.position.set(x + front + D * c0, 0, -q * D * s0); f?.step?.(x); cd.set({ x: x + front, y: up, z: 0 }, { x: x + front + (D - 2.1 * k) * c0, y: wet ? 0.7 : 1.05, z: -q * (D - 2.1 * k) * s0 }); } });
+    },
+    forces: (t) => { const x = s(t) + nose; return [...[1, -1].map((q) => arrowAt(x, y, c0, 0, len(T), q > 0 ? said('T', T, 'N') : only(T, 'N'), { z: -q * 0.3 * k, dz: -q * s0 })), ...(R > 0 ? [arrowAt(x - LB, y, -1, 0, len(R), said('R', R, 'N'), { z: 0 })] : []), ...(a > 1e-9 ? [arrowAt(x - LB * 0.75, 1.2 * k, 1, 0, 2.4 * k, said('a', a, 'm s^-2'), { z: -3.4 * k, hue: 'acc' })] : [])]; },
+    marks: (t) => [1, -1].map((q) => ({ x: s(t) + nose + 4.6 * k * Math.cos(th * RAD / 2), y: 0.1, z: -q * 4.6 * k * Math.sin(th * RAD / 2), label: only(th, '°'), small: true, bare: true })),
+  });
+}
+
+/* ── a puck sliding over a squared table, given an impulse on the way: the velocity it had, the knock, the velocity it leaves with ── */
+export function knockedAside({ v, like, mover, arrowAt }) {
+  const [U1, U2, I1, I2, X, Y, m] = ['U1', 'U2', 'I1', 'I2', 'X', 'Y', 'm'].map((q) => v(q)); if (![U1, U2, I1, I2, X, Y].every(fin) || !(Math.hypot(I1, I2) > 0)) return null; const top = 0.9, W = 1.8, D = 1.4, tc = 2, tMax = 4.4, u = Math.hypot(U1, U2), w = Math.hypot(X, Y), big = Math.max(u, w, 1e-9), pu = 0.6 / big, dx = (t) => (t < tc ? U1 * (t - tc) : X * (t - tc)) * pu / 2, dz = (t) => -(t < tc ? U2 * (t - tc) : Y * (t - tc)) * pu / 2, y = top + 0.05, clk = (t) => clamp(t, 0, tMax);
+  const ends = [0, tMax].map((t) => ({ x: dx(t), z: dz(t) })), cx = -(Math.min(0, ends[0].x, ends[1].x) + Math.max(0, ends[0].x, ends[1].x)) / 2, cz = -(Math.min(0, ends[0].z, ends[1].z) + Math.max(0, ends[0].z, ends[1].z)) / 2, px = (t) => cx + dx(clk(t)), pz = (t) => cz + dz(clk(t)), vec = (a, b, unit) => `(${only(a, '').trim()}, ${only(b, '').trim()}) ${only(1, unit).replace(/^1\s*/, '')}`;
+  const ray = (x0, z0, a, b, l, label, o) => { const f = Math.hypot(a, b); return f > 1e-9 ? arrowAt(x0 + (a / f) * 0.075, y, a / f, 0, l, label, { z: z0 - (b / f) * 0.075, dz: -b / f, ...o }) : null; };
+  return like('knocked-aside', tMax, [mover('A', '', tMax, (t) => ({ x: px(t), y }), (t) => ({ x: t < tc ? U1 : X, y: 0 }), { zAt: pz, noPath: true, size: { lift: 0, r: 0.07, top: 0.05 } })], {
+    backdrop: 'room', mood: 'evening', ruler: false, room: { x0: -2.6, x1: 2.6 }, box: { xLo: -W / 2 - 0.05, xHi: W / 2 + 0.05, yLo: 0.2, yHi: 1.6 }, cam: { fit: true, frame: 1.22, yaw: 0, pitch: 52, fov: 36, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, bed = K.rounded(W, 0.05, D, 0.01, K.matt(0xf4f2ea, { roughness: 0.4 })), rail = K.paint(0x2f5f86); bed.position.set(0, top - 0.025, 0); c.add(bed); for (const q of [-1, 1]) { const a = K.rounded(W + 0.12, 0.1, 0.06, 0.015, rail), b = K.rounded(0.06, 0.1, D + 0.12, 0.015, rail); a.position.set(0, top - 0.01, q * (D / 2 + 0.03)); b.position.set(q * (W / 2 + 0.03), top - 0.01, 0); c.add(a, b); for (const z of [-1, 1]) { const l = K.rounded(0.07, top - 0.05, 0.07, 0.01, rail); l.position.set((q * W) / 2, (top - 0.05) / 2, (z * D) / 2); c.add(l); } }
+      const flat = (w0, d0, x, z, hue, h) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w0, d0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: hue })); o.position.set(x, top + h, z); c.add(o); return o; }; for (let i = -9; i <= 9; i++) flat(0.004, D, i * 0.1, 0, 0xb6c6d2, 0.005); for (let i = -7; i <= 7; i++) flat(W, 0.004, 0, i * 0.1, 0xb6c6d2, 0.005);
+      // where it has been, and where it was knocked
+      const trail = Array.from({ length: 34 }, (_, i) => { const t = ((i + 0.5) / 34) * tMax, o = new THREE.Mesh(new THREE.CircleGeometry(0.009, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5b6b78 })); o.position.set(px(t), top + 0.009, pz(t)); c.add(o); return { o, t }; });
+      const g = new THREE.Group(), base = K.mesh(new THREE.CylinderGeometry(0.066, 0.07, 0.03, 48), K.paint(0xc8322c)), cap = K.mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.028, 36), K.M.brass || K.M.steel); base.position.y = 0.018; cap.position.y = 0.046; g.add(base, cap); c.add(g); c.live((t) => { g.position.set(px(t), top + 0.002, pz(t)); for (const q of trail) q.o.visible = q.t <= t; });
+    },
+    forces: (t) => { const f = Math.hypot(I1, I2), hit = Math.abs(t - tc) < 0.7; return [t < tc ? ray(px(t), pz(t), U1, U2, (0.5 * u) / big, vec(U1, U2, 'm s^-1'), { hue: 'vel' }) : ray(px(t), pz(t), X, Y, (0.5 * w) / big, vec(X, Y, 'm s^-1'), { hue: 'vel' }), hit || t >= tMax - 1e-6 ? ray(cx, cz, I1, I2, 0.34, vec(I1, I2, 'N s'), {}) : null].filter((q) => q && (f > 0)); },
+    marks: () => [{ x: W / 2 - 0.08, y: top + 0.01, z: D / 2 - 0.07, label: 'i', small: true, bare: true }, { x: -W / 2 + 0.08, y: top + 0.01, z: -D / 2 + 0.08, label: 'j', small: true, bare: true }, ...(m > 0 ? [{ x: W / 2 - 0.22, y: top + 0.01, z: -D / 2 + 0.1, label: only(m, 'kg'), small: true, bare: true }] : [])],
+  });
+}

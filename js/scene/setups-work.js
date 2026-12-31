@@ -101,7 +101,7 @@ export function journeysFrom(raw, taker) {
     return { setup: 'off_a_height', scene: { course: [{ piece: 'cliff', height: h, is: board ? 'diving board' : place }, wet ? { piece: 'water', ...(board || /pool/.test(t) ? { is: 'pool' } : {}) } : { piece: 'ground', is: /\b(?:street|road|pavement|car park)\b/.test(t) ? 'road' : 'grass' }], things: [{ id: who, is: who, start: { at: 'cliff.edge' }, launch: { speed: v, ...(fin(th) ? { angle: below ? -th : th } : { dir: down ? 'down' : 'up' }) } }], asks } };
   }
   // from rest up to a speed in a time, then on at it to the end of a set distance
-  if (/from rest/.test(t) && /\bthen\b(?:[^.]|[.](?=[0-9]))*(?:constant|steady|same|this|that) speed|maintains (?:this|that)/.test(t) && /\btime\b|how long/.test(ask) && !/decelerat|brak|to rest|stops/.test(t)) {
+  if (/from rest/.test(t) && /\bthen\b(?:[^.]|[.](?=[0-9]))*(?:constant|steady|same|this|that) speed|maintains (?:this|that)/.test(t) && /\btime\b|how long/.test(ask) && !/decelerat|brak|to rest|stops|speed for (?:a (?:further|distance of) |another )?[\d.]+ ?k?m\b(?! race)/.test(t)) {
     const q = taker(raw), T = q.take('time'), v = q.take('speed'), D = q.take('length'); q.take('mass'); if (![T, v, D].every((x) => x > 0) || q.left() || D <= (v * T) / 2) return null; const who = bodyIn(t, 'runner'); return { setup: 'up_to_speed', scene: { course: [{ piece: 'ground', is: /sprint|runner|athlete|race/.test(t) ? 'track' : 'road' }], things: [{ id: who, is: who, moves: { speed: 0 }, story: [{ do: 'drive', accel: v / T, until: { time: T }, name: 'speeding up' }, { do: 'drive', accel: 0, until: { distance: D - (v * T) / 2 }, name: 'steady' }] }], asks: [{ q: 'time', thing: who, at: 'end' }] } };
   }
   return null;
