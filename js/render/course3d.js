@@ -2616,7 +2616,7 @@ export function buildCourse(c, plan) {
     const M = motorbike(THREE, { color: 0xc8302c }), o = group(M.o), pitch = group(o); c.add(pitch);
     o.position.y = 0;
     c.live((t) => { const p = b.pos(t), v = b.vel ? b.vel(t) : { x: 1, y: 0 }, sp = Math.hypot(v.x, v.y), a = sp > 0.3 ? Math.atan2(v.y, Math.abs(v.x)) : 0;
-      pitch.position.set(p.x, p.y, p.z); pitch.rotation.set(0, v.x < 0 ? Math.PI : 0, clamp(a, -0.6, 0.6) * 0.8);
+      pitch.position.set(p.x, p.y, p.z); if (b.vscaleAt) pitch.scale.setScalar(b.vscaleAt(t)); pitch.rotation.set(0, v.x < 0 ? Math.PI : 0, clamp(a, -0.6, 0.6) * 0.8);
       for (const w of M.wheels) w.rotation.z = -(p.x / 0.32); });
   }
   /** A boat on the water: a river launch, its bow the way it goes, a wake spreading behind it. */
