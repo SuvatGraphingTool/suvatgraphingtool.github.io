@@ -250,7 +250,7 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
       return g;
     }
     // a thing of its own to be thrown from (js/scene/vantage.js): its edge at x, its top at h. A vehicle is only made taller or lower
-    const v = vantageOf(what);
+    const v = vantageOf(what, h);
     if (v?.afloat) { const s = objectOf(what) || OBJECTS['hot air balloon'], o = O.build(s, {}); o.position.set(x, h + 0.12, 0); g.add(o); return g; }
     if (v) { const k = h / v.top, w = v.rigid ? Math.max(0.85, Math.min(1.25, k)) : k, o = O.build({ parts: v.parts }, {}); o.scale.set(w, k, w); o.position.set(x, 0, 0); g.add(o); return g; }
     if (/wall|fence|hedge|gate|rampart|battlement/.test(what)) {

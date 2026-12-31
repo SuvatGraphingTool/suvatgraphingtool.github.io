@@ -395,7 +395,7 @@ export function buildCourse(c, plan) {
     else if (f === 'bob') bobMover(b);
   }
   // (a trampoline let into the floor under whoever is on it: its bed level with their feet, the pads round it)
-  { const b = /trampolin/.test(plan.words || '') && things.find((q) => q.family === 'person' || q.family === 'creature'), p = b && b.pos(b.t0); if (p) { const pad = P.paint(0x2563b8), bed = std({ color: 0x1b1d22, roughness: 0.9 }); c.add(at(rbox(2.6, 0.03, 2.6, 0.01, bed), p.x, p.y - 0.005, 0)); for (const [w, d, x, z] of [[3.5, 0.45, 0, -1.52], [3.5, 0.45, 0, 1.52], [0.45, 2.6, -1.52, 0], [0.45, 2.6, 1.52, 0]]) c.add(at(rbox(w, 0.07, d, 0.03, pad), p.x + x, p.y + 0.025, z)); } }
+  { const b = /trampolin/.test(plan.words || '') && !(plan.shapes || []).some((s) => s.piece === 'box' && /trampolin/i.test(s.is || '')) && things.find((q) => q.family === 'person' || q.family === 'creature'), p = b && b.pos(b.t0); if (p) { const pad = P.paint(0x2563b8), bed = std({ color: 0x1b1d22, roughness: 0.9 }); c.add(at(rbox(2.6, 0.03, 2.6, 0.01, bed), p.x, p.y - 0.005, 0)); for (const [w, d, x, z] of [[3.5, 0.45, 0, -1.52], [3.5, 0.45, 0, 1.52], [0.45, 2.6, -1.52, 0], [0.45, 2.6, 1.52, 0]]) c.add(at(rbox(w, 0.07, d, 0.03, pad), p.x + x, p.y + 0.025, z)); } }
   for (const r of plan.riders || []) if (r.spot === 'hand') rider(r);
   if (plan.bridge) bridge(plan.bridge);
   trail(things[0]);
@@ -452,7 +452,7 @@ export function buildCourse(c, plan) {
       let k = 0;
       for (let i = 1; i <= n; i++) {
         const tq = t - i * dt; if (tq < f0 || t > f1 + 0.6) break;
-        const p = b.pos(tq), s = r0 * (1 - i / (n + 2));
+        const p = b.pos(tq), s = r0 * (1 - i / (n + 2)) * (b.sizeAt ? b.sizeAt(t) / b.size.r : 1);
         beads.setMatrixAt(k++, M4.makeScale(s, s, s).setPosition(p.x, p.y + lift, p.z));
       }
       beads.count = k; beads.instanceMatrix.needsUpdate = true;
@@ -1609,17 +1609,17 @@ export function buildCourse(c, plan) {
   function streamMover(b) {
     const [f0, f1] = b.flight || [b.t0, b.tEnd], N = 520, rnd = P.rng(31), p0 = b.pos(f0), v0 = b.vel(f0 + 1e-3), a = Math.atan2(v0.y, v0.x), span = Math.max(4, Math.hypot(b.pos(f1).x - p0.x, b.pos(f1).y - p0.y)), k = clamp(span * 0.1, 1, 4.5);
     const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0x58aee0, roughness: 0.08, transparent: true, opacity: 0.8, clearcoat: 1, depthWrite: false }), N), M = new THREE.Matrix4(), J = Array.from({ length: N }, () => [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, 0.6 + rnd() * 0.8, rnd()]); m.frustumCulled = false; m.castShadow = true; c.add(m);
-    const O = smalls(), noz = group(); noz.add(O.build({ parts: [{ s: 'lathe', p: [[0, -0.6], [0.06, -0.6], [0.065, -0.3], [0.045, -0.12], [0.03, 0], [0.02, 0], [0, -0.05]], at: [0, 0, 0], m: 'brass' }, { s: 'torus', R: 0.075, r: 0.018, at: [0, -0.5, 0], rot: [90, 0, 0], m: 'rubber' }] })); noz.scale.setScalar(k); noz.rotation.z = a - Math.PI / 2; noz.position.set(p0.x, p0.y, p0.z || 0); c.add(noz);
+    const O = smalls(), noz = group(); noz.add(O.build({ parts: [{ s: 'lathe', p: [[0, -0.6], [0.06, -0.6], [0.065, -0.3], [0.045, -0.12], [0.03, 0], [0.02, 0], [0, -0.05]], at: [0, 0, 0], m: 'brass' }, { s: 'torus', R: 0.075, r: 0.018, at: [0, -0.5, 0], rot: [90, 0, 0], m: 'rubber' }] })); noz.scale.setScalar(k); noz.rotation.z = a - Math.PI / 2; noz.position.set(p0.x, p0.y, p0.z || 0); if (!b.pistol) c.add(noz);
     if (/\bfountain\b/.test(plan.words || '')) {
       // a stone fountain: a round basin of water, a pillar with a bowl on it, the nozzle at the bowl's middle (at the height the water leaves)
       const gy = groundAt(p0.x), R = clamp(span * 0.32, 1.1, 2.6), st = matt(0xcfc8ba, { roughness: 0.9 }), wat = new THREE.MeshPhysicalMaterial({ color: 0x4fa6d0, roughness: 0.06, clearcoat: 1 }), g = group(), top = Math.max(0.05, p0.y - gy);
       const ring = mesh(new THREE.LatheGeometry([[R * 0.9, 0], [R * 1.08, 0], [R * 1.08, 0.12], [R, 0.16], [R, 0.42], [R * 1.05, 0.46], [R * 1.05, 0.54], [R * 0.9, 0.54], [R * 0.9, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 64), st), pool = mesh(new THREE.CircleGeometry(R * 0.91, 56).rotateX(-Math.PI / 2), wat, false); pool.position.y = 0.4; g.add(ring, pool);
       noz.rotation.z = 0; const pil = mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.5 + top, 24), st); pil.position.y = (0.5 + top) / 2 - 0.12; g.add(pil); g.position.set(p0.x, gy, 0); c.add(g); noz.scale.setScalar(0.6); noz.position.set(p0.x, p0.y + 0.02, 0);
     }
-    const gy = groundAt(p0.x), bx = p0.x - Math.cos(a) * 0.55 * k, by = p0.y - Math.sin(a) * 0.55 * k, hose = new THREE.CatmullRomCurve3([new THREE.Vector3(bx, Math.max(by, gy + 0.05), 0), new THREE.Vector3(bx - 0.5 * k, gy + 0.06 * k, 0.1), new THREE.Vector3(bx - 1.6 * k, gy + 0.05 * k, 0.5 * k), new THREE.Vector3(bx - 2.8 * k, gy + 0.05 * k, -0.3 * k), new THREE.Vector3(bx - 4 * k, gy + 0.3 * k, -1.2 * k)]); if (!/\bfountain\b/.test(plan.words || '')) c.add(mesh(new THREE.TubeGeometry(hose, 50, 0.05 * k, 10), matt(0xb8322a, { roughness: 0.8 })));
+    const gy = groundAt(p0.x), bx = p0.x - Math.cos(a) * 0.55 * k, by = p0.y - Math.sin(a) * 0.55 * k, hose = new THREE.CatmullRomCurve3([new THREE.Vector3(bx, Math.max(by, gy + 0.05), 0), new THREE.Vector3(bx - 0.5 * k, gy + 0.06 * k, 0.1), new THREE.Vector3(bx - 1.6 * k, gy + 0.05 * k, 0.5 * k), new THREE.Vector3(bx - 2.8 * k, gy + 0.05 * k, -0.3 * k), new THREE.Vector3(bx - 4 * k, gy + 0.3 * k, -1.2 * k)]); if (!b.pistol && !/\bfountain\b/.test(plan.words || '')) c.add(mesh(new THREE.TubeGeometry(hose, 50, 0.05 * k, 10), matt(0xb8322a, { roughness: 0.8 })));
     const eng = /fire ?(engine|truck|fighter)|firem[ae]n|fire brigade/.test(plan.words || '') && (objectOf('fire engine') || null); if (eng) { const e = O.build(eng), L = eng.size[0]; e.position.set(bx - 4 * k - L / 2 + 0.5, gy, -1.6 * k); c.add(e); }
     // (a garden hose: held in both hands by someone standing there)
-    else if (p0.y - gy > 0.55 && p0.y - gy < 1.7 && k < 2.2) { const f = c.person(), sh = 1.42, arm = Math.atan2(0.56, gy + sh - by); f.scale.setScalar(1.76); f.position.set(bx - 0.3, gy, 0); c.add(f); c.live((t, done, now) => f.userData.animate?.({ act: 'stand', now, pose: { lean: 0.06, head: 0.1, sN: arm, sF: arm, eN: 0.25, eF: 0.25, aN: -0.18, aF: -0.18, hN: 0.22, hF: -0.18, kN: 0.12, kF: 0.12 } })); }
+    else if (!b.pistol && p0.y - gy > 0.55 && p0.y - gy < 1.7 && k < 2.2) { const f = c.person(), sh = 1.42, arm = Math.atan2(0.56, gy + sh - by); f.scale.setScalar(1.76); f.position.set(bx - 0.3, gy, 0); c.add(f); c.live((t, done, now) => f.userData.animate?.({ act: 'stand', now, pose: { lean: 0.06, head: 0.1, sN: arm, sF: arm, eN: 0.25, eF: 0.25, aN: -0.18, aF: -0.18, hN: 0.22, hF: -0.18, kN: 0.12, kF: 0.12 } })); }
     c.live((t, done, now) => {
       const T = clamp(t, f0, f1) - f0, run = ((now || 0) / 1000) * 0.6, end = b.pos(f1), hit = t >= f1 - 1e-3;
       for (let i = 0; i < N; i++) {
@@ -2645,6 +2645,7 @@ export function buildCourse(c, plan) {
         const over = t >= hit.t - 1e-6 && (t > hit.t + 1e-6 || done); if (!over) t0 = null; else if (t0 == null) t0 = (now ?? 0) - Math.max(0, t - hit.t) * 1000;
         g.visible = !over; broken.o.visible = over; if (over) { broken.at(clamp(Math.max(t - hit.t, ((now ?? 0) - t0) / 1000) / 0.9, 0, 1)); return; }
       }
+      if (b.inside) g.visible = t > b.t0 + 0.02;   // (in the barrel until it goes)
       g.position.set(p.x, p.y - (b.swims ? H * 0.45 * (b.vscaleAt ? b.vscaleAt(t) : k) : 0), p.z);   // (what swims is half in the water)
       if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t));
       if (!b.flight && b.face) turn(g, b.face(t));   // (on a slope it lies along it, and goes the way it faces)
@@ -2693,7 +2694,7 @@ export function buildCourse(c, plan) {
     c.live((t) => {
       const p = b.pos(t), v = b.vel(t), u = f1 > f0 ? clamp((t - f0) / (f1 - f0), 0, 1) : 0, f = b.face(t);
       g.position.set(p.x, p.y + q.T / 2, p.z);
-      if (b.vscale) g.scale.setScalar(1 + (b.vscale - 1) * smooth(f0, f0 + 0.6, t));
+      if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t)); else if (b.vscale) g.scale.setScalar(1 + (b.vscale - 1) * smooth(f0, f0 + 0.6, t));
       if (q.point) { const sp = Math.hypot(v.x, v.y); g.rotation.set(0, 0, sp > 0.3 ? Math.atan2(v.y, v.x) : f.dir < 0 ? Math.PI : 0); spin.rotation.x = (t - f0) * 6 * (u > 0 && u < 1 ? 1 : 0); return; }
       turn(g, f);
       // (end over end, slowly, a whole number of half turns so it comes down flat)

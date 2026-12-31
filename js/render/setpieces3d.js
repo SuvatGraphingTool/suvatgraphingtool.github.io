@@ -7,6 +7,7 @@
 
 import { riverBoat } from './models3d/roadsters.js';
 import { objectOf } from '../scene/objects.js';
+import { makeLauncher } from './launchers3d.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
@@ -123,6 +124,6 @@ export function makePieces(X) {
     return g;
   }
 
-  const make = { trebuchet, net, row, girder, slide, iceTrack, tow, winch };
+  const make = { trebuchet, net, row, girder, slide, iceTrack, tow, winch, launcher: makeLauncher({ THREE, c, group, byKey, groundAt, objects, plan }) };
   return { wings, build(list) { for (const q of list || []) make[q.kind]?.(q); } };
 }

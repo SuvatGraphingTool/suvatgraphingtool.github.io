@@ -57,8 +57,8 @@ export const REAL_SIZE = {
 };
 // (vehicles a thing let go inside comes back down onto, rather than out onto the road)
 const OPEN = /\b(magnet|electromagnet|drone|plane|aeroplane|airplane|jet(?![- ]?ski)|helicopter|balloon|crane|bird|kite|glider|parachut|cliff|tower|bridge)/i;
-const ABOARD = (is) => OPEN.test(is || '') || (FLIES.test(is || '') && !/\b(lift|elevator|cable ?car|gondola|submarine|spaceship|spacecraft|space ?ship|shuttle)\b/i.test(is || ''));   // (let go from a broomstick or a sleigh, it falls to the ground, not onto a floor)
-const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !ABOARD(is)) || /\b(lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
+const ABOARD = (is) => OPEN.test(is || '') || (FLIES.test(is || '') && !/\b((?<!(?:ski|chair|drag|button) ?-?)lift|elevator|cable ?car|gondola|submarine|spaceship|spacecraft|space ?ship|shuttle)\b/i.test(is || ''));   // (let go from a broomstick or a sleigh, it falls to the ground, not onto a floor)
+const CLOSED = (is, spot) => ((spot === 'hand' || spot === 'floor') && !ABOARD(is)) || /\b((?<!(?:ski|chair|drag|button) ?-?)lift|elevator)\b/i.test(is || '');   // (nothing dropped in a lift falls out of it)
 
 const WATERS = /\b(river|stream|brook|canal|ditch|creek|lake|pond|harbour|sea)\b/i;   // (a gap with water in it)
 /** coming down through the air under its own steady way, nothing said of when it stops: it does when it is down */

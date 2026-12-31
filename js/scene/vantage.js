@@ -90,7 +90,17 @@ const NAMED = [
 /* what hangs in the air: it is there at the height given, and what leaves it goes from underneath */
 const AFLOAT = /\b(?:helicopter|(?:hot[- ]air )?balloon|drone|quadcopter|zeppelin|airship|blimp|satellite|space ?(?:ship|craft|station)|ufo|flying saucer|(?:lunar|moon) lander|aeroplane|airplane|aircraft(?! carrier)|plane)\b/;
 /** the thing something is thrown from, or null: { name, top, rigid, parts } */
-export function vantageOf(is) {
+export function vantageOf(is, h = 0) {
+  const v = named(is); return v?.name === 'platform' && h > 1.7 ? { ...v, top: h, rigid: true, parts: scaffold(h) } : v;   // (a high one is a scaffold tower, lift upon lift — not a low one stretched)
+}
+/** a platform h up: steel poles, a lift every two metres braced corner to corner, boards on top, a rail along the back */
+function scaffold(h) {
+  const n = Math.max(1, Math.min(8, Math.round(h / 2))), d = (h - 0.08) / n, pole = '#aab2ba', X = [-0.06, -2.34], out = [box(2.4, 0.08, 1.9, -1.2, h - 0.04, 0, 'wood', '#c49a62'), ...all(4, (i) => box(2.42, 0.006, 0.02, -1.2, h + 0.001, -0.57 + i * 0.38, 'darkwood'))];
+  for (const x of X) out.push(cyl(0.035, h, x, h / 2, 0.88, 'steel', pole, Z), box(0.2, 0.03, 0.2, x, 0.015, 0.88, 'iron', undefined, Z), cyl(0.028, 1, x, h + 0.5, -0.88, 'steel', pole));
+  for (let i = 1; i <= n; i++) out.push(cyl(0.026, 2.28, -1.2, i * d - 0.03, 0.88, 'steel', pole, { rot: [0, 0, 90], mirror: 'z' }), ...X.map((x) => cyl(0.026, 1.76, x, i * d - 0.03, 0, 'steel', pole, { rot: [90, 0, 0] })), tube([[X[i % 2], (i - 1) * d + 0.1, 0.9], [X[(i + 1) % 2], i * d - 0.1, 0.9]], 0.02, 'steel', '#d8a02c', Z));
+  out.push(cyl(0.026, 2.28, -1.2, h + 1, -0.88, 'steel', pole, { rot: [0, 0, 90] }), cyl(0.026, 2.28, -1.2, h + 0.5, -0.88, 'steel', pole, { rot: [0, 0, 90] })); return out;
+}
+function named(is) {
   const w = String(is || '').toLowerCase(); if (/\b(?:diving|spring|high|dive) ?(?:board|platform)\b|\bwindow\b|\bbridge\b|\btoy\b|\bmodel\b|\bsnooker\b/.test(w)) return null;
   if (AFLOAT.test(w)) return { name: 'afloat', afloat: true, top: 1, parts: [] };
   const name = NAMED.find(([re]) => re.test(w))?.[1]; return name && V[name] ? { name, ...V[name] } : null;
