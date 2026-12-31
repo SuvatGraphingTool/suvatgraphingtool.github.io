@@ -2,7 +2,7 @@
 // algebra beside them is left alone, and a question typed on a keyboard gets the answer the same question gets set in print.
 //   node test/units.test.mjs
 import fs from 'node:fs';
-import { inUnits } from '../js/scene/units.js';
+import { inUnits, askedIn } from '../js/scene/units.js';
 import { setupFrom } from '../js/scene/setups.js';
 import { solveSketch } from '../js/scene/sketch.js';
 import { solve } from '../js/scene/ir.js';
@@ -23,4 +23,10 @@ const src = fs.readFileSync(new URL('./line.test.mjs', import.meta.url), 'utf8')
 const WAYS = { caret: [['m/s²', 'm/s^2'], ['m s⁻²', 'm s^-2'], ['m s⁻¹', 'm s^-1'], [/(?<![ckm])m\/s(?!\^|2)/g, 'ms^-1'], ['kg/m³', 'kg/m^3']], plain: [['m/s²', 'ms-2'], ['m s⁻²', 'ms-2'], ['m s⁻¹', 'ms-1'], ['m/s^2', 'ms-2'], [/(?<![ckm])m\/s(?!2)/g, 'ms-1'], ['kg/m³', 'kg/m3']], pdf: [['m/s²', 'm s–2'], ['m/s^2', 'm s–2'], [/(?<![ckm])m\/s(?!2)/g, 'm s–1']], words: [['m/s²', 'metres per second squared'], ['m/s^2', 'metres per second squared'], [/(?<![ckm])m\/s(?!2)/g, 'metres per second'], [/(\d) kg\b/g, '$1 kilograms'], [/(\d) N\b(?!\/)/g, '$1 newtons'], ['°', ' degrees']], glued: [[/(\d) (m|kg|N|s|kN|cm|km|g|J|W|kW|tonnes)\b/g, '$1$2']] };
 check('there are questions to retype', qs.length > 200, qs.length);
 for (const [way, list] of Object.entries(WAYS)) for (const q of qs) { const r = list.reduce((t, [a, b]) => t.replaceAll(a, b), q); if (r === q) continue; const x = run(q), y = run(r); check(`${way}: ${r.slice(0, 80)}`, x === y, `${x} → ${y}`); }
+// the unit the question asks for its answer in
+for (const [q, v, u, want] of [['Find her average speed in km/h.', 10, 'm s^-1', '36 km h^-1'], ['Calculate the speed in kilometres per hour.', 10, 'm s^-1', '36 km h^-1'], ['A bus moves at 20 km/h. Find its speed in m/s.', 5, 'm s^-1', null],
+  ['How far does it go, in centimetres?', 0.25, 'm', '25 cm'], ['Find the extension in cm.', 0.25, 'm', '25 cm'], ['Find the speed in cm/s.', 0.25, 'm s^-1', '25 cm s^-1'], ['Find the speed in cm s-1.', 0.25, 'm', null], ['How many minutes does it take?', 90, 's', '1.5 min'],
+  ['Find the force in kN.', 2500, 'N', '2.5 kN'], ['Find the force in MN.', 2500000, 'N', '2.5 MN'], ['Find the force in mN.', 0.0025, 'N', '2.5 mN'], ['Give the energy in kJ.', 4200, 'J', '4.2 kJ'], ['Find the mass in grams.', 0.25, 'kg', '250 g'], ['Find the tension in the rope.', 20, 'N', null],
+  ['It moves in minutes. Find the time taken.', 90, 's', null], ['Find the speed in ms-1.', 3, 's', null], ['Find the time taken (in hours).', 5400, 's', '1.5 h'], ['Find how far it falls in 3 minutes.', 90, 's', null]]) {
+  const r = askedIn(q, v, u), got = r ? `${+r.value.toPrecision(6)} ${r.unit}` : null; check(`asked in: ${q}`, got === want, `${got} not ${want}`); }
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

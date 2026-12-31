@@ -32,3 +32,21 @@ const RULES = [
 // (a momentum's unit, first: its kg would be read as a mass)
 const MOMENTUM = /(\d)\s*(?:kg|kilogram(?:me)?s?)[\s·.]*(?:met(?:re|er)s? per second|m\s*(?:\/\s*s|s\s*(?:\^?\s*\(?[-−–]\s*1\)?|⁻¹)))(?![\d^²])/gi;
 export const inUnits = (text) => RULES.reduce((t, [re, to]) => t.replace(re, to), String(text).replace(MOMENTUM, '$1 kg m/s'));
+
+/* THE UNIT AN ANSWER IS ASKED FOR IN. The engine works in metres, seconds, kilograms and newtons; "in km/h", "in centimetres" or
+   "how many minutes" is the question's own choice, and its answer is said in that as well. */
+const WANTED = [
+  [/km\s*(?:\/\s*h\b|h\s*(?:\^?[-−]1|⁻¹))|kmp?h\b|kph\b|kilomet(?:re|er)s? (?:per|an) hour/, 'm s^-1', 3.6, 'km h^-1'], [/mph\b|miles? (?:per|an) hour/, 'm s^-1', 1 / 0.44704, 'mph'],
+  [/km\s*(?:\/\s*s\b|s\s*(?:\^?[-−]1|⁻¹))|kilomet(?:re|er)s? per second/, 'm s^-1', 1e-3, 'km s^-1'], [/cm\s*(?:\/\s*s\b|s\s*(?:\^?[-−]1|⁻¹))|centimet(?:re|er)s? per second/, 'm s^-1', 100, 'cm s^-1'],
+  [/cm\b(?!\s*(?:\/|s|²|³|\^))|centimet(?:re|er)s?\b(?! per)/, 'm', 100, 'cm'], [/mm\b(?!\s*(?:\/|s|²|³|\^))|millimet(?:re|er)s?\b(?! per)/, 'm', 1000, 'mm'], [/km\b(?!\s*(?:\/|h|s|²|³|\^))|kilomet(?:re|er)s?\b(?! (?:per|an))/, 'm', 1e-3, 'km'],
+  [/minutes?\b|mins?\b/, 's', 1 / 60, 'min'], [/hours?\b/, 's', 1 / 3600, 'h'], [/milliseconds?\b|ms\b(?!\s*(?:\^|[-−⁻]))/, 's', 1000, 'ms'],
+  [/grams?\b|g\b/, 'kg', 1000, 'g'], [/tonnes?\b/, 'kg', 1e-3, 't'], [/kilonewtons?\b|kn\b/, 'N', 1e-3, 'kN'], [/(?:milli|Milli)newtons?\b|mN\b/, 'N', 1000, 'mN', ''], [/(?:mega|Mega)newtons?\b|MN\b/, 'N', 1e-6, 'MN', ''],
+  [/kilojoules?\b|kj\b/, 'J', 1e-3, 'kJ'], [/(?:mega|Mega)joules?\b|MJ\b/, 'J', 1e-6, 'MJ', ''], [/(?:milli|Milli)joules?\b|mJ\b/, 'J', 1000, 'mJ', ''], [/kilowatts?\b|kw\b/, 'W', 1e-3, 'kW'], [/kilopascals?\b|kpa\b/, 'Pa', 1e-3, 'kPa'],
+];
+/** @returns {{ value: number, unit: string } | null} the answer in the unit the question asks for, where that is not the engine's own */
+export function askedIn(text, value, unit) {
+  const t = String(text || '').replace(/[ \n\u00a0]+/g, ' '), i = t.search(/\b(?:find|calculate|what|how|determine|work out|express|give|state)\b/i); if (i < 0 || !Number.isFinite(value)) return null;
+  for (const m of t.slice(i).matchAll(/(?:\bin(?: the unit)? |\bhow many |,? ?\()(?=[a-z])/gi)) for (const [re, from, k, to, flag = 'i'] of WANTED) {
+    if (from !== unit) continue; const f = new RegExp(`^(?:${re.source})(?=[\\s.,;:?!)]|$)`, flag).exec(t.slice(i + m.index + m[0].length)); if (f) return { value: value * k, unit: to }; }
+  return null;
+}

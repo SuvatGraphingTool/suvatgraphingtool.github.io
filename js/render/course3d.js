@@ -268,6 +268,14 @@ export function buildCourse(c, plan) {
       L.brows = brows;
       L.pts = core; L.hill = true;   // (built once, however often the course is: the trees, the net and the tracks stand on this land, not on the bare line under it)
     }
+    // a river the course jumps: its banks slope down to the water, grassed, not walls of earth; the far bank at its
+    // own height (the engine's step up to the near bank's level and down again at its edge is no wall at all)
+    if (!L.snow && !L.banked) for (const g of (plan.shapes || []).filter((q) => q.piece === 'gap' && /river|stream|brook|canal|ditch/.test(q.is || '') && q.depth > 0.3)) {
+      const x0 = g.from[0], x1 = x0 + g.length, yT = g.from[1], yB = yT - g.depth, yF = Math.min(yT, along(core, x1 + 0.6));
+      const r0 = Math.min((yT - yB) * 1.15, g.length * 0.3), r1 = Math.min((yF - yB) * 1.15, g.length * 0.3);
+      core = [...core.filter((q) => q[0] < x0 - 1e-6), [x0, yT], [x0 + r0, yB], [x1 - r1, yB], [x1, yF], ...core.filter((q) => q[0] > x1 + 1e-6)];
+      L.pts = core; L.banked = true;
+    }
     const pts = [[core[0][0] - BIG, core[0][1]], ...core, [core[core.length - 1][0] + BIG, core[core.length - 1][1]]].map(([x, y]) => [x, y < 1e-6 ? -0.08 : y]);
     // rows across: close together near the motion, further apart towards the horizon
     const zF = span * 6 + 60, zB = -(span * 30 + 300), zs = [];
