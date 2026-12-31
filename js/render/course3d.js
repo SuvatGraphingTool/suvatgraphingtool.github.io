@@ -1875,13 +1875,20 @@ export function buildCourse(c, plan) {
   function kitTrain(b) {
     const k = 1.97, g = group();
     const fl = 2.7 * k, lc = locomotive(THREE, { rail: 0.34 });
-    const roll = []; g.add(flatWagon(fl, roll)); const w2 = flatWagon(fl, roll); w2.position.x = -(fl + 0.25); g.add(w2);
+    const roll = [], seats = (plan.riders || []).some((r) => r.host === b.key && r.spot === 'window'); g.add(seats ? carriage(fl, roll) : flatWagon(fl, roll)); const w2 = seats ? carriage(fl, roll) : flatWagon(fl, roll); w2.position.x = -(fl + 0.25); g.add(w2);
     lc.o.position.x = fl / 2 + 0.25 + lc.L / 2; g.add(lc.o);
     // crates on the wagon behind
-    for (const [x, z, sz] of [[-(fl + 0.25) - 1.2, -0.4, 0.9], [-(fl + 0.25) - 1.0, 0.55, 0.75], [-(fl + 0.25) + 0.4, -0.35, 0.7]]) { const cr = P.block(sz, sz, sz, 'parcel'); cr.position.set(x, 1.2, z); g.add(cr); }
+    if (!seats) for (const [x, z, sz] of [[-(fl + 0.25) - 1.2, -0.4, 0.9], [-(fl + 0.25) - 1.0, 0.55, 0.75], [-(fl + 0.25) + 0.4, -0.35, 0.7]]) { const cr = P.block(sz, sz, sz, 'parcel'); cr.position.set(x, 1.2, z); g.add(cr); }
     c.add(g);
     c.live((t) => { const p = b.pos(t), back = b.face(t).dir < 0 ? -1 : 1; g.position.set(p.x, p.y, p.z); g.rotation.y = back < 0 ? Math.PI : 0; if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t)); lc.spin(p.x * back); for (const w of roll) w.rotation.z = (-p.x * back) / 0.42; });
     return g;
+  }
+  /** A passenger carriage on the flat wagon's own frame and wheels: two colours, a row of windows on each side, a roof. */
+  function carriage(len, spin) {
+    const w = flatWagon(len, spin), W = 2.7, y0 = 1.0, lower = paint(0x1f5f4a), upper = paint(0xf1ead8), roof = matt(0xb9bec2, { roughness: 0.6 }), pane = std({ color: 0x9fc4d6, roughness: 0.08, metalness: 0.4 }), frame = paint(0x174a39);
+    w.add(at(rbox(len, 1.0, W, 0.06, lower), 0, y0 + 0.5, 0), at(rbox(len, 1.35, W - 0.04, 0.06, upper), 0, y0 + 1.6, 0), at(rbox(len + 0.1, 0.24, W - 0.1, 0.1, roof), 0, y0 + 2.36, 0));
+    const n = Math.max(2, Math.floor((len - 0.8) / 1.25)), step = (len - 0.5) / n; for (let i = 0; i < n; i++) for (const sz of [-1, 1]) { const x = -len / 2 + 0.25 + (i + 0.5) * step; w.add(at(rbox(step * 0.8, 0.86, 0.05, 0.02, frame), x, y0 + 1.56, sz * (W / 2 - 0.02)), at(rbox(step * 0.8 - 0.12, 0.74, 0.06, 0.02, pane), x, y0 + 1.56, sz * (W / 2 - 0.01))); }
+    return w;
   }
   /** A flat wagon len long: a planked deck at the 1.2 m the engine stands its rider on, low plank sides, steel stakes,
       a black underframe on two bogies whose wheels sit on the rails' heads (js: railway) and turn. */
@@ -2371,8 +2378,8 @@ export function buildCourse(c, plan) {
     for (const [dx, dz] of [[-s, -s], [s, -s], [s, s], [-s, s]]) st([xm + dx, yj, zt + dz], [xm + dx * 0.6, yj + 0.1, zc + dz * 0.5], 0.09);
     const geo = new THREE.CylinderGeometry(1, 1, 1, 8), im = new THREE.InstancedMesh(geo, yel, sticks.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0); sticks.forEach(([a, q, r], i) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), l = d.length(); im.setMatrixAt(i, M.compose(A.addScaledVector(d, 0.5), Q.setFromUnitVectors(U, d.normalize()), new THREE.Vector3(r, l, r))); }); im.castShadow = true; c.add(im);
     c.add(at(rbox(2.4, 1.6, 1.6, 0.05, matt(0x8d8f92)), xm - 5, yj - 0.9, zc), at(rbox(1.7, 1.9, 1.6, 0.1, yel), xm + 1.2, yj - 1.1, zt + 1.6), at(rbox(1.75, 0.9, 1.4, 0.05, std({ color: 0x9fc4d6, roughness: 0.1, metalness: 0.5 })), xm + 1.22, yj - 0.85, zt + 1.6));
-    const g = group(), disc = mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.32, 40), dk); disc.position.y = 0.16; g.add(disc, at(mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.18, 28), yel), 0, 0.41, 0), at(mesh(new THREE.TorusGeometry(1.1, 0.04, 8, 40).rotateX(Math.PI / 2), yel), 0, 0.2, 0));
-    const lines = []; for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.4; lines.push([[Math.cos(a) * 0.85, 0.32, Math.sin(a) * 0.85], [0, 1.9, 0], 0.028]); } const H = yj - y0 - up; for (const z of [-0.16, 0.16]) lines.push([[0, 1.95, z], [0, H, z], 0.018]);
+    const g = group(), hook = !/magnet/.test(b.noun || ''), disc = mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.32, 40), dk); disc.position.y = 0.16; if (!hook) g.add(disc, at(mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.18, 28), yel), 0, 0.41, 0), at(mesh(new THREE.TorusGeometry(1.1, 0.04, 8, 40).rotateX(Math.PI / 2), yel), 0, 0.2, 0));
+    const lines = []; if (hook) { g.add(at(rbox(0.5, 0.62, 0.34, 0.08, yel), 0, 1.45, 0), at(mesh(new THREE.TorusGeometry(0.24, 0.07, 12, 28, Math.PI * 1.5).rotateZ(-Math.PI), dk), 0, 0.82, 0), at(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 12), dk), 0, 1.12, 0)); for (const [x, z] of [[-0.9, 0.5], [0.9, 0.5], [-0.9, -0.5], [0.9, -0.5]]) lines.push([[0, 0.62, 0], [x * 0.35, -0.55, z * 0.5], 0.022]); } else for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.4; lines.push([[Math.cos(a) * 0.85, 0.32, Math.sin(a) * 0.85], [0, 1.9, 0], 0.028]); } const H = yj - y0 - up; for (const z of [-0.16, 0.16]) lines.push([[0, 1.95, z], [0, H, z], 0.018]);
     for (const [a, q, r] of lines) { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), l = d.length(), o = mesh(new THREE.CylinderGeometry(r, r, l, 8), dk); o.position.copy(A.addScaledVector(d, 0.5)); o.quaternion.setFromUnitVectors(U, d.normalize()); g.add(o); }
     g.add(at(rbox(0.3, 0.45, 0.45, 0.05, yel), 0, 2.0, 0), at(rbox(1.3, 0.3, 1.3, 0.05, dk), 0, H - 0.05, 0)); c.add(g);
     c.live((t) => { const p = b.pos(t); g.position.set(p.x, p.y + up, p.z); });
@@ -2767,7 +2774,7 @@ export function buildCourse(c, plan) {
   }
 
   function objectMover(b) {
-    if (/magnet/.test(b.noun || '') && things.length > 1 && b.pos(0).y - groundAt(b.pos(0).x) > 3) return liftMagnet(b);
+    if (/magnet|^crane$/.test(b.noun || '') && things.length > 1 && b.pos(0).y - groundAt(b.pos(0).x) > 3) return liftMagnet(b);
     const O = (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects;
     const H = b.obj.size[1], g = group(), spin = group(), body = O.build(b.obj);
     if (/helicopter|chopper/.test(b.noun || '')) rotorOn(body);
