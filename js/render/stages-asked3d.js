@@ -6,7 +6,7 @@ import { quantityText as said } from './sketch2d.js';
 import { seaAround, stick } from './stages3d.js';
 import { riverBoat } from './models3d/roadsters.js';
 
-const n3 = (x) => num(+x.toPrecision(3)), RAD = Math.PI / 180, PEOPLE = /\b(?:man|woman|boy|girl|child|person|gymnast|acrobat|climber|athlete|student)\b/, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
+const n3 = (x) => num(+(+x).toPrecision(3), 6, { trim: true }), RAD = Math.PI / 180, PEOPLE = /\b(?:man|woman|boy|girl|child|person|gymnast|acrobat|climber|athlete|student)\b/, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
 
 export function askedCourse(res, words = String(res.text || '')) {
   const v = get(res), is = res.things?.[0]?.is || 'car', id = is.replace(/ /g, '_');
@@ -702,5 +702,26 @@ export function overTableEdge({ v, like, mover, arrowAt }) {
     },
     forces: (t) => { const x = X(t), y = Y(t), g = v('g') || 9.8; return [arrowAt(x + k1 / 2 + 0.03, cy + 0.02, 1, 0, Math.min(len(T0), 0.36), '', { z: 0.08 }), arrowAt(xh, y + k2 / 2 + 0.04, 0, 1, Math.min(len(T0), 0.36), said('T', T0, 'N'), { z: 0.08 }), arrowAt(xh, y - k2 / 2, 0, -1, len(m2 * g), only(m2 * g, 'N'), { z: 0.08 }), ...(Fr > 0 ? [arrowAt(x - k1 / 2, top + 0.05, -1, 0, len(Fr), said('F', Fr, 'N'), { z: 0.08 })] : []), ...(t < tm ? [arrowAt(xh + 0.42, y + 0.18, 0, -1, 0.34, said('a', a, 'm s^-2'), { z: 0.08, hue: 'acc' })] : [])]; },
     marks: (t) => [{ x: X(t), y: cy + k1 / 2 + 0.12, z: 0.1, label: only(m1, 'kg'), bare: true, small: true }, { x: X(t) + k1 / 2 + 0.26, y: cy + 0.15, z: 0.1, label: said('T', T0, 'N'), bare: true, small: true }, { x: xh - k2 / 2 - 0.2, y: Y(t), z: 0.1, label: only(m2, 'kg'), bare: true, small: true }, ...(t >= tm - 0.02 ? [{ x: X(0) - k1 / 2 + D / 2, y: top - 0.1, z: 0.45, label: said('s', s, 'm'), bare: true }, ...(vE > 0 ? [{ x: xh + 0.45, y: Y(t), z: 0.1, label: said('v', vE, 'm s^-1'), bare: true }] : [])] : [])],
+  });
+}
+
+/* ── a pole stood up by two ropes from its top, one either side, pegged down: what the pair of them pull straight down the pole ── */
+export function guyedPole({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [F, th, R] = ['T', 'theta', 'R'].map((q) => v(q)); if (![F, th, R].every((q) => q > 0) || !(th < 89)) return null;
+  const big = /\b(?:mast|tower|aerial|flagpole)\b/.test(words), tent = /\btent\b/.test(words), H = big ? 5 : 2.1, a = th * RAD, px = Math.min(H * Math.tan(a), H * 3), al = Math.atan2(px, H), r = H * 0.014, S = H * 0.42, len = (f) => S * (0.45 + 0.75 * (f / Math.max(F, R))), tMax = 5;
+  return like('guyed', tMax, [mover('A', '', tMax, () => ({ x: 0, y: 0 }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: H / 2, r: 0.1, top: H } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -px - H * 0.14, xHi: px + H * 0.14, yLo: 0, yHi: H * 1.12 }, cam: { fit: true, frame: 1.08, yaw: 10, pitch: 6, fov: 38, lookY: 0.5, lim: 80 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), wood = big ? K.paint(0xe8e6df) : K.M.darkWood;
+      c.add(K.country(0, Math.max(26, px * 3), { back: Math.max(12, H * 2.6), trees: 30, seed: 53 }));
+      const pole = K.mesh(new THREE.CylinderGeometry(r, r * 1.25, H, 20), wood), cap = K.mesh(new THREE.SphereGeometry(r * 1.7, 20, 14), K.M.brass || K.M.steel), foot = K.mesh(new THREE.CylinderGeometry(r * 4, r * 4.6, r * 2, 24), K.M.iron); pole.position.y = H / 2; cap.position.y = H; foot.position.y = r; c.add(pole, cap, foot);
+      if (big && /flag/.test(words)) { const f = K.mesh(new THREE.PlaneGeometry(1.2, 0.7), K.matt(0xc8322c, { side: THREE.DoubleSide }), false); f.position.set(0.62, H - 0.4, -0.05); c.add(f); }
+      if (tent) { const f = figureOf(c, O, 'tent'), g = new THREE.Group(); g.add(f.o); g.position.set(px * 0.35, 0, -3.1); g.rotation.y = 0.5; c.add(g); }
+      for (const s of [-1, 1]) {
+        const cd = K.cord(big ? 0.018 : 0.012), peg = K.mesh(new THREE.CylinderGeometry(r * 0.7, r * 0.4, H * 0.1, 12), K.M.steel); cd.set({ x: 0, y: H - r, z: 0 }, { x: s * px, y: H * 0.03, z: 0 }); peg.position.set(s * px, H * 0.03, 0); peg.rotation.z = -s * 0.5; c.add(cd.o, peg);
+      }
+    },
+    forces: () => [...[-1, 1].map((s) => arrowAt(s * r, H, s * Math.sin(al), -Math.cos(al), len(F), said('T', F, 'N'), { z: 0.12 })), arrowAt(0, H * 0.96, 0, -1, len(R), said('R', R, 'N'), { z: 0.16 })],
+    marks: () => [{ x: H * 0.17 * Math.sin(al / 2) * (th > 25 ? 1 : 2.2), y: H - H * 0.17 * Math.cos(al / 2) * (th > 25 ? 1 : 2.2), z: 0.14, label: `${n3(th)}°`, small: true, bare: true }],
   });
 }

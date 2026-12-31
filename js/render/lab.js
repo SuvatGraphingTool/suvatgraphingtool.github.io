@@ -631,7 +631,8 @@ function overlay3(g, f, t, D, P, L, o) {
       // (a thing small in the picture keeps its name off to one side, a fine leader line from the name to it: nothing is
       // drawn over it, so it is seen itself)
       const rpx = Math.max(z.r * c.s, 1), small = rpx < 16;
-      if (words.length && small) {
+      if (words.length && b.below) L.add(words.join(' · '), top.x, c.y + (z.lift || 0) * c.s + 15, { color: b.second ? P.second : ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 26 });   // (what someone stands on: named under it)
+      else if (words.length && small) {
         const sx = c.x > (fw || 960) * 0.78 ? -1 : 1, lx = c.x + sx * (rpx + 26), ly = c.y - rpx - 26;
         g.save(); g.strokeStyle = b.second ? P.second : ink; g.globalAlpha = 0.85; g.lineWidth = 1.4; g.shadowColor = 'rgba(255,251,244,0.9)'; g.shadowBlur = 3;
         g.beginPath(); g.moveTo(c.x + sx * (rpx * 0.75 + 3), c.y - rpx * 0.75 - 3); g.lineTo(lx - sx * 3, ly + 5); g.stroke(); g.restore();

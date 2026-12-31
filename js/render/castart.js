@@ -52,7 +52,7 @@ export function flat(g, n, x, y, w, h, { flip = false, spin = 0, kg = null, hung
   g.restore(); return ok ? { w: L * k, h: H * k } : null;
 }
 /** the same for a stage that is already a solid one (js/render/sketch3d.js): named or not */
-export const castPlain = (words, masses) => ({ names: castFor(words, masses, can) || {}, words: String(words || '').toLowerCase(), sizeOf, figure, meet, turned });
+export const castPlain = (words, masses) => ({ names: castFor(words, masses, can) || {}, words: String(words || '').toLowerCase(), sizeOf, figure, meet, turned, legs: (n) => !!n && !!creatureOf(n) });
 /** a named thing on two strings, for the kit that balances them: the sketch's own stage (js/render/stages-more3d.js),
  *  given the kit's numbers; its angles are to the horizontal, the stage's to the vertical */
 const hung = (f, who, { like, mover }) => {
@@ -63,5 +63,5 @@ const hung = (f, who, { like, mover }) => {
 export async function castArt(words, masses) {
   const names = castFor(words, masses, can); if (!names) return null;
   if (Object.values(names).some((n) => creatureOf(n))) await prepare();
-  return { names, words: String(words || '').toLowerCase(), sizeOf, figure, flat, hoist, meet, hung, onRails, turned };
+  return { names, words: String(words || '').toLowerCase(), sizeOf, figure, flat, hoist, meet, hung, onRails, turned, legs: (n) => !!n && !!creatureOf(n) };
 }
