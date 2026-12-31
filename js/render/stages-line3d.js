@@ -38,6 +38,7 @@ export function asLine(res, words, name) {
   if (res.setup === 'upward' && /\btension\b/.test(words) && !res.as) return { ...res, as: { P: 'T' } };
   if (res.setup === 'rises') return { ...res, setup: 'upward' };
   if (res.setup === 'steady_pace' && /\b(?:digs?|digging|burrows?|burrowing|tunnels?)\b/.test(words) && /\b(?:up|upwards|down|downwards|surface|under|below|deep)\b/.test(words)) return { ...res, setup: 'burrows' };
+  if (res.setup === 'changes_by') { const slow = /\b(?:slows?|decreases?|loses?|drops?|falls?|reduces?|decelerates)\b/.test(words); return { ...res, setup: 'level', values: [{ sym: 'a', value: (slow ? -1 : 1) * of('a') }, { sym: 't', value: of('t'), given: true }] }; }
   if (res.setup === 'quickens') return { ...res, setup: 'level', as: { P: 'F' }, values: (res.values || []).map((q) => (q.sym === 'F' ? { ...q, sym: 'P' } : q)) };
   if (res.setup === 'shared_lift' && /\b(?:rotors?|propellers?|engines?|thrusters?|boosters?)\b/.test(words)) { const a = of('a') || 0, down = /\b(?:descend\w*|down|downwards|lowers|landing)\b/.test(words); return { ...res, setup: down ? 'downward' : 'upward', as: { P: 'L' }, notes: [['T', of('T'), 'N']], values: [{ sym: 'm', value: of('m'), given: true }, { sym: 'g', value: of('g') }, { sym: 'W', value: of('W') }, { sym: 'P', value: of('n') * of('T') }, { sym: 'a', value: down ? -a : a, given: true }] }; }
   if (res.setup === 'hovers') return { ...res, setup: 'upward', still: true, as: { P: 'L' }, notes: of('n') > 1 ? [['p', of('p'), 'N']] : [], values: [{ sym: 'm', value: of('m'), given: true }, { sym: 'g', value: of('g') }, { sym: 'W', value: of('W') }, { sym: 'P', value: of('L') }, { sym: 'a', value: 0 }] };
@@ -130,6 +131,8 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
     if (set === 'tilt_slip') { const L0 = reach * 0.8; at(0, 0, 0, -1, L0, 'Weight'); at(out1[0] * 0.05, out1[1] * 0.05, out1[0], out1[1], L0 * 0.85, 'R'); at(-along[0] * half, -along[1] * half, -along[0], -along[1], L0 * 0.55, 'Friction'); return q; }
     // (on the level with no friction to find, the weight and the push of the ground say nothing of the motion)
     const plain = set === 'level' && !known('F') && !(res.answers || []).some((q) => q.ask?.sym === 'N');
+    // (a slope and no mass told: the forces by their names, no size to them)
+    if (massless && (set === 'slope_down' || set === 'slope_up') && !known('P') && !known('R')) { const L0 = Math.max(reach * 0.75, 0.6); at(0, 0, 0, -1, L0, 'Weight'); at(out1[0] * up * 0.5, out1[1] * up * 0.5, out1[0], out1[1], L0 * 0.85, 'R'); if (known('F')) at(-along[0] * half * 0.9, -along[1] * half * 0.9, -along[0], -along[1], L0 * 0.6, 'Friction'); }
     if (!massless && fin(W) && !plain) at(0, 0, 0, -1, len(W), T`${n3(W)} [N]`);
     if (set === 'upward' || set === 'downward') { if (known('P')) at(0, up * 0.6, 0, 1, len(P), word('P', P)); if (known('R')) at(half * 0.6, set === 'upward' ? -up * 0.5 : up * 0.5, 0, set === 'upward' ? -1 : 1, len(R), word('R', R)); }
     else {
@@ -170,6 +173,8 @@ export function roundLevel({ res, words, things, v, like, mover, arrowAt, figure
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, noun, { kg: v('m') }), g = new THREE.Group(), k = onTable ? 0.15 / Math.max(f.h, f.L, 0.01) : strung ? clamp(0.3 / Math.max(f.h, f.L), 1, 4) : Math.min(1, (R * 0.9) / Math.max(f.L, 0.1)); f.o.scale.multiplyScalar(k); if (strung) f.o.position.y = -f.h * k * 0.5; if (airy) { const lean = new THREE.Group(); lean.add(f.o); f.o.position.y = -f.h * k * 0.5; lean.rotation.x = -0.5; g.add(lean); } else g.add(f.o);   // (what flies banks into its turn)
       c.add(g); tall = f.h * k; if (!small) c.add(K.country(0, 18, { back: 10, trees: 28, seed: 14 }));
       const ring = K.mesh(new THREE.TorusGeometry(R, onTable ? 0.004 : 0.012, 8, 120).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); ring.position.y = (y || 0.02) + (onTable ? 0.004 : 0); ring.castShadow = false; c.add(ring);
+      // (what it goes round, where that is said: a pond with its stone edge)
+      if (!small && !strung && !tied && !airy && /\b(?:pond|lake|fountain|pool)\b/.test(words)) { const pond = K.mesh(new THREE.CylinderGeometry(R * 0.78, R * 0.78, 0.03, 72), K.matt(0x6db7d6, { roughness: 0.18 })), rim = K.mesh(new THREE.TorusGeometry(R * 0.79, 0.07, 10, 72).rotateX(Math.PI / 2), K.matt(0xcfc6b4, { roughness: 1 })); pond.position.y = 0.015; rim.position.y = 0.03; c.add(pond, rim); }
       const p0 = strung ? figureOf(c, O, 'person') : null, cd = strung || tied || onTable ? K.cord(tied ? 0.012 : 0.005) : null; if (cd) c.add(cd.o); if (p0) c.add(p0.o);
       // tied to a post driven into the grass; or a peg in the middle of a polished table
       if (tied) { const post = K.mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.1, 28), K.M.darkWood); post.position.y = 0.55; c.add(post); const eye = K.mesh(new THREE.TorusGeometry(0.075, 0.014, 12, 32).rotateX(Math.PI / 2), K.M.steel || K.paint(0x6a7480)); eye.position.y = 0.72; c.add(eye); }
