@@ -67,6 +67,7 @@ const WEARS = [
   [/water-? ?skier|wakeboarder|windsurfer|kitesurfer|canoeist|kayaker|rower|jet ?skier/, { top: 0xf0902a, arm: 0x22262e, leg: 0x22262e, shin: 0x22262e, shoe: 0x22262e, vest: 0xf0902a }],
   [/monk|nun|priest|vicar|bishop/, { top: 0x5a4030, arm: 0x5a4030, leg: 0x5a4030, shin: 0x5a4030, shoe: 0x3a2a1c, robe: 0x5a4030, belt: 0xd8c89a }],
   [/teacher|manager|banker|lawyer|boss|commuter|accountant|gentleman/, { top: 0x2c3a56, arm: 0x2c3a56, leg: 0x2c3a56, shin: 0x2c3a56, shoe: 0x22201e, bib: 0xf6f6f2, tie: 0xb0242e }],
+  [/ice[- ]?skater|figure[- ]skater/, { top: 0x7a3a9a, arm: 0x7a3a9a, leg: 0x2a2440, shin: 0x2a2440, shoe: 0xf6f6f3 }],
   [/skater|skateboarder|rollerblader/, { top: 0x2f9a7a, arm: null, leg: 0x3a4a68, shin: 0x3a4a68, shoe: 0xf6f6f3, hat: 'hard', hatC: 0x22262e }],
   [/grand(?:ma|mother)|granny|nan\b/, { top: 0x9a6ab0, arm: 0x9a6ab0, leg: 0x6a5a7a, shoe: 0x4a3a34, hair: 0xe0e0dc, bun: true, skirt: 0x6a5a7a }],
   [/grand(?:pa|dad|father)|old man/, { top: 0x6a7a4a, arm: 0x6a7a4a, leg: 0x5a4a3a, shin: 0x5a4a3a, shoe: 0x3a2a20, hair: 0xe0e0dc, beard: 0xe0e0dc }],

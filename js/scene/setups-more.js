@@ -10,6 +10,7 @@ import { THIRD } from './setups-third.js';
 import { FOURTH } from './setups-fourth.js';
 import { LINES, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
+import { WORKS, journeysFrom } from './setups-work.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
@@ -209,6 +210,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
+  ...WORKS,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -256,7 +258,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, flightFrom, motionsFrom]) { const r = f(raw, taker); if (r) return r; }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, flightFrom, motionsFrom, journeysFrom]) { const r = f(raw, taker); if (r) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (!S.has.test(t) || S.not.test(t)) continue;

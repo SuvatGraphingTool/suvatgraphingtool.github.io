@@ -108,11 +108,11 @@ export function expandSetup(L) {
 const UNITS = [
   [/^(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²))/, 'acc', 1], [/^(?:km\s*\/\s*h|kmh|kph)\b/, 'speed', 1 / 3.6], [/^mph\b/, 'speed', 0.44704], [/^(?:m\s*\/\s*s|m\s*s\s*(?:\^?[-−]1|⁻¹)|metres? per second|meters? per second)/, 'speed', 1],
   [/^(?:rpm\b|rev(?:olution)?s?\s*(?:per|\/|a)\s*min)/, 'rpm', 1], [/^rev(?:olution)?s?\s*(?:per|\/|a)\s*s/, 'rpm', 60],
-  [/^rad(?:ians?)?\s*(?:\/\s*s|s\s*⁻¹|per second)/, 'omega', 1], [/^(?:N\s*\/\s*m|N\s*m\s*(?:\^?[-−]1|⁻¹))/, 'stiff', 1], [/^N\s*\/\s*kg/, 'acc', 1],
+  [/^rad(?:ians?)?\s*(?:\/\s*s|s\s*⁻¹|per second)/, 'omega', 1], [/^(?:N\s*\/\s*m|N\s*m\s*(?:\^?[-−]1|⁻¹))/, 'stiff', 1], [/^(?:N\s*m|newton[- ]met(?:re|er)s?)\b/, 'moment', 1], [/^N\s*\/\s*kg/, 'acc', 1],
   [/^(?:kg|kilograms?)\s*(?:\/\s*m|m\s*(?:\^?[-−]|⁻)|per cubic)/, 'density', 1], [/^(?:Pa|pascals?)\b/, 'pressure', 1], [/^kPa\b/, 'pressure', 1000], [/^(?:m²|m\^2|square met)/, 'area', 1], [/^cm²|^cm\^2/, 'area', 1e-4], [/^(?:Hz|hertz)\b/, 'freq', 1], [/^kJ\b/, 'energy', 1000],
   [/^(?:kg|kilograms?)\b/, 'mass', 1], [/^(?:tonnes?|t)\b/, 'mass', 1000], [/^(?:grams?|g)\b/, 'mass', 0.001], [/^(?:N\s*s|newton[- ]seconds?)\b/, 'impulse', 1], [/^(?:kN)\b/, 'force', 1000], [/^(?:N|newtons?)\b/, 'force', 1],
-  [/^(?:kW)\b/, 'power', 1000], [/^(?:W|watts?)\b/, 'power', 1], [/^(?:J|joules?)\b/, 'energy', 1], [/^(?:°|degrees?|deg)/, 'angle', 1],
-  [/^(?:cm|centimetres?)\b/, 'length', 0.01], [/^(?:mm)\b/, 'length', 0.001], [/^(?:km)\b/, 'length', 1000], [/^(?:m|metres?|meters?)\b/, 'length', 1], [/^(?:s|secs?|seconds?)\b/, 'time', 1], [/^(?:min|minutes?)\b/, 'time', 60],
+  [/^(?:m³|m\^3|cubic met)/, 'volume', 1], [/^(?:cm³|cm\^3|cc\b|cubic cent|ml\b)/, 'volume', 1e-6], [/^(?:litres?|liters?)\b/, 'volume', 1e-3], [/^MW\b/, 'power', 1e6], [/^(?:kW)\b/, 'power', 1000], [/^(?:W|watts?)\b/, 'power', 1], [/^(?:J|joules?)\b/, 'energy', 1], [/^(?:°|degrees?|deg)/, 'angle', 1],
+  [/^(?:cm|centimetres?)\b/, 'length', 0.01], [/^(?:mm)\b/, 'length', 0.001], [/^(?:km)\b/, 'length', 1000], [/^(?:m|metres?|meters?)\b/, 'length', 1], [/^(?:ms|milliseconds?)\b(?!\s*[-−⁻^])/, 'time', 1e-3], [/^(?:s|secs?|seconds?)\b/, 'time', 1], [/^(?:min|minutes?)\b/, 'time', 60],
 ];
 /** every number in the words: { v in SI, kind, pre, post }, the words either side of it */
 export function numbersOf(text) {
@@ -170,7 +170,7 @@ const RECIPES = [
     if (!/hang|suspend|equilibrium|ceiling|attached/.test(t)) return null;
     const l = q.take('length', /natural length/), x = q.take('length', /exten\w+|stretch\w*/), lambda = q.take('force', /modulus/), m = q.take('mass'); return { l, x, lambda, m, some: 3 }; }, () => ({ things: [['A', 'particle', 'string']], ask: ['x', 'lambda', 'm', 'T'] })],
   ['hanging_spring', /spring/, /released|dropped|falls|jump|speed|oscillat|slope|incline|compress|launch|fired|energy|collid|hits/, (q, t) => { if (!/hang|suspend|hung/.test(t)) return null; return { m: q.take('mass'), k: q.take('stiff'), x: q.take('length', /exten\w+|stretch\w*/), some: 2 }; }, () => ({ things: [['A', 'load', 'string']], ask: ['x', 'k', 'm', 'T'] })],
-  ['seesaw', /\b(?:see-?saw|pivot|balance[sd]?)\b/, /uniform|\bplank\b.*mass|\bbeam\b.*mass|third|accelerat|heavy (?:plank|beam)/, (q, t) => {
+  ['seesaw', /\b(?:see-?saw|pivot|balance[sd]?)\b/, /uniform|\bmark\b|\bplank\b.*mass|\bbeam\b.*mass|third|accelerat|heavy (?:plank|beam)/, (q, t) => {
     const w = q.count('force') === 2 ? 'force' : q.count('mass') === 2 ? 'mass' : null; if (!w || q.count('length') !== 1) return null;
     // (whose distance is given: the one it comes after)
     const at = t.search(/\d[\d.]*\s*(?:m|cm|metres?|meters?)\b(?!\s*\/)/), ws = [...t.matchAll(/\d[\d.]*\s*(?:n\b|newtons?|kg)/g)].map((m) => m.index), second = ws[1] < at && ws.length === 2;
@@ -214,7 +214,7 @@ function friction(q, t) { const mu = q.take(null, /friction|μ|\bmu\b/); return 
 const SAY = { a: 'acceleration', T: 'tension', T1: 'tension in the first rope', T2: 'tension in the second rope', F: 'friction', N: 'push of the wall', R: 'push of the ground', mu: 'coefficient of friction', theta: 'angle', v: 'speed', r: 'radius', omega: 'angular speed', period: 'time for one turn', x: 'extension', lambda: 'modulus of elasticity', k: 'stiffness', m: 'mass', d2: 'distance of the second from the pivot', P: 'power', W: 'work done', u: 'speed at the bottom', R1: 'reaction at the first support', R2: 'reaction at the second support', alpha: 'angle to the first force', phi: 'angle between the forces', u1: 'speed of the first', u2: 'speed of the second', D: 'driving force' };
 const UNIT = { u: 'm s^-1', u1: 'm s^-1', u2: 'm s^-1', alpha: '°', phi: '°', x1: 'm', x2: 'm', x3: 'm', M: 'kg', a: 'm s^-2', T: 'N', T1: 'N', T2: 'N', F: 'N', N: 'N', R: 'N', R1: 'N', R2: 'N', D: 'N', mu: '', theta: '°', theta1: '°', theta2: '°', v: 'm s^-1', r: 'm', L: 'm', l: 'm', x: 'm', omega: 'rad s^-1', period: 's', lambda: 'N', k: 'N m^-1', m: 'kg', m1: 'kg', m2: 'kg', d1: 'm', d2: 'm', F1: 'N', F2: 'N', P: 'W', h: 'm', t: 's', g: 'm s^-2' };
 /** how a question asks for each */
-const ASKS = { a: /accelerat/, T: /\btension|\bpull in|force in the (?:tow|string|rope|cable)/, F: /friction(?:al)? force|\bfriction\b(?! is)/, N: /(?:wall)[^.]*(?:reaction|force)|(?:reaction|force)[^.]*wall/, R: /(?:reaction|normal|push)[^.]*(?:ground|floor)/, mu: /coefficient|\bmu\b|μ/, theta: /\bangle\b/, v: /\bspeed\b|how fast/, r: /\bradius\b/, omega: /angular (?:speed|velocity)/, period: /\bperiod\b|one (?:complete )?(?:revolution|turn|circle)/, x: /extension|stretch|extend/, lambda: /modulus/, k: /stiffness|spring constant/, m: /\bmass\b/, P: /\bpower\b/, W: /\bwork\b/ };
+const ASKS = { a: /accelerat/, T: /\btension|\bpull in|force in the (?:tow|string|rope|cable)/, F: /friction(?:al)? force|\bfriction\b(?! is)/, N: /(?:wall)[^.]*(?:reaction|force)|(?:reaction|force)[^.]*wall/, R: /(?:reaction|normal|push)[^.]*(?:ground|floor)|normal (?:contact )?(?:reaction|force)|\breaction\b/, mu: /coefficient|\bmu\b|μ/, theta: /\bangle\b/, v: /\bspeed\b|how fast/, r: /\bradius\b/, omega: /angular (?:speed|velocity)/, period: /\bperiod\b|one (?:complete )?(?:revolution|turn|circle)/, x: /extension|stretch|extend/, lambda: /modulus/, k: /stiffness|spring constant/, m: /\bmass\b/, P: /\bpower\b/, W: /\bwork\b/ };
 const LAST = (t) => { const s = t.split(/(?<=[.?!])\s+/).filter((x) => /\b(?:find|calculate|work out|determine|what|how|show|state)\b/.test(x)); return s.length ? s.join(' ') : t; };
 
 /**
@@ -226,6 +226,11 @@ export function setupFrom(words) {
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b[^.]*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
   // (g said in the question is g, and no one else's number)
   let g = 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
+  // (6.4 × 10²³ is one number, not two)
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'; const plain = rest.replace(/(\d+(?:\.\d+)?)\s*(?:×|x|\*)\s*10\s*(?:\^?\s*\(?([-−]?\d{1,2})\)?(?!\d)|(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,2}))/g, (m, a, n, s) => { const k = n != null ? +n.replace('−', '-') : +[...s].map((c) => (c === '⁻' ? '-' : SUP.indexOf(c))).join(''), x = +a * 10 ** k; return Math.abs(k) > 30 ? m : k < 0 ? x.toFixed(Math.min(20, -k + 6)).replace(/0+$/, '') : BigInt(Math.round(x)).toString(); });
+  return fromPlain(plain, g);
+}
+function fromPlain(rest, g) {
   const t = rest.toLowerCase();
   for (const [name, has, not, readIt, show] of RECIPES) {
     if (!has.test(t) || not.test(t)) continue;

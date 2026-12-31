@@ -1043,7 +1043,7 @@ function overScene(g, t, o, plan, bodies) {
   // a vehicle speeding up (a take-off run, a car pulling away): the engine's acceleration as an arrow from its nose, the
   // way it goes, in the acceleration's colour and dashed (it is along the ground), its value on it
   for (const b of bodies) {
-    const a = b.accelAt?.(t); if (!fin(a) || !o.arrow || o.done) continue;
+    const a = b.accelAt?.(t); if (!fin(a) || Math.abs(a) < 5e-3 || !o.arrow || o.done) continue;
     const z = D.sizeOf ? D.sizeOf(b) : { lift: 0 }, p = b.pos(t), v = b.vel(t), k = Math.hypot(v.x, v.y) > 0.1 ? Math.sign(v.x || 1) : 1;
     const c0 = at(p.x + (z.dx || 0), p.y + (z.lift || 0), p.z || 0), c1 = at(p.x + (z.dx || 0) + k * 4, p.y + (z.lift || 0), p.z || 0);
     if (!c0.seen || !c1.seen) continue;
