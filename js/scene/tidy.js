@@ -31,6 +31,20 @@ export function oneUnit(s, all = false) {
   if (all) t = t.replace(new RegExp(`${N1}kN${END}`, 'g'), (m, x) => `${put(x * 1000)} N`);
   return t;
 }
+/** the same words however they are written: a unit by its sign, one word for "find", a stop at the end, and nothing that is only scenery */
+const TIDE = /\b(?:smooth|rough|light|uniform|friction\w*|resist\w*|rest|stop\w*|start\w*|begins?|move\w*|moving|slid\w*|roll\w*|fall\w*|drop\w*|catch\w*|miss\w*|hits?|land\w*|collid\w*|stick\w*|join\w*|together|apart|string|rope|cable|wire|chain|spring|pulley|slope|hill|ramp|incline\w*|floor|ground|table|wall|water|air|wind|gravity|ignore\w*|neglect\w*|negligible|steady|constant|equal|same|opposite|direction|towards|away|north|south|east|west|up|down|upwards|downwards|vertical\w*|horizontal\w*|straight|level|speed|velocity|accelerat\w*|decelerat\w*|brak\w*|force|mass|weigh\w*|tension|energy|power|work|height|distance|time|balance\w*|equilibrium|first|second|half|twice|double|both|each|no|not|never|then|after|before|when|until|while|engine|full|empty|closed|open)\b/i;
+function noScenery(s) {
+  const p = parts(s); if (p.length < 2) return s; const kept = p.filter((q, i) => { if ((!/^It /.test(q) && /^(?:It|Its|He|His|She|Her|They|Their)\b/.test(p[i + 1] || '')) || /\d|\?/.test(q) || ASKS.test(q) || TIDE.test(q)) return true; if (/^(?:It is|It was|The weather is|The sun) /.test(q) && !/^It is (?:an?|the) [a-z]+ (?:of|that|which)/.test(q)) return !/\b(?:day|night|morning|afternoon|evening|sunny|weather|warm|cold|raining|shining|summer|winter|spring|autumn)\b/.test(q);
+    // (somebody spoken of here and never again)
+    const rest = p.filter((x, j) => j !== i).join(' ').toLowerCase(), who = q.toLowerCase().match(/[a-z]{3,}/g) || []; return /\b(?:it|he|she|they|his|her|its|their|them|him)\b/i.test(q) || who.some((w) => !/^(?:the|and|for|with|from|has|was|are|his|her|its|this|that|very|into|out|who)$/.test(w) && new RegExp(`\\b${w}`).test(rest)); });
+  return kept.length && kept.length < p.length ? kept.join(' ') : s;
+}
+function oneWay(s) {
+  let t = s.replace(/(\d) ?(?:metres?|meters?)\b(?! ?(?:per|\/|squared|cubed))/g, '$1 m').replace(/(\d) ?(?:seconds?|secs?)\b(?! ?(?:per|\/|later than))/g, '$1 s').replace(/(\d) ?(?:kilograms?|kilos?)\b(?! ?(?:per|\/))/g, '$1 kg').replace(/(\d) ?(?:Newtons?|newtons?)\b(?! ?(?:per|\/|m))/g, '$1 N')
+    .replace(/(^|[.?!:;,] |\band )(?:Please )?(?:Work out|Calculate|Determine|Compute|Deduce)\b(?! (?:whether|if))/g, '$1Find').replace(/(^|[.?!:;,] |\band )(?:please )?(?:work out|calculate|determine|compute)\b(?! (?:whether|if))/g, '$1find');
+  if (!/[.?!]$/.test(t)) { const last = parts(t).at(-1); t += /^(?:what|how|where|when|which|does|do|is|will|can|with what|at what|by how|through what|for how|in what|on what|after how)\b/i.test(last) ? '?' : '.'; }
+  return t;
+}
 /** { text, g }: the words made plain, and the g they give (null where they give none in a sentence of its own) */
 export function tidied(words) {
   // (gravity on two worlds: each its own, and neither the g of the whole question)
@@ -39,5 +53,5 @@ export function tidied(words) {
   for (const re of FORMAT) s = s.replace(re, (m, lead) => (/[.?!]/.test(lead) ? lead.trim() + ' ' : '')); s = s.replace(INLINE, '');
   s = s.replace(GRAVITY, (m, lead, v) => { g = +v; return lead.trim() ? `${lead.trim()} ` : ''; });
   s = s.replace(/\s+([.?,])/g, '$1').replace(/\?\s*\.(?!\.)/g, '?').replace(/([^.])\.\s+\.(?!\.)/g, '$1.').replace(/\s+/g, ' ').trim();
-  return { text: oneUnit(storyFirst(s)), g };
+  return { text: oneUnit(storyFirst(noScenery(oneWay(s)))), g };
 }

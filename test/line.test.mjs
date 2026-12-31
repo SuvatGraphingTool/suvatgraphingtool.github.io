@@ -2210,6 +2210,18 @@ const ASKED = [
   ["A particle P of mass 5 kg is held at rest on a rough plane inclined at 30° to the horizontal by a force acting up the line of greatest slope. The coefficient of friction is 0.2. Find the smallest value of the force.", 'hold_on_slope', [16.01295, 42.43524, 8.487049]],
   ["Weights of 6 N and 4 N balance on a ruler either side of a pivot. The 6 N weight is 20 cm from the pivot. How far is the 4 N weight from the pivot?", 'seesaw', 0.3],
   ["Weights of 6 N and 4 N balance on a ruler either side of a pivot. The 4 N weight is 30 cm from the pivot. How far is the 6 N weight from the pivot?", 'seesaw', 0.2],
+  ["A golf ball of mass 0.05 kg is at rest on a tee. It is struck and moves off at 60 m/s. The club is in contact with it for 0.001 s. Find the average force on the ball.", 'struck_off', 3000],
+  ["A stationary hockey ball of mass 0.16 kg is hit and moves away at 25 m/s. The contact lasts 0.01 s. Find the average force on the ball.", 'struck_off', 400],
+  ["A football of mass 0.45 kg is stationary. A player kicks it and it moves at 20 m/s. The boot is in contact with the ball for 0.03 s. Calculate the average force on the ball.", 'struck_off', 300],
+  ["A tennis ball of mass 0.06 kg moving at 25 m/s is hit by a racket and brought to rest in 0.02 s. Find the average force.", 'average_force', 75],
+  ["A ball of mass 0.5 kg travelling at 12 m/s hits a wall and comes to rest in 0.1 s. Find the average force on the ball.", 'average_force', 60],
+  ["A snooker ball of mass 0.17 kg is at rest. It is hit by the cue and moves off at 3 m/s. The cue is in contact for 0.005 s. Find the impulse on the ball and the average force.", 'struck_off', [102, 0.51]],
+  ["A motorboat of mass 1200 kg tows a water skier of mass 80 kg. The driving force is 2000 N. There is a resistance of 100 N on the skier and 500 N on the motorboat. Find the tension in the rope.", 'tow', 187.5],
+  ["A husky of mass 30 kg pulls a sledge of mass 20 kg across level snow. The husky's driving force is 100 N. The resistances are 10 N on the husky and 15 N on the sledge. Find the tension in the rope.", 'tow', 45],
+  ["A robot of mass 80 kg tows a wagon of mass 40 kg. The driving force is 90 N. There is a resistance of 12 N on the wagon and 18 N on the robot. Find the tension in the rope.", 'tow', 32],
+  ["An elephant of mass 4000 kg pulls a cart of mass 800 kg. The driving force is 3000 N. The resistances are 300 N on the elephant and 300 N on the cart. Find the tension in the chain.", 'tow', 700],
+  ["A tank of mass 1200 kg tows a trailer of mass 800 kg. The driving force is 2000 N. There is a resistance of 300 N on the trailer and 500 N on the tank. Find the tension in the tow bar.", 'tow', 780],
+  ["On a smooth floor a robot of mass 45 kg pushes a crate of mass 90 kg with a force of 270 N. Find the acceleration of the crate.", 'level', 3],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;

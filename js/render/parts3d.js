@@ -354,10 +354,16 @@ export function makeParts(THREE, tex, TEX) {
   }
 
   /** Grass and its trees around a place outdoors (kept back from the motion), and low hills behind. */
-  function country(cx, span, { seed = 3, back = 14, trees = 22 } = {}) {
+  function country(cx, span, { seed = 3, back = 14, trees = 22, winter = false } = {}) {
     const g = new THREE.Group(), r = rngOf(seed), m4 = new THREE.Matrix4(), I = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
     const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.22, 1, 7).translate(0, 0.5, 0), std({ color: 0x5f4430, roughness: 1 }), trees);
     const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), std({ color: 0xffffff, roughness: 1, flatShading: true }), trees * 3);
+    // (in winter: firs, their boughs in tiers with the snow lying on them)
+    if (winter) {
+      const cone = new THREE.ConeGeometry(1, 1, 9), firs = new THREE.InstancedMesh(cone, std({ color: 0x2f5a4c, roughness: 1, flatShading: true }), trees * 3), caps = new THREE.InstancedMesh(cone, std({ color: 0xf6fafd, roughness: 1, flatShading: true }), trees * 3), T3 = [[1.05, 1.3, 1.1], [0.82, 1.15, 1.85], [0.55, 1, 2.55]];
+      for (let i = 0; i < trees; i++) { const x = cx + (r() - 0.5) * span * 3.2, z = -(back + r() * span * 1.6), k = 1.4 + r() * 1.3, turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6); trunks.setMatrixAt(i, m4.compose(V.set(x, 0, z), I, S.set(0.6 * k, 0.7 * k, 0.6 * k))); T3.forEach(([w, h, y], j) => { firs.setMatrixAt(i * 3 + j, m4.compose(V.set(x, y * k, z), turn, S.set(w * k, h * k, w * k))); caps.setMatrixAt(i * 3 + j, m4.compose(V.set(x, (y + h * 0.27 + 0.01 * j) * k, z), turn, S.set(w * 0.62 * k, h * 0.55 * k, w * 0.62 * k))); }); }
+      trunks.castShadow = firs.castShadow = true; g.add(trunks, firs, caps); return g;
+    }
     for (let i = 0; i < trees; i++) {
       const x = cx + (r() - 0.5) * span * 3.2, z = -(back + r() * span * 1.6), big = 2.2 + r() * 2.4;
       trunks.setMatrixAt(i, m4.compose(V.set(x, 0, z), I, S.set(1, big * 0.9, 1)));
