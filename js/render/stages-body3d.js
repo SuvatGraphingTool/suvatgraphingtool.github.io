@@ -192,7 +192,7 @@ export function tugOfWar({ v, like, mover, arrowAt, figureOf, makeObjects }) {
       const team = []; for (const s of [1, -1]) for (let i = 0; i < n; i++) { const p = figureOf(c, O, 'person'), g = new THREE.Group(); if (s < 0) p.o.traverse?.((q) => { if (q.material?.color?.getHex?.() === 0xd6262b) { q.material = q.material.clone(); q.material.color.set(0x2456c0); } }); g.add(p.o); g.rotation.y = s > 0 ? Math.PI : 0; c.add(g); team.push({ p, g, s, x0: s * (1.0 + i * 0.95), z: i % 2 ? 0.14 : -0.14 }); }
       c.live((t, d, now) => { all.position.x = x(t); for (const q of team) { q.g.position.set(q.x0 + x(t), 0, q.z); const st = 0.12 * Math.sin(9 * x(t) + q.x0 * 3); q.p.live({ act: 'stand', now, pose: { sN: 1.05, sF: 1.2, eN: 0.3, eF: 0.15, aN: 0.03, aF: 0.03, lean: q.s > 0 ? 0.42 : 0.34, hN: 0.75 + st, hF: 0.35 - st, kN: 0.3, kF: 0.5, head: -0.1 } }); } });
     },
-    forces: (t) => [arrowAt(x(t) + 0.12, y + 0.45, 1, 0, 0.5 + (0.9 * P) / big, T`${n3(P)} [N]`, { z: 0.3 }), arrowAt(x(t) - 0.12, y + 0.45, -1, 0, 0.5 + (0.9 * Q) / big, T`${n3(Q)} [N]`, { z: 0.3 }), arrowAt(x(t) - 0.3, y + 1.0, 1, 0, 0.7, said('a', a, 'm s^-2'), { z: 0.3, hue: 'acc' })], marks: () => [],
+    forces: (t) => [arrowAt(x(t) + 0.12, y + 0.45, 1, 0, 0.5 + (0.9 * P) / big, T`${n3(P)} [N]`, { z: 0.3 }), arrowAt(x(t) - 0.12, y + 0.45, -1, 0, 0.5 + (0.9 * Q) / big, T`${n3(Q)} [N]`, { z: 0.3 }), ...(v('quiet') ? [] : [arrowAt(x(t) - 0.3, y + 1.0, 1, 0, 0.7, said('a', a, 'm s^-2'), { z: 0.3, hue: 'acc' })])], marks: () => [],
   });
 }
 

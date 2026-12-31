@@ -24,7 +24,7 @@ export const THIRD = {
     read: ({ q, t, raw }) => {
       if (q.count('mass') !== 2) return null; const M = at(t, /\d[\d.,]*\s*(?:kg|kilograms?|g|grams?|tonnes?)\b/g), V = at(t, /\d[\d.]*\s*(?:m\s*\/\s*s|m\s*s\s*(?:\^?-1|⁻¹)|km\s*\/\s*h|mph)/g), m1 = q.take('mass'), m2 = q.take('mass'), e = q.take(null, /restitution/), hit = t.search(/\b(?:collid\w*|collision|hits?|strikes?|knocks? into|bumps? into|runs? into|crashes? into|slides? into|impact)\b/);
       // (called by a letter: "particle A of mass 2 kg", "P and Q have masses …")
-      const by = (i) => raw.slice(Math.max(0, i - 40), i).match(/\b(?:[B-Z]|A(?= (?:of|has|with|and|is)\b|,))(?![\w’'])/g)?.at(-1), pair = /\b([A-Z]) and ([A-Z])\b[^.]*\bmass(?:es)?\b/.exec(raw), l0 = pair ? pair[1] : by(M[0]), l1 = pair ? pair[2] : by(M[1]);
+      const by = (i) => raw.slice(Math.max(0, i - 40), i).match(/\b(?:[B-Z]|A(?= (?:of|has|with|and|is)\b|,))(?![\w’'])/g)?.at(-1), pair = /\b([A-Z]) and ([A-Z])\b(?:[^.]|[.](?=[0-9]))*\bmass(?:es)?\b/.exec(raw), l0 = pair ? pair[1] : by(M[0]), l1 = pair ? pair[2] : by(M[1]);
       const speeds = V.map((i) => ({ i, v: q.take('speed') })), rest = STILL.test(t);
       // a speed after the word that says "after" is one after the collision; the rest are before it
       const cut = (() => { const w = /[.;,]\s*(?:immediately |just )?after (?:the|their|this) (?:collision|impact)/.exec(t); if (w) return w.index; const m = /[.;,]\s*(?:immediately |just )?(?:after|as a result|following)|\b(?:rebounds?|bounces? back|then moves?|moves? off|recoils?)\b/.exec(t.slice(Math.max(0, hit))); return m ? Math.max(0, hit) + m.index : Infinity; })();

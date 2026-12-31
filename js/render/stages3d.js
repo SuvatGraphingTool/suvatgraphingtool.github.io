@@ -168,7 +168,7 @@ const e0 = (q) => q;
 
 /* ── under an open parachute, coming down at a steady speed: what the air pushes up is what it weighs ── */
 export function steadyFall({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  if (!/parachut/.test(words) || /unopened|before .{0,30}opens|free ?fall/.test(words)) return null; const W = v('W'), D = v('D'); if (!(W > 0) || !(D > 0)) return null;
+  if (!/parachut/.test(words) || /unopened|before .{0,30}opens|free ?fall/.test(words)) return null; const W = v('W'), D = v('D'); if (!(W > 0) || !(D > 0)) return null; const big = Math.max(W, D), a = v('a') || 0;
   const y0 = 30, rate = 0.55, tMax = 6, y = (t) => y0 - rate * clamp(t, 0, tMax), sway = (t) => 0.05 * Math.sin(t * 1.1);
   return like('steady_fall', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: -1 }), { size: { lift: 0.9, r: 1, top: 8.6 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.6, xHi: 4.6, yLo: y0 - rate * tMax - 2.6, yHi: y0 + 10.2 }, cam: { fit: true, frame: 1.04, yaw: 24, pitch: 5, fov: 40, lookY: 0.5, lim: 70 },
@@ -177,7 +177,7 @@ export function steadyFall({ words, v, like, mover, arrowAt, figureOf, makeObjec
       const pack = K.rounded(0.2, 0.46, 0.34, 0.05, K.matt(0x2b3037)); pack.position.set(-0.17, 1.2, 0); g.add(pack);
       c.live((t, done, now) => { g.position.set(0, y(t), 0); g.rotation.z = sway(t); f.live?.({ act: 'stand', now, pose: { lean: 0.02, sN: 2.75, sF: 2.75, eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: 0.18, hF: -0.05, kN: 0.35, kF: 0.25, fN: 0.4, fF: 0.4, head: 0 } }); });
     },
-    forces: (t) => [arrowAt(0, y(t) + 8.5, 0, 1, 1.5, quantityText('D', D, 'N'), { z: 0 }), arrowAt(0, y(t) - 0.1, 0, -1, 1.5, quantityText('W', W, 'N'), { z: 0 })],
+    forces: (t) => [arrowAt(0, y(t) + 8.5, 0, 1, (1.5 * D) / big, quantityText('D', D, 'N'), { z: 0 }), arrowAt(0, y(t) - 0.1, 0, -1, (1.5 * W) / big, quantityText('W', W, 'N'), { z: 0 }), ...(Math.abs(a) > 1e-9 ? [arrowAt(1.6, y(t) + 0.7, 0, -Math.sign(a), 1.1, quantityText('a', Math.abs(a), 'm s^-2'), { z: 0, hue: 'acc' })] : [])],
     marks: (t) => (v('m') > 0 ? [{ x: 0.7, y: y(t) + 0.9, z: 0, label: T`${n3(v('m'))} [kg]`, small: true }] : []),
   });
 }

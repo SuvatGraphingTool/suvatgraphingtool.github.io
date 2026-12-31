@@ -157,7 +157,7 @@ const WHICH = [
   [/^(knight|jockey|cowboy|cowgirl|rider|horse ?rider|horsem[ae]n|horsewom[ae]n|highwaym[ae]n|cavalry\w*|polo player|showjumper)s?$/, /\bhorse(?:back|s)?\b|\bpon(?:y|ies)\b|gallop|joust|canter/, 'horse'],
   [/^(genie|aladdin|jasmine|djinn|magician|wizard|prince|princess|person|man|woman|boy|girl)$/, /\b(magic|flying) carpet\b/, 'genie on a carpet'],
   [/^(witch|wizard|warlock|sorcerer|sorceress|magician)$/, /broom/, 'witch'],
-  [/^(trolley|cart)$/, /shop|supermarket|grocer|car ?park|aisle|checkout/, 'shopping trolley'], [/^(trolley|cart)$/, /./, 'dynamics trolley'],
+  [/^(trolley|cart)$/, /shop|supermarket|grocer|car ?park|aisle|checkout|push(?:es|ed|ing)? (?:a|the|his|her) (?:loaded |full |heavy )?(?:trolley|cart)\b(?![^]*\b(?:runway|laboratory|track|collid|plunger))/, 'shopping trolley'], [/^(trolley|cart)$/, /./, 'dynamics trolley'],
   [/^(car|cart|carriage|train|truck|roller ?coaster)$/, /roller ?coaster|big dipper|theme park|fairground/, 'roller coaster car'],
 ];
 const RIDES = { cyclist: 'bicycle', 'bike rider': 'bicycle', skateboarder: 'skateboard' };

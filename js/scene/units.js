@@ -29,4 +29,6 @@ const RULES = [
 ];
 
 /** the words, every unit after a number in the one spelling */
-export const inUnits = (text) => RULES.reduce((t, [re, to]) => t.replace(re, to), String(text));
+// (a momentum's unit, first: its kg would be read as a mass)
+const MOMENTUM = /(\d)\s*(?:kg|kilogram(?:me)?s?)[\s·.]*(?:met(?:re|er)s? per second|m\s*(?:\/\s*s|s\s*(?:\^?\s*\(?[-−–]\s*1\)?|⁻¹)))(?![\d^²])/gi;
+export const inUnits = (text) => RULES.reduce((t, [re, to]) => t.replace(re, to), String(text).replace(MOMENTUM, '$1 kg m/s'));
