@@ -34,7 +34,8 @@ export function pictured(phrase, can) {
 
 /** every mass the words give, with what it is the mass of */
 export function castOf(words, can) {
-  const t = String(words || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' '), out = [];
+  // ("weighs 40 N" names it as well as its mass would)
+  const t = String(words || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/\b(?:weighs|weighing|of weight|has (?:a )?weight(?: of)?|with weight) ([\d.]+) ?n\b/g, (m, x) => `of mass ${+x / 9.8} kg`), out = [];
   const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hits?|strikes?|collides?|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|thrown|kicked|rolled|rolling|flying|coming|catches|catching|initially|going|drifting|floating|running|runs?|climbs?|sliding|slides?|jumps?|leaps?|steps?|dives?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
   const nameBefore = (i) => {
     // "… a monkey of mass", "the safe has a mass of", "the monkey's mass is", "a monkey, mass": what is left once the mass is taken off the end

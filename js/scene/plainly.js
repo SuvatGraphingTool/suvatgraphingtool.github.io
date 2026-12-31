@@ -34,6 +34,7 @@ export function plainly(s0) {
   // "goes from 0 to 280 m/s over 400 m": from rest
   s = s.replace(/\b(?:goes|accelerates|speeds up|gets|races|shoots) from (?:0|zero)(?: ?m\/s)? to ([\d.]+ ?(?:m\/s|km\/h|mph)) (?:over|in) (?:a distance of )?([\d.]+ ?k?m)\b(?!\/|ph)/gi, 'accelerates from rest to $1 over a distance of $2');
   s = s.replace(/\b(?:accidentally|suddenly|by accident|carelessly|unfortunately),? ?/gi, '');
+  s = s.replace(/\b(is|are) (?:launched|fired|shot|thrown|projected) vertically(?! (?:up|down))\b/gi, (m, b) => `${m} upwards`);
   // a rocket on its own goes up; "rises from rest, reaching 30 m/s after 60 m"
   s = s.replace(/\b(rocket|space ?ship|shuttle) (?:accelerates|speeds up) from rest\b(?!(?:[^.]|[.](?=[0-9]))*\b(?:horizontal|level|deep space)\w*)/gi, '$1 accelerates vertically upwards from rest').replace(/\b(?:rises|climbs|soars) from rest,? (?:and reaches|reaching) (?:a speed of )?([\d.]+ ?m\/s) (?:after|over|in) ([\d.]+ ?m)\b(?!\/)/gi, 'accelerates vertically upwards from rest to $1 over a distance of $2');
   // "A boy stands on a skateboard of mass 2 kg. He jumps off at 1 m/s."; "A raft has a man on it. He dives off …"
