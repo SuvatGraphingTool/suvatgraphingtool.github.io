@@ -118,7 +118,7 @@ export function render(canvas, cam, o) {
     VIEW[f.wonder].flat(g, f, t, { X, Y, k, w, h, P, armed, done, held: !!rig.drag, now: now() }); dark = true;
   }
   rig.inv = inv;
-  const S = { at, w, h, P, L, armed, done, since, phone, flat: !D, held: !!rig.drag, now: now(), ink: '#ffffff', arrow, num, T, FONT: FONT(), noteMover: rig.rest ? () => {} : noteMover, HUD, cardX: (W, left = null) => (!card ? -9999 : left !== null && !phone ? left : w - W - (phone ? 10 : 16)) };
+  const S = { at, w, h, P, L, armed, done, since, phone, flat: !D, held: !!rig.drag, now: now(), ink: '#ffffff', FORCE: '#bef264', arrow, num, T, FONT: FONT(), noteMover: rig.rest ? () => {} : noteMover, HUD, cardX: (W, left = null) => (!card ? -9999 : left !== null && !phone ? left : w - W - (phone ? 10 : 16)) };
   VIEW[f.wonder].over(g, f, t, S);
 
   // ── what the student takes hold of: a ring that breathes on it, until it is taken

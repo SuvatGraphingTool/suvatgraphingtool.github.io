@@ -2,7 +2,7 @@ import { TAU, yard, person2d } from './parts.js';
 
 /* ── the race down a ramp ──────────────────────────────────────────────── */
 export const box = () => ({ x0: -4.6, x1: 1.35, y0: -0.05, y1: 2.5 });
-const LIFT = 0.10, LANE = { marble: 0.405, ball: 0.135, log: -0.135, hoop: -0.405 };
+const LIFT = 0.10, LANE = { marble: 0.57, ball: 0.19, log: -0.19, hoop: -0.57 };
 const place = (f, d, n = 0) => { const th = (f.th * Math.PI) / 180, c = Math.cos(th), s = Math.sin(th); return d <= f.L ? [-(f.L - d) * c + n * s, LIFT + (f.L - d) * s + n * c] : [d - f.L, LIFT + n]; };
 export function flat(g, f, t, S) {
   yard(g, S, 'stores'); const { X, Y, k, armed } = S, go = armed ? 0 : t, P = (d, n) => { const p = place(f, d, n); return [X(p[0]), Y(p[1])]; }, top = place(f, 0.185, 0.25), op = f.gate(go);
@@ -21,7 +21,7 @@ export function over(g, f, t, S) {
   g.font = `600 13px ${S.FONT}`; g.fillStyle = P.vel; g.fillText('along', bx, y + H - 14); g.fillStyle = '#ffc64a'; g.textAlign = 'right'; g.fillText('turning', bx + bw, y + H - 14); g.restore(); L.reserve({ x, y, w: W, h: H });
   if (armed) { for (const b of f.lanes) { const p = place(f, b.s(0), 2 * b.R), q = at(p[0], p[1], S.flat ? 0 : LANE[b.key]); if (q.seen && !S.flat && !phone) { const i = f.lanes.indexOf(b), lx = q.x + [84, 92, 104, 116][i], ly = at(...place(f, 0.2, 0.2), 0).y + [40, 12, -16, -44][i]; g.save(); g.lineCap = 'round'; for (const [cc, lw] of [['rgba(0,0,0,0.6)', 6], [gold, 2.4]]) { g.strokeStyle = cc; g.lineWidth = lw; g.beginPath(); g.moveTo(q.x + 6, q.y + 6); g.lineTo(lx - 5, ly); g.stroke(); } g.restore(); L.add(b.name, lx, ly, { color: '#ffffff', size: 14, weight: 700, align: 'left', pri: 9, maxPush: 26 }); } } return; }
   // a line across the lanes through the first of them: the other one's nose is on it too
-  if (!S.flat && c > 0.3) { const n = place(f, f.lanes[1].s(go), 0.004), p = at(n[0], n[1], 0.54), q = at(n[0], n[1], -0.54); g.save(); g.lineCap = 'round'; for (const [cc, lw] of [['rgba(0,0,0,0.4)', 5], [gold, 2.6]]) { g.strokeStyle = cc; g.lineWidth = lw; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); }
+  if (!S.flat && c > 0.3) { const n = place(f, f.lanes[1].s(go), 0.004), p = at(n[0], n[1], 0.76), q = at(n[0], n[1], -0.76); g.save(); g.lineCap = 'round'; for (const [cc, lw] of [['rgba(0,0,0,0.4)', 5], [gold, 2.6]]) { g.strokeStyle = cc; g.lineWidth = lw; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); }
   for (const b of f.lanes) {
     const d = b.s(go), p = place(f, d, 2 * b.R), q = at(p[0], p[1], S.flat ? 0 : LANE[b.key]), tie = b.key === 'ball' || b.key === 'marble'; if (!q.seen) continue;
     if (tie) S.noteMover(g, q.x, at(p[0], p[1] - b.R, S.flat ? 0 : LANE[b.key]).y, Math.max(9, b.R * q.s), { strong: true });

@@ -110,35 +110,36 @@ function spin(k) {
    A rope from a hanging piano goes round an oak post and into someone's hand. Each bit of rope pressed on the post
    takes a share of the pull, so every whole turn divides it by the same number, e^(2πμ). What is left for the hand is
    next to nothing, or, with too few turns, more than a hand can hold. */
-const ROPE = { mu: 0.3, W: 2256, m: 230, grip: 200, drop: 1.24, free: 0.55, hold: 5.5 };
+const ROPE = { mu: 0.3, W: 2256, m: 230, grip: 200, drop: 1.24, free: 0.55, ease: 1.3, down: 2.6, let: 0.95, hold: 5.2 };
 function rope(k) {
   const g = have(k.g) ? k.g : 9.81, N = pick(k.turns, 3), mu = pick(k.mu, ROPE.mu), kg = pick(k.kg, ROPE.m), W = kg * g, { grip, drop, free } = ROPE;
   if (!(g > 0)) return fail('With no gravity there is nothing to hold: give a value for g.');
   if (!(N >= 0 && N <= 8 && Number.isInteger(N))) return fail('Give a whole number of turns, from 0 to 8.');
   if (!(mu > 0 && mu <= 1.2)) return fail('Give the friction between the rope and the post, μ, from 0 to 1.2.');
   if (!(kg > 0 && kg <= 5000)) return fail('Give the piano’s mass in kilograms, up to 5000 kg.');
-  // it comes down on to the post, and leaves it a quarter of a turn further round, whole turns between
-  const angle = 2 * Math.PI * N + Math.PI / 2, share = Math.exp(2 * Math.PI * mu), left = W * Math.exp(-mu * angle), holds = left <= grip, a = holds ? 0 : (W - grip * Math.exp(mu * angle)) / kg;
+  // it runs straight past the post on one side, so every bit of rope that bears on it is in the whole turns
+  const angle = 2 * Math.PI * N, share = Math.exp(2 * Math.PI * mu), left = W * Math.exp(-mu * angle), holds = left <= grip, a = holds ? 0 : (W - grip * Math.exp(mu * angle)) / kg;
   const land = holds ? Infinity : free + Math.sqrt((2 * drop) / a), tMax = holds ? ROPE.hold : land + 1.2, q = (t) => Math.min(Math.max(t - free, 0), land - free);
-  const y = (t) => drop - 0.5 * a * q(t) ** 2, v = (t) => (t >= land ? 0 : -a * q(t)), on = (t) => clamp((t - 0.25) / (free - 0.25), 0, 1), done = (t) => t >= land, held = holds ? W : grip * Math.exp(mu * angle), pull = (t) => (done(t) ? 0 : on(t) * held), handN = (t) => (done(t) ? 0 : on(t) * Math.min(left, grip));
+  // held, the hand lets rope out and the piano comes down as gently as it likes (too gently for its weight to change), and is stopped above the mat
+  const let_ = (t) => clamp((t - ROPE.ease) / ROPE.down, 0, 1), y = (t) => (holds ? drop - ROPE.let * ease(let_(t)) : drop - 0.5 * a * q(t) ** 2), v = (t) => (holds ? -(ROPE.let * 6 * let_(t) * (1 - let_(t))) / ROPE.down : t >= land ? 0 : -a * q(t)), on = (t) => clamp((t - 0.25) / (free - 0.25), 0, 1), done = (t) => t >= land, held = holds ? W : grip * Math.exp(mu * angle), pull = (t) => (done(t) ? 0 : on(t) * held), handN = (t) => (done(t) ? 0 : on(t) * Math.min(left, grip));
   const N1 = (x) => (x < 10 ? num(x, 1) : num(x, 0));
   const body = { key: 'piano', name: 'Piano', sprite: 'none', ay: -a, t0: free, tEnd: Math.min(land, tMax), pos: (t) => ({ x: 0, y: y(t) }), vel: (t) => ({ x: 0, y: v(t) }), speed: (t) => Math.abs(v(t)) };
   const words = N === 0 ? 'No turns' : N === 1 ? 'One turn' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][N]} turns`;
   const r = lab({ id: 'rope', g, tMax, bodies: [body], turns: N, mu, kg,
     scene: { backdrop: 'lab', box: { xLo: -2.6, xHi: 2.4, yLo: 0, yHi: 3.6 }, props: [] },
     title: holds ? `${words}: one hand holds a piano.` : `${words}: ${a > 3 ? 'down it comes.' : 'it slips through your hand.'}`,
-    cols: ['Time', 'Pull at the piano', 'Pull at your hand'], units: ['N', 'N'], dp: [0, 1], hot: [1],
-    vals: (t) => [pull(t), handN(t)],
+    cols: ['Time', 'Piano above the mat', 'Pull at the piano', 'Pull at your hand'], units: ['m', 'N', 'N'], dp: [2, 0, 1], hot: [2],
+    vals: (t) => [y(t), pull(t), handN(t)],
     beats: [
-      { t: 0, h: 'The catch is on', say: `A steel catch holds the piano. The rope is round the post${N ? `, ${words.toLowerCase()} of it,` : ' once over, with no full turns,'} and its end is in your hand.` },
+      { t: 0, h: 'The catch is on', say: `A steel catch holds the piano. The rope${N ? `, ${words.toLowerCase()} of it,` : ' runs straight past the post, with no turns,'} and its end is in your hand.` },
       { t: free, h: 'Set free', say: `You pull the lever and the piano’s whole weight comes on to the rope.`, eq: M`W = mg = ${n(kg)} × ${n(g)} = ${num(W, 0)} [N]` },
-      ...(holds ? [{ t: (free + tMax) / 2, h: 'Round the post', say: `The rope presses on the wood and the wood grips it. Every whole turn leaves only one part in ${num(share, 1)} of the pull that came in, and then the next turn does the same to that.` },
-        { t: tMax, h: 'In your hand', say: `${words} and a bit take ${M`${num(W, 0)} [N]`} down to ${M`${N1(left)} [N]`}${left < 12 ? `, about the weight of ${left < 1.6 ? 'an apple' : `${num(left, 0)} apples`}` : ''}. The post is doing the rest.`, eq: M`${num(W, 0)}/${num(share, 1)}^{${n(N + 0.25)}} = ${N1(left)} [N]` }]
+      ...(holds ? [{ t: ROPE.ease + ROPE.down / 2, h: 'Down it comes', say: `You let the rope out and the piano comes down as slowly as you like. The rope presses on the wood and the wood grips it. Every whole turn leaves only one part in ${num(share, 1)} of the pull that came in, and then the next turn does the same to that.` },
+        { t: tMax, h: 'In your hand', say: `${words} take ${M`${num(W, 0)} [N]`} down to ${M`${N1(left)} [N]`}${left < 12 ? `, about the weight of ${left < 1.6 ? 'an apple' : `${num(left, 0)} apples`}` : ''}. The post is doing the rest.`, eq: M`${num(W, 0)}/${num(share, 1)}^${n(N)} = ${N1(left)} [N]` }]
         : [{ t: Math.min(land, tMax), h: 'Too much to hold', say: `To hold it you would have to pull with ${M`${num(left, 0)} [N]`}, and a hand can manage about ${M`${n(grip)} [N]`}. So the rope runs, and the piano is on the mat after ${sec(land - free)}.` }]),
     ],
-    work: [{ f: 'What one whole turn divides the pull by', s: M`mu = ${n(mu)}`, r: M`k = ${num(share, 2)}` }, { f: M`T = W/k^n`, s: M`${num(W, 0)}/${num(share, 2)}^{${n(N + 0.25)}}`, r: M`${N1(left)} [N]` }, ...(holds ? [] : [{ f: M`W - F k^n = ma`, s: M`${num(W, 0)} - ${n(grip)} × ${num(Math.exp(mu * angle), 2)} = ${n(kg)}a`, r: M`a = ${num(a, 2)} [m s^-2]` }])] });
+    work: [{ f: 'What one whole turn divides the pull by', s: M`mu = ${n(mu)}`, r: M`k = ${num(share, 2)}` }, { f: M`T = W/k^n`, s: M`${num(W, 0)}/${num(share, 2)}^${n(N)}`, r: M`${N1(left)} [N]` }, ...(holds ? [] : [{ f: M`W - F k^n = ma`, s: M`${num(W, 0)} - ${n(grip)} × ${num(Math.exp(mu * angle), 2)} = ${n(kg)}a`, r: M`a = ${num(a, 2)} [m s^-2]` }])] });
   // the pull as it goes round: the piano's, after each whole turn, and what is left for the hand
-  const steps = [{ name: 'the piano', v: W }, ...Array.from({ length: N }, (_, i) => ({ name: i ? `after ${i + 1} turns` : 'after 1 turn', v: W * Math.exp(-mu * 2 * Math.PI * (i + 1)) })), { name: 'your hand', v: left, hand: true }];
+  const steps = [{ name: 'the piano', v: W }, ...Array.from({ length: N }, (_, i) => ({ name: i + 1 === N ? 'your hand' : i ? `after ${i + 1} turns` : 'after 1 turn', v: W * Math.exp(-mu * 2 * Math.PI * (i + 1)), hand: i + 1 === N })), ...(N ? [] : [{ name: 'your hand', v: left, hand: true }])];
   Object.assign(r.f, { wonder: 'rope', W, left, holds, land, free, drop, y, v, a, share, angle, steps, slip: (t) => drop - y(t), pull, handN,
     graph: { s: [{ label: 'Height of the piano above the mat', fn: y }], v: [{ label: 'Speed downwards', fn: (t) => -v(t) }], a: [{ label: 'Your hand’s pull', fn: handN }] }, graphUnits: ['m', 'm s⁻¹', 'N'], graphNames: ['Height–time', 'Speed–time', 'Pull–time'],
     control: { key: 'turns', letGo: false, r: 0.07, hint: 'wind it round the post', say: (z) => (z.turns === 1 ? '1 turn round the post' : `${z.turns} turns round the post`) } });
@@ -169,11 +170,11 @@ function egg(k) {
   const res = lab({ id: 'egg', g, tMax, bodies: [body], v, into: into === 'sheet' ? 1 : 0,
     scene: { backdrop: 'lab', box: { xLo: -2.6, xHi: 2.6, yLo: 0, yHi: 2.6 }, props: [] },
     title: whole ? 'Not a crack. It just took longer to stop.' : `Smashed: ${num(F, 0)} N on the shell.`,
-    cols: ['Time', 'Momentum', 'Force on the egg'], units: ['kg m s^-1', 'N'], dp: [2, 0], hot: [1],
-    vals: (t) => [kg * speed(t), force(t)],
+    clock: real, clockDp: 3, cols: ['Time', 'Momentum', 'Force on the egg'], units: ['kg m s^-1', 'N'], dp: [2, 0], hot: [1],
+    vals: (t) => [kg * (t <= wind ? v : speed(t)), force(t)],
     beats: [
       { t: 0, h: 'Thrown', say: `The egg leaves your hand at ${ms(v, 0)}. All that matters now is its momentum, which something has to take away.`, eq: M`p = mv = ${n(kg, 3)} × ${n(v, 1)} = ${num(kg * v, 2)} [kg m s^-1]` },
-      { t: t1, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
+      { t: (t1 + t2) / 2, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
       { t: tMax, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, 2)}/${num(stop, stop < 0.01 ? 5 : 3)} = ${num(F, 0)} [N]` },
     ],
     work: [{ f: M`t = 2s/v`, s: M`2 × ${n(s, 3)}/${num(hit, 1)}`, r: M`${num(stop, stop < 0.01 ? 5 : 3)} [s]` }, { f: M`Ft = mv`, s: M`F × ${num(stop, stop < 0.01 ? 5 : 3)} = ${n(kg, 3)} × ${num(hit, 1)}`, r: M`F = ${num(F, 0)} [N]` }] });
@@ -230,11 +231,11 @@ function drum(k) {
   const res = lab({ id: 'drum', g: 9.81, tMax, bodies: [{ key: 'drum', name: 'Drum', sprite: 'none', ax: a, t0: start, tEnd: end, pos: (t) => ({ x: x(t), y: 0 }), vel: (t) => ({ x: v(t), y: 0 }), speed: (t) => Math.abs(v(t)) }], ang: deg, r, kg,
     scene: { backdrop: 'lab', box: { xLo: -1.6, xHi: 2.4, yLo: 0, yHi: 2 }, props: [] },
     title: stuck ? 'Dead on: it will not go either way.' : way < 0 ? 'You pull it closer, and it rolls away.' : 'Held lower, it comes to you.',
-    cols: ['Time', 'It has rolled', 'Speed'], units: ['m', 'm s^-1'], dp: [2, 2], hot: [0],
-    vals: (t) => [x(t), v(t)],
+    clock: (t) => Math.max(0, Math.min(t, end) - start), cols: ['Time', way < 0 ? 'Rolled away from you' : 'Rolled towards you', 'Speed'], units: ['m', 'm s^-1'], dp: [2, 2], hot: [0],
+    vals: (t) => [Math.abs(x(t)), Math.abs(v(Math.min(t, end - 1e-6)))],
     beats: [
       { t: 0, h: 'The rope is tight', say: `The rope comes off the underneath of the drum’s middle, and you hold it at ${M`${n(deg)}°`} to the floor. The drum touches the floor at one point, and it can only roll by turning about that point.` },
-      { t: start, h: 'You pull', say: stuck ? 'Carry the rope’s line on down and it goes straight through the point the drum stands on. A pull through that point cannot turn it.' : way < 0 ? 'Carry the rope’s line on down and it meets the floor on your side of the point the drum stands on. So your pull turns the drum backwards, away from you.' : 'Carry the rope’s line on down and it meets the floor behind the point the drum stands on. So your pull turns the drum forwards, towards you.', eq: M`F(R cos(theta) - r) = ${n(F)}(${n(R)} × ${num(c, 3)} - ${n(r)}) = ${num(moment, 2)} [N m]` },
+      { t: start + 0.55 * T, h: 'You pull', say: stuck ? 'Carry the rope’s line on down and it goes straight through the point the drum stands on. A pull through that point cannot turn it.' : way < 0 ? 'Carry the rope’s line on down and it meets the floor on your side of the point the drum stands on. So your pull turns the drum backwards, away from you.' : 'Carry the rope’s line on down and it meets the floor behind the point the drum stands on. So your pull turns the drum forwards, towards you.', eq: M`F(R cos(theta) - r) = ${n(F)}(${n(R)} × ${num(c, 3)} - ${n(r)}) = ${num(moment, 2)} [N m]` },
       { t: tMax, h: stuck ? 'Going nowhere' : way < 0 ? 'Away it went' : 'Here it is', say: `${stuck ? 'Pull harder and it only skids.' : `It rolled ${m(Math.abs(x(tMax)))} ${way < 0 ? 'away from you' : 'towards you'}${way > 0 ? ', and wound the rope up as it came' : ', and let out more rope as it went'}.`} The changeover is at ${M`${num(crit, 0)}°`}: hold the rope lower than that and it comes, higher and it goes.`, eq: M`cos(theta) = r/R = ${n(r)}/${n(R)}` },
     ],
     work: [{ f: M`F(R cos(theta) - r)`, s: M`${n(F)}(${n(R)} × ${num(c, 3)} - ${n(r)})`, r: M`${num(moment, 2)} [N m]` }, { f: M`F(R cos(theta) - r) = 3/2 mRa`, s: M`${num(moment, 2)} = 3/2 × ${n(kg)} × ${n(R)}a`, r: M`a = ${num(a, 2)} [m s^-2]` }] });
@@ -264,11 +265,11 @@ function pail(k) {
   const a0 = stays ? null : Math.acos(-need / g), out = stays ? Infinity : t1 + a0 / w, P = stays ? null : on(a0), u = stays ? null : { x: w * R * Math.cos(a0), y: w * R * Math.sin(a0) }, fallTo = (h) => (u.y + Math.sqrt(u.y * u.y + 2 * g * (P.y - h))) / g;
   const atHead = stays ? null : P.x + u.x * fallTo(PAIL.head), soaked = !stays && Math.abs(atHead) < 0.22, land = stays ? Infinity : out + fallTo(soaked ? PAIL.head : 0.02), tMax = stays ? topFilm : Math.max(land, t3) + 1.1;
   const pos = (t) => { if (t <= out) return on(th(t)); const q = Math.min(t, land) - out; return { x: P.x + u.x * q, y: P.y + u.y * q - 0.5 * g * q * q }; }, vel = (t) => { if (t <= out) { const a = th(t), s = om(t) * R; return { x: s * Math.cos(a), y: s * Math.sin(a) }; } return t >= land ? { x: 0, y: 0 } : { x: u.x, y: u.y - g * (t - out) }; }, speed = (t) => { const v = vel(t); return Math.hypot(v.x, v.y); };
-  const push = (t) => (t > out ? 0 : Math.max(0, kg * (om(t) ** 2 * R + g * Math.cos(th(t))))), top = kg * (need - g);
+  const push = (t) => (t <= start ? kg * g : t > out ? 0 : Math.max(0, kg * (om(t) ** 2 * R + g * Math.cos(th(t))))), top = kg * (need - g);
   const r = lab({ id: 'pail', g, tMax, bodies: [{ key: 'pail', name: 'Water', sprite: 'none', t0: start, tEnd: Math.min(tMax, land), pos, vel, speed }], rate,
     scene: { backdrop: 'lab', box: { xLo: -1.6, xHi: 1.6, yLo: 0, yHi: 2.6 }, props: [] },
     title: stays ? 'Upside down, and not a drop.' : soaked ? 'Too slow: all of it, on your head.' : 'Too slow: down it all comes.',
-    cols: ['Time', 'Speed', 'The bucket’s push'], units: ['m s^-1', 'N'], dp: [2, 0], hot: [1],
+    clock: (t) => Math.max(0, clock(t) - start), cols: ['Time', 'Speed', 'The bucket’s push'], units: ['m s^-1', 'N'], dp: [2, 0], hot: [1],
     vals: (t) => [speed(t), push(t)],
     beats: [
       { t: 0, h: 'Drawn back', say: `${M`${n(kg)} [kg]`} of water in a bucket, at the end of your arm. You are going to swing it right round, over your own head.` },
@@ -308,7 +309,7 @@ function stack(k) {
   const res = lab({ id: 'stack', g, tMax, bodies: both ? [mk('small', 'Little ball', y, vel), mk('big', 'Big ball', Y, V, true)] : [mk('small', 'Little ball', y, vel)], h, both,
     scene: { backdrop: 'lab', box: { xLo: -4, xHi: 4, yLo: 0, yHi: 7.4 }, props: [] },
     title: !both ? 'On its own it never gets back up.' : bangs ? 'It hit the roof.' : `Up ${n(times, 1)} times as far as it fell.`,
-    cols: ['Time', 'Little ball: height', ...(both ? ['Big ball: height'] : [])], units: both ? ['m', 'm'] : ['m'], dp: both ? [2, 2] : [2], hot: [0],
+    clock, clockDp: 3, cols: ['Time', 'Little ball: height', ...(both ? ['Big ball: height'] : [])], units: both ? ['m', 'm'] : ['m'], dp: both ? [2, 2] : [2], hot: [0],
     vals: (t) => (both ? [Math.max(y(t), 0), Y(t)] : [Math.max(y(t), 0)]),
     beats: [
       { t: 0, h: 'Let go together', say: both ? `The little ball sits on the big one, ${m(h)} above the floor, and you let them both go. They fall together, side by side in speed.` : `This time the little ball is dropped alone, from the same place.` },
@@ -346,13 +347,13 @@ function slinky(k) {
   const res = lab({ id: 'slinky', g, tMax, bodies: [mk('top', 'Top', top, vTop), mk('low', tied ? 'Ball' : 'Bottom', low, () => 0, true)], h, ball: tied ? 1 : 0,
     scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 2.6 }, props: [] },
     title: tied ? 'The ball hangs there with nobody holding it.' : 'You let go, and the bottom waits.',
-    cols: ['Time', 'Top', tied ? 'Ball' : 'Bottom', 'Middle of mass'], units: ['m', 'm', 'm'], dp: [2, 2, 2], hot: [1],
+    clock, clockDp: 3, cols: ['Time', 'Top', tied ? 'Ball' : 'Bottom', 'Middle of mass'], units: ['m', 'm', 'm'], dp: [2, 2, 2], hot: [1],
     vals: (t) => [top(t), base, mid(t)],
     beats: [
       { t: 0, h: 'Hanging', say: `The spring hangs from your hand, ${m(whole)} of it, pulled out long by ${tied ? 'its own weight and the ball’s' : 'nothing but its own weight'}. Each coil is held up by the one above it.` },
       { t: wait + 0.45 * T * by, h: 'Only the top falls', say: `You have let go, and the top is coming down at ${ms(vTop(wait + 0.45 * T * by))}. Lower down nothing has changed yet: every coil there is still stretched, so it still holds up the one below.` },
       { t: tMax, h: 'The news arrives', say: `For ${M`${num(T, 2)} [s]`} ${what} has hung in the air with nobody holding it. It finds out you let go only when the top lands on it.` },
-      { t: tMax, h: 'And yet it falls', say: `Taken as a whole it cheated nobody. Its middle of mass came down ${m(fell)} in that time, exactly as a dropped stone would.`, eq: M`s = 1/2 gt^2 = 1/2 × ${n(g)} × ${num(T, 3)}^2 = ${num(fell, 2)} [m]` },
+      { t: tMax, same: true, h: 'And yet it falls', say: `Taken as a whole it cheated nobody. Its middle of mass came down ${m(fell)} in that time, exactly as a dropped stone would.`, eq: M`s = 1/2 gt^2 = 1/2 × ${n(g)} × ${num(T, 3)}^2 = ${num(fell, 2)} [m]` },
     ],
     work: [{ f: M`T = W_below`, s: M`${n(kg)} × ${n(g)}${tied ? ` + ${n(SPRING.ball, 3)} × ${n(g)}` : ''}`, r: M`${num((kg + (tied ? SPRING.ball : 0)) * g, 2)} [N]` }, { f: M`s = 1/2 gt^2`, s: M`1/2 × ${n(g)} × ${num(T, 3)}^2`, r: M`${num(fell, 2)} [m]` }] });
   Object.assign(res.f, { wonder: 'slinky', tied, coil, front: (t) => front(clock(t)), top, base, whole, mid, T, wait, clock, slow, vTop, first, shut, last,
@@ -399,7 +400,7 @@ function gyro(k) {
    end). Thrown spinning about either of the first two it keeps to it. About the one in between the least wobble grows,
    and the racket rolls over. Euler's equations for a free body, stepped, with its attitude. No throw is dead true: its
    angular momentum leaves the hand under a degree out, whichever way it is thrown. */
-const RACKET = { I: [0.0014, 0.0150, 0.0162], off: 0.0129, spin: [2, 1.03, 1], wait: 0.4, slow: 4, y: 1.18 };
+const RACKET = { across: 1.75, I: [0.0014, 0.0150, 0.0162], off: 0.0129, spin: [2, 1.03, 1], wait: 0.4, slow: 4, y: 1.18 };
 function flip(k) {
   const g = have(k.g) ? k.g : 9.81, axis = pick(k.axis, 2), h = pick(k.h, 1.1), { I, wait, slow: by, y: y0 } = RACKET;
   if (!(g > 0)) return fail('With no gravity it never comes back: give a value for g.');
@@ -410,20 +411,19 @@ function flip(k) {
   const st = step(F, [...s0, 1, 0, 0, 0], { h: T / 1600, T }).at, clock = (t) => clamp((t - wait) / by, 0, T), tMax = wait + T * by, slow = (t) => (t < wait ? 1 : by);
   const quat = (t) => { const q = st(clock(t)).slice(3), l = Math.hypot(...q); return q.map((v) => v / l); }, along = (q, v) => { const [w, x, y, z] = q, [a, b, c] = v, tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
   // how far it has rolled: the angle between the axis it was thrown about, as marked on the racket, and where that points now
-  const E = [0, 0, 0]; E[axis - 1] = 1; const over = (t) => Math.acos(clamp(along(quat(t), E)[axis - 1], -1, 1)) / RAD, y = (t) => { const c = clock(t); return y0 + u * c - (g * c * c) / 2; }, vy = (t) => (t < wait ? 0 : u - g * clock(t)), rolls = over(tMax) > 90;
-  const res = lab({ id: 'flip', g, tMax, bodies: [{ key: 'racket', name: 'Racket', sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: 0, y: y(t) }), vel: (t) => ({ x: 0, y: vy(t) }), speed: (t) => Math.abs(vy(t)) }], axis, h,
+  const E = [0, 0, 0]; E[axis - 1] = 1; const over = (t) => Math.acos(clamp(along(quat(t), E)[axis - 1], -1, 1)) / RAD, y = (t) => { const c = clock(t); return y0 + u * c - (g * c * c) / 2; }, vy = (t) => (t < wait ? 0 : u - g * clock(t)), D = RACKET.across, x = (t) => (D * clock(t)) / T, rolls = over(tMax) > 90;
+  const res = lab({ id: 'flip', g, tMax, bodies: [{ key: 'racket', name: 'Racket', sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: x(t), y: y(t) }), vel: (t) => ({ x: t < wait ? 0 : D / T, y: vy(t) }), speed: (t) => (t < wait ? 0 : Math.hypot(D / T, vy(t))) }], axis, h,
     scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 3.2 }, props: [] },
     title: rolls ? 'It went up red, and came down blue.' : 'Red side up, all the way.',
-    cols: ['Time', 'Height', 'Rolled over'], units: ['m', '°'], dp: [2, 0], hot: [1],
+    clock, cols: ['Time', 'Height', 'Rolled over'], units: ['m', '°'], dp: [2, 0], hot: [1],
     vals: (t) => [y(t), over(t)],
     beats: [
-      { t: 0, h: 'Red side up', say: axis === 2 ? `You flip it once, end over end, and it goes up ${m(h, 1)}. You do not twist it.` : axis === 1 ? `This time you twirl it about its handle as it goes up ${m(h, 1)}.` : `This time you send it up ${m(h, 1)} spinning flat, like a plate.` },
+      { t: 0, h: 'Red side up', say: axis === 2 ? `You flip it once, end over end, across to a friend. It goes up ${m(h, 1)}. You do not twist it.` : axis === 1 ? `This time you twirl it about its handle as it goes up ${m(h, 1)} and across.` : `This time you send it up ${m(h, 1)} and across, spinning flat, like a plate.` },
       { t: wait + 0.5 * T * by, h: rolls ? 'Rolling over' : 'Steady', say: rolls ? 'Half way through it is on its side, and nothing has touched it since it left your hand. It is turning about the one axis that is never steady.' : 'It left your hand just as crookedly, under a degree out. This way round the wobble stays small and never grows.' },
-      { t: tMax, h: rolls ? 'Blue side up' : 'Still red side up', say: rolls ? 'A racket turns easily about its handle, and with difficulty flat like a plate. Both of those are steady. End over end lies in between, and there the least wobble feeds itself until the racket has turned right over.' : 'Now flip it end over end, and try to stop it turning over.' },
-      ...(rolls ? [{ t: tMax, h: 'Seen from orbit', say: 'In 1985 a cosmonaut spun a wing nut off its bolt and watched it do this, floating, again and again. The Earth is safe: it turns about its steadiest axis.' }] : []),
+      { t: tMax, h: rolls ? 'Blue side up' : 'Still red side up', say: rolls ? 'A racket turns easily about its handle, and with difficulty flat like a plate. Both of those are steady. End over end lies in between, and there the least wobble feeds itself until the racket has turned right over. A cosmonaut saw a wing nut do it in orbit, again and again.' : 'Now flip it end over end, and try to stop it turning over.' },
     ],
     work: [{ f: M`t = 2sqrt(2h/g)`, s: M`2sqrt(2 × ${n(h, 1)}/${n(g)})`, r: M`${num(T, 2)} [s]` }, { f: M`I_1 < I_2 < I_3`, s: M`${n(I[0], 4)} < ${n(I[1], 4)} < ${n(I[2], 4)}`, r: M`[kg m^2]` }] });
-  Object.assign(res.f, { wonder: 'flip', quat, y, vy, over, rolls, T, wait, clock, slow, y0, topY: y0 + h, axisName: ['handle', 'end', 'flat'][axis - 1],
+  Object.assign(res.f, { wonder: 'flip', quat, x, D, y, vy, over, rolls, T, wait, clock, slow, y0, topY: y0 + h, axisName: ['handle', 'end', 'flat'][axis - 1],
     graph: { s: [{ label: 'Height', fn: y }], v: [{ label: 'Speed up', fn: vy }], a: [{ label: 'Rolled over', fn: over }] }, graphUnits: ['m', 'm s⁻¹', '°'], graphNames: ['Height–film', 'Velocity–film', 'Roll–film'],
     control: { key: 'h', letGo: true, r: 0.13, hint: 'throw it higher or lower', at: () => ({ x: 0, y: y0, z: 0 }), drag: (x, q) => clamp(Math.round((q - 0.35) * 10) / 10, 0.6, 1.8), say: (z) => `Up ${num(z.h, 1)} metres` } });
   return res;
@@ -439,12 +439,12 @@ function race(k) {
   const g = have(k.g) ? k.g : 9.81, th = pick(k.th, 10), { L, run } = RACE;
   if (!(g > 0)) return fail('With no gravity nothing rolls: give a value for g.');
   if (!(th >= 2 && th <= 25)) return fail('Tilt the ramp by from 2° to 25°.');
-  const pull = g * Math.sin(th * RAD), wait = 0.45, lanes = RACE.lanes.map((b) => { const a = pull / (1 + b.k), T = Math.sqrt((2 * L) / a), v = a * T; return { ...b, a, T, v, turning: b.k / (1 + b.k), s: (t) => { const c = Math.max(0, t - wait); if (c <= T) return (a * c * c) / 2; const stop = (2 * run) / v, q = Math.min(c - T, stop); return L + v * q - (v * q * q) / (2 * stop); }, u: (t) => { const c = t - wait; if (c <= 0) return 0; if (c <= T) return a * c; return Math.max(0, v * (1 - (c - T) / ((2 * run) / v))); } }; });
+  const pull = g * Math.sin(th * RAD), wait = 0.12, lanes = RACE.lanes.map((b) => { const a = pull / (1 + b.k), T = Math.sqrt((2 * L) / a), v = a * T; return { ...b, a, T, v, turning: b.k / (1 + b.k), s: (t) => { const c = Math.max(0, t - wait); if (c <= T) return (a * c * c) / 2; const stop = (2 * run) / v, q = Math.min(c - T, stop); return L + v * q - (v * q * q) / (2 * stop); }, u: (t) => { const c = t - wait; if (c <= 0) return 0; if (c <= T) return a * c; return Math.max(0, v * (1 - (c - T) / ((2 * run) / v))); } }; });
   const [mar, ball, , hoop] = lanes, tMax = wait + ball.T + 0.004, clock = (t) => clamp(t - wait, 0, hoop.T), body = (b, i) => ({ key: b.key, name: b.name, second: i > 0, sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: b.s(t) * Math.cos(th * RAD), y: (L - Math.min(b.s(t), L)) * Math.sin(th * RAD) }), vel: (t) => ({ x: b.u(t) * Math.cos(th * RAD), y: -b.u(t) * Math.sin(th * RAD) }), speed: b.u });
   const heavy = ball.kg / mar.kg, res = lab({ id: 'race', g, tMax, bodies: lanes.map(body), th,
     scene: { backdrop: 'lab', box: { xLo: -2, xHi: 3, yLo: 0, yHi: 2 }, props: [] },
     title: 'The marble and the bowling ball tie.',
-    cols: ['Time', 'Marble', 'Bowling ball', 'Hoop'], units: ['m', 'm', 'm'], dp: [2, 2, 2], hot: [0, 1],
+    clock, cols: ['Time', 'Marble', 'Bowling ball', 'Hoop'], units: ['m', 'm', 'm'], dp: [2, 2, 2], hot: [0, 1],
     vals: (t) => [mar, ball, hoop].map((b) => Math.min(b.s(t), L)),
     beats: [
       { t: 0, h: 'The gate lifts', say: `All four set off together, ${m(L, 1)} from the line. The bowling ball has ${n(heavy, 0)} times the mass of the marble.` },
@@ -475,16 +475,16 @@ function block(k) {
   const res = lab({ id: 'block', g, tMax, bodies: [mk('mid', 'Hit in the middle', 0), mk('off', 'Hit off the middle', 1, true)], d: cm,
     scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 3 }, props: [] },
     title: d > 0 ? 'It spins as well, and rises just as high.' : 'Both hit in the middle: they rise together.',
-    cols: ['Time', 'Middle: height', 'Off the middle: height', 'Turned'], units: ['m', 'm', '°'], dp: [2, 2, 0], hot: [0, 1],
+    clock: c, clockDp: 3, cols: ['Time', 'Middle: height', 'Off the middle: height', 'Turned'], units: ['m', 'm', '°'], dp: [2, 2, 0], hot: [0, 1],
     vals: (t) => [y(t), y(t), turn(t) / RAD],
     beats: [
       { t: 0, h: 'Two blocks, two guns', say: `Two blocks the same, and an air gun under each. Both guns fire the same slug, straight up, at ${ms(u, 0)}. ${d > 0 ? `One block lies with its middle over the barrel. You have slid the other ${n(cm, 1)} cm along.` : 'Both blocks lie with their middles over the barrels. Slide one along, and fire again.'}` },
-      { t: fire, h: 'The same push', say: `Each slug stops inside its block, so each block takes all of its momentum. That fixes how fast its middle goes up: ${ms(V, 2)}, wherever it was hit.`, eq: M`m u = (M + m)V` },
+      { t: fire + 0.12 * T * slow, h: 'The same push', say: `Each slug stops inside its block, so each block takes all of its momentum. That fixes how fast its middle goes up: ${ms(V, 2)}, wherever it was hit.`, eq: M`m u = (M + m)V` },
       ...(d > 0 ? [{ t: fire + 0.5 * T * slow, h: 'One of them turns', say: `Off the middle, the push has a moment as well. It sets that block turning ${n(rev, 1)} times a second. Turning does not lift it or hold it back.`, eq: M`omega = L/I = ${num(p * lever, 2)}/${num(I, 5)} = ${num(om, 0)} [rad s^-1]` }] : []),
       { t: tMax, h: 'Level at the top', say: d > 0 ? `Both get ${m(top)} up. The turning took ${J(round, 1)}, and that did not come out of the climb. Each slug brought ${J(E)}, and nearly all of it goes into splitting and warming the wood. The turning block has a little less of that.` : `Both get ${m(top)} up, as they should: nothing is different about them.`, eq: M`h = V^2/(2g) = ${num(top, 2)} [m]` },
     ],
     work: [{ f: M`m u = (M + m)V`, s: M`${n(mu)} × ${n(u, 0)} = ${n(all)}V`, r: M`V = ${num(V, 2)} [m s^-1]` }, { f: M`h = V^2/(2g)`, s: M`${num(V, 2)}^2/(2 × ${n(g)})`, r: M`${num(top, 2)} [m]` }, ...(d > 0 ? [{ f: M`omega = L/I`, s: M`${num(p * lever, 2)}/${num(I, 5)}`, r: M`${num(om, 0)} [rad s^-1]` }] : [])] });
-  Object.assign(res.f, { wonder: 'block', X, w, h, off: d, shelf, base, fire, rise: y, vy, turn, V, top, om, rev, E, up, round, c, slow: (t) => (t > fire && t < tMax ? slow : 1),
+  Object.assign(res.f, { wonder: 'block', X, w, h, off: d, shelf, base, fire, rise: y, vy, turn, V, top, om, rev, E, up, round, slow: (t) => (t > fire && t < tMax ? slow : 1),
     share: [['going up', up, up], ['turning', 0, round], ['lost to heat', E - up, E - up - round]],
     graph: { s: [{ label: 'Hit in the middle', fn: y }, { label: 'Hit off the middle', fn: y }], v: [{ label: 'Hit in the middle', fn: vy }, { label: 'Hit off the middle', fn: vy }], a: [{ label: 'Hit off the middle', fn: (t) => turn(t) / RAD }] }, graphUnits: ['m', 'm s⁻¹', '°'], graphNames: ['Height–film', 'Velocity–film', 'Angle–film'],
     control: { key: 'd', letGo: true, r: 0.10, hint: 'slide the block along its shelf', at: () => ({ x: X[1] + d, y: base, z: 0.08 }), drag: (x) => clamp(Math.round((x - X[1]) * 200) / 2, 0, off), say: (z) => (z.d > 0 ? `Hit ${num(z.d, 1)} cm from its middle` : 'Hit in the middle') } });

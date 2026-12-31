@@ -36,13 +36,12 @@ def piano():
     o.append(tube([(.055 * math.cos(a), .005, 2.02 + .055 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)[:-1]], .011, 'steel', 12, True)); return o
 
 def post():
-    """The post the rope goes round: a turned oak drum lying towards the page (axis y), its middle at the origin, on an oak frame to the floor 1.15 m below."""
-    o = [lathe((0, .22, 0), [(.0, 0), (.185, 0), (.190, .012), (.190, .030), (.178, .046), (.142, .060), (.139, .22), (.142, .38), (.178, .394), (.190, .410), (.190, .428), (.185, .440), (0, .440)], 'oak', 56, 'y')]
-    for y in (.235, -.235):
-        s = 1 if y > 0 else -1; o.append(lathe((0, y + (.03 if s > 0 else .0), 0), [(0, 0), (.055, 0), (.055, .03), (0, .03)], 'steel', 32, 'y')); y1 = y + s * .045
-        for k in (-1, 1): p = [(k * .045, .055), (k * .045 + .0, -.06), (k * .34, -1.10), (k * .24, -1.10), (0, -.22)]; q = sorted(p); V = [(x, y1 + t, z) for t in (-.035, .035) for x, z in ([(-.055, .06), (.055, .06), (k * .36 + .055, -1.10), (k * .36 - .055, -1.10)])]; o.append(obj(V, [(0, 1, 2, 3)[::-1], (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'oak', bevel=.008))
-        o.append(box(-.075, .075, y1 - .042, y1 + .042, -.075, .085, 'oak', .012, 3)); o.append(box(-.40, .40, y1 - .045, y1 + .045, -1.15, -1.09, 'oak', .010)); o.append(box(-.24, .24, y1 - .02, y1 + .02, -.74, -.67, 'oak', .006))
-    for x in (-.34, .34): o.append(box(x - .035, x + .035, -.27, .27, -1.135, -1.085, 'oak', .008))
+    """What the rope goes round: a fixed iron bollard, its axis y, sticking out of a concrete pier. Its middle is the origin, the floor 1.45 m below. It cannot turn."""
+    o = [lathe((0, .22, 0), [(0, 0), (.150, 0), (.172, .010), (.178, .026), (.172, .042), (.150, .054), (.1415, .070), (.139, .22), (.1415, .38), (.150, .40), (.150, .440), (0, .440)], 'iron', 64, 'y')]
+    o.append(lathe((0, .262, 0), [(0, 0), (.245, 0), (.250, .006), (.250, .030), (.245, .036), (0, .036)], 'iron', 64, 'y'))
+    for i in range(8): a = (i + .5) * math.pi / 4; o.append(lathe((.205 * math.cos(a), .226, .205 * math.sin(a)), [(0, 0), (.017, 0), (.019, .004), (.019, .020), (0, .020)], 'steel', 6, 'y'))
+    o.append(box(-.31, .31, .262, .62, -1.39, .33, 'concrete', .022, 3)); o.append(box(-.42, .42, .20, .70, -1.45, -1.35, 'concrete', .014, 3))
+    for i in range(6): x = -.31 + i * .1033; o.append(obj([(x + dx, .2595, z) for dx, z in ((0, .255), (.0517, .255), (.0817, .315), (.030, .315))], [(0, 1, 2, 3)], 'ebony' if i % 2 else 'hazard'))
     return o
 
 def lever():
@@ -138,31 +137,40 @@ def axle():
     o.append(lathe((.216, 0, 0), [(.0, 0), (.015, 0), (.0185, .004), (.0175, .020), (.0185, .034), (.0175, .050), (.0185, .066), (.0185, .092), (.015, .098), (0, .098)], 'red', 28, 'x')); return o
 
 def racket():
-    """A racket .68 m long, its strings covered: red on top, blue underneath. The handle lies along −x, the middle of mass is the origin."""
-    E = lambda a, r=1.: (.175 + .168 * r * math.cos(a), .128 * r * math.sin(a)); A = np.linspace(0, 2 * math.pi, 73)[:-1]
-    o = [tube([(*E(a), 0) for a in A], .0105, 'white', 14, True)]
-    for s in (-1, 1): o.append(tube([(.070, s * .100, 0), (.020, s * .062, 0), (-.045, s * .020, 0), (-.10, s * .010, 0)], .0085, 'white', 12))
-    for z0, z1, m in ((.0006, .0050, 'red'), (-.0050, -.0006, 'blue')): V = [(*E(a, .955), z) for z in (z0, z1) for a in A]; k = len(A); o.append(obj(V, [tuple(range(k))[::-1], tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], m))
+    """A tennis racket .68 m long, strung, one side of it red and the other blue. The handle lies along −x, the middle of mass is the origin."""
+    E = lambda a, r=1.: (.175 + .168 * r * math.cos(a), .128 * r * math.sin(a)); A = np.linspace(0, 2 * math.pi, 97)[:-1]; o = []
+    # the hoop, in two halves: the red side's and the blue side's, a white line between
+    for s, m in ((1, 'red'), (-1, 'blue')): o.append(tube([(*E(a), s * .0062) for a in A], .0092, m, 16, True))
+    o.append(tube([(*E(a, 1.052), 0) for a in A], .0050, 'white', 10, True))
+    for s in (-1, 1):
+        for z, m in ((.0062, 'red'), (-.0062, 'blue')): o.append(tube([(.060, s * .098, z), (.018, s * .066, z), (-.040, s * .026, z), (-.10, s * .010, z)], .0085, m, 14))
+    for z, m in ((.0062, 'red'), (-.0062, 'blue')): o.append(tube([(.034 + .012 * math.cos(q * math.pi), .080 * q, z) for q in np.linspace(-1, 1, 15)], .0072, m, 12))
+    # its bed, painted each side its colour, and the strings standing out of the paint: sixteen by nineteen
+    for z0, z1, m in ((.0002, .0014, 'red'), (-.0014, -.0002, 'blue')): V = [(*E(a, .97), z) for z in (z0, z1) for a in A]; k = len(A); o.append(obj(V, [tuple(range(k))[::-1], tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], m))
+    for z in (.0018, -.0018):
+        for i in range(16):
+            y = (i - 7.5) * .0148; q = math.sqrt(max(0, 1 - (y / .128) ** 2)); o.append(tube([(.175 - .168 * q, y, z), (.175 + .168 * q, y, z)], .0012, 'white', 4))
+        for i in range(19):
+            x = (i - 9) * .0168; q = math.sqrt(max(0, 1 - (x / .168) ** 2)); o.append(tube([(.175 + x, -.128 * q, z), (.175 + x, .128 * q, z)], .0012, 'white', 4))
     o.append(lathe((-.345, 0, 0), [(0, 0), (.019, 0), (.0205, .006), (.0180, .016), (.0165, .03), (.0160, .20), (.0145, .215), (.0115, .235), (.0100, .30), (0, .30)], 'ebony', 28, 'x'))
     for i in range(11): x = -.322 + i * .0165; o.append(lathe((x, 0, 0), [(.0150, 0), (.0172, .002), (.0172, .013), (.0150, .015)], 'rubber', 28, 'x'))
-    for z, m in ((.0118, 'red'), (-.0118, 'blue')): o.append(box(-.075, -.052, -.0085, .0085, *sorted((z, z * .3)), m, .002))
     return o
 
 def ramp():
     """The race's ramp: four lanes, 3.72 m of oak from the line (x = 0) up to x = −3.72; z = 0 is what the things roll on."""
-    o = []; L = 3.72; W = .54
-    for i in range(8): y = -W + i * .135; o.append(box(-L, 0, y + .0015, y + .1335, -.030, 0, 'oak', .003))
-    for y in (-W - .02, -.27, 0, .27, W + .02): h = .055 if abs(y) > .5 else .022; o.append(box(-L, 0, y - (.02 if abs(y) > .5 else .007), y + (.02 if abs(y) > .5 else .007), -.055 if abs(y) > .5 else 0, h, 'cream' if abs(y) < .5 else 'green', .004))
+    o = []; L = 3.72; W = .76
+    for i in range(10): y = -W + i * .152; o.append(box(-L, 0, y + .0015, y + .1505, -.030, 0, 'oak', .003))
+    for y in (-W - .02, -.38, 0, .38, W + .02): h = .055 if abs(y) > .7 else .022; w = .02 if abs(y) > .7 else .007; o.append(box(-L, 0, y - w, y + w, -.055 if abs(y) > .7 else 0, h, 'green' if abs(y) > .7 else 'cream', .004))
     for x in (-3.4, -2.3, -1.2, -.15): o.append(box(x - .035, x + .035, -W, W, -.085, -.030, 'oak', .005))
-    for i in range(16):
-        for j in range(2): o.append(box(-.09 + j * .045, -.045 + j * .045, -W + i * .0675, -W + (i + 1) * .0675, .0002, .0014, 'white' if (i + j) % 2 else 'ebony', 0))
+    for i in range(20):
+        for j in range(3): o.append(box(-.135 + j * .045, -.09 + j * .045, -W + i * .076, -W + (i + 1) * .076, .0002, .0014, 'white' if (i + j) % 2 else 'ebony', 0))
     for i in range(1, 4): o.append(box(-i * .9 - .004, -i * .9 + .004, -W, W, .0002, .0010, 'ebony', 0))
     return o
 
 def runout():
     """Where the race ends: a flat oak tray from the line (x = 0) to x = 1.05, a padded stop at its end."""
-    o = []; W = .54
-    for i in range(8): y = -W + i * .135; o.append(box(0, 1.05, y + .0015, y + .1335, -.030, 0, 'oak', .003))
+    o = []; W = .76
+    for i in range(10): y = -W + i * .152; o.append(box(0, 1.05, y + .0015, y + .1505, -.030, 0, 'oak', .003))
     for y in (-W - .02, W + .02): o.append(box(0, 1.10, y - .02, y + .02, -.060, .055, 'green', .004))
     o.append(box(1.0, 1.10, -W, W, -.03, .20, 'red', .03, 5)); 
     for x in (.12, .92): o.append(box(x - .035, x + .035, -W, W, -.060, -.030, 'oak', .005))

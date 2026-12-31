@@ -48,7 +48,8 @@ export function mover(o) {
 
 export function lab(o) {
   const b = o.bodies[0];
-  const row = (t) => [sec(t), ...o.vals(t).map((x, i) => {
+  // (a film that is slowed keeps its own time; what is written down is the time on the wall: o.clock)
+  const when = o.clock ? (t) => M`${num(o.clock(t), o.clockDp ?? 2)} [s]` : sec, row = (t) => [when(t), ...o.vals(t).map((x, i) => {
     const cell = M`${num(x, o.dp?.[i] ?? 1)} [${o.units[i]}]`;
     return o.hot?.includes(i) ? { v: cell, hot: true } : cell;
   })];
