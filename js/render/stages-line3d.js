@@ -61,7 +61,7 @@ export function lineCourse(res, words) {
   const asks = [{ q: 'speed', thing: is, at: 'end' }], drive = { do: 'drive', accel: a, until: stops ? 'stops' : { time: t } };
   if (res.setup === 'level') {
     const icy = /\b(ice|icy|rink|puck|curling|frozen)\b/.test(words), snow = /\b(snow\w*|sledge|sled|sleigh|toboggan|ski\w*)\b/.test(words), table = /\btable\b/.test(words), on = AFLOAT.test(is) ? { piece: 'water' } : { piece: 'ground', ...(/\b(aeroplane|airplane|aircraft|plane|jet|airliner|glider)\b/.test(is) ? { is: 'runway' } : RAIL.test(is) ? { is: 'railway' } : VEHICLE.test(is) ? { is: 'road' } : icy ? { is: 'ice' } : snow ? { is: 'snow' } : table ? { is: 'table' } : /\b(floor|warehouse|corridor|carpet|kitchen|hospital|gym)\b/.test(words) ? { is: 'floor' } : {}) };
-    return { scene: { g, course: [on], things: [{ ...thing, ...(on.is === 'runway' ? { start: { at: 'ground.start' } } : {}), moves: { speed: u }, story: [drive] }], asks }, bare };
+    return { scene: { g, course: [on], things: [{ ...thing, ...(on.is === 'runway' ? { start: { at: 'ground.start' } } : /\b(?:witch|broomstick|bee|wasp|bird|eagle|hawk|falcon|owl|bat|pigeon|gull|seagull|butterfly|dragonfly|drone|helicopter|dragon|superhero|ufo|magic carpet|flying carpet)$/.test(is) ? { start: { air: /helicopter|dragon|ufo/.test(is) ? 6 : 2 } } : {}), moves: { speed: u }, story: [drive] }], asks }, bare };
   }
   if (res.setup === 'upward' || res.setup === 'downward') {
     // (off the ground, or coming down to it: a load on a cable has a stage of its own)
