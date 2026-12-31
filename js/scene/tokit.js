@@ -167,7 +167,7 @@ function strings(res) {
   if (fin(W)) boxes.W = W; else boxes.m = m;
   // (the laws of two ropes measure both angles from the vertical, whatever the words did: js/scene/setups.js)
   if (res.setup === 'two_ropes' || /(?:to|with) the (?:upward |downward )?vertical/.test(t)) boxes.fromVertical = 'yes';
-  return { library: 'held-in-equilibrium', boxes, ...(fin(m) ? { masses: { A: m } } : {}) };
+  return { library: 'held-in-equilibrium', boxes, masses: { A: fin(m) ? m : W / 9.8 } };   // (its weight names it as well as its mass would)
 }
 
 const TRY = [pulley, collision, power, vcircle, conical, bungee, ladder, strings];

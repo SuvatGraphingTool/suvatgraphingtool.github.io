@@ -355,7 +355,8 @@ export function buildCourse(c, plan) {
   const pieces = () => (madePieces ??= makePieces({ THREE, c, std, mesh, at, rbox, matt, paint, group, byKey, plan, groundAt, objects: smalls(), tex: texOf, vehicle: (of, color) => (/bus|coach/.test(of) ? coach(THREE, { L: 10, H: 3, color }).o : /lorr|truck/.test(of) ? lorry(8, 3.2, {}).o : sedan(THREE, { color }).o) })); let madePieces = null;
   if (plan.pieces?.length) pieces().build(plan.pieces);
   if (plan.building) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build(plan.building); if (q) c.add(q); }
-  if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
+  if (plan.stand && plan.stand.h > 6 && /\b(castle|city|fortress|town) walls?\b|\b(battlements?|ramparts?|fort(ress)?)\b/.test(plan.stand.what || '')) castleWall(plan.stand);
+  else if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
 
   /* ── the pieces of the course ──────────────────────────────────────────────── */
   for (const s of plan.shapes || []) {
@@ -2364,6 +2365,55 @@ export function buildCourse(c, plan) {
   }
 
   /** The gun a cannonball leaves: its muzzle where the flight begins, its barrel along the way it sets off. */
+  /** A castle fired from: the gun tower whose walk is the edge, square at the front corner with a low breastwork on the
+   * side towards the camera (so the gun on it is seen) and merlons on its face with an embrasure the shot leaves through;
+   * behind it the curtain wall along the line of the shot, its battlements facing the camera, a round tower half way, and
+   * the keep at the back with its turrets and its flag — a castle's front, not a slab seen end on. */
+  function castleWall({ x, h }) {
+    const g = group(), dir = 1, stoneT = T.stone ? T.stone() : null;
+    const stone = (tone = 0xcfc5b2) => std({ ...(stoneT ? { map: stoneT } : {}), color: tone, roughness: 0.94 });
+    // (a box between two corners, its UVs in metres so the coursed stone is the same size on every face)
+    const sb = (x0, x1, y0, y1, z0, z1, m) => { const w = x1 - x0, hh = y1 - y0, d = z1 - z0, geo = new THREE.BoxGeometry(w, hh, d), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) { const f = (i / 4) | 0, side = f !== 2 && f !== 3; uv.setXY(i, (uv.getX(i) * (f < 2 ? d : w)) / 2.6, (uv.getY(i) * (side ? hh : d)) / 2.6); }
+      const m_ = mesh(geo, m); m_.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.add(m_); return m_; };
+    const wallM = stone(0xe8dfcf), towerM = stone(0xe0d6c4), keepM = stone(0xd8cdb9), dark = matt(0x1c1a18);
+    const merlons = (x0, x1, z0, z1, y, along = 'x', tall = 1.5, skip = () => false) => { const L = along === 'x' ? x1 - x0 : z1 - z0, n = Math.max(2, Math.round(L / 1.9)), w = L / (2 * n - 1);
+      for (let i = 0; i < n; i++) { const a = (along === 'x' ? x0 : z0) + 2 * i * w; if (skip(a + w / 2)) continue; along === 'x' ? sb(a, a + w, y, y + tall, z0, z1, wallM) : sb(x0, x1, y, y + tall, a, a + w, wallM); } };
+    const slits = (x0, x1, y0, y1, z, n) => { for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const sx = x0 + ((i + 0.5) * (x1 - x0)) / n, sy = y0 + (j + 0.5) * (y1 - y0) / 2; sb(sx - 0.12, sx + 0.12, sy - 0.8, sy + 0.8, z, z + 0.05, dark); } };
+    // the gun tower: its face at x, its walk at h, 9 m deep along the shot's line, from z −6 to +3
+    const gx0 = x - 9, gz0 = -6, gz1 = 3;
+    sb(gx0, x, 0, h, gz0, gz1, towerM);
+    sb(gx0 - 0.3, x + 0.3, h - 0.9, h - 0.5, gz0 - 0.3, gz1 + 0.3, towerM);   // (the string course under the parapet)
+    merlons(x - 0.6, x, gz0, gz1, h + 0.1, 'z', 1.6, (zc) => Math.abs(zc) < 1.4);   // (the face: an embrasure where the gun fires through)
+    sb(x - 0.6, x, h, h + 0.1, gz0, gz1, wallM);
+    sb(gx0, x, h, h + 0.8, gz1 - 0.5, gz1, wallM);   // (the breastwork towards the camera: low, so the gun shows over it)
+    sb(gx0, x, h, h + 1.6, gz0, gz0 + 0.6, wallM);
+    slits(gx0 + 1, x - 1, h * 0.25, h * 0.75, gz1, 2);
+    // the curtain wall along the line of the shot, back from the gun tower, its battlements towards the camera
+    const ch = h * 0.78, cx1 = gx0, cx0 = x - 62, cz0 = -9, cz1 = -4.5;
+    sb(cx0, cx1, 0, ch, cz0, cz1, wallM);
+    sb(cx0, cx1, ch, ch + 0.1, cz0, cz1, wallM);
+    merlons(cx0, cx1, cz1 - 0.6, cz1, ch + 0.1, 'x', 1.5);
+    sb(cx0, cx1, ch, ch + 1.0, cz0, cz0 + 0.5, wallM);
+    slits(cx0 + 4, cx1 - 2, ch * 0.3, ch * 0.7, cz1, 6);
+    // a round tower half way along, a crenellated drum
+    { const tx = x - 34, tz = -6.5, R = 4.6, th = h * 1.12, drum = mesh(new THREE.CylinderGeometry(R, R * 1.06, th, 28), towerM); if (stoneT) drum.material = std({ map: tiled(T.stone(), (2 * Math.PI * R) / 2.6, th / 2.6), color: 0xe0d6c4, roughness: 0.94 }); drum.position.set(tx, th / 2, tz); g.add(drum);
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, m = mesh(new THREE.BoxGeometry(1.3, 1.5, 0.7), wallM); m.position.set(tx + Math.cos(a) * (R - 0.3), th + 0.75, tz + Math.sin(a) * (R - 0.3)); m.rotation.y = -a + Math.PI / 2; g.add(m); }
+      slits(tx - 1.2, tx + 1.2, th * 0.3, th * 0.8, tz + R - 0.02, 1); }
+    // the keep at the back: tall, square, a turret at each corner, a flag
+    { const kx0 = x - 76, kx1 = x - 58, kz0 = -24, kz1 = -8, kh = h * 1.45;
+      sb(kx0, kx1, 0, kh, kz0, kz1, keepM);
+      merlons(kx0, kx1, kz1 - 0.6, kz1, kh, 'x', 1.6); merlons(kx1 - 0.6, kx1, kz0, kz1, kh, 'z', 1.6);
+      for (const [qx, qz] of [[kx0, kz0], [kx1, kz0], [kx0, kz1], [kx1, kz1]]) { const tu = mesh(new THREE.CylinderGeometry(2, 2, kh + 4, 16), keepM); tu.position.set(qx, (kh + 4) / 2, qz); g.add(tu);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, m = mesh(new THREE.BoxGeometry(0.9, 1.2, 0.5), keepM); m.position.set(qx + Math.cos(a) * 1.75, kh + 4.6, qz + Math.sin(a) * 1.75); m.rotation.y = -a + Math.PI / 2; g.add(m); } }
+      slits(kx0 + 3, kx1 - 3, kh * 0.35, kh * 0.8, kz1, 3);
+      const pole = mesh(new THREE.CylinderGeometry(0.1, 0.12, 7, 8), matt(0x3a3530)); pole.position.set(kx1 - 2, kh + 4 + 3.5, kz1 - 2); g.add(pole);
+      const flagT = painted('scene3d-castleflag', 128, 80, (q, w, hh) => { q.fillStyle = '#b3242a'; q.fillRect(0, 0, w, hh); q.fillStyle = '#e9b83a'; q.fillRect(0, hh * 0.4, w, hh * 0.2); q.fillRect(w * 0.3, 0, w * 0.12, hh); });
+      const flag = mesh(new THREE.PlaneGeometry(3.6, 2.2), std({ ...(flagT ? { map: flagT } : { color: 0xb3242a }), roughness: 0.8, side: THREE.DoubleSide }), false); flag.position.set(kx1 - 2 + 1.85, kh + 4 + 5.8, kz1 - 2); g.add(flag);
+      c.live((t) => { flag.rotation.y = 0.15 * Math.sin(t * 2.1); }); }
+    // (the ground at the foot: a band of rough grass and a few stones fallen from the wall)
+    void dir; c.add(g);
+  }
   function cannon(b) {
     const p = b.pos(b.t0), v = b.vel(b.t0 + 1e-3), a = Math.atan2(v.y, Math.abs(v.x)), way = v.x < 0 ? -1 : 1, k = clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.03, /cannon ?ball/.test(b.noun || '') ? 1 : clamp((b.size?.top || 1.5) * 1.3, 1, 3.4), 6), O = smalls(), g = group(), L = 1.52, tilt = (a * 180) / Math.PI - 90;
     // (fired from the ground, the engine's point is where its charge sits, at the breech: the barrel lies along the way it
@@ -2374,7 +2424,7 @@ export function buildCourse(c, plan) {
     const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, Math.max(foot + 0.06, ay - 0.24), 0.17], [ax - 1.35, foot, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
     // (fired from a wall or a cliff top: the gun on its wheels on the walk behind the edge, its muzzle at the edge — not
     // sunk into the stone with only its muzzle showing — and no more than two and a half times its size, so that it reads as a gun)
-    const kk = low ? k : clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.018, 1, 2.6), lift = low ? 0 : Math.max(0, -foot * kk);   // (the walk it stands on is the level it fires from)
+    const kk = low ? k : clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.018, 1, 3.4), lift = low ? 0 : Math.max(0, -foot * kk);   // (the walk it stands on is the level it fires from)
     g.add(O.build({ parts })); g.scale.set(kk * way, kk, kk); g.position.set(p.x, p.y + lift, p.z || 0); c.add(g);
     // the shot: a flash at the muzzle and a cloud of white smoke rolling out of it along the barrel, rising, thinning
     const mz = new THREE.Vector3(p.x + way * mx * kk, p.y + lift + my * kk, p.z || 0), dir = new THREE.Vector3(way * Math.cos(a), Math.sin(a), 0);

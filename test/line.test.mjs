@@ -899,13 +899,47 @@ const ASKED = [
   ["A boy of mass 40 kg stands on a skateboard of mass 2 kg. He jumps off at 1 m/s. Find the speed of the skateboard.", 'recoil', 20],
   ["A stationary raft of mass 100 kg has a man of mass 80 kg on it. He dives off at 2 m/s. Find the speed of the raft.", 'recoil', 1.6],
   ["A rocket accelerates from rest to 280 m/s over a distance of 400 m. What is its acceleration?", 'rises', 98],
+  ["A particle of mass 4 kg is pulled along a rough horizontal floor by a horizontal force of 20 N. The coefficient of friction is 0.3. Find the speed after it has moved 5 m from rest.", 'level', 4.538722],
+  ["A cyclist and rider of total mass 90 kg come to rest from 10 m/s in 25 m. Find the magnitude of the resistive force.", 'level', 180],
+  ["A boat sails 5 km on a bearing of 060° and then 8 km on a bearing of 150°. How far is it from its starting point?", 'two_legs', 9.433981],
+  ["A lamp hangs from a ceiling by two cables that make angles of 30° and 60° with the ceiling. The lamp weighs 40 N. Find the tension in each cable.", 'two_ropes', [20, 34.64102]],
+  ["A firework is launched vertically at 35 m/s. For how long is it more than 40 m above the ground?", 'above_for', 4.285714],
+  ["A skateboarder rolls from rest down a ramp of length 6 m inclined at 25°. Ignoring friction, find the speed at the bottom.", 'slope_down', 7.049816],
+  ["A pumpkin of mass 5 kg is launched from a trebuchet at 25 m/s at 45° to the horizontal from ground level. Find the greatest height it reaches.", 'kicked', 15.94388],
+  ["A tin of beans of mass 0.42 kg slides 1.6 m along a counter before stopping. It started at 2 m/s. Find the coefficient of friction.", 'level', 0.127551],
+  ["A tram accelerates from rest at 0.8 m/s² for 15 s, travels at constant speed for 40 s and then brakes to rest in 10 s. Find the total distance.", 'stages', 630],
+  ["A crate of mass 30 kg sits on the back of a lorry accelerating at 1.8 m/s². The crate does not slip. Find the friction force on it.", 'carried_along', 54],
+  ["A child of mass 25 kg slides down a helter-skelter of height 9 m and reaches the bottom at 8 m/s. How much energy is lost to friction?", 'lost_on_way', 1405],
+  ["A pendulum of length 1.2 m is released from 40° to the vertical. Find its speed at the lowest point.", 'swing_down', 2.34577],
+  ["A stone is dropped from a bridge and a second stone is thrown down 1 s later at 15 m/s. They hit the water together. How high is the bridge?", 'land_together', 18.48554],
+  ["Particles P and Q of mass 5 kg and 3 kg are connected by a string over a smooth pulley. The system is released from rest. Find the acceleration and the tension.", 'pulley', [2.45, 36.75]],
+  ["A 70 kg stuntman falls 12 m onto an airbag, which stops him in 1.5 m. What average force does the airbag exert?", 'soft_landing', 6174],
+  ["A satellite moves in a circle of radius 7000 km at 7.5 km/s. Find its period in minutes.", 'round_fast', 5864.306],
+  ["A trolley of mass 2 kg moving at 3 m/s collides with a stationary trolley of mass 4 kg and they stick together. How much kinetic energy is lost?", 'sticks_energy', 6],
+  ["A swimmer dives from a 5 m board, leaving it at 3 m/s straight up. Find the speed at which she enters the water.", 'off_a_height', 10.34408],
+  ["A parrot sits on a uniform perch of length 60 cm and mass 0.2 kg supported at both ends. The parrot has mass 0.5 kg and sits 20 cm from the left end. Find the reaction at each end.", 'beam_loads', [4.246667, 2.613333]],
+  ["The acceleration of a particle is a = 6t - 4. It starts from rest at the origin. Find its velocity and position when t = 3.", 'varying', [15, 9]],
+  ["A motorbike rounds a corner of radius 40 m. The coefficient of friction is 0.7. What is the greatest speed it can take?", 'bend', 16.56502],
+  ["A lorry of mass 5000 kg has an engine working at 60 kW. Find its acceleration when it is moving at 10 m/s against a resistance of 1500 N.", 'full_power', 0.9],
+  ["A dart is thrown horizontally at 14 m/s at a board 2.8 m away. How far does it drop?", 'level_at', 0.196],
+  ["Two ice skaters of mass 60 kg and 45 kg hold on to each other at rest and then push away. The heavier one moves at 1.5 m/s. Find the speed of the lighter one.", 'recoil', 2],
+  ["A wrecking ball of weight 8000 N is pulled aside by a horizontal force until its cable is at 20° to the vertical. Find the horizontal force.", 'blown_aside', 2911.762],
+  ["A penguin of mass 6 kg slides on its belly across ice at 4 m/s and stops after 10 m. Find the friction force.", 'level', 4.8],
+  ["A stone is thrown up at 35 m/s. For how long is it more than 40 m above the ground?", 'above_for', 4.285714],
+  ["A ball is projected vertically upwards at 35 m/s. Find the length of time for which it is above 40 m.", 'above_for', 4.285714],
+  ["A box of mass 30 kg rests on the floor of a van which accelerates at 1.8 m/s². The box does not slip. Find the frictional force acting on the box.", 'carried_along', 54],
+  ["A stone is dropped from a bridge. A second stone is thrown downwards 1 s later at 15 m/s. Both hit the water at the same time. Find the height of the bridge.", 'land_together', 18.48554],
+  ["A bird of mass 0.5 kg sits on a uniform rod of length 60 cm and mass 0.2 kg supported at both ends. The bird is 20 cm from the left end. Find the reaction at each end.", 'beam_loads', [4.246667, 2.613333]],
+  ["A ball of weight 80 N hangs on a string. A horizontal force pulls it aside until the string is at 20° to the vertical. Find the horizontal force.", 'blown_aside', 29.11762],
+  ["A ball of mass 2 kg hangs on a string. It is held aside by a horizontal force so that the string makes 20° with the vertical. Find the force.", 'blown_aside', 7.133817],
+  ["A car travels 9 km at 20 m/s. Find the time taken in minutes.", 'steady_pace', [450, 7.5]],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['pulley', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'conical', 'hanging_spring', 'pulley_table'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings)/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
