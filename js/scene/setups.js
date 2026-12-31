@@ -10,6 +10,7 @@
 //
 // The equations are solved by js/scene/laws.js like any others. Nothing here is a worked answer.
 
+import { hurried } from './hurried.js';
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
 import { looser, stillOne } from './setups-wide.js';
 import { inUnits } from './units.js';
@@ -240,7 +241,12 @@ function placed(s, words) {
   for (const t of S.things) if (floor && /\bcrane\b(?:[^.]|[.](?=[0-9]))*\b(?:drops?|releases?|lets?|loses?|slips?)\b|\b(?:slips?|falls?|drops?) (?:off|from) (?:a|the) crane\b/i.test(words) && t.start?.at === 'ground.start' && t.start.height > 0 && !(t.launch?.speed > 0)) { t.start = { air: t.start.height }; delete t.launch; }
   return s;
 }
-export function setupFrom(words) { return placed(madeFrom(words), String(words || '')); }
+export function setupFrom(words) {
+  const said = String(words || ''), one = madeFrom(said); if (one && !one.bad) return placed(one, said);
+  // (typed in a hurry: "2 cars", "doesnt", "whats". Tried only when the words as they stand come to nothing)
+  const neat = hurried(inUnits(spelt(said).replace(/[\u00a0\u2009\u202f]/g, ' '))), two = neat === said ? null : madeFrom(neat); if (!two || two.bad) return placed(one, said);
+  if (two.sketch) restSaid(two, said, neat); return placed(two, neat);
+}
 function madeFrom(words) {
   const text = inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' ')).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
@@ -254,8 +260,12 @@ function madeFrom(words) {
   const tried = new Set([said]), again = (t) => { if (tried.has(t)) return null; tried.add(t); const s = fromPlain(t, g, bar); return s?.bad ? null : s; }; const loose = looser(relaxed(said)), long = plainly(said); let two = again(loose) || again(long) || again(looser(relaxed(long))) || again(massless(said)) || again(massless(long)) || one;
   // (held by ropes and not by trestles: what they pull with is a tension)
   if (two?.setup === 'beam' && isRoped(said)) for (const q of two.sketch?.quantities || []) if (/^R[12]$/.test(q.sym)) q.say = `tension in the ${q.sym === 'R1' ? 'first' : 'second'} rope`;
-  if (two?.sketch && /\bfrom rest\b/i.test(long) && !/\brest\b|\b(?:0|zero|nought) ?(?:to|-)/i.test(said)) for (const q of two.sketch.quantities) if (q.sym === 'u' && q.value === 0) q.assumed = 'it is taken to start from rest';
+  if (two?.sketch) restSaid(two, said, long);
   return two;
+}
+/** a start from rest the question never said is said to be assumed */
+function restSaid(two, said, long) {
+  if (/\bfrom rest\b/i.test(long) && !/\brest\b|\b(?:0|zero|nought) ?(?:to|-)/i.test(said)) for (const q of two.sketch.quantities) if (q.sym === 'u' && q.value === 0) q.assumed = 'it is taken to start from rest';
 }
 /** the first reading that comes out: one whose laws give no answer (a number put on the wrong letter, a letter left out) is passed over and the next one tried */
 function fromPlain(rest, g, bar = []) {

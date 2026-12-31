@@ -212,8 +212,9 @@ export function openSketch(result, container, { title = '' } = {}) {
       });
     }
     // the clock
+    // (nothing here moves: no clock)
     const tReal = t * pace;
-    lab(mathText(`t = ${valueSrc(Math.abs(pace - 1) < 1e-9 ? +t.toFixed(2) : +tReal.toPrecision(2))} [s]`) + (Math.abs(pace - 1) < 1e-9 ? '' : pace < 1 ? ', slowed down' : ', sped up'), W - 18, H - 22, { size: 14, align: 'right' });
+    if (motion.length) lab(mathText(`t = ${valueSrc(Math.abs(pace - 1) < 1e-9 ? +t.toFixed(2) : +tReal.toPrecision(2))} [s]`) + (Math.abs(pace - 1) < 1e-9 ? '' : pace < 1 ? ', slowed down' : ', sped up'), W - 18, H - 22, { size: 14, align: 'right' });
   }
 
   function frame(now) {

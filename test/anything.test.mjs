@@ -1,6 +1,7 @@
 // anything.test.mjs — draw anything: an object is never refused and never
 // silently a dot. Run with: node test/anything.test.mjs
 
+import '../js/kits/index.js';   // (the page fetches these after it is up: js/kits/held.js)
 import fs from 'node:fs';
 
 globalThis.document ??= { documentElement: { dataset: {}, getAttribute: () => null } };

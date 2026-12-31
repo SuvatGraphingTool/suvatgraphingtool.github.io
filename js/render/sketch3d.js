@@ -95,7 +95,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
   // (each asked thing named by what the question calls it, where the reader left it a letter)
   const nounAt = (i, re, dflt) => { const all = [...words.matchAll(new RegExp(re.source, 'gi'))].map((m) => m[0]); return re.test(things[i]?.is || '') ? things[i].is : all[Math.min(i, all.length - 1)] || things[i]?.is || dflt; };
   // (a thing the reader left as "particle" or "load" is what the question calls it: the monkey, the piano)
-  const PLAIN = /^(?:a |the )?(?:particle|object|body|mass|load|thing|item|block|person)s?$/i, NOT = /^(?:force|string|rope|cable|table|slope|plane|floor|ground|wall|surface|spring|field|circle|ring|road|river|line|point|ball bearing|time|speed|mass|weight|normal|light|horizontal|vertical|page|magnetic|electric|coefficient|end|bank|moment|resultant|tension|acceleration)$/i;
+  const PLAIN = /^(?:a |the )?(?:particle|object|body|mass|load|thing|item|block|person)s?$/i, NOT = /^(?:force|string|rope|cable|table|slope|plane|floor|ground|wall|surface|spring|field|circle|ring|road|river|line|point|ball bearing|time|speed|mass|weight|normal|light|horizontal|vertical|page|magnetic|electric|coefficient|end|bank|moment|resultant|tension|acceleration|crane|hoist|winch|gantry)$/i;
   const called = [...words.matchAll(/\b(?:a|an|the|her|his|one)\s+(?:[\d.,]+ ?(?:kg|g|tonnes?|n)\s+)?((?:[a-z-]+\s+){0,2}?[a-z-]+)\b/g)].map((m) => m[1].split(/\s+/).at(-1)).filter((w) => !NOT.test(w) && (objectOf(w) || beastOf(w) || PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w)));
   if (things.length === 1 && PLAIN.test(String(things[0].is || 'particle')) && called.length && !/\bparticle\b/.test(words)) things[0] = { ...things[0], is: called.find((w) => !/^(?:crane|hoist|winch|motor|machine|forklift|pulley)$/.test(w)) || called[0] };   // (what is lifted, and not the crane)
   const X = { res, words, things, v, say, nounAt, unitFor: unitOf, like, mover, arrowAt, figureOf, makeObjects, castPlain, sizeOf };
@@ -377,7 +377,7 @@ function grip({ words, v }) {
   const a = v('a'), slow = /decel|retard|brak|slow/.test(words); if (!(a > 0)) return null;
   const t1 = 4, v0 = a * t1, tMax = 5, s = (t) => (slow ? (t < t1 ? v0 * t - 0.5 * a * t * t : 0.5 * v0 * t1) : 0.5 * a * t * t), sp = (t) => (slow ? Math.max(0, v0 - a * t) : a * t), S = s(tMax);
   const what = (words.match(/\b(parcel|crate|box|barrel|suitcase|piano|fridge|package|cow|sofa|washing machine|book|laptop|vase|cake|bag|toolbox|bicycle|table|chair|wardrobe|statue|pumpkin|melon|cooler|fish tank|television)\b/) || ['crate'])[0], bed = 1.06, xp = -1.3, sgn = slow ? -1 : 1;
-  return like('grip', tMax, [mover('A', '', tMax, (t) => ({ x: s(t) + xp, y: bed }), (t) => ({ x: sp(t), y: 0 }), { size: { lift: 0.5, r: 2.4, top: 2 }, line: true })], {
+  return like('grip', tMax, [mover('A', '', tMax, (t) => ({ x: s(t) + xp, y: bed }), (t) => ({ x: sp(t), y: 0 }), { size: { lift: 0.5, r: 2.4, top: 2, dx: 1.35 }, line: true })], {   // (the lorry kept in the middle, not its load)
     backdrop: 'hill', mood: 'day', box: { xLo: -5, xHi: S + 6, yLo: 0, yHi: 4 }, cam: { fit: true, yaw: 26, pitch: 11, fov: 42, near: 11.5, far: Math.max(22, S * 0.75 + 14), lookY: 0.2, lim: 80 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), x0 = -260, x1 = S + 500, ground = K.mesh(new THREE.PlaneGeometry(x1 - x0, 900), c.grass((x1 - x0) / 9, 100), false);
@@ -387,7 +387,7 @@ function grip({ words, v }) {
       g.position.z = 1.7; f.o.scale.multiplyScalar(k); f.o.position.set(xp, bed, 0); g.add(L, f.o); c.add(g); c.live((t) => { g.position.x = s(clamp(t, 0, tMax)); });
     },
     // (friction and the acceleration it gives point the same way: back while it brakes, forward while it pulls away)
-    forces: (t) => (slow && t >= t1 ? [] : [arrowAt(s(t) + xp + sgn * 0.7, bed + 0.12, sgn, 0, 1.5, fin(v('F')) ? quantityText('F', v('F'), 'N') : 'Friction', { z: 2.9 }), arrowAt(s(t) + xp + sgn * 0.7, bed + 1.6, sgn, 0, 1.9, quantityText('a', a, 'm s^-2'), { z: 1.7, hue: 'acc' })]),
+    forces: (t) => (slow && t >= t1 ? [] : [arrowAt(s(t) + xp + sgn * 0.7, bed + 0.12, sgn, 0, 1.5, fin(v('F')) ? quantityText('F', v('F'), 'N') : 'Friction', { z: 2.9 }), arrowAt(s(t) + xp + sgn * 0.7, bed + 2.15, sgn, 0, 1.9, quantityText('a', a, 'm s^-2'), { z: 1.7, hue: 'acc' })]),
   });
 }
 

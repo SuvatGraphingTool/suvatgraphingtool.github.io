@@ -9,7 +9,7 @@
 // fails if the file and the graph have drifted apart.
 import fs from 'node:fs';
 import path from 'node:path';
-import { graph, block, BEGIN, END } from '../tools/modulepreload.mjs';
+import { graph, later, block, BEGIN, END } from '../tools/modulepreload.mjs';
 
 let pass = 0, fail = 0;
 const ok = (c, label) => c ? (pass++, console.log(`  ok   ${label}`))
@@ -41,6 +41,13 @@ group('Every hint points at a module that exists and is really imported', () => 
   ok(missing.length === 0, `nothing in the import graph is left out${missing.length ? ': ' + missing.join(', ') : ''}`);
   const extra = hinted.filter((h) => !mods.includes(h));
   ok(extra.length === 0, `nothing is named that the app does not import${extra.length ? ': ' + extra.join(', ') : ''}`);
+});
+
+group('The kits are fetched after the page is up, not before it', () => {
+  const list = JSON.parse(html.match(/id="kit-modules">([^<]*)</)?.[1] || '[]');
+  ok(list.includes('js/kits/index.js') && list.length === later().length, `the ${list.length} files only the kits need are named for later`);
+  ok(!mods.some((m) => /^js\/kits\//.test(m) && m !== 'js/kits/held.js'), 'and nothing the page starts with imports a kit');
+  ok(list.every((m) => fs.existsSync(path.join(ROOT, m)) && !mods.includes(m)), 'each exists, and none is fetched twice');
 });
 
 group('The entry module is not hinted twice', () => {
