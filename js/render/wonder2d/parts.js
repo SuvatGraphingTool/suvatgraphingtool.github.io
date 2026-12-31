@@ -10,7 +10,7 @@ export const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 /* ── pieces both views use ─────────────────────────────────────────────── */
 /** Energy, as two bars that fill one another: { rows: [[name, value(t), colour]], all }. */
 export function energy(g, f, t, S) {
-  const { w, h, phone, P, num } = S, W = phone ? 168 : 214, x = w - W - (phone ? 10 : 16), y = phone ? h - 176 : 92, E = f.energy, cols = [P.disp, P.vel], rowH = 34, H = 42 + E.rows.length * rowH + 12;
+  const { w, h, phone, P, num } = S, W = phone ? 168 : 214, x = S.cardX(W), y = phone ? h - 176 : 92, E = f.energy, cols = [P.disp, P.vel], rowH = 34, H = 42 + E.rows.length * rowH + 12;
   g.save(); g.fillStyle = 'rgba(10,12,18,0.82)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, W, H, 12); g.fill(); g.stroke();
   g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = `700 14px ${S.FONT}`; g.fillText('Energy', x + 14, y + 20); g.textAlign = 'right'; g.font = `600 13px ${S.FONT}`; g.fillStyle = 'rgba(255,255,255,0.72)'; g.fillText(`${num(E.all, 0)} J in all`, x + W - 14, y + 20); g.textAlign = 'left';
   // one bar, the whole of the energy: how much of it is height, how much is motion

@@ -15,7 +15,7 @@ import { VIEW } from './wonder2d/index.js';
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const FONT = () => cssVar('--font', 'Inter, system-ui, sans-serif');
 /* armed: set and waiting. auto: about to go by itself. running. done. shown: an instant being looked at. */
-export const rig = { phase: 'shown', wait: 0, at: 0, view: '3d', cam: { yaw: 0, pitch: 0, zoom: 1 }, wide: null, camFor: null, drag: null, grab: null, hot: null, hits: { chips: [], view: null, wide: null, handle: null } };
+export const rig = { phase: 'shown', wait: 0, at: 0, view: '3d', cam: { yaw: 0, pitch: 0, zoom: 1 }, wide: null, camFor: null, drag: null, grab: null, hot: null, hits: { chips: [], view: null, wide: null, nums: null, handle: null }, card: false };
 let three = null, asked = false, failed = false;
 function stage3() {
   if (!asked && typeof document !== 'undefined' && typeof window !== 'undefined') {
@@ -32,7 +32,7 @@ export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
 const busy = () => rig.phase === 'running' || rig.phase === 'auto';
 const inRect = (r, x, y) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 const onHandle = (x, y) => { const h = rig.hits.handle; return !!h && Math.hypot(x - h.x, y - h.y) < h.r; };
-function begin(ctx) { rig.phase = 'running'; ctx.start(); }
+function begin(ctx) { rig.phase = 'running'; rig.rest = rig.last || null; ctx.start(); }
 
 export const hand = {
   reset(ctx, why) {
@@ -43,10 +43,13 @@ export const hand = {
     rig.phase = 'armed'; return true;
   },
   pointer(kind, x, y, e, ctx) {
+    // (a pointer left where it set the thing going is not asking to resolve what comes under it: it says nothing until it is moved)
+    rig.last = { x, y }; if (rig.rest && kind !== 'up' && Math.hypot(x - rig.rest.x, y - rig.rest.y) > 14) rig.rest = null;
     const f = ctx.solved?.f; if (!f) return false; const C = f.control;
     if (kind === 'down') {
       if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === '3d' ? '2d' : '3d'; return 'pointer'; }
       if (inRect(rig.hits.wide, x, y)) { rig.wide = rig.wide === true ? null : true; return 'pointer'; }
+      if (inRect(rig.hits.nums, x, y)) { rig.card = !rig.card; return 'pointer'; }
       const c = !busy() && rig.hits.chips.find((q) => inRect(q, x, y));
       if (c) { ctx.set({ [c.key]: c.v }); rig.phase = 'armed'; return 'pointer'; }
       if (C && (rig.phase === 'armed' || C.live) && onHandle(x, y)) { rig.drag = { x, y, moved: false, v: f[C.key] }; return 'grabbing'; }
@@ -70,7 +73,7 @@ export const hand = {
       rig.grab = null; if (!G.moved && rig.phase === 'armed') begin(ctx); return 'grab';
     }
     if (kind === 'move') {
-      const hot = onHandle(x, y) && (rig.phase === 'armed' || C?.live) ? 'handle' : rig.hits.chips.some((q) => inRect(q, x, y)) || inRect(rig.hits.view, x, y) || inRect(rig.hits.wide, x, y) ? 'chip' : null;
+      const hot = onHandle(x, y) && (rig.phase === 'armed' || C?.live) ? 'handle' : rig.hits.chips.some((q) => inRect(q, x, y)) || inRect(rig.hits.view, x, y) || inRect(rig.hits.wide, x, y) || inRect(rig.hits.nums, x, y) ? 'chip' : null;
       if (hot !== rig.hot) { rig.hot = hot; return hot === 'handle' ? 'grab' : hot ? 'pointer' : 'default'; }
     }
     return false;
@@ -95,13 +98,14 @@ const said = (c, i) => c.words?.[i] || (c.unit === '°' ? T`${num(c.values[i], 1
 
 export function render(canvas, cam, o) {
   const { traj: f, t: tRaw, fired = true } = o; if (!f?.wonder) return null;
-  const { ctx: g, w, h } = fitCanvas(canvas), P = palette(), L = labels(), kept = [], keep = L.reserve, phone = w < 520, armed = pending(); L.reserve = (b) => { kept.push(b); keep(b); };
+  // (while it is gone back over, beside or under the words, the choices wait, and what the words' own bars say is not said twice in a small picture)
+  const { ctx: g, w, h } = fitCanvas(canvas), telling = canvas.closest?.('.canvas-wrap')?.dataset.recap === 'on', card = w < 520 ? rig.card && !telling : !telling || w > 640, P = palette(), L = labels(), kept = [], keep = L.reserve, phone = w < 520, armed = pending(); L.reserve = (b) => { kept.push(b); keep(b); };
   const t = fired && !armed ? clamp(tRaw, 0, f.tMax) : 0, done = fired && !armed && t >= f.tMax - 1e-9, since = done && rig.phase === 'done' ? (now() - rig.at) / 1000 : done ? 9 : 0;
   const HUD = hudBoxes(w, phone ? 2 : Math.min(3, f.units.length)); for (const b of HUD) L.reserve(b);
   let D = null;
   if (typeof window !== 'undefined' && window.__cam3d) { Object.assign(rig.cam, window.__cam3d.cam || {}); if ('wide' in window.__cam3d) rig.wide = window.__cam3d.wide; }
   rig.now = f.wonder; if (rig.view === '3d' && stage3() && !three.has(f.wonder)) three.ready(f.wonder).then(() => window.dispatchEvent(new Event('resize'))).catch((e) => { failed = true; console.error('wonder3d', e); });
-  if (rig.view === '3d' && three?.has(f.wonder)) { try { D = three.draw({ f, t, now: now(), w: Math.round(w), h: Math.round(h), armed, held: !!rig.drag, done, since, cam: rig.cam, wide: rig.wide }); } catch (e) { console.error('wonder3d', e); three = null; failed = true; } }
+  if (rig.view === '3d' && three?.has(f.wonder)) { try { D = three.draw({ f, t, now: now(), w: Math.round(w), h: Math.round(h), armed, held: !!rig.drag, done, since, cam: rig.cam, wide: rig.wide, sink: phone && h > 300 ? Math.round(h * 0.09) : 0 }); } catch (e) { console.error('wonder3d', e); three = null; failed = true; } }
   let at, inv, dark = true;
   if (D) {
     g.drawImage(D.canvas, 0, 0, w, h);
@@ -114,7 +118,7 @@ export function render(canvas, cam, o) {
     VIEW[f.wonder].flat(g, f, t, { X, Y, k, w, h, P, armed, done, held: !!rig.drag, now: now() }); dark = true;
   }
   rig.inv = inv;
-  const S = { at, w, h, P, L, armed, done, since, phone, flat: !D, held: !!rig.drag, now: now(), ink: '#ffffff', arrow, num, T, FONT: FONT(), noteMover, HUD };
+  const S = { at, w, h, P, L, armed, done, since, phone, flat: !D, held: !!rig.drag, now: now(), ink: '#ffffff', arrow, num, T, FONT: FONT(), noteMover: rig.rest ? () => {} : noteMover, HUD, cardX: (W, left = null) => (!card ? -9999 : left !== null && !phone ? left : w - W - (phone ? 10 : 16)) };
   VIEW[f.wonder].over(g, f, t, S);
 
   // ── what the student takes hold of: a ring that breathes on it, until it is taken
@@ -130,7 +134,7 @@ export function render(canvas, cam, o) {
   }
   // ── the choices
   rig.hits.chips = []; let lowest = 0;
-  if (!busy()) {
+  if (!busy() && !telling) {
     const x0 = phone ? 12 : HUD[0].w + 30; let x = x0, cy = phone ? 164 : 34;
     for (const c of f.ui?.chips || []) {
       if (!phone && c.name) { g.save(); g.font = `600 13px ${FONT()}`; const tw = g.measureText(c.name).width; g.fillStyle = 'rgba(12,14,20,0.62)'; g.beginPath(); g.roundRect(x - 9, cy - 13, tw + 18, 26, 13); g.fill(); g.fillStyle = '#e9e9ee'; g.textBaseline = 'middle'; g.fillText(c.name, x, cy + 1); g.restore(); x += tw + 18; }
@@ -146,10 +150,12 @@ export function render(canvas, cam, o) {
   // ── 2D or 3D; the whole scene or where the camera likes
   const cy = phone ? h - 26 : h - 40; rig.hits.view = failed ? null : chip(g, 14, cy, rig.view === '3d' ? '2D' : '3D', false);
   rig.hits.wide = D && !phone ? chip(g, rig.hits.view.x + rig.hits.view.w + 8, cy, rig.wide === true ? 'Follow' : 'Wide view', false) : null;
-  for (const r of [rig.hits.view, rig.hits.wide]) if (r) L.reserve(r);
+  rig.hits.nums = phone && !telling && rig.hits.view ? chip(g, rig.hits.view.x + rig.hits.view.w + 8, cy, 'Numbers', rig.card) : null;
+  for (const r of [rig.hits.view, rig.hits.wide, rig.hits.nums]) if (r) L.reserve(r);
   // What is asked and what happened are never left out for want of room: they go in the middle, or in the middle of what the
   // cards leave; if one line will not go there, along the foot of the picture; and on two lines only if it must.
-  const y0 = Math.max(phone ? 206 : 84, lowest + 30), dy = phone ? 22 : 25; let under = 0;
+  // (on a phone it is said on the floor in front of the scene, the top being the page's own)
+  const y0 = phone && !card && h > 300 ? h - 102 : Math.max(phone ? 206 : 84, lowest + 30), dy = phone ? (card ? 22 : 30) : 25; let under = 0;
   const free = (y, bh) => { let a = 8, b = w - 8; for (const q of kept) if (q.y < y + bh / 2 && q.y + q.h > y - bh / 2) { if (q.x + q.w / 2 > w / 2) b = Math.min(b, q.x - 8); else a = Math.max(a, q.x + q.w + 8); } return [a, b]; };
   const say = (s, y, size, wt, c = '#ffffff', pri = 10) => {
     const bh = size + 10, wide = (x) => { g.save(); g.font = `${wt} ${size}px ${FONT()}`; const q = g.measureText(x).width + 14; g.restore(); return q; }, words = (s = lang() === 'ar' ? translateText(String(ownWords(s))) : String(ownWords(s))).split(' '); y = Math.max(y, under);

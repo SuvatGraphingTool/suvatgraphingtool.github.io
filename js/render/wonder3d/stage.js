@@ -77,7 +77,7 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
 
   return {
     R, scene, has, ready,
-    /** One frame. o: { f, t, now, w, h, armed, held, done, since, cam: { yaw, pitch, zoom }, wide }. */
+    /** One frame. o: { f, t, now, w, h, armed, held, done, since, cam: { yaw, pitch, zoom }, wide, sink: how far down the picture the scene is set, px }. */
     draw(o) {
       const s = get(o.f.wonder), place = stand(placeOf(o.f.wonder)), { P } = place, { w, h } = o, dpr = pixelRatio || Math.min(globalThis.devicePixelRatio || 1, 1.6), k = `${w}x${h}@${dpr}`;
       if (k !== size) { size = k; R.setPixelRatio(dpr); R.setSize(w, h, false); rt.setSize(Math.max(8, Math.round(w * dpr * 0.5)), Math.max(8, Math.round(h * dpr * 0.5))); mirror.px.value.set(Math.floor(w * dpr), Math.floor(h * dpr)); }
@@ -86,10 +86,10 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
       sp.theta -= clamp(u.yaw || 0, -75, 75) * RAD; sp.phi = clamp(sp.phi - (u.pitch || 0) * RAD, 0.35, 1.62); sp.radius /= clamp(u.zoom || 1, 0.5, 2.5);
       cam.position.setFromSpherical(sp).add(at); for (const [nx, nz, d] of P.walls) { const over = cam.position.x * nx + cam.position.z * nz - d; if (over > 0) { cam.position.x -= nx * over; cam.position.z -= nz * over; } } cam.position.y = Math.max(cam.position.y, 0.35);
       // a narrow window sees the same width as a wide one, not a slice of it
-      const a = w / h, fv = C.fov || 38; cam.fov = a < 1.5 ? 2 * Math.atan(Math.tan(fv * RAD / 2) * Math.min(1.5 / a, 2.1)) / RAD : fv; cam.aspect = a; cam.lookAt(at); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      const a = w / h, fv = C.fov || 38; cam.fov = a < 1.5 ? 2 * Math.atan(Math.tan(fv * RAD / 2) * Math.min(1.5 / a, 2.1)) / RAD : fv; cam.aspect = a; cam.lookAt(at); if (o.sink) cam.setViewOffset(w, h, 0, -o.sink, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       const f0 = C.focus || C.at; key.target.position.set(f0[0], 0, f0[2]); key.position.set(f0[0] + P.key.from[0], P.key.from[1], f0[2] + P.key.from[2]); rim.target.position.set(f0[0], 1, f0[2]); const q = C.reach || 4, sc = key.shadow.camera; if (sc.right !== q) { Object.assign(sc, { left: -q, right: q, top: q, bottom: -q, near: 1, far: P.key.far }); sc.updateProjectionMatrix(); }
       // the floor's polish: the room from under it, once more, small
-      low.fov = cam.fov; low.aspect = cam.aspect; low.near = cam.near; low.far = cam.far; low.position.set(cam.position.x, -cam.position.y, cam.position.z); low.up.set(0, -1, 0); low.lookAt(at.x, -at.y, at.z); low.updateProjectionMatrix(); low.updateMatrixWorld(true);
+      low.fov = cam.fov; low.aspect = cam.aspect; low.near = cam.near; low.far = cam.far; low.position.set(cam.position.x, -cam.position.y, cam.position.z); low.up.set(0, -1, 0); low.lookAt(at.x, -at.y, at.z); if (o.sink) low.setViewOffset(w, h, 0, -o.sink, w, h); else low.clearViewOffset(); low.updateProjectionMatrix(); low.updateMatrixWorld(true);
       if (place.floor) { place.floor.visible = false; R.setRenderTarget(rt); R.clear(); R.render(scene, low); R.setRenderTarget(null); place.floor.visible = true; }
       R.render(scene, cam); last = { cam, w, h };
       return { canvas: R.domElement, project, toPlane, grip: s.grip, plane: s.plane?.(o.f, o.t, o) };

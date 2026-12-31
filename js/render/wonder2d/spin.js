@@ -23,7 +23,7 @@ export function over(g, f, t, S) {
   }
   const lb = at(S.flat ? 0 : 0.60, S.flat ? 0 : 0.06, S.flat ? 0 : 0.25); if (S.done) L.add(`it was ${num(f.w(f.out) / TAU, 2)}`, lb.x + (S.flat ? 0 : 38), lb.y + (S.flat ? 44 : 24), { color: '#e6e6ea', size: phone ? 13 : 15, weight: 700, align: S.flat ? 'center' : 'left', pri: 8, maxPush: 30 }); L.add(`${num(rps, 2)} turns a second`, lb.x + (S.flat ? 0 : 38), lb.y + (S.flat ? 22 : 0), { color: '#ffffff', size: phone ? 14 : 17, weight: 800, align: S.flat ? 'center' : 'left', pri: 9, maxPush: 30 });
   // the thing itself: spread across, spin up. The area is what cannot change
-  const W = phone ? 170 : 236, H = phone ? 178 : 252, x = w - W - (phone ? 10 : 16), y = phone ? S.h - H - 48 : 92, px = x + 40, py = y + H - 44, pw = W - 58, ph = H - 96, bw = (pw * I) / f.Imax, bh = (ph * om) / f.wmax;
+  const W = phone ? 170 : 236, H = phone ? 178 : 252, x = S.cardX(W), y = phone ? S.h - H - 48 : 92, px = x + 40, py = y + H - 44, pw = W - 58, ph = H - 96, bw = (pw * I) / f.Imax, bh = (ph * om) / f.wmax;
   g.save(); g.fillStyle = 'rgba(10,12,18,0.82)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, W, H, 12); g.fill(); g.stroke(); g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = `700 14px ${S.FONT}`; g.fillText('Spread × spin', x + 14, y + 20); g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,0.72)'; g.font = `600 13px ${S.FONT}`; g.fillText('same area', x + W - 14, y + 20);
   const gr = g.createLinearGradient(0, py - ph, 0, py); gr.addColorStop(0, '#ffd66e'); gr.addColorStop(1, '#f2a33c'); g.fillStyle = gr; g.fillRect(px, py - bh, bw, bh);
   // the same product at every spread: the curve its corner slides along

@@ -22,5 +22,5 @@ export function over(g, f, t, S) {
     // the middle of all of it, which falls as anything would
     const m = at(0.10, f.mid(go), 0), m0 = at(0.10, f.mid(0), 0); if (go > f.wait + 0.5) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 6; g.beginPath(); g.moveTo(m0.x + 14, m0.y); g.lineTo(m.x + 14, m.y); g.stroke(); g.strokeStyle = S.P.disp; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(m.x + 14, m.y, 5.5, 0, TAU); g.fill(); g.strokeStyle = S.P.disp; g.stroke(); g.restore(); L.add('middle of mass', m.x + 26, S.done ? m0.y + 4 : m.y, { color: '#ffffff', size: phone ? 13 : 14, weight: 700, align: 'left', pri: 6, maxPush: 26 }); }
   }
-  const sl = f.slow(go); if (!armed && !S.done && sl > 1.1) L.add(`slowed ${num(sl, 0)} times`, w / 2, phone ? 214 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
+  const sl = f.slow(go); if (!armed && !S.done && sl > 1.1) L.add(`slowed ${num(sl, 0)} times`, w / 2, phone ? 150 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
 }

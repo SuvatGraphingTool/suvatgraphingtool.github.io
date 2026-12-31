@@ -21,5 +21,5 @@ export function over(g, f, t, S) {
     const wide = at(f.R, 0.5, 0).x - at(0, 0.5, 0).x; arrow(c, f.vy(go), P.vel, wide + 26); if (f.both && go < f.t2 + 0.25) arrow(b, f.V(go), P.vel, -wide - 26);
   }
   if (go >= f.start && go < f.t3) S.noteMover(g, c.x, c.y, 12, { strong: true });
-  const sl = f.slow(go); if (!armed && sl > 1.1 && go < f.t2) L.add(`slowed ${num(sl, sl < 10 ? 1 : 0, { trim: true })} times`, w / 2, phone ? 214 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
+  const sl = f.slow(go); if (!armed && sl > 1.1 && go < f.t2) L.add(`slowed ${num(sl, sl < 10 ? 1 : 0, { trim: true })} times`, w / 2, phone ? 150 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 });
 }
