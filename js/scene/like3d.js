@@ -334,6 +334,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const up0 = at(segs[0]?.t0 ?? 0)?.p, up1 = at(segs.at(-1)?.t1 ?? 0)?.p, cruises = up0 && up1 && up0[1] > 15 && up1[1] > 15 && Math.abs(up1[0] - up0[0]) > Math.abs(up1[1] - up0[1]);
     if (cruises && OTHER_CRAFT.test(noun)) Object.assign(fam, { family: 'plane', sprite: 'none' });
     else if (fam.family === 'plane' && !carriers.has(id) && OTHER_CRAFT.test(noun)) { const o = cleanSpec(objectOf(OTHER_CRAFT.exec(noun)[0].replace(/^hang.?glider$/, 'hang glider'))); if (o) Object.assign(fam, { family: 'object', sprite: 'none', obj: o }); }
+    if (/broom/i.test(title) && /^(?:witch|wizard|warlock|sorcerer|sorceress)$/i.test(String(noun)) && objectOf('witch')) Object.assign(fam, { family: 'object', sprite: 'none', obj: cleanSpec(objectOf('witch')) });
     // (a bird up in the air has its wings out; a witch up there is on her broom)
     if (up0 && (up0[1] > 2.5 || up1?.[1] > 2.5) && segs[0]?.kind !== 'swing') {
       const w = String(noun).toLowerCase(), kind = /\b(?:eagle|hawk|falcon|buzzard|vulture|kestrel|osprey|condor|kite bird|owl)$/.test(w) ? 'flying eagle' : /\b(?:sea ?gull|gull|albatross|goose|swan|stork|heron|pelican|dove)$/.test(w) ? 'flying gull' : /\b(?:crow|raven|magpie|rook|blackbird|jackdaw)$/.test(w) ? 'flying crow' : /\b(?:bird|pigeon|robin|sparrow|swallow|parrot|starling)$/.test(w) && !/clay/.test(w) ? 'flying bird' : /\bwitch$/.test(w) ? 'witch' : null;

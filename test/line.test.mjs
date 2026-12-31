@@ -520,13 +520,65 @@ const ASKED = [
   ["A parachutist of mass 90 kg falls at a constant speed of 5 m/s. What is the size of the air resistance?", 'steady_fall', 882],
   ["A cannonball is fired from a castle wall 20 m high at 50 m/s at 30° above the horizontal. How far from the foot of the wall does it land?", 'off_a_height', 251.3702],
   ["A trolley of mass 15 kg is pulled along a smooth floor by a rope at 35° to the horizontal with a tension of 50 N. Find the acceleration of the trolley and the reaction of the floor.", 'pull', [2.730507, 118.3212]],
+  ["A snail starts climbing a 3 m garden wall at a steady 1.5 mm/s. How many minutes does it take to reach the top?", 'steady_pace', [2000, 33.33333]],
+  ["An angler reels in a fish of mass 2.5 kg straight up out of the water with an acceleration of 0.6 m/s². What is the tension in the line?", 'upward', 26],
+  ["A dinosaur of mass 6000 kg charges at 8 m/s and is brought to rest by a net in 2.5 s. What average force does the net exert?", 'average_force', 19200],
+  ["A pancake is tossed vertically upwards at 4.2 m/s. How long is it before it lands back in the pan?", 'thrown_up', 0.8571429],
+  ["A magician pulls a tablecloth from under a plate of mass 0.4 kg. The coefficient of friction between them is 0.25. What is the acceleration of the plate while the cloth slides beneath it?", 'slips_under', 2.45],
+  ["A shopping trolley of mass 20 kg runs away down a hill inclined at 8° to the horizontal against a resistance of 12 N. Find its acceleration.", 'slope_down', 0.7638964],
+  ["A seagull flying horizontally at 7 m/s drops a chip from a height of 12 m. How far does the chip travel horizontally before it reaches the beach?", 'dropped_flying', 10.95445],
+  ["A tennis player serves the ball horizontally at 45 m/s from a height of 2.6 m. The net is 12 m away and 0.9 m high. By how much does the ball clear the net?", 'clears_it', 1.351556],
+  ["A parachutist drops from rest and falls freely for 3 s before her parachute opens. How fast is she falling and how far has she fallen?", 'falls_for', [44.1, 29.4]],
+  ["A go-kart of mass 150 kg goes round a circular track of radius 20 m at 9 m/s. What friction force is needed to keep it on the track?", 'round_bend', 607.5],
+  ["A man of mass 80 kg stands in a lift. The reaction from the floor on him is 900 N. What is the acceleration of the lift?", 'lift_stood', 1.45],
+  ["Two trains are 1200 m apart on the same track and travel towards each other at 25 m/s and 15 m/s. How long is it before they meet?", 'meets', 30],
+  ["A stone skims off a frozen lake. It starts at 6 m/s and stops after sliding 45 m. What is the coefficient of friction?", 'level', 0.04081633],
+  ["A water rocket of mass 0.5 kg has a resultant upward force of 20 N on it. What speed does it reach after 0.8 s from rest?", 'net_up', 32],
+  ["A spider hangs at rest from a thread. The spider has a mass of 0.8 g. What is the tension in the thread in millinewtons?", 'hangs_still', 0.00784],
+  ["A plank 4 m long of mass 12 kg is pivoted at its centre. A cat of mass 5 kg sits 1.5 m from the pivot. Where must a dog of mass 9 kg sit to keep it level?", 'seesaw', 0.8333333],
+  ["A ferris wheel of radius 12 m goes round once every 40 s. What is the speed of a passenger?", 'once_round', 1.884956],
+  ["A bobsleigh of mass 380 kg reaches 30 m/s from rest in 5 s. What average power is delivered to it?", 'gets_to_speed', 34200],
+  ["A footballer kicks a ball at 22 m/s at 35° to the ground. What is the greatest height of the ball and how long is it in the air?", 'kicked', [8.124037, 2.575241]],
+  ["A toy train of mass 0.6 kg moving at 0.8 m/s hits a buffer and bounces back at 0.5 m/s. What impulse does the buffer give it?", 'struck', 0.78],
+  ["A man rows a boat upstream at 3 m/s relative to the water. The river flows at 1.2 m/s. How long does he take to go 270 m along the bank?", 'against_stream', 150],
+  ["A cyclist and her bike have a total mass of 75 kg. She works at a rate of 300 W at a steady 10 m/s on the flat. What is the total resistance?", 'engine_steady', 30],
+  ["A box is on the point of slipping down a plank inclined at 32° to the horizontal. What is the coefficient of friction?", 'tilt_slip', 0.6248694],
+  ["An apple of mass 0.15 kg hangs from a tree 3.5 m above the ground. What is its gravitational potential energy?", 'height_energy', 5.145],
+  ["A bird of mass 0.4 kg sits in the middle of a telephone wire. Each half of the wire makes an angle of 3° with the horizontal. What is the tension in the wire?", 'two_ropes', [37.45035, 37.45035]],
+  ["A 1200 kg car goes over the top of a hump of radius 50 m at 15 m/s. What is the reaction from the road?", 'hump', 6360],
+  ["A particle P moves along a straight line with constant acceleration. It passes point A with speed 4 m/s and 6 s later passes point B with speed 22 m/s. Find the acceleration of P and the distance AB.", 'steady_run', [3, 78]],
+  ["A witch on a broomstick of total mass 65 kg accelerates horizontally from 5 m/s to 17 m/s in 4 s. Find the resultant force on her.", 'level', 195],
+  ["A robot vacuum cleaner of mass 3.5 kg is pushed across a carpet by a motor force of 9 N against a friction force of 5.5 N. Find its acceleration.", 'level', 1],
+  ["A stone is thrown vertically upwards with speed 14 m/s from the edge of a cliff 30 m above the sea. Find the time it takes to reach the sea.", 'off_a_height', 4.285714],
+  ["An octopus of mass 4 kg squirts 0.5 kg of water backwards at 6 m/s. Starting from rest, what is the speed of the octopus after squirting the water?", 'jets_off', 0.8571429],
+  ["A lamp of mass 1.8 kg hangs from the ceiling of a train by a light string. The train accelerates at 2 m/s². What angle does the string make with the vertical?", 'hangs_back', 11.53462],
+  ["A crate of mass 40 kg is pulled along a rough horizontal floor by a rope inclined at 25° above the horizontal. The tension is 150 N and the coefficient of friction is 0.3. Find the acceleration of the crate.", 'pull', 0.9340997],
+  ["A basketball player throws the ball at 9 m/s at 55° to the horizontal from a height of 2 m. How high above the floor does the ball go?", 'kicked', 4.773052],
+  ["A car travelling at 28 m/s brakes with constant deceleration and stops in 56 m. Find the deceleration and the time taken to stop.", 'steady_run', [-7, 4]],
+  ["Two ice skaters of mass 50 kg and 70 kg stand at rest facing each other. They push apart and the lighter one moves off at 2.1 m/s. Find the speed of the heavier one.", 'recoil', 1.5],
+  ["A uniform shelf of length 1.2 m and mass 3 kg rests on two brackets, one at each end. A 2 kg book is placed 0.3 m from the left end. Find the force from each bracket.", 'beam_loads', [29.4, 19.6]],
+  ["A satellite moves in a circular orbit of radius 7000 km at 7500 m/s. How long does one orbit take?", 'round_fast', 5864.306],
+  ["A monkey of mass 12 kg climbs up a light rope with an acceleration of 1.2 m/s². Find the tension in the rope.", 'upward', 132],
+  ["A car of mass 900 kg tows a caravan of mass 600 kg along a level road. The driving force is 3000 N and the resistances are 300 N and 450 N. Find the acceleration and the tension in the tow bar.", 'tow', [1.5, 1350]],
+  ["A marble rolls off the edge of a table 0.8 m high and lands 0.6 m from the foot of the table. What was its speed as it left the table?", 'sent_off_level', 1.484924],
+  ["A block of mass 5 kg slides from rest down a smooth slope inclined at 30°. How far does it travel in the first 2 seconds?", 'slope_down', 9.8],
+  ["A trampolinist leaves the trampoline at 8.4 m/s. How long is she in the air and how high does she rise?", 'thrown_up', [3.6, 1.714286]],
+  ["Two forces of 7 N and 24 N act at right angles to each other on a particle. Find the magnitude of the resultant and the angle it makes with the 24 N force.", 'two_forces', [25, 16.2602]],
+  ["A golf ball of mass 46 g is struck by a club and leaves at 60 m/s. The club is in contact with the ball for 0.5 ms. Find the average force on the ball.", 'struck_off', 5520],
+  ["A sack of flour of mass 25 kg is raised 6 m by a pulley in 12 s. Find the power needed.", 'climb', 122.5],
+  ["A ball is dropped from 5 m onto a hard floor and rebounds to a height of 3.2 m. Find the coefficient of restitution.", 'rebound', 0.8],
+  ["A van starts from rest and accelerates at 1.5 m/s² for 8 s, then travels at constant speed for 20 s, and then decelerates to rest in 6 s. Find the total distance.", 'stages', 324],
+  ["A lift of mass 600 kg carrying passengers of total mass 300 kg descends with acceleration 1.5 m/s². Find the tension in the cable.", 'lift_man', 7470],
+  ["A bucket of water is swung in a vertical circle of radius 0.9 m. What is the least speed at the top for the water to stay in the bucket?", 'vertical_circle', 2.969848],
+  ["Particles of mass 3 kg and 5 kg are connected by a light inextensible string passing over a smooth fixed pulley. Find the acceleration of the system and the tension in the string.", 'pulley', [2.45, 36.75]],
+  ["A pirate walks 40 paces north and then 30 paces east. Each pace is 0.8 m. How far is he from where he started?", 'corner_walk', 40],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
-  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['weight_on_spring', 'rests_on', 'collide'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum bob/.test(q) || ['fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['pulley', 'two_forces', 'weight_on_spring', 'rests_on', 'collide'].includes(setup)), like?.kit3);
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum bob/.test(q) || ['corner_walk', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
