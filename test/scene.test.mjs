@@ -891,5 +891,13 @@ const ans = (r, q) => r.answers.find((a) => a.ask.q === q && (a.ask.tag == null)
   ok(silent.length === 0, `every demo answers what it asks${silent.length ? ` — not ${silent.join(', ')}` : ''}`);
 }
 
+// a wrecking ball that comes down 4 m on a cable of no given length: its speed at the bottom, and no angle, no tension and no speed on the way
+{
+  const { setupFrom } = await import('../js/scene/setups.js'), { solveSketch: work } = await import('../js/scene/sketch.js'), { sketchLike: draw } = await import('../js/render/sketch3d.js');
+  const said = 'A wrecking ball of mass 500 kg swings from rest, dropping through a vertical height of 4 m. Find its speed at the lowest point.', at0 = setupFrom(said), r = work(at0.sketch || at0), pic = draw(r, { title: said, text: said }), S3 = pic.scene || pic;
+  const words = [0, 0.25, 0.5, 0.75].flatMap((u) => (S3.forces?.(u * pic.tMax) || []).map((f) => f.label)).join(' ');
+  ok(S3.noVel && /8[.]85/.test(words) && !/T/.test(words), 'a swing of no given length: only the speed at the lowest point is written on it');
+}
+
 console.log(`${pass} passed, ${failN} failed`);
 if (failN) process.exit(1);
