@@ -21,6 +21,11 @@ export function plainly(s0) {
   let s = String(s0);
   // "turns 33 times a minute": so many turns a minute
   s = s.replace(/\b(turns|spins|rotates|revolves|spinning|turning|rotating)(?: round)?(?: at)? ([\d.]+) (?:times|turns|revolutions) (?:a|per|each|every|in one|in a) (minute|second)\b/gi, (m, w, n, p) => `${w} at ${p.toLowerCase() === 'second' ? +n * 60 : n} rev/min`);
+  // "what speed did it leave the gun at?", "how fast was it fired?": the speed it starts with
+  s = s.replace(/\b(?:at )?(?:what|with what) speed did (?:it|the [a-z]+) leave (?:the |her |his )?[a-z]+(?: at| with)?\?/i, 'Find its initial speed.').replace(/\bhow fast was (?:it|the [a-z]+(?: ball)?) (?:fired|thrown|launched|hit|kicked|shot|struck|projected)(?: up| upwards)?\?/i, 'Find its initial speed.');
+  s = s.replace(/\b(fired|shot|launched) from (?:an? |the )?[a-z]+(?: gun| cannon| launcher)? (straight up|vertically|upwards)\b/i, '$1 $2');
+  // "is towed by two tugs. The resultant force on it is 400 kN": all that pulls is in the resultant
+  s = s.replace(/ (?:is|are) (?:being )?(?:towed|pulled|pushed|dragged|hauled)(?: along)?(?: (?:by|with) [a-z ]+)?\. (?:The|If the) (?:resultant|net|total|overall|unbalanced) force (?:on (?:it|the [a-z]+) )?is ([\d.,]+ ?k?N)\b/, ' has a resultant force of $1 on it');
   // "stays in it": they go on as one
   s = s.replace(/\b(?:stays|remains|lodges|gets stuck|ends up|comes to rest) (?:stuck |lodged |embedded )?(?:in|inside) (it|the (?!air|water)[a-z]+)\b/gi, 'sticks in $1').replace(/([\d.]+ ?k?N) of (thrust|lift|drag|friction|resistance|tension)\b/gi, 'a $2 of $1');
   // "at 28 m/s at 35°", and nothing to say from what: above the horizontal

@@ -55,7 +55,7 @@ export function castOf(words, can) {
     let noun = null, plain = false;
     // "a 200 kg piano"
     const post = /^\s+((?:[a-z][a-z'-]*\s?){1,3})/.exec(t.slice(end)); if (post && !/^(?:and|is|are|hangs?|rests?|sits?|stands?|slides?|moves?|moving|travel\w*|on|in|at|to|by|with|from|which|that|who|connected|joined|attached|lies|has|have|each|respectively|tows?|pulls?|per|over|when|runs?|climbs?)\b/.test(post[1])) { const of = /^((?:[a-z]+ )?blocks? of (?:wood|ice|stone|metal|steel|concrete))\b/.exec(post[1])?.[1]; noun = of && can(of) ? of : pictured(cut(post[1]), can); plain = !noun && PLAINLY.test(post[1]); }
-    if (!noun && !plain) {
+    if (!noun && !plain && !/(?:^|\s)(?:an?|his|her|their|another)\s+$/.test(t.slice(0, i))) {
       const names = nameBefore(i);
       // "of masses 200 kg and 250 kg": the second takes the first's name, or the second of two names
       if (/^\s*(?:and|,|, and)\s*$/.test(t.slice(lastEnd, i)) && lastNames) noun = pictured(lastNames[1] ?? lastNames[0], can);

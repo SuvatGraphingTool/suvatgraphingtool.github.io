@@ -13,7 +13,7 @@ import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
 import { BOOK, chaseFrom, letGoFrom } from './setups-book.js';
-import { COMMON, clearsFrom, stagesFrom } from './setups-common.js';
+import { COMMON, clearsFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
@@ -144,8 +144,8 @@ export const MORE = {
 
   average_force: { what: 'a mass m going from speed u to v (the other way: negative) in a time t: change of momentum I, average force F', letters: { m: ['kg', 'mass'], u: ['m s^-1', 'speed before'], v: ['m s^-1', 'speed after'], t: ['s', 'time it takes'], I: ['N s', 'change of momentum'], F: ['N', 'average force'] }, eqs: [
     E('I = m(u - v)', ['I', 'm', 'u', 'v'], (q) => q.I - q.m * (q.u - q.v), 'the momentum it loses'), E('F = I/t', ['F', 'I', 't'], (q) => q.F * q.t - q.I, 'spread over the time it takes')],
-  has: /average force|mean force|contact time|in contact|force\b(?:[^.]|[.](?=[0-9]))*(?:hit|exert|stop|act)|what(?:[^.]|[.](?=[0-9]))*force/, not: /slope|height|resist|friction|power|driving|acceler|distance|drops?|falls?|engine/, read: ({ q, t }) => { const m = q.take('mass'), T = q.take('time'), n = q.count('speed'), u = q.take('speed'), v = q.take('speed'); if (n === 1 && !/stop|rest\b|halt|catch|caught|stationary/.test(t)) return null; if (!fin(T) || n > 2) return null;
-    const back = /rebound|bounce|back|opposite|return/.test(t), w = thing(t, ['shopping trolley', 'supermarket trolley', 'trolley', 'car', 'lorry', 'football', 'tennis ball', 'cricket ball', 'hockey ball', 'golf ball', 'ball', 'hammer', 'egg', 'bullet', 'dart', 'arrow', 'cyclist', 'runner', 'van'], 'block'); return { given: { m, t: T, u, v: n === 1 ? 0 : back ? -v : v }, asks: [/force/.test(t) && 'F', /impulse|change (?:in|of) momentum/.test(t) && 'I'].filter(Boolean), of: { m: 'A' }, things: [['A', w === 'supermarket trolley' ? 'shopping trolley' : w, 'floor']], arrows: [F('A', 'u', 'right', 'velocity'), F('A', 'F', 'left')] }; } },
+  has: /average force|mean force|contact time|in contact|force\b(?:[^.]|[.](?=[0-9]))*(?:hit|exert|stop|act)|what(?:[^.]|[.](?=[0-9]))*force/, not: /slope|height|resist|friction|power|driving|acceler|distance|drops?|falls?|engine/, read: ({ q, t }) => { const m = q.take('mass'), T = q.take('time'), n = q.count('speed'), u = q.take('speed'), v = q.take('speed'); if (n === 1 && (/from rest\b/.test(t) || !/stop|rest\b|halt|catch|caught|stationary/.test(t))) return null; if (!fin(T) || n > 2) return null;
+    const back = /rebound|bounce|back|opposite|return/.test(t), w = thing(t, ['ice hockey puck', 'puck', 'baseball', 'rugby ball', 'volleyball', 'netball', 'basketball', 'shopping trolley', 'supermarket trolley', 'trolley', 'car', 'lorry', 'football', 'tennis ball', 'cricket ball', 'hockey ball', 'golf ball', 'ball', 'hammer', 'egg', 'bullet', 'dart', 'arrow', 'cyclist', 'runner', 'van'], 'block'); return { given: { m, t: T, u, v: n === 1 ? 0 : back ? -v : v }, asks: [/force/.test(t) && 'F', /impulse|change (?:in|of) momentum/.test(t) && 'I'].filter(Boolean), of: { m: 'A' }, things: [['A', w === 'supermarket trolley' ? 'shopping trolley' : w, 'floor']], arrows: [F('A', 'u', 'right', 'velocity'), F('A', 'F', 'left')] }; } },
 
   penetrates: { what: 'a mass m going into something at speed u, coming to rest (or out the other side at v) in a distance d against a steady resistance R: energy lost E, deceleration a, time t', letters: { m: ['kg', 'mass'], u: ['m s^-1', 'speed as it goes in'], v: ['m s^-1', 'speed after'], d: ['m', 'distance into it'], R: ['N', 'average resistance'], E: ['J', 'energy lost'], a: ['m s^-2', 'deceleration'], t: ['s', 'time it takes'] }, eqs: [
     E('E = 1/2 m u^2 - 1/2 m v^2', ['E', 'm', 'u', 'v'], (q) => q.E - 0.5 * q.m * (q.u * q.u - q.v * q.v), 'the kinetic energy it loses'), E('Rd = E', ['R', 'd', 'E'], (q) => q.R * q.d - q.E, 'the work done against the resistance'), E('v^2 = u^2 - 2ad', ['v', 'u', 'a', 'd'], (q) => q.u * q.u - 2 * q.a * q.d - q.v * q.v, 'slowing steadily'), E('d = (u + v)/2 t', ['d', 'u', 'v', 't'], (q) => q.d - ((q.u + q.v) / 2) * q.t, 'its average speed for the time')],
@@ -276,7 +276,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, chaseFrom, letGoFrom, clearsFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, chaseFrom, letGoFrom, clearsFrom, passesFrom, rangeFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;

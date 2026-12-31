@@ -46,7 +46,7 @@ export function asLine(res, words, name) {
 
 /** the course a sketch's one body runs along, on the sketch's own numbers: { scene, bare: true when its speeds were chosen here } or null */
 export function lineCourse(res, words) {
-  const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, is = res.things?.[0]?.is || 'block', g = v('g') || 9.8, m = v('m'), given = (s) => (res.values || []).some((q) => q.sym === s && fin(q.value) && !q.assumed && (s !== 'm' || q.given !== false)), thing = { id: is, is, ...(given('m') ? { mass: m } : {}) };
+  const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, is0 = res.things?.[0]?.is || 'block', is = is0 === 'ship' ? 'cargo ship' : is0, g = v('g') || 9.8, m = v('m'), given = (s) => (res.values || []).some((q) => q.sym === s && fin(q.value) && !q.assumed && (s !== 'm' || q.given !== false)), thing = { id: is, is, ...(given('m') ? { mass: m } : {}) };
   if (res.setup === 'steady_run') return lineCourse({ ...res, setup: 'level' }, words);
   if (res.setup === 'lowest_point') { const L = v('L'), c = 1 - v('v') ** 2 / (2 * g * L); if (!(c >= 0 && c < 0.9994)) return null; return lineCourse({ ...res, setup: 'swing_down', values: [...res.values, { sym: 'theta', value: Math.acos(c) / RAD }] }, words); }
   if (res.setup === 'rolls_down') { const h = v('h'), th = 20, way = lineCourse({ ...res, setup: 'slope_down', values: [...res.values.filter((q) => q.sym !== 'v'), { sym: 'theta', value: th }, { sym: 'a', value: (g * Math.sin(th * RAD)) / (1 + v('c')) }, { sym: 's', value: h / Math.sin(th * RAD) }, { sym: 'u', value: 0 }] }, words); if (way) { way.tall = h; way.long = false; } return way; }
