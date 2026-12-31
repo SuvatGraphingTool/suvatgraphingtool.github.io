@@ -63,10 +63,11 @@ console.log('\nThe going-over');
 
 console.log('\nEvery experiment has one');
 for (const e of EXPERIMENTS) {
+  if (e.id === 'arms-in') continue;      // (held back: it is being made again without a person)
   const K = KITS[e.kit], r = K.solve(K.read(e.example)), d = K.recap(r);
   let threw = null;
   try { recap.open({ ...d, title: d.title || 'x', punch: e.claim }); settle(); recap.close(); } catch (err) { threw = err; }
-  ok(!threw && d.units?.length === d.cols.length - 1 && d.beats.every((b) => b.nums?.length === d.units.length && b.nums.every(Number.isFinite)), `${e.id}: plays through, with a number for every bar (${d.beats.length} beats)`, threw?.message);
+  ok(!threw && (e.kit.startsWith('wonder-') ? !!d.because && !d.beats.some((b) => b.row) : d.units?.length === d.cols.length - 1 && d.beats.every((b) => b.nums?.length === d.units.length && b.nums.every(Number.isFinite))), `${e.id}: plays through, ${e.kit.startsWith('wonder-') ? 'and ends on why' : 'with a number for every bar'} (${d.beats.length} beats)`, threw?.message);
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

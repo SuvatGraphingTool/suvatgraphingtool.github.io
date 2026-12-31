@@ -14,3 +14,4 @@ dev-drive.js
 
 # the cars' colour map is part of the app
 !assets/**/*.png
+__pycache__/

@@ -981,7 +981,7 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; background: v
   .steps li span { display: none; }
   .suvat { grid-template-columns: repeat(2, 1fr); }
   .main { height: auto; }
-  .stage { grid-template-rows: auto 56vh auto; padding: 0 var(--sp-4) var(--sp-4); }
+  .stage { grid-template-rows: auto minmax(56vh, 1fr) auto; padding: 0 var(--sp-4) var(--sp-4); }
   .centre { padding: var(--sp-6) var(--sp-4) var(--sp-10); }
   .h-big { font-size: var(--fs-2xl); }
 }
@@ -1120,13 +1120,13 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; background: v
 @media (max-width: 860px) { .intro-card { padding: var(--sp-4); } }
 
 /* ── Ask Suvat ───────────────────────────────────────────────────────────
-   The AI's mark is the Spark (the #spark symbol in index.html): a four-pointed
-   star whose curved arms are trajectories, peach deepening to orange, with a
-   small gold spark riding beside it. It stands alone everywhere: no tile, no
-   glow, nothing behind it (the user, 7 Nov). --spark-* keep it visible on the
-   light theme. */
-:root { --spark-top: #FFE4C8; --spark-edge: #FFEADB; --spark-seam: #FFF4EA; --spark-gold: #FFE28A; }
-:root[data-theme='light'] { --spark-top: #F9A86A; --spark-edge: #C2541A; --spark-seam: #FFF4EA; --spark-gold: #E08A1E; }
+   The AI's mark (the #spark symbol in index.html): a speech bubble with a face,
+   whose smile is a throw with its ball at the end. It stands alone everywhere:
+   no tile, no glow, nothing behind it (the user, 7 Nov). It blinks while Suvat
+   is thinking, and on the box and the panel it is the face of. */
+.sv-eyes { transform-box: fill-box; transform-origin: center; animation: sv-blink 4.5s infinite; animation-play-state: var(--sv-blink, paused); }
+@keyframes sv-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@media (prefers-reduced-motion: reduce) { .sv-eyes { animation: none; } }
 .ai-orb { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: visible; background: none; }
 .ai-orb svg { width: 100%; height: 100%; }
 .ai-orb.sm { width: 32px; height: 32px; }

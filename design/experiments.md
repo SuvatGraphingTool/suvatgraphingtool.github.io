@@ -487,29 +487,26 @@ the cart, the apple, the monkey, the bullet).
 
 ## Beyond SUVAT, 30 December 2026
 
-Thirteen experiments on the rest of mechanics, one surprise each, each with a person doing something by hand and one thing
-the student takes hold of. `js/core/wonders.js` calculates, `js/wonders.js` is the data, `js/render/wonder.js` is the
-stage and the hand; the places are in `js/render/wonder3d/scenes/` and, flat, in `js/render/wonder2d/`.
+Experiments on the rest of GCSE and A-level mechanics, one surprise each. **Nobody stands in them**: the student does the
+thing with their own hand, by pulling a string that works a mechanism they can see, or by pulling the thing itself back and
+letting go. `js/core/wonders.js` calculates, `js/wonders.js` is the data, `js/render/wonder.js` is the stage and the hand
+(`pullcord.js` is the string, `choices.js` the choices that open big and go up to their place); the places are in
+`js/render/wonder3d/scenes/` and, flat, in `js/render/wonder2d/`.
 
-| | about | taken hold of | the surprise |
+| | about | what the student does | the surprise |
 |---|---|---|---|
-| The ball that can’t hit you | energy | how far back the ball is, and a push | it stops at your nose |
-| Pull your arms in | angular momentum | how far in the weights come | you spin faster and nobody pushed |
-| Hold up a piano with one hand | friction round a post | the turns of the rope | 2256 N becomes 8 N |
-| The egg you can’t break | impulse | how hard it is thrown, and at what | a sheet stops it whole |
-| Walk to the bell | momentum | how far you walk | three metres of steps, one of progress |
-| The drum that won’t come | moments | the rope’s angle | pull it towards you and it rolls away |
-| A bucket over your head | circular motion | how fast it is swung | upside down, and the water stays in |
-| A little ball on a big one | collisions | how high they are dropped from; the big ball in or out | five times as high as it fell |
-| The spring that waits | waves | how high it is held; a ball on it or not | the bottom hangs still until the top arrives |
-| The wheel that won’t fall | gyroscopes | how fast it spins | held at one end, it stays up |
-| The racket that turns itself over | rotation | how high, and which way it is spun | one flip, and it has turned over too |
-| The race nobody can fix | rolling | the tilt of the ramp | a marble ties with a bowling ball |
-| The block that spins | momentum | how far off the middle it is hit | it spins as well, and rises just as high |
+| The ball that can’t hit you | energy | pulls the ball to their own nose, or pushes it off | it stops at your nose |
+| The egg you can’t break | impulse | draws the catapult back, at a sheet or a wall | a sheet stops it whole |
+| Pop the balloon | momentum | pulls the car’s string | three metres of driving, one of progress |
+| The bucket that won’t spill | circular motion | pulls the bucket back | upside down, and the water stays in |
+| A little ball on a big one | SUVAT and momentum | pulls the clamp’s string | five times as high as it fell |
+| The spring that waits | balanced forces | pulls the hook’s string | the bottom hangs still until the top arrives |
+| The race nobody can fix | energy | pulls the gate up | a marble ties with a bowling ball |
 
-Four stand in the hall (the ball, the arms, the two balls and the wheel). The other nine are out of doors,
-on three sides of one yard: the piano, the race and the block at the harbour stores, the drum, the trolley and the spring on the quay, the bucket, the racket and the egg at the farm (`PLACE` in `scenes/index.js`).
-A place is fetched only when an experiment in it is opened.
+"Pull your arms in" is held back: it needs a person, and angular momentum is past A-level.
+
+How each one ends: the formula, the numbers in it, the answer, a line at a time; then, last, why it came out so, in words
+somebody who has never seen it would follow, with one short line that says it.
 
 The places, the person and the props are modelled in Blender (`tools/blender/`), the places’ light baked there in Cycles
 (`hall.py --bake` or `yard.py --bake`, then `light.py`), and packed for the page by `pack.mjs` into `assets/3d/wonders/`. The person is

@@ -828,8 +828,9 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
   animation: think-shimmer 1.8s linear infinite;
 }
 @keyframes think-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.ask-reply[data-busy='true'] > .ai-orb svg { animation: spark-pulse 1.6s ease-in-out infinite; }
-@keyframes spark-pulse { 50% { transform: scale(.82) rotate(-12deg); opacity: .7; } }
+.ask-reply[data-busy='true'] > .ai-orb, .a[data-busy='true'] > .ai-orb { --sv-blink: running; }
+.ask-reply[data-busy='true'] > .ai-orb svg, .a[data-busy='true'] > .ai-orb svg { animation: sv-think 1.3s ease-in-out infinite; }
+@keyframes sv-think { 50% { transform: translateY(-4px) rotate(-6deg); } }
 #screen-chat .ask-wait { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--ink-muted); }
 
 /* a new chat: the greeting, and questions to start from */
@@ -1238,7 +1239,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .recap-step { margin: 0 0 2px; font-size: var(--fs-xs); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 .recap-bh { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); }
 .recap-say { margin: 0; font-size: var(--fs-base); line-height: 1.5; color: var(--ink-strong); }
-.recap-eq { margin: var(--sp-2) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); background: var(--input); border: 1px solid var(--border-soft); font-size: var(--fs-base); overflow-x: auto; }
+.recap-eq { margin: var(--sp-2) 0 var(--sp-3); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-lg); background: var(--input); border: 1px solid var(--border-soft); font-size: var(--fs-base); overflow-x: auto; }
 .recap-beat { animation: res-in 200ms ease-out both; }
 .recap-data { overflow-x: auto; }
 .recap-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
@@ -1261,7 +1262,10 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 /* the stage, given the room that is left, where it fits itself again */
 .canvas-wrap[data-recap='on'] #scene { width: calc(100% - min(400px, 46%) - var(--sp-3) * 2); }
 [dir='rtl'] .canvas-wrap[data-recap='on'] #scene { inset-inline-start: auto; left: auto; right: 0; }
-.canvas-wrap[data-recap='on'] .hud-r { display: none; }
+/* (while the choices are big in the middle, nothing else asks to be read) */
+.canvas-wrap .hud { transition: opacity 400ms var(--ease); }
+.canvas-wrap[data-choosing='on'] .hud { opacity: 0; pointer-events: none; }
+.canvas-wrap[data-recap='on'] .hud { display: none; }   /* (the card's table has the numbers, and the picture is shorter for the panel under it) */
 @media (max-width: 760px) {
   /* a sheet over the foot of the screen, the transport included: the going-over drives the time itself */
   .recap { position: fixed; top: auto; inset-inline: var(--sp-2); bottom: var(--sp-2); width: auto; height: 52vh; z-index: 40; }
@@ -1270,22 +1274,86 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
   .recap-card { padding: var(--sp-4); gap: var(--sp-2); }
   .recap-beat { min-height: 0; }
   .canvas-wrap[data-recap='on'] #scene { width: 100%; height: 40%; }
-  .canvas-wrap[data-recap='on'] .hud { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .recap, .recap-beat, .recap-punch { animation: none; } }
 
-/* Ask Suvat, under the going-over: one line to ask in, and the answer at the top of what scrolls */
-.recap-ask { display: flex; gap: var(--sp-2); margin: 0; }
-.recap-ask[hidden] { display: none; }
-.recap-ask input { flex: 1; min-width: 0; height: 34px; padding: 0 var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--input); color: var(--ink); font: inherit; font-size: var(--fs-sm); }
-.recap-ask input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
-.recap-ans { padding: var(--sp-3); border-radius: var(--r-lg); background: var(--input); border: 1px solid var(--border-soft); font-size: var(--fs-sm); line-height: 1.5; animation: res-in 200ms ease-out both; }
-.recap-ans[hidden] { display: none; }
-.recap-ans .q { margin: 0 0 var(--sp-1); color: var(--ink-muted); font-size: var(--fs-xs); }
-.recap-ans .who { margin: 0 0 2px; font-weight: var(--w-bold); font-size: var(--fs-xs); color: var(--accent); letter-spacing: .02em; }
-.recap-ans p { margin: 0 0 var(--sp-2); color: var(--ink-strong); } .recap-ans p:last-child { margin-bottom: 0; }
-.recap-ans ul { margin: 0 0 var(--sp-2); padding-inline-start: var(--sp-5); }
-.recap-ans[data-busy='true'] .a { opacity: .6; }
+/* the formulas an experiment rests on, and where a student has met each */
+.recap-uses { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.recap-uses[hidden] { display: none; }
+.use { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--input); font-size: var(--fs-sm); color: var(--ink); }
+.use small { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: var(--w-semi); }
+.recap-punch small { display: block; margin-bottom: 2px; font-size: 13px; font-weight: var(--w-semi); color: var(--accent); }
+/* a step's maths, a line at a time: the formula, the numbers put in, the answer */
+.eqs { display: grid; gap: 0; }
+.eql { display: grid; grid-template-columns: 86px 1fr; align-items: center; gap: var(--sp-3); padding: 9px 0; font-size: var(--fs-lg); }
+.eql + .eql { border-top: 1px solid var(--border-soft); }
+.eql small { font-size: 13px; font-weight: var(--w-semi); color: var(--ink-muted); }
+.eql:last-child { font-weight: var(--w-bold); } .eql:last-child > span { color: var(--accent); }
+
+/* ── ASK SUVAT, about this experiment: a panel of its own, the width of the scene and under it ──
+   The questions most likely to be asked are there to press; once one is, the panel grows and the
+   talk is in it. On a phone it is a bar at the foot, which opens over the going-over. */
+.canvas-wrap { --rchat: 184px; --recap-w: min(400px, 46%); }
+.canvas-wrap[data-chat='open'] { --rchat: 56%; }
+.canvas-wrap[data-recap='on'] #scene { height: calc(100% - var(--rchat) - var(--sp-3) * 2); }
+.rchat {
+  --sv-blink: running;
+  position: absolute; z-index: 5; bottom: var(--sp-3); inset-inline-start: var(--sp-3); width: calc(100% - var(--recap-w) - var(--sp-3) * 3); height: var(--rchat);
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5);
+  background: linear-gradient(100deg, color-mix(in srgb, #E8722C 16%, var(--card)), var(--card) 62%); border: 1.5px solid color-mix(in srgb, #E8722C 70%, var(--border));
+  border-radius: var(--r-xl); box-shadow: var(--shadow-lg); animation: res-in 260ms ease-out both;
+}
+.rchat[hidden] { display: none; }
+.rchat-top { display: flex; align-items: center; gap: var(--sp-3); }
+.rchat-orb { width: 52px; height: 52px; }
+.rchat-tx { min-width: 0; flex: 1; }
+.rchat-h { margin: 0; font-size: var(--fs-xl); line-height: 1.15; letter-spacing: -0.01em; }
+.rchat-sub { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-muted); }
+.rchat-x { display: none; }
+.rchat-asks { display: flex; gap: var(--sp-2); overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--sp-5) * -1); padding-inline: var(--sp-5); flex-shrink: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 20px calc(100% - 44px), transparent); }
+.rask { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); color: var(--ink); font-size: var(--fs-sm); font-weight: var(--w-semi); white-space: nowrap; transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }
+.rask:hover { border-color: #E8722C; background: var(--card-hover); transform: translateY(-1px); }
+.rask:focus-visible, .rchat-box button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.rchat-box { position: relative; margin: 0; flex-shrink: 0; }
+.rchat-box input { width: 100%; height: 48px; padding: 0 56px 0 18px; border-radius: 999px; border: 1.5px solid var(--border-strong); background: var(--input); color: var(--ink); font: inherit; font-size: var(--fs-base); }
+[dir='rtl'] .rchat-box input { padding: 0 18px 0 56px; }
+.rchat-box input::placeholder { color: var(--ink-muted); }
+.rchat-box input:focus-visible { outline: none; border-color: #E8722C; box-shadow: 0 0 0 4px color-mix(in srgb, #E8722C 22%, transparent); }
+.rchat-box button { position: absolute; top: 6px; inset-inline-end: 6px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #E8722C; color: #fff; }
+.rchat-box button:hover { background: #F08A48; } .rchat-box button:disabled { opacity: .45; }
+.rchat-box svg { width: 19px; height: 19px; }
+.rchat-fine { display: none; margin: calc(var(--sp-1) * -1) 0 0; font-size: 13px; color: var(--ink-muted); text-align: center; }
+.rchat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-3); scroll-behavior: smooth; }
+.rchat-log[hidden] { display: none; }
+.rchat-log > * { flex-shrink: 0; }
+.rchat-log .q { align-self: flex-end; max-width: 80%; margin: 0; padding: 9px 15px; border-radius: 18px 18px 5px 18px; background: #C4541A; color: #fff; font-size: var(--fs-base); line-height: 1.4; }
+.rchat-log .a { display: flex; gap: var(--sp-3); max-width: 94%; animation: res-in 240ms ease-out both; }
+.rchat-log .a > div { padding-top: 4px; font-size: var(--fs-base); line-height: 1.6; color: var(--ink-strong); }
+.rchat-log .a p { margin: 0 0 var(--sp-2); } .rchat-log .a p:last-child { margin: 0; }
+.rchat-log .a ul { margin: 0 0 var(--sp-2); padding-inline-start: var(--sp-5); }
+.rchat-log .think { color: var(--ink-muted); }
+.rchat[data-open='true'] :is(.rchat-x, .rchat-fine) { display: block; }
+.rchat[data-open='true'] .rchat-x { display: grid; }
+.rchat[data-open='true'] .rchat-sub { display: none; }
+.rchat[data-open='true'] .rchat-orb { width: 38px; height: 38px; }
+@media (max-width: 760px) {
+  .canvas-wrap[data-recap='on'] #scene { height: 34%; }
+  .recap { bottom: calc(var(--sp-2) + 74px); height: calc(52vh - 30px); }
+  .recap-card .done-eyebrow { display: none; }
+  .recap-h { font-size: var(--fs-lg); padding-inline-end: var(--sp-10); }
+  .recap:not([data-step='1']) .recap-uses { display: none; }     /* (said on the first step; after that the room is the step's) */
+  .recap-step { display: none; }          /* (the bars over it say which step this is) */
+  .eql { padding: 5px 0; font-size: var(--fs-base); grid-template-columns: 78px 1fr; }
+  .rchat { position: fixed; z-index: 41; inset-inline: var(--sp-2); bottom: var(--sp-2); width: auto; height: 66px; padding: 8px 10px; flex-direction: row; align-items: center; justify-content: flex-start; }
+  .rchat[data-open='false'] :is(.rchat-tx, .rchat-asks) { display: none; }
+  .rchat[data-open='false'] .rchat-box { flex: 1; }
+  .rchat-orb { width: 44px; height: 44px; }
+  .rchat[data-open='true'] { height: min(74vh, 620px); flex-direction: column; align-items: stretch; padding: var(--sp-4); }
+  /* (with nothing said yet it is only as tall as what is in it) */
+  .rchat[data-open='true']:has(.rchat-log[hidden]) { height: auto; }
+  .rchat[data-open='true'] .rchat-asks { margin-inline: calc(var(--sp-4) * -1); padding-inline: var(--sp-4); }
+}
+@media (prefers-reduced-motion: reduce) { .rchat, .rchat-log .a { animation: none; } .rchat-log { scroll-behavior: auto; } }
 
 /* the bars in the going-over: each column of the table as a length, gliding from beat to beat */
 .recap-bars { display: grid; gap: 6px; }
@@ -1622,6 +1690,15 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 :root[data-look='meridian'] .app[data-view='home'] .ask-hero .ask-fine { text-align: start; }
 :root[data-look='meridian'] .app[data-view='home'] .pbox { border-radius: 16px; border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
 :root[data-look='meridian'] .app[data-view='home'] .pbox:focus-within { box-shadow: 6px 6px 0 var(--accent); }
+
+/* the box itself: Suvat's face and name on it, room to write in, and three to try */
+.pbox-who, .ask-tries { display: none; }
+.app[data-view='home'] #ask-slot .pbox-who { --sv-blink: running; display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 12px 0; font-size: var(--fs-base); color: var(--ink-muted); }
+.pbox-who .ai-orb { width: 44px; height: 44px; }
+.pbox-who b { font-size: var(--fs-xl); letter-spacing: -0.01em; color: var(--ink); }
+.app[data-view='home'] #ask-slot .pbox textarea { min-height: 84px; }
+.app[data-view='home'] #ask-slot .ask-tries { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-4) 0 var(--sp-3); font-size: var(--fs-sm); color: var(--ink-muted); }
+@media (max-width: 560px) { .pbox-who span:last-child { display: none; } }
 
 .lp-fig { margin: 0; }
 .lp-fig canvas { display: block; width: 100%; height: 440px; font-family: var(--font); }

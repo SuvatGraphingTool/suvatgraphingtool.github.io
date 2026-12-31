@@ -42,6 +42,7 @@ import { KITS } from '../js/kits/index.js';
 import { resolveKit } from '../js/kitresolve.js';
 import { LIBRARY } from '../js/library.js';
 import { EXPERIMENTS } from '../js/experiments.js';
+import { WONDERS } from '../js/wonders.js';
 import { LABS } from '../js/labs.js';
 import { givenHTML, answersHTML, workingHTML, noteHTML } from '../js/board/frames.js';
 
@@ -1800,13 +1801,16 @@ group('The experiments: everything each one says', () => {
     const lab = LABS.find((x) => x.id === e.id);
     const labRuns = lab ? [{}, ...(lab.chips || []).flatMap((c) => c.values.map((v) => ({ [c.key]: v }))), { g: 0 }, { [lab.fields[0].key]: -1 },
       ...(lab.lab === 'atwood' ? [{ m1: 0.5 }] : lab.lab === 'odd' ? [{ h: 10 }] : lab.lab === 'gap' || lab.lab === 'after' ? [{ tau: 9 }] : lab.lab === 'twoangles' ? [{ a: 60 }] : lab.lab === 'bestangle' ? [{ theta: 120 }] : lab.lab === 'after' ? [{ w: 10.5, h: 20 }] : [])] : null;
-    for (const k of RUNS[e.id] || labRuns || [{}]) {
+    // one of those beyond SUVAT (js/wonders.js): the same, from its own chips
+    const wonder = WONDERS.find((x) => x.id === e.id), wonderRuns = wonder ? [{}, ...(wonder.chips || []).flatMap((c) => c.values.map((v) => ({ [c.key]: v }))), { g: 0 }, { [wonder.fields[0].key]: -1 }, { [wonder.fields[0].key]: 999 }] : null;
+    for (const k of RUNS[e.id] || labRuns || wonderRuns || [{}]) {
       const r = K.solve(K.read({ ...e.example, ...k }));
       for (const x of [...(r.derived || []), ...(r.notes || []), ...(r.reason ? [r.reason] : []), r.convention]) { said++; check('said', x, bag); }
       if (!r.ok) continue;
       for (const st of K.working(r)) { check('title', st.title, bag); check('note', st.note, bag); for (const row of st.rows) for (const x of [row.f, row.s, row.r]) if (x) { said++; check('row', x, bag); } }
       const end = K.ending(r, e.ending); for (const x of [end.eyebrow, end.title, end.body]) { said++; check('ending', x, bag); }
-      if (K.recap) { const rc = K.recap(r); for (const x of [...rc.cols, ...rc.beats.flatMap((b) => [b.h, b.say, b.eq || '', ...b.row.map((c) => (typeof c === 'object' ? c.v : c))])]) { said++; check('recap', x, bag); } }
+      if (K.recap) { const rc = K.recap(r); for (const x of [rc.because || '', ...(rc.cols || []), ...rc.beats.flatMap((b) => [b.h, b.say, b.eq || '', ...(b.row || []).map((c) => (typeof c === 'object' ? c.v : c))])]) { said++; check('recap', x, bag); } }
+      for (const x of [...(r.f.uses || []).flatMap((u) => [u.f, u.at]), ...(r.f.asks || []).flatMap((q) => [q.q, q.a])]) { said++; check('ask', x, bag); }
       for (const tt of [0, r.f.tMax / 2, r.f.tMax]) {
         const H = K.hud(r.f, tt); for (const row of [...H.left, ...H.right]) check('hud', `${row.k} ${row.v} ${row.unit}`, bag);
         const R = resolveKit(K, r, r.f, tt);

@@ -2,7 +2,8 @@
 // wonder-shot.mjs — the 3D of an experiment beyond SUVAT, drawn by the page's own stage in node, with no browser.
 //   node tools/wonder-shot.mjs <wonder> --at armed,0.5,50%,end [--set push=2,th=30] [--yaw 20 --pitch 5 --zoom 1.2] [--wide|--close] [--size 1000x626] [--out file.png]
 // --page lays the page's own words, bars and controls over it (js/render/wonder.js; the readout cards at the top are the page's
-// and are not drawn); --flat draws the 2D view; --hold pulls the handle; --cover writes the experiment's card picture.
+// and are not drawn); --flat draws the 2D view; --hold pulls the handle; --cover writes the experiment's card picture
+// (--crop x,y,k: only that part of it, k of its width, from the full-size drawing).
 // It needs a WebGL for node, which is not in the repo: `npm i gl@8 pngjs` in ~/.cache/wonders/gl, and Pillow in ~/.cache/wonders/venv.
 // The picture is the real one (textures, shadows, tone) but for what WebGL 1 lacks: smoother edges and the floor's finer polish.
 import fs from 'node:fs';
@@ -52,5 +53,5 @@ for (const [i, a] of ats.entries()) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) { let s = 0; for (let dy = 0; dy < SS; dy++) for (let dx = 0; dx < SS; dx++) s += px[(((H - 1 - y) * SS + dy) * W * SS + x * SS + dx) * 4 + c]; const o = ((oy + y) * W * cols + ox + x) * 4 + c, k = over ? (y * over.width + x) * 4 : 0, al = over ? over.data[k + 3] / 255 : 0; sheet.data[o] = c === 3 ? 255 : (has('flat') ? 0 : s / (SS * SS)) * (1 - al) + (over ? over.data[k + c] * al : 0); }
 }
 fs.writeFileSync(out, PNG.sync.write(sheet));
-if (has('cover')) { const to = `${ROOT}/assets/3d/wonders/covers/${id}.webp`; fs.mkdirSync(path.dirname(to), { recursive: true }); execFileSync(path.join(HOME, 'venv/bin/python'), ['-c', 'import sys\nfrom PIL import Image\nImage.open(sys.argv[1]).convert("RGB").resize((640,360),Image.LANCZOS).save(sys.argv[2],quality=84,method=6)', out, to]); } console.log(out, `${Math.round(performance.now() - t0)} ms`, 'tMax', f.tMax.toFixed(2), 'err', gl.getError());
+if (has('cover')) { const to = `${ROOT}/assets/3d/wonders/covers/${id}.webp`; fs.mkdirSync(path.dirname(to), { recursive: true }); execFileSync(path.join(HOME, 'venv/bin/python'), ['-c', 'import sys\nfrom PIL import Image\ni=Image.open(sys.argv[1]).convert("RGB")\nx,y,k=[float(v) for v in sys.argv[3].split(",")]\nW,H=i.size\nw=W*k\ni.crop((int(x*W),int(y*H),int(x*W+w),int(y*H+w*9/16))).resize((640,360),Image.LANCZOS).save(sys.argv[2],quality=86,method=6)', out, to, arg('crop', '0,0,1')]); } console.log(out, `${Math.round(performance.now() - t0)} ms`, 'tMax', f.tMax.toFixed(2), 'err', gl.getError());
 process.exit(0);
