@@ -1880,7 +1880,7 @@ export function buildCourse(c, plan) {
     // crates on the wagon behind
     for (const [x, z, sz] of [[-(fl + 0.25) - 1.2, -0.4, 0.9], [-(fl + 0.25) - 1.0, 0.55, 0.75], [-(fl + 0.25) + 0.4, -0.35, 0.7]]) { const cr = P.block(sz, sz, sz, 'parcel'); cr.position.set(x, 1.2, z); g.add(cr); }
     c.add(g);
-    c.live((t) => { const p = b.pos(t); g.position.set(p.x, p.y, p.z); lc.spin(p.x); for (const w of roll) w.rotation.z = -p.x / 0.42; });
+    c.live((t) => { const p = b.pos(t), back = b.face(t).dir < 0 ? -1 : 1; g.position.set(p.x, p.y, p.z); g.rotation.y = back < 0 ? Math.PI : 0; if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t)); lc.spin(p.x * back); for (const w of roll) w.rotation.z = (-p.x * back) / 0.42; });
     return g;
   }
   /** A flat wagon len long: a planked deck at the 1.2 m the engine stands its rider on, low plank sides, steel stakes,
@@ -2337,7 +2337,7 @@ export function buildCourse(c, plan) {
     const tail = (plan.riders || []).some((r) => r.host === b.key && r.spot === 'back') ? new THREE.Box3().setFromObject(v.o).getSize(new THREE.Vector3()).x / 2 + 0.35 : 0;
     // (stopping short of something stood on the road: it is the front of the vehicle that has so far to go, so its front is drawn at the point the engine moves)
     const end = b.pos(1e6).x, from = b.pos(0).x, short = !tail && things.some((q) => { if (q === b) return false; const a = q.pos(0), z = q.pos(1e6); return Math.abs(a.x - z.x) < 1e-6 && Math.abs(a.y - b.pos(0).y) < 0.5 && (a.x - end) * Math.sign(end - from) > 0.05; }) ? -new THREE.Box3().setFromObject(v.o).getSize(new THREE.Vector3()).x / 2 : 0;
-    c.live((t) => { const p = b.pos(t), f = b.face(t); if (b.vscaleAt) v.o.scale.setScalar(b.vscaleAt(t)); v.o.position.set(p.x + (tail + short) * (f.dir < 0 ? -1 : 1), p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
+    c.live((t) => { const p = b.pos(t), f = b.face(t); if (b.vscaleAt) v.o.scale.setScalar(b.vscaleAt(t)); v.o.position.set(p.x + (tail + short) * (b.vscaleAt ? b.vscaleAt(t) : 1) * (f.dir < 0 ? -1 : 1), p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
   }
 
   /** A train: an open wagon (its floor 1.2 m up, where the one who rides it stands), a locomotive ahead, a wagon behind. */
@@ -2357,7 +2357,7 @@ export function buildCourse(c, plan) {
     // the wire over it, and the poles that hold the wire
     const xs = [b.pos(0).x, b.pos(plan.tMax).x], xa = Math.min(...xs) - 90, xb = Math.max(...xs) + 90, y = groundAt(xs[0]) + y0 + 5.26, zp = -3.6, iron = matt(0x39424a, { roughness: 0.6 }), wire = mesh(new THREE.CylinderGeometry(0.014, 0.014, xb - xa, 6).rotateZ(Math.PI / 2), iron, false); wire.position.set((xa + xb) / 2, y, 0); c.add(wire);
     const at0 = []; for (let x = Math.ceil(xa / 28) * 28; x < xb; x += 28) at0.push(x); const M = new THREE.Matrix4(), post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.1, y + 0.9, 12).translate(0, (y + 0.9) / 2, 0), iron, at0.length), arm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, -zp + 0.15, 8).rotateX(Math.PI / 2), iron, at0.length); at0.forEach((x, i) => { post.setMatrixAt(i, M.makeTranslation(x, 0, zp)); arm.setMatrixAt(i, M.makeTranslation(x, y + 0.12, zp / 2)); }); post.castShadow = arm.castShadow = true; c.add(post, arm);
-    c.live((t) => { const p = b.pos(t); g.position.set(p.x, p.y + y0, p.z); });
+    c.live((t) => { const p = b.pos(t), k = b.vscaleAt ? b.vscaleAt(t) : 1; g.scale.setScalar(k); g.position.set(p.x, p.y + y0 * k, p.z); });
   }
 
   /** A scrapyard's magnet: an iron disc on three chains, on two cables from a trolley that runs along a crane's jib. */

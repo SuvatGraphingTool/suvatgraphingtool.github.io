@@ -865,17 +865,27 @@ export async function make(opts = {}) {
      flat view goes along with what moves, and the whole run is a line under it (lab.js wholeRun). How wide a view that
      is, m, or 0 where the whole of it is shown: anything that rises or falls is, always. */
   function alongside(f) {
-    if (f.flatWide != null) return f.flatWide; const B = (f.bodies || []).filter((b) => b.pos), T = f.tMax || 0; let span = 0, x0 = Infinity, x1 = -Infinity, level = B.length > 0 && T > 0 && f.scene.cam?.whole !== true;
+    if (f.flatWide != null) return f.flatWide; if (f.scene.cam?.runs) return (f.flatWide = f.scene.cam.runs); const B = (f.bodies || []).filter((b) => b.pos), T = f.tMax || 0; let span = 0, x0 = Infinity, x1 = -Infinity, level = B.length > 0 && T > 0 && f.scene.cam?.whole !== true;
     for (let i = 0; level && i <= 40; i++) { let lo = Infinity, hi = -Infinity; for (const b of B) { const p = b.pos((T * i) / 40), r = Math.max(sizeOf(b).r || 0.3, 0.3); if (Math.abs(p.y - b.pos(b.t0 || 0).y) > 1e-6 || (b.zAt && Math.abs(b.zAt((T * i) / 40) - b.zAt(b.t0 || 0)) > 1e-6)) level = false; const q = p.x + (sizeOf(b).dx || 0); lo = Math.min(lo, q - r); hi = Math.max(hi, q + r); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); } span = Math.max(span, hi - lo); }
     const want = Math.max(span * 2.9, 5); return (f.flatWide = level && want < 0.8 * (f.scene.box.xHi - f.scene.box.xLo) && x1 - x0 > 0.6 * want ? want : 0);
   }
+  /* (two on one road, one after the other: as wide as the gap between them is now, drawing in as it closes) */
+  function along(f, t) {
+    const w = alongside(f); if (!w || !f.scene.cam?.runs) return w; let lo = Infinity, hi = -Infinity;
+    for (const b of f.bodies) if (b.pos) { const x = b.pos(clamp(t, 0, f.tMax)).x, r = sizeOf(b).r || 0.3; lo = Math.min(lo, x - r); hi = Math.max(hi, x + r); }
+    return Math.max(w, (hi - lo) * 1.3);
+  }
   function flatOn(f, vw, vh, t = 0) {
-    const b = f.scene.box, S = { ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, map = (S.pitch || 0) >= 38, near = map ? 0 : alongside(f), bw = near || b.xHi - b.xLo, bh = b.yHi - b.yLo, tan = Math.tan((7 * RAD) / 2), a = vw / vh;
-    const d = (Math.max(map ? S.deep || bw * 0.62 : bh, bw / a) * 1.06) / (2 * tan), mids = near ? f.bodies.filter((q) => q.pos).map((q) => q.pos(t).x + (sizeOf(q).dx || 0)) : [], x = near ? clamp((Math.min(...mids) + Math.max(...mids)) / 2, b.xLo + near / 2, b.xHi - near / 2) : (b.xLo + b.xHi) / 2, vis = 2 * d * tan, y = b.yLo - 0.35 * (vis - bh) + vis / 2;   // (room to spare: a third of it under the ground line, the rest sky)
+    const b = f.scene.box, S = { ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, map = (S.pitch || 0) >= 38, near = map ? 0 : along(f, t), bw = near || b.xHi - b.xLo, bh = b.yHi - b.yLo, tan = Math.tan((7 * RAD) / 2), a = vw / vh;
+    const d = (Math.max(map ? S.deep || bw * 0.62 : bh, bw / a) * 1.06) / (2 * tan), mids = near ? f.bodies.filter((q) => q.pos).map((q) => q.pos(t).x + (sizeOf(q).dx || 0)) : [], x = near ? clamp((Math.min(...mids) + Math.max(...mids)) / 2, b.xLo + near / 2, b.xHi - near / 2) : (b.xLo + b.xHi) / 2, vis = 2 * d * tan, y = near && f.scene.cam?.runs ? b.yLo + vis * 0.24 : b.yLo - 0.35 * (vis - bh) + vis / 2;   // (room to spare: a third of it under the ground line, the rest sky)
     // (indoors the wall behind the camera is cut away; in the open the ground runs on towards us, to the foot of the picture)
     flatCam.aspect = a; flatCam.near = Math.max(0.2, map ? d - (W.kind === 'room' || W.kind === 'lab' ? 2.2 : 12) : W.kind === 'room' || W.kind === 'lab' ? d - 3.6 : d * 0.12); flatCam.far = d + 6000;
     if (map) { flatCam.position.set(x, d, 0); flatCam.up.set(0, 0, -1); flatCam.lookAt(x, 0, 0); } else { flatCam.position.set(x, y + d * 0.05, d); flatCam.up.set(0, 1, 0); flatCam.lookAt(x, y, 0); }
-    flatCam.updateProjectionMatrix(); flatCam.updateMatrixWorld(true); return d;
+    flatCam.updateProjectionMatrix();
+    // (a long road: from low down, as an elevation is drawn, the picture shifted up and not the camera, so the land behind
+    // stands on the line of the road and not in bands above it)
+    if (near && f.scene.cam?.runs) { const eye = Math.max(1.6, vis * 0.055); flatCam.near = d * 0.05; flatCam.updateProjectionMatrix(); flatCam.position.set(x, eye, d); flatCam.lookAt(x, eye, 0); const m = flatCam.projectionMatrix; m.elements[9] = (m.elements[5] * (y - eye)) / d; flatCam.projectionMatrixInverse.copy(m).invert(); }
+    flatCam.updateMatrixWorld(true); return d;
   }
 
   /** One view's camera for this instant: close on its movers and going with them, or back on the whole scene.

@@ -837,7 +837,7 @@ export function sceneLike(result, { title = '' } = {}) {
       : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
   };
-  const ref = place({ aspect: 1.6, t: tMax });
+  const ref = place({ aspect: 1.6, t: tMax }), farthest = running ? Math.max(...[0, 0.1, 0.25, 0.5, 0.75, 1].map((u) => place({ aspect: 1.6, t: tMax * u }).r)) : ref.r;   // (the haze begins behind them where the camera stands farthest back, not where the run ends)
   const frameH = 2 * ref.r * Math.tan((fov * RAD) / 2);
 
   // the subject never smaller than about 4% of the picture's height: a ball, a stone, a parcel drawn larger than
@@ -860,7 +860,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (in a long run what is far off is drawn larger than life, to three times, and comes down to its own size as the frame draws in)
   if (running) for (const b of bodies) if (['object', 'creature', 'person'].includes(b.family) && !b.rider) { const long = b.family === 'creature' ? (creatureOf(b.noun) || creatureOf('goat')).long : b.family === 'object' && b.obj?.size[0] < 0.7 ? b.obj.size[0] : 9, wee = long < 0.7,   /* (a puck, a curling stone, a toy car: small enough to be lost on a long run) */ len = wee ? long : Math.max(0.4, b.family === 'person' ? 1.2 : (b.obj ? b.obj.size[0] : (b.size?.r || 0.6) * 1.4)); b.vscale = 1; b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * (b.family === 'object' ? 0.075 : long < 0.2 ? 0.06 : 0.075)) / len, 1, wee ? (b.family === 'object' ? 45 : bodies.length > 1 ? 34 : 14) : 3); }; }
   // (cars a long way apart on one road: larger than life while the frame is wide, their own size once they are close)
-  if (running) for (const b of bodies) if (['car', 'lorry', 'bus', 'motorbike'].includes(b.family) && bodies.length > 1 && !b.rides) { const long = 2 * (b.size?.r || 2.3); b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * 0.085) / long, 1, 3); }; }
+  if (running) for (const b of bodies) if (['car', 'lorry', 'bus', 'motorbike', 'train'].includes(b.family) && bodies.length > 1 && !bodies.some((q) => q.rides)) { const long = 2 * (b.size?.r || 2.3); b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * 0.13) / long, 1, 14); }; }
   const sub = bodies[0];
   // (a motorbike over a canyon, seen whole: it grows to be seen as it goes out over the gap)
   for (const b of bodies) if (b.family === 'motorbike' && b.flight && !b.vscaleAt && bodies.length === 1) { const f0 = b.segs?.find((sg) => sg.kind === 'fly')?.t0 ?? b.t0 ?? 0, k = clamp((frameH * 0.12) / 2.1, 1, 3.2); if (k > 1.05) b.vscaleAt = (t) => { const q = clamp((t - f0) / 0.5, 0, 1); return 1 + (k - 1) * q * q * (3 - 2 * q); }; }
@@ -1007,11 +1007,11 @@ export function sceneLike(result, { title = '' } = {}) {
       // (a bench rig: the room dim and the sun through the window doing the work, a pool of it on the bench and the shadows thrown forward)
       ...(indoor && bench ? { light: { amb: 0.36, power: 2.2, fill: 0.14, exp: 0.9 } } : indoor ? { light: { amb: 0.62, power: 3.7, fill: 0.28 } } : snow ? { light: { amb: 0.6, power: 3.1, fill: 0.22, skyTint: 0x6f98d8, floorTint: 0xaab8cc, dir: [-1.35, 1.1, -0.3], exp: 0.94 } } : {}),
       backdrop, mood: direction.mood, ...(spot === 'space' ? { void: true } : {}), direction, meadow: true, hazeMix: 0.12, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, rulerX0, trees: false, assets: [...new Set(assets)],
-      cam: { place, yaw, pitch, fov },
+      cam: { place, yaw, pitch, fov, ...(running && bodies.length > 1 ? { runs: running } : {}) },
       // (from the air the fields melt into the haze well before their edge: height is read by how far off the land fades)
       // (and along a runway the air is clear: from the approach, 50 m up, the threshold, its lights and the PAPI are plain,
       // and the far end is still there)
-      fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
+      fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: farthest * 1.6 + 40, far: Math.max(farthest * 14, 900) },
       arrows: { max: 0.16, label: true }, ...(forces ? { forces } : {}),
       ink: spot === 'space' ? { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } : { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
       follow: [subject],
@@ -1231,7 +1231,7 @@ function overScene(g, t, o, plan, bodies) {
   // solid and outlined, never a ring round it
   const sb = bodies[0], sp = sb.pos(t), sz = sb.size || { lift: 0, r: 0.3 }, sc = at(sp.x, sp.y + (sz.lift || 0), sp.z || 0), MIN = Math.max(6, 7 * (h / 600));
   if (sc.seen) {
-    const big = sb.vscaleAt && sb.vscale === 1 ? sb.vscaleAt(t) : sb.vscale || 1, rpx = (sz.r || 0.3) * big * sc.s, held = !!sb.rides && t < sb.t0;
+    const big = sb.vscaleAt && (sb.vscale ?? 1) === 1 ? sb.vscaleAt(t) : sb.vscale || 1, rpx = (sz.r || 0.3) * big * sc.s, held = !!sb.rides && t < sb.t0;
     // (whether it is hidden is a ray through the whole scene: asked again every 90 ms, not every frame — a marker that
     // comes or goes a few frames late is not seen to, and the ray was a tenth of every frame)
     const ms = globalThis.performance?.now?.() ?? Date.now(), seen = (plan._seen ||= { at: -1e9, v: true });
