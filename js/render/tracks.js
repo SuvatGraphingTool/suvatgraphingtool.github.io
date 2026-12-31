@@ -18,7 +18,7 @@ import { movers, palette } from './util.js';
 export const OWN_PATH = new Set(['road', 'over-the-wall', 'bounce', 'in-the-air-over-a-wall', 'from-the-bridge', 'higher-than-far', 'change-of-course', 'into-soft-ground', 'back-off-the-boards', 'down-the-ice', 'over-the-rock', 'from-a-height', 'catch-it', 'two-in-a-plane', 'off-the-bench', 'wall-in-a-letter', 'do-they-collide', 'two-moments', 'thrown-towards', 'vectors-ij', 'pushed-by-a-force',
   // the experiments draw what their own motion leaves (js/experiments.js)
   'hammer-and-feather', 'ballistic-cart',
-  'nose-pendulum', 'arms-in', 'egg-and-sheet', 'walk-the-trolley', 'bucket-overhead', 'little-ball-big-ball', 'spring-that-waits', 'race-down-the-ramp',
+  'nose-pendulum', 'arms-in', 'egg-and-sheet', 'walk-the-trolley', 'bucket-overhead', 'little-ball-big-ball', 'spring-that-waits', 'race-down-the-ramp', 'which-string-snaps', 'leak-that-stops', 'longer-road-wins',
   'aim-above-the-apple',
   ...LABS.map((x) => x.id)]);
 

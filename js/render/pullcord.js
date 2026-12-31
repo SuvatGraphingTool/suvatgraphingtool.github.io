@@ -8,13 +8,17 @@
 
 import { clamp } from './util.js';
 
-export const create = () => ({ p: 0, v: 0, held: false, want: 0, w: 0, wv: 0, off: false, by: null });
-export function grab(C, x, y) { C.held = true; C.by = { x, y, p: C.p }; }
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+export const create = () => ({ p: 0, v: 0, held: false, want: 0, from: 0, took: 0, w: 0, wv: 0, off: false, by: null });
+export function grab(C, x, y) { C.held = true; C.took = 0; C.from = now(); C.by = { x, y, p: C.p }; }
 /** Where the pointer is: how far that is along the way it is pulled, on the screen. `way`: { x, y } in px for the whole travel. */
 export function drag(C, x, y, way) {
   const l2 = way.x * way.x + way.y * way.y, l = Math.sqrt(l2), dx = x - C.by.x, dy = y - C.by.y;
   // (seen nearly end on it would take no pull at all: never less than 50 px for the whole of it)
-  const k = Math.max(l2, 50 * l) || 1; C.want = clamp(C.by.p + (dx * way.x + dy * way.y) / k, 0, 1.15); C.wv += ((dx * -way.y + dy * way.x) / (l || 1)) * 0.02;
+  const k = Math.max(l2, 50 * l) || 1; C.want = clamp(C.by.p + (dx * way.x + dy * way.y) / k, 0, 1.15);
+  // (how long the pull itself took, from a tenth of the way out to the end: an experiment can ask how hard the hand was)
+  if (C.want < 0.1) { C.from = now(); C.took = 0; } else if (C.want >= 0.95 && !C.took) C.took = Math.max(0.03, (now() - C.from) / 1000); C.wv += ((dx * -way.y + dy * way.x) / (l || 1)) * 0.02;
 }
 export function letGo(C) { if (!C.held) return; C.held = false; C.by = null; C.want = 0; C.wv += 9 * C.p; }
 /** One step. True on the frame it trips. */

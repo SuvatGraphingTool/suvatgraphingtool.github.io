@@ -1104,7 +1104,7 @@ export function attachControls(canvas, cam, onChange, getScene, onMarkerMove, on
   canvas.addEventListener('pointermove', (e) => {
     hideTip();
     const { traj, fired, resolving } = active(), m = cam._map;
-    if (e.pointerType !== 'mouse' || drag || dragging || !traj || !fired || resolving || m?.sx || movers.list.length) return;
+    if (e.pointerType !== 'mouse' || drag || dragging || !traj || !fired || resolving || m?.sx || movers.list.length || traj.wonder) return;
     canvas.style.cursor = 'pointer';
     tipDue = setTimeout(() => {
       if (!tip) { tip = document.createElement('div'); tip.className = 'stage-tip'; tip.textContent = 'click to resolve'; canvas.parentElement.append(tip); }

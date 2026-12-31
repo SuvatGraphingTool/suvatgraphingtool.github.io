@@ -373,4 +373,134 @@ function race(k) {
   return res;
 }
 
-export const WONDER_SOLVERS = { nose, spin, egg, walk, pail, stack, slinky, race };
+/* ── which string snaps: the load, and how long it has ─────────────────────
+   A stone ball on a string, the same string again underneath, ending in the student's hand. Both snap at the same pull.
+   Drawn out slowly, the ball is always all but still, so the top string carries its weight and the hand's pull together.
+   Yanked, the ball has to be got moving before the top one can stretch at all, and the bottom one is gone by then.
+   Both strings are springs of one stiffness; the ball is stepped from the moment the slack is out. */
+const SNAP = { eye: 2.66, L: 0.55, low: 0.50, give: 0.12, breaks: 80, rho: 2700, floor: 0.30, first: 2.6, after: 3, rest: 0.9 };
+function snap(k) {
+  const g = have(k.g) ? k.g : 9.81, M0 = pick(k.m, 5), v = pick(k.v, 0.2), { eye, L, low, give, breaks, rho, floor } = SNAP, W = M0 * g, K = breaks / (0.5 * give), R = Math.cbrt((3 * M0) / (4 * Math.PI * rho));
+  if (!(g > 0)) return fail('With no gravity the ball weighs nothing: give a value for g.');
+  if (!(M0 >= 0.5)) return fail('Give the ball a mass of at least half a kilogram.');
+  if (!(W < breaks * 0.95)) return fail(`The top string snaps at ${breaks} newtons, and the ball alone weighs ${num(W, 0)}: give it less mass.`);
+  if (!(v >= 0.02 && v <= 6)) return fail('Pull at between 0.02 and 6 metres a second.');
+  // [how far the ball has gone down, how fast], from where it hung; the hand goes down at v
+  // (it does not jump to that speed: a slow hand takes a tenth of a second to get there, a quick one far less)
+  const ease = Math.min(0.1, 0.02 / v), out = (c) => v * (c - ease * (1 - Math.exp(-c / ease))), T2 = (c, x) => K * Math.max(0, out(c) - x), T1 = (x) => Math.max(0, W + K * x), F = (c, [x, u]) => [u, (T2(c, x) - K * x) / M0];
+  const S = step(F, [0, 0], { h: Math.min(0.0005, 0.02 / v / 60), T: 12, stop: (p, q, c) => { const h = Math.min(0.0005, 0.02 / v / 60), a = Math.max(T1(p[0]), T2(c, p[0])), b = Math.max(T1(q[0]), T2(c + h, q[0])); return b >= breaks ? (breaks - a) / (b - a) : null; } });
+  const tS = S.end, [xS, uS] = S.at(tS), topGoes = T1(xS) >= T2(tS, xS), rest0 = eye - L - W / K - R - 0.03, y0 = rest0, w = Math.sqrt(K / M0), hand = T2(tS, xS);
+  const drop = Math.max(0.01, y0 - xS - R - floor), tF = topGoes ? (-uS + Math.sqrt(uS * uS + 2 * g * drop)) / g : 0.62, fA = Math.max(SNAP.first, tS), wait = 0.25, tA = wait + fA, tB = tA + tF * SNAP.after, tMax = tB + (topGoes ? SNAP.rest : 0.3);
+  const clock = (t) => (t <= wait ? 0 : t <= tA ? ((t - wait) / fA) * tS : tS + Math.min(t - tA, tF * SNAP.after) / SNAP.after), slow = (t) => (t <= wait || t > tB ? 1 : t <= tA ? fA / tS : SNAP.after);
+  const down = (t) => { const c = clock(t); if (c <= tS) return S.at(c)[0]; const s = c - tS; return topGoes ? Math.min(xS + uS * s + 0.5 * g * s * s, y0 - R - floor) : xS * Math.cos(w * s) + (uS / w) * Math.sin(w * s); };
+  const speed = (t) => { const c = clock(t); if (c <= tS) return S.at(c)[1]; const s = c - tS; return topGoes ? (s >= tF ? 0 : uS + g * s) : uS * Math.cos(w * s) - xS * w * Math.sin(w * s); };
+  const top = (t) => { const c = clock(t); return c > tS && topGoes ? 0 : T1(down(t)); }, bottom = (t) => { const c = clock(t); return c > tS ? 0 : T2(c, S.at(c)[0]); }, gone = (t) => clock(t) > tS - 1e-12 && t > tA;
+  const ball = { key: 'ball', name: 'Ball', sprite: 'none', t0: 0, tEnd: tMax, pos: (t) => ({ x: 0, y: y0 - down(t) }), vel: (t) => ({ x: 0, y: -speed(t) }), speed: (t) => Math.abs(speed(t)) };
+  const N1 = (x) => M`${num(x, 0)} [N]`, kg = n(M0), took = tS < 0.1 ? M`${num(tS * 1000, 0)} [ms]` : sec(tS);
+  const res = lab({ id: 'snap', g, tMax, bodies: [ball], m: M0, v,
+    scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 2.6 }, props: [] },
+    title: topGoes ? 'Pull slowly, and the top string snaps.' : 'Yank it, and the bottom string snaps.',
+    because: topGoes ? 'The top one holds the ball and your pull.' : 'It snapped before the heavy ball could move.',
+    clock, clockDp: 3, cols: ['Time', 'Top string', 'Bottom string'], units: ['N', 'N'], dp: [0, 0], hot: [0, 1],
+    vals: (t) => [top(t), bottom(t)],
+    uses: [{ f: M`W = mg`, at: 'GCSE' }, { f: M`F = ma`, at: 'GCSE' }],
+    asks: [
+      { q: 'Aren’t the two strings the same?', a: `<p>Exactly the same: each one snaps at ${N1(breaks)}. The only difference is where they are. The top one has the ball hanging on it before you even start, so it is already carrying ${N1(W)}.</p>` },
+      { q: 'How fast do I have to pull?', a: `<p>You pulled at ${ms(v, 2)}, and it was over in ${took}. ${topGoes ? 'Do it as one sharp jerk, like pulling a tablecloth from under the plates, and the bottom one goes instead.' : 'Lean on it gently instead, over a second or so, and the top one goes.'}</p>` },
+    ],
+    beats: topGoes ? [
+      { t: 0, h: 'What is the top string holding already?', eq: steps(M`W = mg`, M`${kg} × ${n(g)}`, N1(W)), say: `The ball hangs on the top string, so that string pulls up with ${N1(W)} before you touch anything. The bottom string holds nothing yet.` },
+      { t: tA - 0.02, h: 'Now you pull, slowly. What does each one feel?', eq: steps(`${M`top = W + pull`}`, M`${num(W, 0)} + ${num(breaks - W, 0)}`, N1(breaks)), say: `The bottom string feels only your pull. The top one feels your pull and the ball’s weight as well. So a pull of just ${N1(breaks - W)} is enough to snap the top one, and the bottom one could have taken ${N1(breaks)}.` },
+      { t: tMax, h: 'So why the top one?', say: 'Think of two people hanging from one rope, one under the other. The upper hands hold both of them; the lower hands hold only one. Now do it again, but yank the string as fast as you can.' },
+    ] : [
+      { t: 0, h: 'What is the top string holding already?', eq: steps(M`W = mg`, M`${kg} × ${n(g)}`, N1(W)), say: `The top string carries the ball, ${N1(W)}, and the bottom one carries nothing. So the top one ought to snap first. It did not.` },
+      { t: tA - 0.02, h: 'You yank. How hard does the ball resist?', eq: steps(M`a = F/m`, M`${num(hand, 0)}/${kg}`, M`${num(hand / M0, 0)} [m s^-2]`), say: `Your yank pulls the ball down with ${N1(hand)}, and that is the most it can speed up. But the ball is heavy, so it only starts to speed up, and it had just ${took} to do it in. In that time it moved ${M`${num(xS * 1000, 0)} [mm]`}.` },
+      { t: tA - 0.01, h: 'What did the top string feel?', eq: steps(M`top = W + kx`, M`${num(W, 0)} + ${num(K, 0)} × ${num(xS, 3)}`, N1(T1(xS))), say: `The top string only pulls harder if the ball comes down and stretches it, and the ball hardly moved. So it never got near ${N1(breaks)}. The bottom one did.` },
+      { t: tMax, h: 'So why the bottom one?', say: 'It is the tablecloth trick. Pull the cloth away fast enough and the plates stay, because they have no time to get going. Here the ball is the plate. Now do it again, slowly.' },
+    ],
+    work: [{ f: M`W = mg`, s: M`${kg} × ${n(g)}`, r: M`${num(W, 1)} [N]` }, topGoes ? { f: M`pull = 80 - W`, s: M`80 - ${num(W, 1)}`, r: M`${num(breaks - W, 1)} [N]` } : { f: M`a = F/m`, s: M`${num(hand, 0)}/${kg}`, r: M`${num(hand / M0, 1)} [m s^-2]` }] });
+  Object.assign(res.f, { wonder: 'snap', topGoes, R, W, breaks, y0, eye, L, low, floor, down, gone, tA, tB, tF, wait, clock, slow, top, bottom, hand, drawn: (t) => out(Math.min(clock(t), tS)), since: (t) => Math.max(0, clock(t) - tS), felt: 'v', vMin: 0.05, vMax: 4,
+    graph: { s: [{ label: 'How far the ball has dropped', fn: down }], v: [{ label: 'Speed of the ball', fn: ball.speed }], a: [{ label: 'Top string', fn: top }, { label: 'Bottom string', fn: bottom }] }, graphUnits: ['m', 'm s⁻¹', 'N'], graphNames: ['Drop–film', 'Speed–film', 'Pull–film'],
+    cord: 'the string' });
+  return res;
+}
+
+/* ── the leak that stops: nothing is weighed while it falls ────────────────
+   A tall bottle with three holes in its side hangs from a hook. What pushes the water out of each is the water over it,
+   which presses down with its weight: h ρ g while it hangs. Coming down at a, it presses with only h ρ (g − a). */
+const LEAK = { ring: 2.25, neck: 0.16, tall: 0.62, air: 0.06, r: 0.125, holes: [0.12, 0.27, 0.42], drop: 1.26, wait: 0.5, rho: 1000, steady: 0.8 };
+function leak(k) {
+  const g = have(k.g) ? k.g : 9.81, a0 = pick(k.a, g), { ring, neck, tall, air, drop, wait, rho, holes, steady } = LEAK, free = a0 >= g - 0.02, still = a0 <= 0.02;
+  if (!(g > 0)) return fail('With no gravity the water presses on nothing, and never leaks: give a value for g.');
+  if (!(a0 >= 0 && a0 <= g + 0.02)) return fail(`It can come down with an acceleration from 0 to ${num(g, 2)}: anything more would need a push.`);
+  // (lowered at a steady speed, it first has to get to it)
+  const aa = free ? g : a0, tu = still ? 0.6 : 0, w = (c) => clamp(c / tu, 0, 1), acc = (c) => (c <= 0 ? 0 : still ? (steady * 6 * w(c) * (1 - w(c))) / tu : aa), V = (c) => (c <= 0 ? 0 : still ? steady * w(c) ** 2 * (3 - 2 * w(c)) : aa * c), D = (c) => (c <= 0 ? 0 : still ? steady * (tu * (w(c) ** 3 - w(c) ** 4 / 2) + Math.max(0, c - tu)) : 0.5 * aa * c * c);
+  const T = still ? tu / 2 + drop / steady : Math.sqrt((2 * drop) / aa), by = still ? 1.8 : free ? 7 : 5, tMax = wait + T * by, clock = (t) => clamp((t - wait) / by, wait === 0 ? 0 : -wait, T), slow = (t) => (t < wait ? 1 : by);
+  const deep = holes[2], out = (h, c) => Math.sqrt(2 * Math.max(0, g - acc(c)) * h), top = (t) => ring - D(clock(t)), hole = (h, c) => ring - neck - air - h - D(c), press = (c, h = deep) => (h * rho * Math.max(0, g - acc(c))) / 1000;
+  /** The water that is in the air at that moment, out of hole i: points from the hole outwards, each let out `age` ago. */
+  const jet = (i, t, r) => { const c = clock(t), h = holes[i], P = []; for (let age = 0; age <= 0.9; age += 0.012) { const e = c - age, u = out(h, e); if (u < 0.05) continue; const y = hole(h, e) - V(e) * age - 0.5 * g * age * age; if (y < 0) break; P.push([r + u * age, y, age]); } return P; };
+  const late = (t) => Math.max(clock(t), 0), vEnd = V(T), u0 = Math.sqrt(2 * g * deep), uE = out(deep, T), body = { key: 'bottle', name: 'Bottle', sprite: 'none', t0: 0, tEnd: tMax, pos: (t) => ({ x: 0, y: top(t) }), vel: (t) => ({ x: 0, y: -V(late(t)) }), speed: (t) => V(late(t)) };
+  const res = lab({ id: 'leak', g, tMax, bodies: [body], a: a0,
+    scene: { backdrop: 'lab', box: { xLo: -2, xHi: 2, yLo: 0, yHi: 2.6 }, props: [] },
+    title: free ? 'It falls, and the leak stops.' : still ? 'Lowered steadily, it leaks just the same.' : 'It still leaks, but only weakly.',
+    because: free ? 'Falling together, the water can’t press on itself.' : still ? 'No acceleration, so the water presses as before.' : 'Falling slower than g, it still presses a little.',
+    clock: late, clockDp: 2, cols: ['Time', 'Speed coming down', 'Water comes out at'], units: ['m s^-1', 'm s^-1'], dp: [1, 1], hot: [1],
+    vals: (t) => [V(late(t)), out(deep, clock(t))],
+    uses: [{ f: M`p = h rho g`, at: 'GCSE' }, { f: M`F = ma`, at: 'GCSE' }],
+    asks: [
+      { q: 'Is this why astronauts float?', a: '<p>Yes, it is the very same thing. There is plenty of gravity up at the space station. But the station, the astronauts and their water are all falling round the Earth together, so nothing presses on anything else.</p>' },
+      { q: 'What if I threw the bottle upwards?', a: `<p>It would stop leaking the moment it left your hand, on the way up as well as down. Once nobody is holding it, its acceleration is ${M`g`} downwards all the way, whichever way it is moving.</p>` },
+    ],
+    beats: [
+      { t: 0, h: 'What pushes the water out?', eq: steps(M`p = h rho g`, M`${n(deep)} × ${n(rho)} × ${n(g)}`, M`${num(deep * rho * g, 0)} [Pa]`), say: `The water above a hole has weight, so it squashes the water underneath it, and that squash shoots it out sideways at ${ms(u0)}. The lowest hole has the most water over it, so its jet goes furthest.` },
+      { t: wait + 0.55 * T * by, h: free ? 'It is falling. How hard does the water press now?' : 'It is coming down. How hard does the water press now?', eq: steps(M`mg - R = ma`, M`m(${n(g)} - ${still ? '0' : n(aa)})`, free ? M`R = 0 [N]` : still ? M`R = mg` : M`R = ${num((g - aa) / g, 2)} × mg`), say: free ? `Take the water above the hole. Gravity pulls it down with ${M`mg`}, and the water underneath holds it up with ${M`R`}. But it is falling at ${M`g`}, so nothing is holding it up: ${M`R`} is zero. No squash, no jet.` : still ? `Take the water above the hole. Gravity pulls it down with ${M`mg`}, and the water underneath holds it up with ${M`R`}. Its speed is steady, so ${M`a`} is zero, and the water underneath still holds up all of its weight.` : `Take the water above the hole. Gravity pulls it down with ${M`mg`}, and the water underneath holds it up with ${M`R`}. The rope lets it fall at only ${M`${n(aa)} [m s^-2]`}, so the water underneath still has some of the weight to hold.` },
+      { t: tMax, h: 'Did it stop because it was going fast?', eq: steps(M`v^2 = u^2 + 2as`, still ? null : M`0 + 2 × ${n(aa)} × ${n(drop)}`, M`v = ${num(vEnd, 1)} [m s^-1]`), say: free ? `No. It was going slowly at first, and the jets had already stopped. It is how fast the speed changes that counts. Lower the bottle at a steady speed and it leaks exactly as if it were hanging still: try it.` : still ? 'It is moving all the way down, and the jets do not care. Speed changes nothing. Only an acceleration does: let it fall freely and see.' : 'Its speed is not what weakened the jets: they went weak at once, when it had hardly moved. The acceleration did it. Let it go completely, and they stop.' },
+      { t: tMax, h: free ? 'So why does it stop?' : still ? 'So why does it still leak?' : 'So why is it only weak?', say: free ? 'Lay a book on your palm and you feel it press. Drop your hand as fast as the book falls, and you feel nothing, though the book weighs what it always did. In the bottle each layer of water is the book, and the layer below it is the hand.' : still ? 'Think of a book on your palm in a lift that is going down steadily. It presses on your hand just as it does on the ground. Every layer of water presses on the next in the same way, so the holes leak as before.' : 'Lay a book on your palm and let your hand sink, but slower than the book would fall. It still presses, only less. Every layer of water does that to the one below, so the jets are there, but feeble.' },
+    ],
+    work: [{ f: M`p = h rho g`, s: M`${n(deep)} × ${n(rho)} × ${n(g)}`, r: M`${num(deep * rho * g, 0)} [Pa]` }, { f: M`v = sqrt(2(g - a)h)`, s: M`sqrt(2 × ${num(Math.max(0, g - aa), 2)} × ${n(deep)})`, r: M`${num(uE, 2)} [m s^-1]` }] });
+  Object.assign(res.f, { wonder: 'leak', free, still, h: ring, top, jet, wait, clock: late, slow, out, press, holes, T, neck, tall, air, r: LEAK.r, drop, D: (t) => D(clock(t)), V: (t) => V(late(t)), speeds: (t) => holes.map((h) => out(h, clock(t))),
+    graph: { s: [{ label: 'How far it has come down', fn: (t) => D(clock(t)) }], v: [{ label: 'Speed coming down', fn: (t) => V(late(t)) }], a: [{ label: 'Water comes out at', fn: (t) => out(deep, clock(t)) }] }, graphUnits: ['m', 'm s⁻¹', 'm s⁻¹'], graphNames: ['Drop–film', 'Speed–film', 'Jet–film'],
+    cord: free ? 'the hook' : 'the brake' });
+  return res;
+}
+
+/* ── the longer road wins: v² = u² + 2as, down and up again ────────────────
+   Two toy cars let go together down the same little ramp. One road runs level to the line; the other dips and climbs back
+   to the same height. Each straight piece is one constant acceleration, g sin θ along it, with nothing lost. */
+const ROADS = { up: 0.16, x0: -2.2, x1: -1.7, a: -1.45, b: 1.45, over: 0.55, end: 1.75, stop: 2.02, level: 0.98, wait: 0.2, by: 1.7, rest: 0.5 };
+function roads(k) {
+  const g = have(k.g) ? k.g : 9.81, d = pick(k.d, 0.5), { up, x0, x1, a, b, over, end, stop, level, wait, by } = ROADS;
+  if (!(g > 0)) return fail('With no gravity neither car sets off: give a value for g.');
+  if (!(d >= -0.13 && d <= 0.7) || Math.abs(d) < 0.01) return fail('Make the dip between 0.01 and 0.7 metres deep, or a hill of up to 0.13 (a minus depth).');
+  /** A road, as straight pieces: where each begins, how long, the acceleration along it, how fast it is entered and when. */
+  const road = (pts) => { let u = 0, t = 0; const S = []; for (let i = 1; i < pts.length; i++) { const [xa, ya] = pts[i - 1], [xb, yb] = pts[i], s = Math.hypot(xb - xa, yb - ya), acc = (g * (ya - yb)) / s, v = Math.sqrt(Math.max(0, u * u + 2 * acc * s)), T = (2 * s) / (u + v); S.push({ xa, ya, xb, yb, s, a: acc, u, v, t, T }); u = v; t += T; } return S; };
+  const start = [[x0, level + up], [x1, level]], A = road([...start, [end, level], [stop, level]]), B = road([...start, [a, level], [a + over, level - d], [b - over, level - d], [b, level], [end, level], [stop, level]]);
+  const on = (S, t) => { let q = S[S.length - 1]; for (const p of S) if (t < p.t + p.T) { q = p; break; } const c = clamp(t - q.t, 0, q.T), s = q.u * c + 0.5 * q.a * c * c, f = s / q.s; return { x: q.xa + (q.xb - q.xa) * f, y: q.ya + (q.yb - q.ya) * f, v: t >= q.t + q.T ? 0 : q.u + q.a * c, tilt: Math.atan2(q.yb - q.ya, q.xb - q.xa) }; };
+  const line = (S) => S[S.length - 1].t, TA = line(A), TB = line(B), wins = TB < TA, last = Math.max(TA, TB), tMax = wait + last * by + ROADS.rest, clock = (t) => clamp((t - wait) / by, 0, last + ROADS.rest / by), slow = (t) => (t < wait ? 1 : by);
+  const sum = (S) => S.slice(1, -1).reduce((q, p) => q + p.s, 0), LA = sum(A), LB = sum(B), u = A[0].v, slope = B[2], low = B[3], hill = d < 0, gap = Math.abs(TA - TB), sA = A[0].s, first = wins ? TB : TA;
+  const mk = (key, name, S, second) => ({ key, name, second, sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => { const q = on(S, clock(t)); return { x: q.x, y: q.y }; }, vel: (t) => { const q = on(S, clock(t)); return { x: q.v * Math.cos(q.tilt), y: q.v * Math.sin(q.tilt) }; }, speed: (t) => on(S, clock(t)).v });
+  const res = lab({ id: 'roads', g, tMax, bodies: [mk('dip', 'Blue car', B), mk('flat', 'Red car', A, true)], d,
+    scene: { backdrop: 'lab', box: { xLo: -3, xHi: 3, yLo: 0, yHi: 2 }, props: [] },
+    title: hill ? 'Over the hill, the longer road loses.' : 'The longer road wins.',
+    because: hill ? 'It was slower all the way over the top.' : 'It was faster all the way through the dip.',
+    clock: (t) => Math.min(clock(t), last), clockDp: 2, cols: ['Time', 'Blue car', 'Red car'], units: ['m s^-1', 'm s^-1'], dp: [1, 1], hot: [0, 1],
+    vals: (t) => [[B, TB], [A, TA]].map(([S, T]) => (clock(t) >= T ? S[S.length - 1].u : on(S, clock(t)).v)),
+    uses: [{ f: M`v^2 = u^2 + 2as`, at: 'SUVAT' }, { f: M`s = vt`, at: 'GCSE' }],
+    asks: [
+      { q: 'Doesn’t it slow down coming back up?', a: `<p>Yes, and it loses exactly what it gained: it comes out at ${ms(u)}, the same as the other car. But that only makes them level in speed at the end. ${hill ? 'By then it has already crawled over the top, and it never gets that time back.' : 'By then it is already far ahead, and nothing takes that lead away.'}</p>` },
+      { q: hill ? 'What if the road dips instead?' : 'What if the road went over a hill instead?', a: hill ? '<p>Then it is the other way round. It goes faster than the red car through the whole dip, and wins, although its road is longer. Choose a dip and see.</p>' : '<p>Then it loses. It slows down going up, crawls over the top, and only gets its speed back on the way down. Choose the hill and see.</p>' },
+    ],
+    beats: [
+      { t: wait + A[0].T * by, h: 'How fast are they at the bottom of the ramp?', eq: steps(M`v^2 = u^2 + 2as`, M`0 + 2 × ${num(A[0].a, 2)} × ${num(sA, 2)}`, M`v = ${num(u, 2)} [m s^-1]`), say: `Both cars start from rest and roll down the same ramp, so they come off it together at the same speed. The red car’s road is level after that, so it keeps this speed to the end.` },
+      { t: wait + (low.t + low.T / 2) * by, h: hill ? 'And the blue car, once it is up the hill?' : 'And the blue car, once it is down in the dip?', eq: steps(M`v^2 = u^2 + 2as`, M`${num(u, 2)}^2 ${hill ? '-' : '+'} 2 × ${num(Math.abs(slope.a), 2)} × ${num(slope.s, 2)}`, M`v = ${num(slope.v, 2)} [m s^-1]`), say: hill ? 'Going up slows it down, and it has to do the whole of the top at this crawl.' : `Going down speeds it up, and it does the whole of the bottom at this speed: ${num(slope.v / u, 1, { trim: true })} times as fast as the red car.` },
+      { t: wait + first * by, h: 'From the ramp to the line, how long is each?', eq: steps(M`t = s/v`, M`${num(A[1].s, 2)}/${num(u, 2)}`, `${M`${num(A[1].T, 2)} [s]`} for the red car`), say: `The blue road is ${m(LB - LA)} longer. Add up its pieces, with ${M`s = 1/2 (u + v)t`} for the slopes, and it takes ${sec(TB - B[0].T)}. The ${hill ? 'red' : 'blue'} car is first by ${sec(gap)}.` },
+      { t: tMax, h: hill ? 'So why does it lose?' : 'So why does the longer road win?', say: hill ? 'A race is won by whoever goes faster for longer. The blue car was never faster than the red one, only slower, and its road was longer as well.' : 'It is like leaving town by the motorway: further, but you arrive first. The blue car borrows speed from the drop, uses it all the way along the bottom, and gives it back at the end. The red car never has any to use.' },
+    ],
+    work: [{ f: M`v^2 = u^2 + 2as`, s: M`${num(u, 2)}^2 + 2 × (${num(slope.a, 2)}) × ${num(slope.s, 2)}`, r: M`v = ${num(slope.v, 2)} [m s^-1]` }, { f: M`t = 2s/(u + v)`, s: M`2 × ${num(slope.s, 2)}/(${num(slope.u, 2)} + ${num(slope.v, 2)})`, r: M`${num(slope.T, 2)} [s]` }] });
+  Object.assign(res.f, { wonder: 'roads', hill, wait, clock, slow, on, A, B, TA, TB, wins, gap, end, stop, level, up, x0, x1, uEnd: u, LA, LB, red: (t) => on(A, clock(t)), blue: (t) => on(B, clock(t)),
+    graph: { s: [{ label: 'Blue car', fn: (t) => on(B, clock(t)).x - x0 }, { label: 'Red car', fn: (t) => on(A, clock(t)).x - x0 }], v: [{ label: 'Blue car', fn: (t) => on(B, clock(t)).v }, { label: 'Red car', fn: (t) => on(A, clock(t)).v }], a: [{ label: 'Blue car', fn: (t) => on(B, clock(t)).y }, { label: 'Red car', fn: (t) => on(A, clock(t)).y }] }, graphUnits: ['m', 'm s⁻¹', 'm'], graphNames: ['Across–film', 'Speed–film', 'Height–film'],
+    cord: 'the gate' });
+  return res;
+}
+
+export const WONDER_SOLVERS = { nose, spin, egg, walk, pail, stack, slinky, race, snap, leak, roads };
