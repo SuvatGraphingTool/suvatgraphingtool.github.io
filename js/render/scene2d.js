@@ -367,6 +367,13 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   // (two that collide touch when they do, and do not pass through each other: js/scene/beside.js — by the lengths they are drawn)
   const long = (o) => { const f = o.kind === 'object' && o.spec ? flatOf(o.spec) : null; return f ? (f.hi[0] - f.lo[0]) * (clamp(o.size * k, 30, 420) / o.size) : ['car', 'lorry', 'motorcycle', 'cyclist'].includes(o.kind) || VEHICLES[o.kind] ? clamp(o.size * k, 48, 500) : o.kind === 'animal' ? clamp(o.size * k, 34, 420) : o.kind === 'person' ? clamp(o.size * k, 44, 300) * 0.4 : o.kind === 'train' ? null : clamp(o.size * k, 14, 300); };
   const beside = order.length > 1 ? besideOf(res?.run, (id) => { const o = order.find((q) => q.id === id), L = o && long(o); return L == null ? null : L / 2 / k; }) : {};
+  // (as in 3D: a vehicle that stops short of something has its front at the engine's point, and one something comes off the back of has its tail there)
+  const endsOf = (id) => { try { return [bodies[id].at(0).p, bodies[id].at(tMax).p]; } catch { return null; } };
+  for (const o of order) if (order.length > 1 && beside[o.id] == null && (VEHICLES[o.kind] || ['car', 'lorry', 'motorcycle', 'cyclist'].includes(o.kind))) {
+    const [a, z] = endsOf(o.id) || [], go = a && z ? z[0] - a[0] : 0, dir = Math.sign(go); if (!dir || Math.abs(go) < 0.2) continue; const half = long(o) / 2 / k, rest = order.filter((q) => q.id !== o.id).map((q) => [...(endsOf(q.id) || []), long(q) / 2 / k]).filter((e) => e[0] && e[1]);
+    if (rest.some(([p, q]) => Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(p[1] - a[1]) < 0.5 && (p[0] - z[0]) * dir > 0.05)) beside[o.id] = -half * dir;
+    else if (/\b(?:off|from|out of) (?:the|its|his|her) (?:back|rear|tailgate)\b|\bback of (?:a|the)\b/.test(said) && rest.some(([p]) => Math.abs(p[0] - a[0]) < 0.05)) beside[o.id] = (half + (rest.find(([p]) => Math.abs(p[0] - a[0]) < 0.05)[2] || 0)) * dir;
+  }
   for (const o of order) {
     const cart = /\b(?:and|with|pulling|drawing|towing) (?:an? |its |the )?(?:\w+ )?(?:cart|carriage|wagon|trap)\b/i.test(named(o.id)) && ['horse', 'animal'].includes(o.kind) ? objectOf('cart') : null;
     let s; try { s = bodies[o.id].at(Math.min(t, tMax)); } catch { s = null; }

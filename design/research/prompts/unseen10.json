@@ -1,0 +1,316 @@
+[
+ {
+  "kind": "weird",
+  "text": "A vampire bat drops from the ceiling of a cave 5 m high and opens its wings 1.2 m above the floor. How fast is it falling at that moment?",
+  "want": [
+   8.63018
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A bagpiper of mass 85 kg stands in a lift that is slowing down at 1.4 m/s^2 as it goes up. What is the force from the floor on him?",
+  "want": [
+   714.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A jelly slides off a horizontal tray at 1.5 m/s and splats on the floor 0.6 m away horizontally. How high was the tray?",
+  "want": [
+   0.784
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A tightrope walker of mass 55 kg stands in the middle of a rope. Each half of the rope makes an angle of 8° with the horizontal. Find the tension in the rope.",
+  "want": [
+   1936.43742
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A dragon breathes a fireball horizontally at 24 m/s from a ledge 18 m above a moat. How far out does the fireball hit the moat?",
+  "want": [
+   45.99911
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A unicorn accelerates from 3 m/s to 11 m/s over a distance of 28 m. Find its acceleration.",
+  "want": [
+   2.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "Two bumper cars of mass 200 kg and 250 kg are moving towards each other at 3 m/s and 2 m/s. They lock together on impact. Find their velocity just after the collision.",
+  "want": [
+   0.22222
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A grandfather clock of mass 60 kg is dragged across a rough floor by a horizontal force of 260 N. The coefficient of friction is 0.4. Find its acceleration.",
+  "want": [
+   0.41333
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A yeti throws a snowball at 16 m/s at 60° above the horizontal from the edge of a cliff 25 m high. How long is the snowball in the air?",
+  "want": [
+   4.07873
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An astronaut on Mars, where g = 3.7 m/s^2, drops a spanner from 2 m. How long does it take to land?",
+  "want": [
+   1.03975
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A cheese of mass 4 kg rolls from rest down a hill of vertical height 60 m. It reaches the bottom at 25 m/s. How much energy has been lost?",
+  "want": [
+   1102.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A remote-controlled shark of mass 1.6 kg speeds up from rest to 2.4 m/s in 0.8 s in still water. The drag force is 1.5 N. Find the thrust of its motor.",
+  "want": [
+   6.3
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A conveyor belt carries suitcases at 0.6 m/s. Suitcases are placed on it every 4 s. How far apart are they?",
+  "want": [
+   2.4
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A witch flies due east at 12 m/s through still air. A wind starts to blow from the south at 5 m/s. Find her resultant speed and the angle her path makes with east.",
+  "want": [
+   13,
+   22.61986
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A cheetah runs 90 m in 3 s. Work out its average speed.",
+  "want": [
+   30
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A force of 45 N stretches a spring by 0.15 m. Calculate the spring constant.",
+  "want": [
+   300
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A crane lifts a 500 kg beam 12 m in 20 s. Taking g = 9.8 N/kg, calculate the power of the crane.",
+  "want": [
+   2940.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A car of mass 1200 kg has 240 000 J of kinetic energy. Calculate its speed.",
+  "want": [
+   20
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A resultant force of 750 N acts on a motorbike and its rider of total mass 250 kg. Calculate the acceleration.",
+  "want": [
+   3
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A child sits 1.8 m from the pivot of a seesaw and has a weight of 300 N. How far from the pivot must a 400 N child sit to balance it?",
+  "want": [
+   1.35
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A lorry travelling at 25 m/s brakes and stops in 10 s. Calculate the distance it travels while braking.",
+  "want": [
+   125
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A 0.4 kg football moving at 15 m/s is stopped by a goalkeeper in 0.12 s. Calculate the force on the ball.",
+  "want": [
+   50
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected with speed 28 m/s from a point on horizontal ground and just clears a wall 5 m high which is 20 m away. Given that the angle of projection is acute and greater than 45°, find the angle.",
+  "want": [
+   82.50955
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two particles P and Q of masses 4 kg and 2 kg are connected by a light inextensible string which passes over a smooth fixed pulley at the edge of a rough horizontal table. P lies on the table and Q hangs freely. The coefficient of friction between P and the table is 0.3. Find the acceleration of Q.",
+  "want": [
+   1.30667
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block of mass 6 kg is pushed up a rough plane inclined at 25° by a horizontal force of 80 N. The coefficient of friction is 0.2. Find the acceleration of the block.",
+  "want": [
+   5.0391
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform rod AB of length 6 m and mass 8 kg is hinged at A to a vertical wall and held horizontal by a light string attached to B which makes 30° with the rod. Find the tension in the string.",
+  "want": [
+   78.4
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle starts from rest and moves with acceleration a = 6t - 2 m/s^2. Find its velocity and its displacement after 3 s.",
+  "want": [
+   21,
+   18
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A ball is thrown vertically upwards from the top of a tower 40 m high at 14 m/s. Find the total distance it travels before it reaches the ground.",
+  "want": [
+   60.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle of mass 0.5 kg is attached to a string of length 1.2 m and moves in a horizontal circle on a smooth table at 3 m/s. Find the tension in the string.",
+  "want": [
+   3.75
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is projected at 20 m/s at an angle of 50° above the horizontal. Find its speed and direction of motion after 2 s.",
+  "want": [
+   13.54921,
+   18.41032
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 1000 kg moves up a hill inclined at angle θ to the horizontal, where sin θ = 1/20, at a constant speed of 15 m/s. The resistance to motion is 400 N. Find the power of the engine.",
+  "want": [
+   13350.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A sphere of mass 2 kg moving at 5 m/s collides directly with a sphere of mass 3 kg moving in the same direction at 1 m/s. After the collision the 3 kg sphere moves at 3 m/s. Find the coefficient of restitution.",
+  "want": [
+   0.25
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A cyclist passes a point A at 4 m/s and accelerates uniformly at 0.5 m/s^2 for 12 s to reach a point B. She then travels at constant speed to a point C, 150 m from B. Find the total time from A to C.",
+  "want": [
+   27
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A car and a van are at rest side by side at traffic lights. When the lights change the car accelerates at 2.5 m/s^2 and the van at 1.5 m/s^2. How far apart are they after 6 s?",
+  "want": [
+   18.0
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A lift ascends from rest with acceleration 0.8 m/s^2 until it reaches 4 m/s, travels at this speed for 6 s, and then slows uniformly to rest in 4 s. Find the total height it rises.",
+  "want": [
+   42
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A particle P of mass 3 kg is acted on by forces (4i + 7j) N and (2i - 3j) N. Find the magnitude of the acceleration of P.",
+  "want": [
+   2.4037
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A non-uniform beam AB of length 5 m and mass 30 kg rests on supports at A and B. The reaction at A is twice the reaction at B. Find the distance of the centre of mass from A.",
+  "want": [
+   1.66667
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A bullet of mass 20 g is fired horizontally at 400 m/s into a block of wood of mass 1.98 kg resting on a smooth table, and stays in it. Find the speed of the block and the energy lost.",
+  "want": [
+   4,
+   1584.0
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "A ball is thrown horizontally from the top of a building 30 m high and lands 24 m from its foot. Find the speed of projection and the speed at which it lands.",
+  "want": [
+   9.69948,
+   26.11666
+  ]
+ },
+ {
+  "kind": "paper",
+  "text": "Two forces of 9 N and 12 N act on a particle at an angle of 60° to each other. Find the magnitude of their resultant.",
+  "want": [
+   18.24829
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "how fast do u have to chuck a ball straight up to get it 12m high",
+  "want": [
+   15.33623
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "car 0 to 60 mph in 5 secs whats the acceleration in m/s2",
+  "want": [
+   5.36448
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "dropped my keys down a lift shaft took 2.2 seconds to hit the bottom how deep is it",
+  "want": [
+   23.716
+  ]
+ },
+ {
+  "kind": "messy",
+  "text": "bloke on a bike going 9 m/s stops pedalling and slows at 0.3 m/s^2 how long till he stops and how far does he go",
+  "want": [
+   30,
+   135
+  ]
+ }
+]

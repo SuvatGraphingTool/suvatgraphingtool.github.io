@@ -8,7 +8,7 @@ import { riverBoat } from './models3d/roadsters.js';
 
 const n3 = (x) => num(+x.toPrecision(3)), RAD = Math.PI / 180, PEOPLE = /\b(?:man|woman|boy|girl|child|person|gymnast|acrobat|climber|athlete|student)\b/, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
 
-export function askedCourse(res) {
+export function askedCourse(res, words = String(res.text || '')) {
   const v = get(res), is = res.things?.[0]?.is || 'car', id = is.replace(/ /g, '_');
   if (['landed_there', 'high_and_far'].includes(res.setup) && v('S') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'distance', thing: id, at: 'lands' }] };
   if (res.setup === 'down_a_hill' && v('h') > 0 && !(v('u') > 0)) { const len = +(v('h') / Math.sin(14 * RAD)).toFixed(3); return { g: v('g') || 9.8, course: [{ piece: 'slope', id: 'hill', length: len, height: v('h'), is: 'hill' }, { piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'hill.top' }, story: [{ do: 'slide', on: 'hill', until: { distance: len } }] }], asks: [{ q: 'speed', thing: id, at: 'end' }] }; }
@@ -16,6 +16,8 @@ export function askedCourse(res) {
   if (res.setup === 'above_from' && v('u') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start', height: v('k') }, launch: { speed: v('u'), dir: 'up' } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
   if (res.setup === 'slower_than' && v('S') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
   if (res.setup === 'between_bounces' && v('e') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'floor', e: v('e') }], things: [{ id, is, start: { at: 'ground.start', height: v('H') }, launch: { speed: 0, dir: 'down' } }], asks: [{ q: 'speed', thing: id, at: 'bounce' }] };
+  if (res.setup === 'up_then_off' && v('u') > 0) { const at = /\b(tower|cliff|bridge|building|roof|balcony|platform|wall)\b/i.exec(words)?.[1]?.toLowerCase() || 'cliff'; return { g: v('g') || 9.8, course: [{ piece: 'cliff', height: v('h'), is: at === 'roof' || at === 'balcony' ? 'building' : at }, { piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'cliff.edge' }, launch: { speed: v('u'), dir: 'up' } }], asks: [{ q: 'max height', thing: id, at: 'top' }] }; }
+  if (res.setup === 'angle_over' && v('S') > 0) { const high = res.answers?.length ? res.answers.at(-1)?.ask?.sym === 'B' : fin(v('B')), way = /\b(net|tree|hedge|fence|building|wall|bar|crossbar)\b/i.exec(words)?.[1]?.toLowerCase() || 'wall'; return { g: v('g') || 9.8, course: [{ piece: 'ground', length: v('x') }, { piece: 'box', id: 'way', is: way, height: v('y'), length: 0.3, gap: 0 }, { piece: 'ground' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('S'), angle: high ? v('B') : v('A') } }], asks: [{ q: 'height', thing: id, at: { distance: v('x') } }] }; }
   if (res.setup === 'jump_time' && v('u') > 0) return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: { speed: v('u'), dir: 'up' } }], asks: [{ q: 'time', thing: id, at: 'lands' }] };
   if (res.setup === 'past_the_top' || res.setup === 'above_at_angle') return { g: v('g') || 9.8, course: [{ piece: 'ground', is: 'grass' }], things: [{ id, is, start: { at: 'ground.start' }, launch: res.setup === 'past_the_top' ? { speed: v('u'), dir: 'up' } : { speed: v('S'), angle: v('theta') } }], asks: [{ q: 'max height', thing: id, at: 'top' }] };
   if (res.setup !== 'within_limit') return null;
@@ -389,7 +391,7 @@ export function burrowUp({ things, v, like, mover, arrowAt, figureOf, makeObject
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -2.6, xHi: 2.6, yLo: 0.1, yHi: top + 1.1 }, cam: { fit: true, frame: 1.02, yaw: 8, pitch: 5, fov: 36, lookY: 0.5, lim: 26 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), rnd = K.rng(83), R = (a, b) => a + rnd() * (b - a), W = 44, soil = K.matt(0x8a6242, { roughness: 1 }), deep = K.matt(0x6f4d33, { roughness: 1 }), dark = K.matt(0x3f2a1c, { roughness: 1 }), stone = K.matt(0xb6aa98, { roughness: 1 }), turf = K.matt(0x8cc152, { roughness: 1 });
-      const block = K.mesh(new THREE.BoxGeometry(W, top + 6, 6), soil); block.position.set(0, (top - 6) / 2, -3.35); const low = K.mesh(new THREE.BoxGeometry(W, 7, 0.02), deep); low.position.set(0, base - 0.35 - 3.5, -0.34); const grass = K.rounded(W, 0.16, 6.1, 0.04, turf); grass.position.set(0, top + 0.03, -3.32); c.add(block, low, grass);
+      const block = K.mesh(new THREE.BoxGeometry(W, top + 6, 6), soil); block.position.set(0, (top - 6) / 2, -3.35); const low = K.mesh(new THREE.BoxGeometry(W, 7, 0.02), deep); low.position.set(0, base - 0.35 - 3.5, -0.34); const under = K.mesh(new THREE.BoxGeometry(W, 0.06, 30), deep); under.position.set(0, 0.03, 14.6); c.add(under); const grass = K.rounded(W, 0.16, 6.1, 0.04, turf); grass.position.set(0, top + 0.03, -3.32); c.add(block, low, grass);
       const land = K.country(0, 30, { back: 12, trees: 34, seed: 37 }); land.position.y = top + 0.02; c.add(land);
       for (let i = 0; i < 60; i++) { const x = R(-9, 9), y = R(-1.5, top - 0.35); if (Math.abs(x) < 0.75) continue; const q = K.mesh(new THREE.IcosahedronGeometry(R(0.05, 0.17), 0), i % 4 ? stone : deep); q.scale.set(1, R(0.6, 0.9), 0.5); q.rotation.z = R(0, 3); q.position.set(x, y, -0.33); c.add(q); }
       for (let i = 0; i < 90; i++) { const q = K.mesh(new THREE.ConeGeometry(0.025, R(0.14, 0.28), 5), turf); q.position.set(R(-8, 8), top + 0.16, R(-1.2, -0.3)); q.rotation.z = R(-0.3, 0.3); if (Math.abs(q.position.x) > 0.5) c.add(q); }
@@ -440,6 +442,17 @@ export function onTrampoline({ words, things, v, like, mover, arrowAt, figureOf,
     },
     forces: (t) => { const y = foot(t), x = big ? 0.55 : 0.34; return [arrowAt(-x, y + mid, 0, -1, L, said('W', W, 'N'), { z: 0.45 }), ...(N > 0 ? [arrowAt(x, y + 0.05, 0, 1, L, said('N', N, 'N'), { z: 0.45 })] : [])]; },
     marks: () => (m > 0 ? [{ x: 0, y: rim - sag + tall + 0.12, z: 0, label: only(m, 'kg'), small: true, bare: true }] : []),
+  });
+}
+
+/* ── a lift's whole journey: speeding up, steady, slowing, past the floors ── */
+export function liftTrip(x) {
+  const [d, V, T0, t1, t2, t3] = ['d', 'V', 'T', 't1', 't2', 't3'].map((s) => x.v(s)); if (![d, V, T0, t1, t3].every((q) => fin(q) && q > 0) || !(t2 >= -1e-9)) return null; const out = x.liftShaft({ ...x, res: { ...x.res, setup: 'lift' }, words: `${x.words} lift passenger`, v: (s) => ({ a: 0, T: 1, m: 400, g: 9.8 })[s] }); if (!out) return null;
+  const down = /down|descend/.test(x.words), tMax = clamp(T0, 6, 12), real = (t) => (clamp(t, 0, tMax) / tMax) * T0, sp = (q) => (q < t1 ? (V * q) / t1 : q < t1 + t2 ? V : Math.max(0, (V * (T0 - q)) / t3)), gone = (q) => (q < t1 ? (V * q * q) / (2 * t1) : q < t1 + t2 ? (V * t1) / 2 + V * (q - t1) : d - (V * (T0 - q) ** 2) / (2 * t3)), as = (t) => 4 * clamp(gone(real(t)) / d, 0, 1), b0 = out.bodies[0], S = out.scene, build = S.build, W = 1.2;
+  return x.like('lift-trip', tMax, [x.mover('A', '', tMax, (t) => b0.pos(as(t)), (t) => ({ x: 0, y: (down ? -1 : 1) * sp(real(t)) }), { noPath: true, size: { lift: 1.2, r: 1.2, top: 2.5 } })], { ...S,
+    build(c) { build(Object.create(c, { live: { value: (f) => c.live((t, done, now) => f(as(t), done, now)) } })); },
+    forces: (t) => { const w = sp(real(t)), p = b0.pos(as(t)); return w > 0.02 * V ? [x.arrowAt(W + 0.9, p.y + 0.4, 0, down ? -1 : 1, 0.35 + (1.3 * w) / V, said('v', w, 'm s^-1'), { z: 1, hue: 'vel' })] : []; },
+    marks: (t) => { const q = real(t), p = b0.pos(as(t)); return [{ x: -W - 1.5, y: p.y + 1.2, z: 1, label: q < t1 ? 'speeding up' : q < t1 + t2 ? 'steady' : q < T0 - 1e-6 ? 'slowing down' : 'stopped', small: true, bare: true }, { x: -W - 1.5, y: p.y + 0.6, z: 1, label: `${only(gone(q), 'm')} ${down ? 'down' : 'up'}`, bare: true }]; },
   });
 }
 
