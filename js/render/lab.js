@@ -484,6 +484,8 @@ function overlay3(g, f, t, D, P, L, o) {
   if (D.along) wholeRun(g, f, t, D, P, f.scene.ink?.text || '#ffffff');
   const { flown, done } = o, box = f.scene.box, at = (x, y, z = 0) => D.project(x, y, z), ink = f.scene.ink?.text || '#ffffff', mid = (box.xLo + box.xHi) / 2;
   // (a scene in daylight sets its words dark on a pale halo: white on a golden sky does not read)
+  // (and a velocity and an acceleration in the light theme's deeper shades of their hues: the pale ones are for a dark ground)
+  if (/^#[0-4]/.test(f.scene.ink?.text || '') && f.scene.mood !== 'moon') P = { ...P, vel: '#B35340', velVec: '#8A3A2B', acc: '#6D28D9' };
   if (f.scene.ink) { const L0 = L; L = { ...L0, add: (text, x, y, q = {}) => L0.add(text, x, y, { halo: f.scene.ink.halo, ...q }) }; }
   const hue = (b) => (b.second ? P.second : P.disp);
   const run = (pts, opt) => { let part = []; for (const q of pts) { if (q.seen && (!part.length || part[part.length - 1].v === q.v)) part.push(q); else { if (part.length > 1) stroke(g, part, opt); part = q.seen ? [q] : []; } } if (part.length > 1) stroke(g, part, opt); };
@@ -518,7 +520,7 @@ function overlay3(g, f, t, D, P, L, o) {
   for (const F of f.scene.forces?.(t) || []) {
     const a = at(F.x, F.y, F.z || 0), b = at(F.x + F.dx, F.y + F.dy, (F.z || 0) + (F.dz || 0));
     if (!a.seen || !b.seen || Math.hypot(b.x - a.x, b.y - a.y) < 10) continue;
-    const fc = F.hue ? (f.scene.mood === 'moon' ? { vel: '#FEB47B', acc: '#A78BFA' }[F.hue] : F.hue === 'vel' ? P.velVec : P.acc) : ink;   // (a velocity or an acceleration among them, in its own hue: rule 2)
+    const fc = F.hue ? (f.scene.mood === 'moon' ? { vel: '#FEB47B', acc: '#A78BFA' }[F.hue] : F.hue === 'vel' ? P.velVec : F.hue === 'disp' ? P.disp : P.acc) : ink;   // (a velocity or an acceleration among them, in its own hue: rule 2)
     arrow(g, a.x, a.y, b.x, b.y, { color: fc, width: 2.4, head: 9, dash: (F.dash ?? (F.hue && !F.dy)) ? [6, 4] : null });
     const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy) || 1;
     L.add(F.label, b.x + (ux / ul) * 10, b.y + (uy / ul) * 12 + (Math.abs(uy) > Math.abs(ux) ? (uy > 0 ? 6 : -2) : 4), { color: fc, size: 13, weight: 700, align: Math.abs(ux) < Math.abs(uy) * 0.4 ? 'center' : ux < 0 ? 'right' : 'left', pri: 7, maxPush: 30 });
