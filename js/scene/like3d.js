@@ -124,6 +124,7 @@ export function familyOf(noun, { swings = false, look = null } = {}) {
       if (key) return { family: VEHICLE[key], sprite: 'none' };
     } }
   if (/^(lift|elevator|lift cage|cage|hoist|lift car)s?$/.test(lo)) return { family: 'lift', sprite: 'none' };
+  if (/\b(?:sail(?:ing)? ?(?:boat|dinghy)|yacht|sloop|catamaran)s?$/.test(lo)) return { family: 'object', sprite: 'none', obj: cleanSpec(objectOf('sailing boat')) };
   if (/\b(boat|launch|ferry|yacht|barge|narrowboat|motorboat|speedboat|riverboat|steamer|tug|lifeboat|dinghy)s?$/.test(lo)) return { family: 'boat', sprite: 'none' };
   if (isPerson(lo) && !/^(skier|ski[ -]?jumper|snowboarder)$/.test(lo) && !/\b(skier|ski[ -]?jumper)$/.test(lo.replace(/water-? ?skier/, ''))) return { family: 'person', sprite: 'jumper' };
   if (creatureOf(lo)) return { family: 'creature', sprite: 'none' };
@@ -711,8 +712,11 @@ export function sceneLike(result, { title = '' } = {}) {
   const wheeled = (b) => ['car', 'bus', 'lorry', 'motorbike'].includes(b.family) || /\b(van|car|lorry|truck|bus|taxi|tractor|cart|trolley|bicycle|cyclist|scooter|skateboard)\b/i.test(b.noun || '');
   const shallow = inclines.length > 0 && inclines.every((q) => Math.abs(q.to[1] - q.from[1]) < 0.22 * Math.abs(q.to[0] - q.from[0]));   // (a long gentle slope is a sliver, all of it at once)
   const downhill = (kind === 'side' || homely) && !skiing && !snow && !standsUp && !links.length && bodies.length === 1 && fw > (shallow ? 13 : 32) && inclines.length && inclines.every((s) => s.piece !== 'ramp') && bodies[0].segs.every((q) => q.kind !== 'fly' || q.t1 - q.t0 < 1) && /^(ground|slope|hill)$/.test([...new Set(shapes.map((q) => q.piece))].find((q) => !/^(ground|slope|hill)$/.test(q)) || 'ground') ? clamp((bodies[0].size?.r ?? 0.6) * 6.5, shallow ? 6.5 : 11, 34) : 0;
+  // (level flight and nothing else: the camera flies alongside)
+  const cruise = air && bodies.length === 1 && shapes.every((q) => ['ground', 'water'].includes(q.piece)) && bodies[0].segs.every((q) => q.kind === 'drive') && [0.25, 0.5, 1].every((u) => Math.abs(bodies[0].pos(tMax * u).y - bodies[0].pos(0).y) < 0.5) && goes(bodies[0]) > 60 ? bodies[0] : null;
   const frameAt = (t) => {
     if (!grow) return F;
+    if (cruise) { const p = cruise.pos(clamp(t, 0, tMax)), W = 110; return { ...F, x0: p.x - W * 0.46, x1: p.x + W * 0.54, y0: p.y - W * 0.3, y1: p.y + W * 0.3 }; }
     const q = [...startBox];
     for (const b of bodies) { const n = 24, t1 = Math.min(t + lead, b.tEnd), r = b.family === 'plane' ? 22 : 1; for (let j = 0; j <= n; j++) { const p = b.pos(b.t0 + ((t1 - b.t0) * j) / n); q.push({ x0: p.x - r, x1: p.x + r, y0: p.y - 1.5, y1: p.y + r, z0: -1, z1: 1 }); } }
     for (const e of landing) if (e.t <= t + lead) q.push({ x0: e.p[0] - 3, x1: e.p[0] + 3, y0: e.p[1] - (hasWell ? 1.5 : 1), y1: e.p[1] + 1, z0: -1, z1: 1 });
@@ -809,7 +813,7 @@ export function sceneLike(result, { title = '' } = {}) {
     // (a long run along the level — a chase, a car getting up to speed: the camera goes along with whoever is moving, close
     // enough to see them, drawing in as one catches the other; the scale along the ground goes past under them)
     if (running) {
-      const at1 = clamp(t, 0, tMax), xs = bodies.flatMap((b) => { const r = b.size?.r || 0.6; return [at1, Math.min(at1 + 0.3, tMax)].flatMap((q) => { const xn = b.pos(at1).x, x = xn + clamp(b.pos(q).x - xn, -0.4 * running, 0.4 * running); return [x - r, x + r]; }); }), lo1 = Math.min(...xs), hi1 = Math.max(...xs), x0 = bodies[0].pos(at1).x, r0 = running * 0.62, near = 1 - smooth(RUN_FAR, RUN_FAR * 1.8, hi1 - lo1), lo = near >= 1 ? lo1 : (x0 - r0) * (1 - near) + lo1 * near, hi = near >= 1 ? hi1 : (x0 + r0) * (1 - near) + hi1 * near,   // (two trains kilometres apart: with the first, until the other comes into sight)
+      const at1 = clamp(t, 0, tMax), xs = bodies.flatMap((b) => { const r = b.size?.r || 0.6; return [at1, Math.min(at1 + 0.3, tMax)].flatMap((q) => { const xn = b.pos(at1).x, x = xn + clamp(b.pos(q).x - xn, -0.16 * running, 0.16 * running); return [x - r, x + r]; }); }), lo1 = Math.min(...xs), hi1 = Math.max(...xs), x0 = bodies[0].pos(at1).x, r0 = running * 0.62, near = 1 - smooth(RUN_FAR, RUN_FAR * 1.8, hi1 - lo1), lo = near >= 1 ? lo1 : (x0 - r0) * (1 - near) + lo1 * near, hi = near >= 1 ? hi1 : (x0 + r0) * (1 - near) + hi1 * near,   // (two trains kilometres apart: with the first, until the other comes into sight)
         w = Math.max((hi - lo) * 1.12, running), m = (lo + hi) / 2 + w * 0.06, h = Math.max(...bodies.map((b) => (b.size?.top || 1.8) * (b.vscaleAt?.(at1) ?? 1)));
       B = { ...B, x0: m - w / 2, x1: m + w / 2, y0: F.y0, y1: F.y0 + h * 1.15 };
     }
@@ -840,7 +844,7 @@ export function sceneLike(result, { title = '' } = {}) {
       : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
   };
-  const ref = place({ aspect: 1.6, t: tMax }), farthest = running ? Math.max(...[0, 0.1, 0.25, 0.5, 0.75, 1].map((u) => place({ aspect: 1.6, t: tMax * u }).r)) : ref.r;   // (the haze begins behind them where the camera stands farthest back, not where the run ends)
+  const ref = place({ aspect: 1.6, t: tMax }), farthest = running ? Math.max(...[0, 0.1, 0.25, 0.5, 0.75, 1].map((u) => place({ aspect: 1.6, t: tMax * u }).r)) : cruise ? ref.r * 4.5 : ref.r;   // (the haze begins behind them where the camera stands farthest back, not where the run ends)
   const frameH = 2 * ref.r * Math.tan((fov * RAD) / 2);
 
   // the subject never smaller than about 4% of the picture's height: a ball, a stone, a parcel drawn larger than
@@ -863,7 +867,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (in a long run what is far off is drawn larger than life, to three times, and comes down to its own size as the frame draws in)
   if (running) for (const b of bodies) if (['object', 'creature', 'person'].includes(b.family) && !b.rider) { const long = b.family === 'creature' ? (creatureOf(b.noun) || creatureOf('goat')).long : b.family === 'object' && b.obj?.size[0] < 0.7 ? b.obj.size[0] : 9, wee = long < 0.7,   /* (a puck, a curling stone, a toy car: small enough to be lost on a long run) */ len = wee ? long : Math.max(0.4, b.family === 'person' ? 1.2 : (b.obj ? b.obj.size[0] : (b.size?.r || 0.6) * 1.4)); b.vscale = 1; b.vscaleAt = (t) => { const w = apart(t); return clamp((w * (b.family === 'object' ? 0.075 : long < 0.2 ? 0.06 : 0.075)) / len, 1, wee ? (b.family === 'object' ? 45 : bodies.length > 1 ? 34 : 14) : bodies.length > 1 ? 34 : 3); }; }
   // (cars a long way apart on one road: larger than life while the frame is wide, their own size once they are close)
-  if (running) for (const b of bodies) if (['car', 'lorry', 'bus', 'motorbike', 'train'].includes(b.family) && bodies.length > 1 && !bodies.some((q) => q.rides)) { const long = 2 * (b.size?.r || 2.3); b.vscaleAt = (t) => { const w = apart(t); return clamp((w * 0.13) / long, 1, 60); }; }
+  if (running) for (const b of bodies) if (['car', 'lorry', 'bus', 'motorbike', 'train', 'boat'].includes(b.family) && bodies.length > 1 && !bodies.some((q) => q.rides)) { const long = 2 * (b.size?.r || 2.3); b.vscaleAt = (t) => { const w = apart(t); return clamp((w * 0.13) / long, 1, 60); }; }
   const sub = bodies[0];
   // (a motorbike over a canyon, seen whole: it grows to be seen as it goes out over the gap)
   for (const b of bodies) if (b.family === 'motorbike' && b.flight && !b.vscaleAt && bodies.length === 1) { const f0 = b.segs?.find((sg) => sg.kind === 'fly')?.t0 ?? b.t0 ?? 0, k = clamp((frameH * 0.12) / 2.1, 1, 3.2); if (k > 1.05) b.vscaleAt = (t) => { const q = clamp((t - f0) / 0.5, 0, 1); return 1 + (k - 1) * q * q * (3 - 2 * q); }; }
@@ -987,7 +991,8 @@ export function sceneLike(result, { title = '' } = {}) {
   if (/\b(mouse ?hole|hole|burrow|warren|den)\b/.test(words.toLowerCase())) { const a = (S.asks || []).find((q) => fin(q?.at?.distance) && byKey[q.thing]?.family === 'creature'); if (a) { const b = byKey[a.thing], p = b.pos(b.t0), way = Math.sign(b.pos(b.tEnd).x - p.x) || 1; plan.hole = { x: p.x + way * a.at.distance, y: p.y, way, r: Math.max(0.12, b.size.top * 1.1, frameH * 0.035) }; } }
   const ruler = !hasWell && !indoor && bodies.some((b) => goes(b) > 0.3) && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
   // (a wall whose height nobody gave, only something to throw at, has no size written on it)
-  { const said = [...title.replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/\d+(?:\.\d+)?/g)].map((m) => +m[0]); plan.untold = (h) => said.length > 0 && !(S.asks || []).some((a) => /height|clear/.test(String(a?.q))) && !(S.course || []).some((p) => p.height === '?') && !said.some((n) => [1, 0.01, 0.001, 1000].some((k) => Math.abs(n * k - h) < 1e-6 * Math.max(1, h))); }
+  { const said = [...title.replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/\d+(?:\.\d+)?/g)].map((m) => +m[0]); plan.untold = (h) => said.length > 0 && !(S.asks || []).some((a) => /height|clear/.test(String(a?.q))) && !(S.course || []).some((p) => p.height === '?') && !said.some((n) => [1, 0.01, 0.001, 1000].some((k) => Math.abs(n * k - h) < 1e-6 * Math.max(1, h)));
+    if (cruise) plan.bars = plan.bars.filter((q) => !plan.untold(q.y1 - q.y0)); }   // (how high it cruises, when nobody said, is not a fact of the question)
   // (a dartboard on that wall, its bull level with the hand it was thrown from)
   if (/\bdart/i.test(title) && /\bboard\b|dartboard/i.test(title)) { const s = shapes.find((q) => q.piece === 'box'), b = bodies.find((q) => /\bdart\b/i.test(q.is || q.name || q.key || '')) || bodies[0]; if (s && b) plan.dartboard = { x: s.from[0], y: b.pos(b.t0).y }; }
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
@@ -1092,6 +1097,13 @@ function overScene(g, t, o, plan, bodies) {
   // way it goes, in the acceleration's colour and dashed (it is along the ground), its value on it
   for (const b of bodies) {
     const a = b.accelAt?.(t); if (!fin(a) || Math.abs(a) < 5e-3 || !o.arrow || o.done) continue;
+    // (driven straight up or down: the arrow stands beside it, whole, the way the engine drives it)
+    const go = b.vel(t + 0.02); if (Math.abs(go.y) > 3 * Math.abs(go.x)) {
+      const z = D.sizeOf ? D.sizeOf(b) : { lift: 0 }, p = b.pos(t), q0 = at(p.x, p.y + (z.lift || 0), p.z || 0), q1 = at(p.x, p.y + (z.lift || 0) + 1, p.z || 0); if (!q0.seen) continue;
+      const up = Math.sign(go.y) * Math.sign(a) * (Math.sign(q0.y - q1.y) || 1), x = q0.x - 46, y0 = q0.y + 29 * up, y1 = q0.y - 29 * up;
+      shadowed(() => o.arrow(g, x, y0, x, y1, { color: P.acc || '#7c3aed', width: 2.6, head: 9 }));
+      L.add(T`a = ${num(Math.abs(a), 2)} [m s^-2]`, x - 8, (y0 + y1) / 2, { color: P.acc || '#7c3aed', size: 13, weight: 800, align: 'right', pri: 7, maxPush: 20 }); continue;
+    }
     const z = D.sizeOf ? D.sizeOf(b) : { lift: 0 }, p = b.pos(t), v = b.vel(t), k = Math.hypot(v.x, v.y) > 0.1 ? Math.sign(v.x || 1) : 1;
     const c0 = at(p.x + (z.dx || 0), p.y + (z.lift || 0), p.z || 0), c1 = at(p.x + (z.dx || 0) + k * 4, p.y + (z.lift || 0), p.z || 0);
     if (!c0.seen || !c1.seen) continue;
