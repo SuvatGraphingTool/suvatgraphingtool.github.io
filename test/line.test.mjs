@@ -2967,8 +2967,38 @@ const ASKED = [
   ["A ball is thrown at 15 m/s at 60 degrees to the horizontal. After how long is it moving horizontally?", 'kicked', [8.609694, 1.325549]],
   ["An acorn is dropped from 8 m up. A hedgehog walks at 0.5 m/s towards the point below. How far away was the hedgehog when the acorn was dropped if it gets hit?", 'under_it', [0.6388766, 1.277753]],
   ["A coconut falls from 8 m up as a man walks at 1.5 m/s towards the tree. How far from the tree was he if it lands on him?", 'under_it', [1.91663, 1.277753]],
+  ["A uniform beam of length 6 m and weight 200 N is held at one end and rests on a support 1.5 m from that end. Find the force needed to hold the end down.", 'overhang', 200],
+  ["A lift rises at a constant 3 m/s for 10 s. How far does it rise?", 'rises_steady', 30],
+  ["A car takes off from a ramp at 25 degrees and lands at the same height 20 m away. What was its take-off speed?", 'range_back', 15.99562],
+  ["A coconut is dropped from 8 m up at the moment a banana is thrown straight up from the ground at 10 m/s. When do they pass each other?", 'drop_meets_throw', [0.8, 4.864]],
+  ["A plane flies horizontally at 200 m/s at a height of 500 m. How far does it go in 60 s?", 'steady_pace', 12000],
+  ["A force of 150 N acts on a 60 kg skater at rest for 0.4 s. Find her speed.", 'level', 1],
+  ["One bus leaves a stop at 12 m/s. A second bus leaves 10 s later at 16 m/s. When does it catch the first?", 'chase', 30],
+  ["A penguin of mass 5 kg sliding at 3 m/s lands on a stationary raft of mass 20 kg. Find the speed of the raft afterwards.", 'combine', 0.6],
+  ["A crane swings a wrecking ball and lets it go at 6 m/s horizontally from 12 m up. How far away does it land?", 'dropped_flying', 9.38953],
+  ["A ball rolls off a wardrobe 1.8 m high at 1 m/s. How far from the wardrobe does it land?", 'off_an_edge', 0.6060915],
+  ["A ball is thrown at 12 m/s at 40 degrees from the deck of a yacht 3 m above the water. How long is it in the air?", 'off_a_height', 1.896929],
+  ["A knight of mass 90 kg in 30 kg of armour jumps off a wall 2 m high. With what speed does he land?", 'dropped', 6.26099],
+  ["A hamster runs in a wheel of radius 12 cm at 1.5 m/s. How many times does the wheel turn each second?", 'turned_by', 1.989437],
+  ["A water balloon is thrown horizontally from a window 7 m up at 4 m/s. A man stands 5 m from the wall. Does it hit the ground before it reaches him?", 'short_of_them', [4.780914, 1.195229]],
+  ["A tractor pulls a log of mass 400 kg along rough ground at a constant speed. The coefficient of friction is 0.6 and the chain is horizontal. Find the tension in the chain.", 'level', 2352],
+  ["A gymnast of mass 50 kg hangs at rest from two vertical ropes. Find the tension in each rope.", 'held_alike', 245],
+  ["A snail moves at 1 mm/s for 5 minutes. How far does it go in metres?", 'steady_pace', 0.3],
+  ["A zip wire is 80 m long and falls 12 m. A girl of mass 45 kg slides from rest with no friction. How fast is she going at the end?", 'drops_against', 15.33623],
+  ["A golf ball of mass 46 g leaves the club at 70 m/s. The club is in contact with it for 0.5 ms. Find the average force on the ball.", 'struck_off', 6440],
+  ["A hot air balloon is rising at 4 m/s when a sandbag is let go from it at a height of 60 m. How long does the sandbag take to reach the ground?", 'let_go', 3.931158],
+  ["A particle moves so that v = 3t^2 - 12t + 9. Find the times when it is at rest.", 'stops_twice', [1, 3]],
+  ["A magnet of mass 0.1 kg sticks to a vertical fridge door. The coefficient of friction is 0.4. What is the smallest magnetic force that will hold it?", 'on_a_wall', 2.45],
+  ["Two tugs each pull a ship with a force of 5000 N at 20 degrees to its path. Find the resultant force on the ship.", 'either_side', 9396.926],
+  ["A ball is thrown up at 15 m/s inside a train moving at 20 m/s. How far does the train move before the ball comes back to the hand?", 'up_aboard', 61.22449],
+  ["A shell of mass 10 kg at rest explodes into two pieces. A 4 kg piece flies off at 30 m/s. Find the speed of the other piece.", 'recoil', 20],
+  ["A cyclist climbs a hill at 5 degrees at a steady 4 m/s. The total mass is 80 kg and the resistance is 20 N. Find the power.", 'engine_hill', 353.3204],
+  ["A mouse runs in a wheel of radius 10 cm at 2 m/s. How many revolutions does the wheel make each second?", 'turned_by', 3.183099],
+  ["A boy of mass 50 kg slides from rest down a zip wire 60 m long, dropping 9 m. There is no friction. Find his speed at the end.", 'drops_against', 13.28157],
 ];
-for (const [q, setup, want0] of ASKED) {
+// (PART=1/3: the first of three shares of the rows, so that they can be run side by side; on its own, all of them)
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number);
+for (const [q, setup, want0] of ASKED.filter((_, i) => i % parts === part - 1)) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;

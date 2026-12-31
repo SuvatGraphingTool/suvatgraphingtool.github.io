@@ -71,7 +71,7 @@ function collision(res) {
 /** a vehicle driven at a power against a resistance */
 function power(res) {
   // (that kit drives a car: a cyclist, a lorry, a train keeps its own shape, on the road or the rails of the one-body stage)
-  if (/^engine_|^full_power$/.test(res.setup || '') && /\b(cyclist|bicycle|lorry|truck|bus|coach|train|tram|locomotive|motorbike|motorcycle|van|tractor|boat|ship|ferry|scooter|aeroplane)\b/.test(res.text || '')) return null;
+  if (/^engine_|^full_power$|^power_hill$/.test(res.setup || '') && /\b(cyclist|bicycle|lorry|truck|bus|coach|train|tram|locomotive|motorbike|motorcycle|van|tractor|boat|ship|ferry|scooter|aeroplane)\b/.test(res.text || '')) return null;
   const P = valueOf(res, 'P'), R = valueOf(res, 'R') ?? valueOf(res, 'resistance'), m = valueOf(res, 'm');
   if (!fin(P) || !fin(R) || !fin(m) || P < 50) return null;
   // (a P in newtons is a pull: a husky's on its sledge was sent here once, and came out a car on a hill)

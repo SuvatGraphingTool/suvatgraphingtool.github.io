@@ -352,7 +352,7 @@ export function ballastOut({ v, like, mover, arrowAt, figureOf, makeObjects }) {
 
 /* ── down a zip wire: a tower at the top, a post at the bottom, the wire between and the rider hung from its pulley ── */
 export function zipWire({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const [L, h, u, sp, R, m] = ['L', 'h', 'u', 'v', 'R', 'm'].map((q) => v(q)); if (![L, h, sp, R].every((q) => fin(q) && q > 0) || !(h < L)) return null;
+  const [L, h, u, sp, R, m] = ['L', 'h', 'u', 'v', 'R', 'm'].map((q) => v(q)); if (![L, h, sp].every((q) => fin(q) && q > 0) || !(R >= 0) || !(h < L)) return null;
   const run = Math.sqrt(L * L - h * h), X = 10, k = X / run, H = Math.max(h * k, 1.4), low = 2.75, top = low + H, a = Math.atan2(-H, X), tMax = 7, u0 = u || 0, f = (t) => { const s = clamp(t, 0, tMax) / tMax, w = (2 * u0) / (u0 + sp); return w * s + (1 - w) * s * s; }, at = (t) => { const s = 0.04 + 0.92 * f(t), sag = 0.35 * Math.sin(Math.PI * s); return { x: -X / 2 + X * s, y: top - H * s - sag }; }, now = (t) => Math.sqrt(u0 * u0 + (sp * sp - u0 * u0) * f(t)), who = things[0]?.is || 'rider';
   return like('zip-wire', tMax, [mover('A', '', tMax, (t) => { const p = at(t); return { x: p.x, y: p.y - 1.5 }; }, (t) => ({ x: now(t) * Math.cos(a), y: now(t) * Math.sin(a) }), { noPath: true, size: { lift: 0.6, r: 0.5, top: 1.4 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -X / 2 - 1.5, xHi: X / 2 + 1.2, yLo: 0, yHi: top + 1.6 }, cam: { fit: true, frame: 1.04, yaw: 16, pitch: 7, fov: 38, lookY: 0.45, lim: 70 },
@@ -364,7 +364,7 @@ export function zipWire({ words, things, v, like, mover, arrowAt, figureOf, make
       const g = new THREE.Group(), wheel = K.mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 24).rotateX(Math.PI / 2), K.paint(0xc8322c)), cd = K.cord(0.016), fg = figureOf(c, O, who, { kg: m }), kf = fg.person ? 1 : 0.9 / Math.max(fg.h, 1e-4); if (!fg.person) fg.o.scale.multiplyScalar(kf); g.add(fg.o); c.add(g, wheel, cd.o);
       c.live((t, done, nw) => { const p = at(t), hang = fg.person ? 1.62 : 1.5; wheel.position.set(p.x, p.y + 0.06, 0); wheel.rotation.z = -p.x / 0.09; g.position.set(p.x + (fg.person ? 0.3 : 0), p.y - hang - (fg.person ? 0.32 : 0.55), 0); g.rotation.z = 0; cd.set({ x: p.x, y: p.y + 0.02, z: 0 }, { x: p.x, y: p.y - (fg.person ? 1.15 : 0.75), z: 0 }); if (fg.person) fg.live?.({ act: 'sit', now: nw, pose: { hN: 1.2, hF: 1.05, kN: 0.7, kF: 0.6, sN: 2.7, sF: 2.7, eN: 0.35, eF: 0.35, lean: -0.05 } }); });
     },
-    forces: (t) => { const p = at(t), y = p.y - 1.15; return [arrowAt(p.x + 0.45, y, Math.cos(a), Math.sin(a), 0.5 + (1.5 * now(t)) / sp, T`${n3(now(t))} [m s^-1]`, { z: 0.4, hue: 'vel' }), arrowAt(p.x - 0.45, y, -Math.cos(a), -Math.sin(a), 1.15, said('R', R, 'N'), { z: 0.4 })]; },
+    forces: (t) => { const p = at(t), y = p.y - 1.15; return [arrowAt(p.x + 0.45, y, Math.cos(a), Math.sin(a), 0.5 + (1.5 * now(t)) / sp, T`${n3(now(t))} [m s^-1]`, { z: 0.4, hue: 'vel' }), ...(R > 0 ? [arrowAt(p.x - 0.45, y, -Math.cos(a), -Math.sin(a), 1.15, said('R', R, 'N'), { z: 0.4 })] : [])]; },
     marks: () => [{ x: 0.6, y: top - H / 2 + 0.75, z: 0, label: only(L, 'm'), small: true, bare: true }, { x: -X / 2 - 0.2, y: top - 1.5, z: 0, label: `drops ${only(h, 'm')}`, small: true, bare: true }],
   });
 }
