@@ -19,11 +19,12 @@ export function roomKind(words) {
   if (/corridor|hallway|passage/.test(w)) return 'corridor';
   if (/treadmill/.test(w)) return 'hall';
   if (/\bplank\b|gutter|drain ?pipe|\bpipe\b|scaffold/.test(w) && !/living|sofa|carpet|bedroom|kitchen|classroom|school/.test(w)) return 'warehouse';
+  if (/bath|shower|toilet|\bloo\b/.test(w)) return 'bathroom';
   if (/kitchen|worktop|countertop|counter\b|cooker|oven|fridge|freezer|sink|saucepan|frying|kettle|toaster|microwave|chef|cook/.test(w)) return 'kitchen';
   if (/classroom|school|teacher|student|pupil|desk|library|office|lecture|exam|whiteboard|\blab\b|laborator/.test(w)) return 'classroom';
   if (/bedroom|\bbed\b|bunk|wardrobe|pillow|mattress|duvet|\bcot\b/.test(w)) return 'bedroom';
   if (/gym|sports hall|trampoline|basketball|badminton|volleyball|vault|beam\b|dodgeball|climbing wall|ice rink|bowling/.test(w)) return 'hall';
-  if (/warehouse|factory|conveyor|forklift|crate|garage|workshop|workbench|depot|shed|pallet|store ?room/.test(w)) return 'warehouse';
+  if (/warehouse|factory|conveyor|forklift|crate|garage|workshop|workbench|depot|\bshed\b|pallet|store ?room/.test(w)) return 'warehouse';
   if (/cup|mug|plate|bowl|\bglass\b|bottle|jug|teapot|spoon|fork|knife|\bpan\b|\begg\b|cake|jelly|bread|toast|sandwich|tin\b|\bjar\b/.test(w)) return 'kitchen';
   return 'living';
 }
@@ -49,6 +50,7 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
 
   const STYLE = {
     kitchen: { wall: 0xdfe6dc, floor: (w, d) => tiles('kitchen-floor', '#d9d3c7', '#cbc3b4', '#b6ae9f', w / 0.8, d / 0.8) },
+    bathroom: { wall: 0xe7eef0, floor: (w, d) => tiles('bath-floor', '#f3f5f5', '#9fb6bd', '#cfd6d8', w / 0.7, d / 0.7) },
     living: { wall: 0xe9e0cf, floor: (w, d) => boards(w / 1.6, d / 1.6, 0xd8ab7c) },
     bedroom: { wall: 0xcfdbe6, floor: (w, d) => matt(0xb9ad9c, { roughness: 1 }) },
     classroom: { wall: 0xf0ece0, floor: (w, d) => tiles('class-floor', '#b9bfc0', '#aeb5b7', '#a4abad', w, d) },
@@ -151,6 +153,13 @@ export function makeHomes(THREE, { std, mesh, at, tex, TEX, tiled }) {
       const bb = things.find((q) => /basketball|netball/.test(q.noun || ''));
       if (bb) { const n = 160, ps = Array.from({ length: n + 1 }, (_, i) => bb.pos((tMax * i) / n)), j = ps.findIndex((q, i) => i && ps[i - 1].y > 3.05 && q.y <= 3.05), hoop = thing('basketball hoop', 0, 0, 0, -Math.PI / 2, 1); hoop.position.set((j > 0 ? ps[j].x : ps[n].x + 1.2) + 0.42, 0, 0); g.add(hoop); }
       g.add(soft(1.9, 0.12, 0.9, R - 1.3, 0.06, back + 0.85, 'cloth', '#2a5f9e', 0.04), soft(1.9, 0.12, 0.9, R - 1.3, 0.18, back + 0.85, 'cloth', '#2a5f9e', 0.04));
+    } else if (kind === 'bathroom') {
+      // white tiles to shoulder height with a coloured line along them, a basin under a mirror, a towel on its rail, a frosted window
+      const chrome = std({ color: 0xd4dade, metalness: 0.9, roughness: 0.2 }), china = std({ color: 0xfbfbf9, roughness: 0.18 }), sx = R - 1.5, tx = mid + 0.2;
+      g.add(box(w, 1.35, 0.02, mid, 0.675, back + 0.012, bricks('bath-wall', '#fbfcfb', w / 0.4, 1.35 / 0.2)), box(w, 0.07, 0.026, mid, 1.38, back + 0.014, matt(0x3f8f9a, { roughness: 0.3 })));
+      g.add(box(0.62, 0.14, 0.44, sx, 0.84, back + 0.24, china), box(0.44, 0.012, 0.28, sx, 0.913, back + 0.26, matt(0xc9dbe0, { roughness: 0.2 })), box(0.16, 0.78, 0.16, sx, 0.39, back + 0.16, china), box(0.03, 0.14, 0.03, sx, 0.98, back + 0.09, chrome), box(0.03, 0.025, 0.14, sx, 1.05, back + 0.14, chrome));
+      g.add(box(0.66, 0.86, 0.02, sx, 1.78, back + 0.02, matt(0xf6f4ee)), box(0.56, 0.76, 0.024, sx, 1.78, back + 0.024, std({ color: 0xc6dbe4, metalness: 0.35, roughness: 0.08 })));
+      g.add(box(0.8, 0.02, 0.02, tx, 1.24, back + 0.09, chrome), box(0.62, 0.62, 0.05, tx, 0.95, back + 0.09, matt(0xe58a6b, { roughness: 1 })), box(0.62, 0.05, 0.054, tx, 0.74, back + 0.09, matt(0xfbeee4, { roughness: 1 })));
     } else if (kind === 'shop') {
       // an aisle: a long run of shelves behind, tins and boxes and bottles on every one, the signs that hang over it
       const z = back + 0.32, steel = matt(0xf2f3f0), a = L + 0.3, b = R - 0.3, cols = [0xc8372d, 0xe0a42a, 0x2f6fb0, 0x3f8a52, 0xd8703a, 0x7a4a92, 0xf0ede2, 0x2b9aa0], n = Math.min(900, Math.floor((b - a) / 0.13) * 5), tins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 14).translate(0, 0.5, 0), matt(0xffffff, { roughness: 0.45 }), n), packs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), matt(0xffffff, { roughness: 0.7 }), n), M = new THREE.Matrix4(), cc = new THREE.Color(); let i1 = 0, i2 = 0;

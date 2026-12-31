@@ -721,6 +721,7 @@ export function sceneLike(result, { title = '' } = {}) {
     for (const b of bodies) { const n = 24, t1 = Math.min(t + lead, b.tEnd), r = b.family === 'plane' ? 22 : 1; for (let j = 0; j <= n; j++) { const p = b.pos(b.t0 + ((t1 - b.t0) * j) / n); q.push({ x0: p.x - r, x1: p.x + r, y0: p.y - 1.5, y1: p.y + r, z0: -1, z1: 1 }); } }
     for (const e of landing) if (e.t <= t + lead) q.push({ x0: e.p[0] - 3, x1: e.p[0] + 3, y0: e.p[1] - (hasWell ? 1.5 : 1), y1: e.p[1] + 1, z0: -1, z1: 1 });
     const B = { x0: Math.min(...q.map((r) => r.x0)), x1: Math.max(...q.map((r) => r.x1)), y0: Math.min(...q.map((r) => r.y0)), y1: Math.max(...q.map((r) => r.y1)), z0: Math.min(...q.map((r) => r.z0)), z1: Math.max(...q.map((r) => r.z1)) };
+    if ((!soars || bodies[0].family === 'skydiver') && !tiny) { const T0 = bodies.length === 1 ? (bodies[0].family === 'skydiver' ? 2 * (bodies[0].vscale || 1) : bodies[0].size?.top || 0) * (bodies[0].vscaleAt && !bodies[0].vscale ? bodies[0].vscaleAt(t) : 1) : 0, dw = Math.max(9, T0 * 2.6) - (B.x1 - B.x0), dh = Math.max(5.5, T0 * 2) - (B.y1 - B.y0); if (dw > 0) { B.x0 -= dw / 2; B.x1 += dw / 2; } if (dh > 0) { B.y0 -= dh * 0.4; B.y1 += dh * 0.6; } }   // (never so close on it that it is only a pair of boots)
     const w = B.x1 - B.x0, h = B.y1 - B.y0; if (soars) B.y1 += Math.max(h, w * 0.6) * 0.17;   // (room for what it is, drawn over the point it has got to)
     return { ...B, x0: B.x0 - w * 0.075, x1: B.x1 + w * 0.075, y0: B.y0 - h * 0.075, y1: B.y1 + h * 0.075 };
   };
@@ -1020,7 +1021,7 @@ export function sceneLike(result, { title = '' } = {}) {
       // (a bench rig: the room dim and the sun through the window doing the work, a pool of it on the bench and the shadows thrown forward)
       ...(indoor && bench ? { light: { amb: 0.36, power: 2.2, fill: 0.14, exp: 0.9 } } : indoor ? { light: { amb: 0.62, power: 3.7, fill: 0.28 } } : snow ? { light: { amb: 0.6, power: 3.1, fill: 0.22, skyTint: 0x6f98d8, floorTint: 0xaab8cc, dir: [-1.35, 1.1, -0.3], exp: 0.94 } } : {}),
       backdrop, mood: direction.mood, ...(spot === 'space' ? { void: true } : {}), direction, meadow: true, hazeMix: 0.12, ...(ground ? { ground } : {}), box, props, ruler, rulerZ, rulerX0, trees: false, assets: [...new Set(assets)],
-      cam: { place, yaw, pitch, fov, ...(running && bodies.length > 1 ? { runs: running } : {}) },
+      cam: { place, yaw, pitch, fov, ...(running && bodies.length > 1 ? { runs: running } : {}), ...(downhill ? { goesWith: downhill } : {}) },
       // (from the air the fields melt into the haze well before their edge: height is read by how far off the land fades)
       // (and along a runway the air is clear: from the approach, 50 m up, the threshold, its lights and the PAPI are plain,
       // and the far end is still there)

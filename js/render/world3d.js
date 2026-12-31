@@ -902,6 +902,11 @@ export async function make(opts = {}) {
       const b0 = f.bodies[0], p = b0.pos(clamp(t, 0, f.tMax)), v = b0.vel(clamp(t, 0, f.tMax)), n = Math.hypot(v.x, v.z || 0) || 1, wide = S.across || 7, H = wide / a, D = H / (2 * tan), z = b0.zAt ? b0.zAt(t) : p.z || 0, y = p.y + H * 0.16;
       flatCam.aspect = a; flatCam.near = D * 0.25; flatCam.far = D + 6000; flatCam.up.set(0, 1, 0); flatCam.position.set(p.x + (v.x / n) * D, y + D * (S.above || 0.015), z + ((v.z || 0) / n) * D); flatCam.lookAt(p.x, y, z); flatCam.updateProjectionMatrix(); flatCam.updateMatrixWorld(true); return D;
     }
+    // (a long run down a hill: the flat picture goes down it with whoever is on it, as the round one does)
+    if (S.goesWith && !map && f.bodies[0]?.pos) {
+      const p = f.bodies[0].pos(clamp(t, 0, f.tMax)), top = sizeOf(f.bodies[0]).top || 1.6, H = Math.max((S.goesWith * 0.95) / a, top * 3.2), D = H / (2 * tan), y = p.y + H * 0.14, x = p.x + H * a * 0.06;
+      flatCam.aspect = a; flatCam.near = D * 0.3; flatCam.far = D + 6000; flatCam.up.set(0, 1, 0); flatCam.position.set(x, y + D * 0.03, D); flatCam.lookAt(x, y, 0); flatCam.updateProjectionMatrix(); flatCam.updateMatrixWorld(true); return D;
+    }
     const d = (Math.max(map ? S.deep || bw * 0.62 : bh, bw / a) * 1.06) / (2 * tan), mids = near ? f.bodies.filter((q) => q.pos).map((q) => q.pos(t).x + (sizeOf(q).dx || 0)) : [], x = near ? clamp((Math.min(...mids) + Math.max(...mids)) / 2, b.xLo + near / 2, b.xHi - near / 2) : (b.xLo + b.xHi) / 2, vis = 2 * d * tan, y = near && f.scene.cam?.runs ? b.yLo + vis * 0.24 : b.yLo - 0.35 * (vis - bh) + vis / 2;   // (room to spare: a third of it under the ground line, the rest sky)
     // (indoors the wall behind the camera is cut away; in the open the ground runs on towards us, to the foot of the picture)
     flatCam.aspect = a; flatCam.near = Math.max(0.2, map ? d - (W.kind === 'room' || W.kind === 'lab' ? 2.2 : 12) : W.kind === 'room' || W.kind === 'lab' ? d - 3.6 : d * 0.12); flatCam.far = d + 6000;

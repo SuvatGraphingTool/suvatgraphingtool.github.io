@@ -244,7 +244,18 @@ export function buildCourse(c, plan) {
   let landMesh = null;
   // where the made ground really is under (x, z), and which way it faces: the mesh itself, found by a ray from above
   const ray0 = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
-  const onLand = (x, z) => { if (!landMesh) return null; landMesh.updateMatrixWorld(true); ray0.set(new THREE.Vector3(x, 4000, z), down); const h = ray0.intersectObject(landMesh, false)[0]; return h ? { y: h.point.y, n: h.face.normal.clone() } : null; };
+  // (asked for thousands of times while a hillside is planted: the triangles are first sorted into bins on the plan, fine near
+  // the middle and coarse far out, so each question looks at a handful of them and not at all of them)
+  let bins = null;
+  const binned = () => {
+    const G = landMesh.geometry, P = G.attributes.position, I = G.index, n = (I ? I.count : P.count) / 3, N = 160, id = (k) => (I ? I.getX(k) : k), pa = P.array, st = P.isInterleavedBufferAttribute ? 0 : P.itemSize; if (!st) return null;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < P.count; i++) { const x = pa[i * st], z = pa[i * st + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const cx = (plan.frame ? (plan.frame.x0 + plan.frame.x1) / 2 : (x0 + x1) / 2), root = (q) => Math.sign(q) * Math.sqrt(Math.abs(q)), a0 = root(x0 - cx), a1 = root(x1 - cx), b0 = root(z0), b1 = root(z1), U = (x) => clamp(Math.floor(((root(x - cx) - a0) / (a1 - a0 || 1)) * N), 0, N - 1), V = (z) => clamp(Math.floor(((root(z) - b0) / (b1 - b0 || 1)) * N), 0, N - 1), cells = new Array(N * N);
+    for (let f = 0; f < n; f++) { const a = id(f * 3) * st, b = id(f * 3 + 1) * st, c = id(f * 3 + 2) * st, u0 = U(Math.min(pa[a], pa[b], pa[c])), u1 = U(Math.max(pa[a], pa[b], pa[c])), v0 = V(Math.min(pa[a + 2], pa[b + 2], pa[c + 2])), v1 = V(Math.max(pa[a + 2], pa[b + 2], pa[c + 2])); for (let u = u0; u <= u1; u++) for (let v = v0; v <= v1; v++) (cells[u * N + v] ||= []).push(a, b, c); }
+    return (x, z) => { if (x < x0 || x > x1 || z < z0 || z > z1) return null; const L = cells[U(x) * N + V(z)]; let top = null; if (L) for (let i = 0; i < L.length; i += 3) { const a = L[i], b = L[i + 1], c = L[i + 2], ax = pa[a], az = pa[a + 2], ux = pa[b] - ax, uz = pa[b + 2] - az, vx = pa[c] - ax, vz = pa[c + 2] - az, D = uz * vx - ux * vz; if (!(D > 1e-14)) continue;   /* (facing up) */ const px = x - ax, pz = z - az, s = (pz * vx - px * vz) / D, t = (uz * px - ux * pz) / D; if (s < -1e-9 || t < -1e-9 || s + t > 1 + 1e-9) continue; const y = pa[a + 1] + s * (pa[b + 1] - pa[a + 1]) + t * (pa[c + 1] - pa[a + 1]); if (!top || y > top.y) top = { y, a, b, c }; }
+      if (!top) return null; const A = new THREE.Vector3().fromArray(pa, top.a), e = new THREE.Vector3().fromArray(pa, top.b).sub(A), f = new THREE.Vector3().fromArray(pa, top.c).sub(A); return { y: top.y, n: e.cross(f).normalize() }; };
+  };
+  const onLand = (x, z) => { if (!landMesh) return null; landMesh.updateMatrixWorld(true); const own = landMesh.matrixWorld.elements; if (own[12] === 0 && own[13] === 0 && own[14] === 0 && own[0] === 1 && own[5] === 1 && own[10] === 1) { bins ??= binned() || false; if (bins) return bins(x, z); } ray0.set(new THREE.Vector3(x, 4000, z), down); const h = ray0.intersectObject(landMesh, false)[0]; return h ? { y: h.point.y, n: h.face.normal.clone() } : null; };
   const landY = (x, z = -20) => { if (!plan.land) return 0; const y = along(plan.land.pts, x); return y + landDisp(x, y, z)[1]; };
   if (plan.land && plan.land.pts.length && !(cliff0 && plan.waterLow)) {
     const L = plan.land, span = Math.max(plan.span, 20), BIG = 2600;
