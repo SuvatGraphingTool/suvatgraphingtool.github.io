@@ -7,8 +7,11 @@
 // hurried(words) → the same question in fuller words. It adds no number, and what it takes for granted (a start from
 // rest, a throw that leaves level) is what the question leaves the reader to suppose.
 
+import { spellRight } from './spelling.js';
+import { lettersAlone } from './setups-short.js';
+
 const COUNTS = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six' }, MANY = { two: 2, three: 3, four: 4, five: 5, six: 6 };
-const SHORT = { dont: "don't", doesnt: "doesn't", didnt: "didn't", isnt: "isn't", wasnt: "wasn't", arent: "aren't", wont: "won't", cant: "can't", whats: 'what is', wheres: 'where is', hows: 'how is', thats: 'that is', kid: 'child', kids: 'children', theres: 'there is', theyre: 'they are', shes: 'she is', hes: 'he is', u: 'you', ur: 'your', til: 'until', till: 'until', cos: 'because' };
+const SHORT = { dont: "don't", doesnt: "doesn't", didnt: "didn't", isnt: "isn't", wasnt: "wasn't", arent: "aren't", wont: "won't", cant: "can't", whats: 'what is', wheres: 'where is', hows: 'how is', thats: 'that is', kid: 'child', kids: 'children', theres: 'there is', theyre: 'they are', shes: 'she is', hes: 'he is', u: 'you', ur: 'your', til: 'until', till: 'until', cos: 'because', rite: 'right', ryt: 'right', wen: 'when', wat: 'what' };
 // (a number before a thing there are several of is a count, unless what follows it is a unit)
 const UNITY = /^(?:secs?|seconds|mins|minutes|hours|hrs|days|years|met(?:re|er)s|km\w*|kilo\w*|centi\w*|milli\w*|cms|mms|miles|feet|inches|yards|grams|gram\w*|tonnes|tons|kgs|newtons|joules|watts|pascals|degrees|radians|revs|revolutions|turns|rotations|times|lots|points|marks|moles|litres|knots|amps|volts|hertz|oscillations|cycles|swings|percent\w*|units|ms)$/i;
 const NOT_THINGS = /^(?:m|s|g|n|j|w|kg|km|cm|mm|ms|mph|kmh|kph|of|and|at|in|to|from|or|is|was|which|then)\b/i;
@@ -16,7 +19,7 @@ const SLOPE = '(?:slope|hill|ramp|incline|plane|slide|chute|track|piste|roof)', 
 const re = (s, f = 'gi') => new RegExp(s, f), cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** the small words: contractions with no apostrophe, counts in figures, a question run on after a comma */
-const words = (s) => s.replace(/\b([a-z]+)\b(?!['’])/gi, (m) => { const w = SHORT[m.toLowerCase()]; return w ? (/^[A-Z]/.test(m) ? cap(w) : w) : m; })
+const words = (s) => s.replace(/\b([a-z]+)\b(?!['’]|\s*=)/gi, (m) => { const w = SHORT[m.toLowerCase()]; return w ? (/^[A-Z]/.test(m) ? cap(w) : w) : m; })
   .replace(/(^|[^\d.,/^=+×*−-])\b([2-6]) (?=((?:[a-z]+ ){0,2}?)([a-z]{2,}s|people|men|women|children|mice|sheep|geese)\b)/gi, (m, pre, n, mid, noun) => (UNITY.test(noun) || (mid && UNITY.test(mid.trim().split(' ')[0])) || NOT_THINGS.test(mid || noun) ? m : `${pre}${COUNTS[n]} `))
   .replace(/,? (?:and )?(?:doesn't|does not) bounce\b/gi, '')
   .replace(/,\s+(what|how|find|work out|calculate|when|where)\b/gi, (m, w) => `. ${cap(w)}`);
@@ -45,6 +48,9 @@ const levelOff = (s) => (/°|degree|angle|upwards?|downwards?|horizontal/i.test(
   .replace(re(`\\b(flicked|pushed|knocked|kicked|thrown|rolled|hit|fired|launched|slides|driven|drives|shoots|flies|runs) off (?=(?:an?|the) )`), '$1 horizontally off ')
   .replace(re(`\\b(an?|the) (${LEN}) (?:high )?(table|desk|shelf|bench|cliff|building|wall|roof|bridge|tower|counter|worktop|ledge|balcony)\\b`), (m, d, h, w) => `${d} ${w} ${h} high`));
 
+/** "brakes from 30m/s to 0": to rest */
+const toRest = (s) => s.replace(re(`\\b(from ${V}) (?:down )?to (?:0|zero|nothing|a stop|a halt)(?: ?m ?\\/ ?s)?(?=[ ,.?!]|$)`), '$1 to rest');
+
 const swings = (s) => s.replace(/\bswing ([\d.]+ ?m) long\b/gi, 'swing of length $1').replace(/\b(?:gets|is) let go(?: of)? from\b/gi, 'is released from').replace(/\bis let go(?: of)? (?=at|when)/gi, 'is released ')
   .replace(re(`\\b((?:swing|rope|pendulum|string)\\b[^]*?\\breleased (?:from|at) (?:an angle of )?${DEG})(?! (?:to|from|with))`), '$1 to the vertical');
 
@@ -56,4 +62,25 @@ const steady = (s) => (/\bpower\b/i.test(s) && /\b(?:lifts?|raises?|hoists?)\b/i
 /** "my dog runs at 8 m/s and the postman …": any dog */
 const mine = (s) => s.replace(/\b(?:my|his|her|our|their) (?=(?:dog|cat|brother|sister|friend|dad|mum|car|bike)\b)/gi, 'a ').replace(/\ban? ([\d.]+ ?m) head ?start\b/gi, 'a head start of $1');
 
-export const hurried = (s) => [words, slopes, together, stuck, levelOff, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s));
+/** what a mechanics student writes short: "ke", "mu", "accel", "w/", "avg", a time in "mins" */
+const shorthand = (s) => s.replace(/^\s*(?:f ?= ?ma|suvat|physics|mechanics|maths|quick)(?: question| problem| q)?\s*[:,-]\s*/i, '').replace(/\bw\/(?!\w)\s*/gi, 'with ').replace(/\bw\/o\b/gi, 'without')
+  .replace(/\bk\.?e\.?(?=\W|$)/gi, 'kinetic energy').replace(/\bg\.?p\.?e\.?(?=\W|$)/gi, 'gravitational potential energy').replace(/\baccel\b\.?/gi, 'acceleration').replace(/\bdecel\b\.?/gi, 'deceleration').replace(/\bavg\b\.?/gi, 'average').replace(/\bapprox\b\.?/gi, 'approximately')
+  .replace(/(?:\bmu\b|μ)\s*(?:=|is|of|being)\s*(?=0?\.\d)/gi, 'the coefficient of friction is ').replace(/\bwith the coefficient of friction is\b/gi, 'with coefficient of friction')
+  // (friction 80N, a friction of 80N: said as a force, and an acceleration with its unit left off)
+  .replace(/\b(?:with|there is|against)(?: a)? (friction|resistance|drag|air resistance)(?: force)? (?:of )?([\d.]+ ?k?N)\b/gi, 'against a $1 force of $2')
+  .replace(/\b((?:ac|de)celerat(?:es|ing|ed)(?: (?:upwards?|downwards?|up|down|uniformly|steadily))?) at (\d+(?:\.\d+)?)(?=\s*(?:[,.?!](?!\d)|$|and\b))/gi, '$1 at $2 m/s^2');
+
+/** a question as a list: "block on a slope, 35 degrees, mass 4kg, smooth": one thing, and what is said of it in any order */
+const listed = (s) => s.replace(re(`^\\s*(?:an? |the )?([a-z]+(?: [a-z]+)?) (?:sits |is |sliding |slides |sat )?(on|down) an? (smooth |rough )?(${SLOPE})((?:, *(?:(?:at |angle )?${DEG}|(?:mass )?${KG}|smooth|rough|no friction|from rest|released from rest)){2,4})(?=[.,])`), (m, w, on, how, where, list) => {
+  const deg = re(DEG, 'i').exec(list)?.[0], kg = re(KG, 'i').exec(list)?.[0], face = (how || '').trim() || (/smooth|no friction/i.test(list) ? 'smooth' : /rough/i.test(list) ? 'rough' : ''); return deg ? `A ${w}${kg ? ` of mass ${kg}` : ''} ${on === 'down' || face === 'smooth' ? 'slides down' : 'is on'} a ${face ? `${face} ` : ''}${where} at ${deg} to the horizontal${/rest/i.test(list) ? ' from rest' : ''}` : m; });
+
+/** left on a smooth slope with nothing to hold it, and asked how it accelerates: it slides down */
+const letSlide = (s) => (/\baccelerat/i.test(s) && !/string|rope|force|push|pull|held|up the|\bup a\b/i.test(s) ? s.replace(re(`\\b(?:is|sits|rests|lies|is placed|is put) on (?=(?:an?|the) smooth ${SLOPE})`), 'slides down ') : s);
+
+/** what an egg, a phone or a cake does at the bottom is hit the ground */
+const splat = (s) => s.replace(/\b(when|until|till|before|as) (it|he|she|they) (?:splats?|smashes|crashes|lands?|hits|reaches the (?:floor|ground|bottom)|touches down)(?=\s*(?:[,.?!]|$))/gi, '$1 $2 hits the ground')
+  .replace(re(`\\b(falls|drops|slips|tumbles|is knocked|gets knocked) (off|from) (an?|the) (${LEN})(?: high| tall)? ([a-z]+)\\b`), '$1 $2 $3 $5 $4 high')
+  .replace(re(`\\b(?:falls|drops|slips|tumbles|rolls|is dropped|is knocked|gets knocked) (?:off|from)(?: the top of)? (an?|the) ([a-z]+(?: [a-z]+)?) (?:(?:that is |which is |at |of )?(?:a )?(?:height (?:of )?)?(${LEN}) ?(?:high|tall|(?:above|off) the (?:ground|floor))?)`), 'falls from a height of $3 off $1 $2')
+  .replace(/\bhow fast (?:does|will|did) (it|he|she|the [a-z]+) (?:land|hit(?: the (?:ground|floor))?)\b/gi, 'how fast is $1 going when it hits the ground');
+
+export const hurried = (s) => { const l = lettersAlone(s); return l !== s ? l : [spellRight, shorthand, words, listed, slopes, letSlide, splat, together, stuck, levelOff, toRest, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s)); };

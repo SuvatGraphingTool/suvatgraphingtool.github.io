@@ -2,6 +2,8 @@
 // anything reads the question (`spelt`); "if I throw a ball", "0 to 60", "thrown up", "at 30 degrees" with nothing it is
 // measured from are only said the long way when the question was not read as it stood (`plainly`). No number is ever made.
 
+import { spellRight } from './spelling.js';
+
 const SPELL = [
   // (how long a runway is, is a distance: never a time)
   [/\bhow long (?:must|should|does|do|would|will|is|was|are) (?:the |a |its |their |this )?(runway|track|road|slope|ramp|hill|piste|slide|skid marks?|skid|take-?off run|run-?up|braking distance|stopping distance)(?: (?:need|have|needs|has) to)?(?: be)?\b/gi, 'what distance is the $1'], [/\bwhat (?:is|should be|must be) the (?:least|shortest|minimum|smallest) (?:length|distance) of (?:the )?(runway|track|road)(?: (?:it|he|she|they) needs?| needed| required)?/gi, 'what distance is the $1'],
@@ -10,13 +12,13 @@ const SPELL = [
   [/\bh(?:ight|eigth|iegth|ieght|eighth|igth)\b/gi, 'height'], [/\bvelo(?:sity|cty|citty|ctiy)\b/gi, 'velocity'], [/\bspead\b/gi, 'speed'], [/\bfri(?:citon|cton|ctoin|tion|xion|ccion)\b/gi, 'friction'], [/\bte(?:ntion|nshun|nsoin|nison)\b/gi, 'tension'], [/\bresist(?:ence|ense|anse)\b/gi, 'resistance'],
   [/\bhor(?:izont(?:ial|le|ol)|azontal|isontal|izonal)(ly)?\b/gi, 'horizontal$1'], [/\bhorizontaly\b/gi, 'horizontally'], [/\bvert(?:icaly|icly|ically up)\b/gi, (m) => (/up$/.test(m) ? m : 'vertically')], [/\bvertic(?:le|el)\b/gi, 'vertical'], [/\bprojectil\b/gi, 'projectile'], [/\bdistence\b|\bdistanse\b/gi, 'distance'], [/\bwieght\b|\bwheight\b/gi, 'weight'],
   [/\bmaximun\b|\bmaxium\b|\bmax\b\.?(?= (?:height|speed|velocity|distance|range|force|tension|acceleration|power))/gi, 'maximum'], [/\bmin\b\.?(?= (?:height|speed|velocity|force|tension|acceleration|value|power|angle))/gi, 'minimum'], [/\binital\b|\binitail\b|\bintial\b/gi, 'initial'], [/\bcalulate\b|\bcalcualte\b|\bcaculate\b|\bcalc\b/gi, 'calculate'], [/\bwork out\b/gi, 'work out'],
-  [/\bvel\b/gi, 'velocity'], [/\bacc\b\.?/gi, 'acceleration'], [/\bdist\b\.?/gi, 'distance'], [/\bgrd\b/gi, 'ground'], [/\bskateing\b/gi, 'skating'], [/\bmoveing\b/gi, 'moving'], [/\btraveling\b/gi, 'travelling'], [/\bfeild\b/gi, 'field'], [/\bstoping\b/gi, 'stopping'], [/\bslideing\b/gi, 'sliding'], [/\bbicycl\b/gi, 'bicycle'], [/\bcatchs\b/gi, 'catches'],
+  [/\bvel\b/gi, 'velocity'], [/\baccel\b\.?/gi, 'acceleration'], [/\bdecel\b\.?/gi, 'deceleration'], [/\bacc\b\.?/gi, 'acceleration'], [/\bdist\b\.?/gi, 'distance'], [/\bgrd\b/gi, 'ground'], [/\bskateing\b/gi, 'skating'], [/\bmoveing\b/gi, 'moving'], [/\btraveling\b/gi, 'travelling'], [/\bfeild\b/gi, 'field'], [/\bstoping\b/gi, 'stopping'], [/\bslideing\b/gi, 'sliding'], [/\bbicycl\b/gi, 'bicycle'], [/\bcatchs\b/gi, 'catches'],
   [/\b(\d+(?:\.\d+)?)\s*(?:°|degrees?)\s+(slope|ramp|hill|incline|plane|roof|bank)\b/gi, '$1° $2'],
 ];
 const COUNT = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
 // ("carries two skiers of mass 70 kg each": what it carries is both of them)
 const ALL_OF = /\b(carr(?:y|ies|ying)|contain(?:s|ing)?|hold(?:s|ing)?|with)\s+(two|three|four|five|six|seven|eight|nine|ten|twelve|\d{1,2})\s+((?:[a-z]+ )?[a-z]+s|men|women|children|people|(?:[a-z]+ )(?:men|women|children|people)),?\s+(?:(?:each |all |both )?(?:of|with|having|has|have)\s+(?:an? )?(?:average )?mass(?:es)?(?: of)?|each weighing|of average mass)\s+([\d.]+) ?(kg|kilograms?|kilos?|g|grams?)\b( each)?(?! and)/gi;
-export const spelt = (s) => SPELL.reduce((t, [re, to]) => t.replace(re, to), String(s)).replace(ALL_OF, (m, v, n, who, kg, un) => { kg = /^g/i.test(un) ? kg / 1000 : kg; const k = COUNT[n.toLowerCase()] ?? +n; return k >= 2 && +kg > 0 ? `${v} ${who} of total mass ${+(k * +kg).toPrecision(10)} kg` : m; });
+export const spelt = (s) => spellRight(SPELL.reduce((t, [re, to]) => t.replace(re, to), String(s))).replace(ALL_OF, (m, v, n, who, kg, un) => { kg = /^g/i.test(un) ? kg / 1000 : kg; const k = COUNT[n.toLowerCase()] ?? +n; return k >= 2 && +kg > 0 ? `${v} ${who} of total mass ${+(k * +kg).toPrecision(10)} kg` : m; });
 
 const DONE = { throw: 'thrown', kick: 'kicked', drop: 'dropped', fire: 'fired', shoot: 'fired', launch: 'launched', hit: 'hit', push: 'pushed', pull: 'pulled', release: 'released', toss: 'tossed', roll: 'rolled', slide: 'slid' };
 const SENT = /\b(?:thrown|kicked|fired|launched|projected|hit|tossed|shot|struck|catapulted|comes out|leaves|squirts?|sprayed)\b/i;
