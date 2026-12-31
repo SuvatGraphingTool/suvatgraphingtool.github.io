@@ -18,7 +18,7 @@ def mat(name, rgb=(200, 200, 200), rough=.6, metal=0., img=None, tile=1., emit=0
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
     b.inputs['Base Color'].default_value = (*lin(rgb), 1); m['tile'] = tile; m['turn'] = turn
     if img:
-        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{OUT}/{img}.jpg'); u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'uv'; nt.links.new(u.outputs[0], t.inputs[0])
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{OUT}/{img}.webp'); u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'uv'; nt.links.new(u.outputs[0], t.inputs[0])
         x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[6].default_value = (*lin(rgb), 1); nt.links.new(t.outputs[0], x.inputs[7]); nt.links.new(x.outputs[2], b.inputs['Base Color'])
     if emit: b.inputs['Emission Color'].default_value = (*lin(rgb), 1); b.inputs['Emission Strength'].default_value = emit
     MATS[name] = m; return m

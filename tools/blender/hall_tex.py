@@ -2,7 +2,7 @@
 import sys, os, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 out = sys.argv[1]; os.makedirs(out, exist_ok=True); R = np.random.default_rng(7)
-def save(n, a, q=86): Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f'{out}/{n}.jpg', quality=q, optimize=True)
+def save(n, a, q=86): Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f'{out}/{n}.webp', quality=q, optimize=True)
 def noise(n, cells, oct=4, seed=0):
     r = np.random.default_rng(seed); o = np.zeros((n, n)); a = 1; t = 0
     for i in range(oct):
@@ -44,6 +44,6 @@ h, w = 512, 1024; y = np.linspace(0, 1, h)[:, None]; sky = np.array([205, 226, 2
 tr = noise(1024, 9, 6, 21)[:512]; line = .34 + .24 * noise(1024, 6, 3, 23)[0]; mk = np.clip((y + .5 * (tr - .5) - line[None]) * 14, 0, 1)
 leaf = np.array([128, 158, 84]) * (.62 + .85 * noise(1024, 26, 4, 22)[:512, :, None]) + np.array([36, 40, 10]); leaf = leaf * .62 + np.array([232, 236, 214]) * .38; im2 = im2 * (1 - mk[..., None]) + leaf * mk[..., None]
 gr = np.clip((y - .86) * 22, 0, 1); im2 = im2 * (1 - gr[..., None]) + np.array([150, 184, 98]) * gr[..., None]
-o = Image.fromarray(np.clip(im2, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)); o.save(f'{out}/outside.jpg', quality=80)
+o = Image.fromarray(np.clip(im2, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)); o.save(f'{out}/outside.webp', quality=80)
 # (the blackboards' drawings are made by yard_tex.py)
 print({k: os.path.getsize(f'{out}/{k}') // 1024 for k in sorted(os.listdir(out))})
