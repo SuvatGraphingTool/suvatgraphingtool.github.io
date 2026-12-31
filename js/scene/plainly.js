@@ -26,6 +26,7 @@ export function plainly(s0) {
   // "from 0 to 60 mph", "does 0 to 60mph": from rest to it
   s = s.replace(/\b(?:does|goes|accelerates|gets|go|going)(?: from)? (?:0|zero|nought) ?(?:to|-) ?([\d.]+ ?(?:mph|km\/h|m\/s))/i, 'accelerates from rest to $1').replace(/\bfrom (?:0|zero|nought)(?: m\/s| km\/h| mph)? ?(?:to|-) ?([\d.]+ ?(?:mph|km\/h|m\/s))/i, 'from rest to $1');
   s = s.replace(/\b(?:travels|runs|goes|moves) between two (?:stations|stops|sets of (?:traffic )?lights|points) ([\d.]+ ?k?m) apart\b/i, 'travels from rest at one place to rest at the next, a distance of $1').replace(/\btravels at (?:that|this) speed\b/i, 'travels at this constant speed');
+  s = s.replace(/\b(?:for )?how long is (?:it|the [a-z]+|he|she) (more than|higher than|above|over|at least) ([\d.]+ ?m)\b(?: above the ground| high| up)?/i, 'find the time for which it is above $2');
   // "when does it reach the surface?": a time
   s = s.replace(/\bwhen (does|will|do) ((?:it|he|she|they|the [a-z]+)\b)(?= (?:reach|hit|land|arrive|stop|get|come|touch|fall|catch|meet|return|pass))/i, 'After what time $1 $2').replace(/\b(accelerat\w*|ris\w*|climb\w*|goes|moves|flies) (?:straight|directly) up\b(?! (?:the|a|an)\b)/i, '$1 vertically upwards');
   s = ended(s);
