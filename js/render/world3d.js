@@ -859,6 +859,7 @@ export async function make(opts = {}) {
 
   /** The same stage flat: the whole of it square on through a very long lens, or from straight above where it is a map
       (the main camera looks steeply down on it). Nothing nearer than a few metres in front of the motion is in the way. */
+  let CUT = null;
   const flatCam = new THREE.PerspectiveCamera(7, 1, 0.2, 6000);
   /* A long run on the level is far too long for the panel (a car on 60 m of road came out a few pixels long): there the
      flat view goes along with what moves, and the whole run is a line under it (lab.js wholeRun). How wide a view that
@@ -866,7 +867,7 @@ export async function make(opts = {}) {
   function alongside(f) {
     if (f.flatWide != null) return f.flatWide; const B = (f.bodies || []).filter((b) => b.pos), T = f.tMax || 0; let span = 0, x0 = Infinity, x1 = -Infinity, level = B.length > 0 && T > 0 && f.scene.cam?.whole !== true;
     for (let i = 0; level && i <= 40; i++) { let lo = Infinity, hi = -Infinity; for (const b of B) { const p = b.pos((T * i) / 40), r = Math.max(sizeOf(b).r || 0.3, 0.3); if (Math.abs(p.y - b.pos(b.t0 || 0).y) > 1e-6 || (b.zAt && Math.abs(b.zAt((T * i) / 40) - b.zAt(b.t0 || 0)) > 1e-6)) level = false; const q = p.x + (sizeOf(b).dx || 0); lo = Math.min(lo, q - r); hi = Math.max(hi, q + r); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); } span = Math.max(span, hi - lo); }
-    const want = Math.max(span * 2.9, 5); return (f.flatWide = level && want < 0.6 * (f.scene.box.xHi - f.scene.box.xLo) && x1 - x0 > 0.6 * want ? want : 0);
+    const want = Math.max(span * 2.9, 5); return (f.flatWide = level && want < 0.8 * (f.scene.box.xHi - f.scene.box.xLo) && x1 - x0 > 0.6 * want ? want : 0);
   }
   function flatOn(f, vw, vh, t = 0) {
     const b = f.scene.box, S = { ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, map = (S.pitch || 0) >= 38, near = map ? 0 : alongside(f), bw = near || b.xHi - b.xLo, bh = b.yHi - b.yLo, tan = Math.tan((7 * RAD) / 2), a = vw / vh;
@@ -1032,8 +1033,10 @@ export async function make(opts = {}) {
       let side = null;
       if (o.side && o.side.w > 20 && o.side.h > 20) {
         const q = Math.min(1, w / o.side.w, h / o.side.h), sw = Math.floor(o.side.w * q), sh = Math.floor(o.side.h * q), d = flatOn(o.f, sw, sh, t), fog = W.scene.fog; W.scene.fog = null;
-        for (const dm of W.domes) { dm.position.copy(flatCam.position); dm.scale.setScalar(flatCam.far * 0.5); }
-        renderer.setScissorTest(true); renderer.setViewport(0, 0, sw, sh); renderer.setScissor(0, 0, sw, sh); renderer.render(W.scene, flatCam); W.scene.fog = fog;
+        // (a room seen square on is cut open: past its ceiling and its floor is plain wall, not sky)
+        const inside = W.kind === 'room' || W.kind === 'lab', back0 = W.scene.background; if (inside) W.scene.background = CUT ||= new THREE.Color(0xcbc6bd);
+        for (const dm of W.domes) { dm.position.copy(flatCam.position); dm.scale.setScalar(flatCam.far * 0.5); dm.visible = !inside; }
+        renderer.setScissorTest(true); renderer.setViewport(0, 0, sw, sh); renderer.setScissor(0, 0, sw, sh); renderer.render(W.scene, flatCam); W.scene.fog = fog; if (inside) { W.scene.background = back0; for (const dm of W.domes) dm.visible = true; }
         const r = renderer.domElement.height / h; o.side.put?.(renderer.domElement, 0, (h - sh) * r, sw * r, sh * r);
         side = { canvas: renderer.domElement, reach: d, along: o.f.flatWide || 0, w: o.side.w, h: o.side.h, split: 0, wide: true, shot: null, sizeOf, fireAt: () => null, toPlane: () => null, visible: () => true, project(x, y, z = 0) {
           const depth = -v4.set(x, y, z).applyMatrix4(flatCam.matrixWorldInverse).z; v3.set(x, y, z).project(flatCam);

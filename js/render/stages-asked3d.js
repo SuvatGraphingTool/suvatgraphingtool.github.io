@@ -2,10 +2,10 @@
 // a car timed along a stretch of road. The numbers are the engine's.
 
 import { quantityText as said } from './sketch2d.js';
-import { seaAround } from './stages3d.js';
+import { seaAround, stick } from './stages3d.js';
 import { riverBoat } from './models3d/roadsters.js';
 
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
+const RAD = Math.PI / 180, PEOPLE = /\b(?:man|woman|boy|girl|child|person|gymnast|acrobat|climber|athlete|student)\b/, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), fin = (x) => typeof x === 'number' && Number.isFinite(x), only = (x, u) => said('', x, u).replace(/^[^\d−-]*/, ''), get = (res) => (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value;
 
 export function askedCourse(res) {
   const v = get(res), is = res.things?.[0]?.is || 'car'; if (res.setup !== 'within_limit') return null;
@@ -268,5 +268,91 @@ export function throughWall({ words, things, v, like, mover, arrowAt, figureOf, 
     },
     forces: (t) => [arrowAt(x(t) + 0.35, 1.15, 1, 0, 1.0, only(u, 'm s^-1'), { z: 0.4, hue: 'vel' })],
     marks: (t) => [...(m > 0 ? [{ x: x(t), y: 1.95, z: 0, label: only(m, 'kg'), small: true, bare: true }] : []), ...(fin(p) ? [{ x: x(t), y: 2.3, z: 0, label: said('p', p, 'kg m s^-1'), bare: true }] : fin(E) ? [{ x: x(t), y: 2.3, z: 0, label: said('E', E, 'J'), bare: true }] : [])],
+  });
+}
+
+/* ── one pushes the other along a road, bumper to bumper ── */
+export function pushAlong({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [a, D, C, R1, R2] = ['a', 'D', 'S', 'R1', 'R2'].map((q) => v(q)); if (!fin(a) || !(C > 0)) return null; const LONG = { lorry: 7, truck: 7, bus: 9, coach: 9, tractor: 3.6, trailer: 3.2, caravan: 4.6, wagon: 6, carriage: 9, locomotive: 8, engine: 8, trolley: 1.2, cart: 2, van: 5, digger: 5, bulldozer: 5 }, back = things[0]?.is || 'van', front = things[1]?.is || 'car';
+  const LA = LONG[back] || 4.3, LB = LONG[front] || 4.3, tMax = clamp(Math.sqrt(50 / Math.max(a, 0.05)), 4, 8), s = (t) => 0.5 * a * Math.min(clamp(t, 0, tMax), tMax) ** 2, S1 = s(tMax), xA = -(LB + 0.12) / 2, xB = (LA + 0.12) / 2, join = xA + LA / 2 + 0.06, big = Math.max(D || 0, C, R1 || 0, R2 || 0), len = (f) => 3 * (0.3 + 0.7 * f / big);
+  return like('push-along', tMax, [mover('A', '', tMax, (t) => ({ x: s(t), y: 0 }), (t) => ({ x: a * t, y: 0 }), { size: { lift: 0.7, r: (LA + LB) / 2, top: 1.6 }, line: true })], {
+    backdrop: 'hill', mood: 'day', box: { xLo: -(LA + LB) / 2 - 4, xHi: S1 + (LA + LB) / 2 + 5, yLo: 0, yHi: 4 }, cam: { fit: true, yaw: 22, pitch: 9, fov: 42, near: 9 + LA + LB, far: Math.max(28, S1 * 0.7 + 18), lookY: 0.2, lim: 80 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), x0 = -260, x1 = S1 + 500, ground = K.mesh(new THREE.PlaneGeometry(x1 - x0, 900), c.grass((x1 - x0) / 9, 100), false); ground.rotation.x = -Math.PI / 2; ground.position.set((x0 + x1) / 2, -0.02, -300); c.add(ground, K.road(x0, x1, 10), K.country((x0 + x1) / 2, 420, { back: 12, trees: 60, seed: 8 }));
+      const A = figureOf(c, O, back), B = figureOf(c, O, front, { second: true }), g = new THREE.Group(); for (const [f, L, x] of [[A, LA, xA], [B, LB, xB]]) { f.o.scale.multiplyScalar(L / Math.max(f.L, 0.1)); f.o.position.x = x; g.add(f.o); } g.position.z = 1.7; c.add(g); c.live((t) => { const q = s(t); g.position.x = q; for (const f of [A, B]) f.spin ? f.spin(q) : f.roll?.(q); });
+    },
+    forces: (t) => { const x = s(t); return [arrowAt(x + join, 0.75, 1, 0, 1.6, said('S', C, 'N'), { z: 2.8 }), ...(D > 0 ? [arrowAt(x + xA - LA * 0.3, 0.35, 1, 0, Math.min(len(D), LA * 0.6), said('D', D, 'N'), { z: 3 })] : []), ...(R1 > 0 ? [arrowAt(x + xA - LA / 2, 1.2, -1, 0, len(R1), only(R1, 'N'), { z: 1.7 })] : []), ...(R2 > 0 ? [arrowAt(x + xB + 0.4, 2.1, -1, 0, len(R2) * 0.8, only(R2, 'N'), { z: 1.7 })] : []), arrowAt(x - 0.9, 3.5, 1, 0, 1.8, said('a', a, 'm s^-2'), { z: 1.7, hue: 'acc' })]; },
+    marks: () => [],
+  });
+}
+
+/* ── one pulls another up a hill: the road climbs at the angle given, the forces along it ── */
+export function towUp({ things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [a, D, T, R1, R2, th] = ['a', 'D', 'T', 'R1', 'R2', 'theta'].map((q) => v(q)); if (!(th > 0) || th > 40 || !(T > 0) || !fin(a)) return null; const LONG = { lorry: 7, truck: 7, tractor: 3.6, trailer: 3.2, caravan: 4.6, carriage: 9, locomotive: 8, engine: 8, van: 5 }, front = things[0]?.is || 'car', back = things[1]?.is || 'trailer', LA = LONG[front] || 4.3, LB = LONG[back] || 4.3, bar = 1.4;
+  const c0 = Math.cos(th * RAD), s0 = Math.sin(th * RAD), len = 64, tMax = 6, far = 9, run = (t) => { const q = clamp(t, 0, tMax) / tMax; return 26 + far * (a > 1e-9 ? q * q : q); }, at = (p, up = 0) => ({ x: -len * c0 / 2 + p * c0 - up * s0, y: p * s0 + up * c0 }), mid = (LB + bar) / 2 - (LA + bar) / 2, xA = (LB + bar) / 2 + 0, xB = -(LA + bar) / 2, big = Math.max(D || 0, T, R1 || 0, R2 || 0), L = (f) => 1 + (2.2 * f) / big, from = at(26), to = at(26 + far), half = (LA + LB + bar) / 2;
+  return like('tow-up', tMax, [mover('A', '', tMax, (t) => at(run(t) + mid * 0), () => ({ x: (far / tMax) * c0, y: (far / tMax) * s0 }), { size: { lift: 0.7, r: half, top: 1.6 } })], {
+    backdrop: 'hill', mood: 'day', ruler: false, box: { xLo: from.x - half - 2.5, xHi: to.x + half + 2.5, yLo: from.y - half * s0 - 1, yHi: to.y + half * s0 + 4 }, cam: { fit: true, frame: 1.0, lean: 0.6, yaw: 18, pitch: 7, fov: 40, lookY: 0.4, lim: 80 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); const turf = K.mesh(new THREE.PlaneGeometry(700, 500), c.grass(80, 60), false); turf.rotation.x = -Math.PI / 2; turf.position.set(0, -0.03, 0); c.add(turf, K.country(0, 90, { back: 24, trees: 50, seed: 21 }));
+      const hill = K.wedge(len, th, 26, 1, K.matt(0x9ccf63, { roughness: 1 })), foot = at(0); hill.position.set(foot.x, foot.y, -5); c.add(hill); const strip = (w, h, m, z, up, l = len, p = len / 2) => { const o = K.rounded(l, h, w, 0.01, m), q = at(p, up); o.position.set(q.x, q.y, z); o.rotation.z = th * RAD; c.add(o); return o; };
+      strip(6.6, 0.05, K.matt(0x565c66, { roughness: 0.95 }), 0.6, 0.02); const white = K.matt(0xf3f1ea); for (const z of [-2.5, 3.7]) strip(0.1, 0.02, white, z, 0.055); for (let p = 2; p < len; p += 5) strip(0.1, 0.02, white, 0.6, 0.055, 2.2, p);
+      const A = figureOf(c, O, front), B = figureOf(c, O, back, { second: true }), g = new THREE.Group(); for (const [f, l, x] of [[A, LA, xA], [B, LB, xB]]) { f.o.scale.multiplyScalar(l / Math.max(f.L, 0.1)); f.o.position.x = x; g.add(f.o); } const rod = K.mesh(new THREE.CylinderGeometry(0.05, 0.05, bar + 0.5, 12), K.M.steel); rod.rotation.z = Math.PI / 2; rod.position.set((xA - LA / 2 + xB + LB / 2) / 2, 0.6, 0); g.add(rod); g.rotation.z = th * RAD; c.add(g);
+      c.live((t) => { const q = at(run(t), 0.05); g.position.set(q.x, q.y, 2.1); for (const f of [A, B]) f.spin ? f.spin(run(t)) : f.roll?.(run(t)); });
+    },
+    forces: (t) => { const p = run(t), put = (x, up) => at(p + x, up), F = (x, up, dir, l, label, o = {}) => { const q = put(x, up); return arrowAt(q.x, q.y, dir * c0, dir * s0, l, label, { z: 2.3, ...o }); }; return [F(xB + LB / 2, 0.65, 1, Math.min(L(T), 2.2), said('T', T, 'N'), { z: 3.2 }), ...(D > 0 ? [F(xA + LA / 2, 0.8, 1, L(D), said('D', D, 'N'))] : []), ...(R1 > 0 ? [F(xA + 0.6, 2.1, -1, L(R1) * 0.8, only(R1, 'N'))] : []), ...(R2 > 0 ? [F(xB - LB / 2, 0.9, -1, L(R2) * 0.8, only(R2, 'N'))] : []), ...(a > 1e-9 ? [F(-0.8, 3.7, 1, 1.8, said('a', a, 'm s^-2'), { hue: 'acc' })] : [])]; },
+    marks: () => { const q = at(26 - half - 0.5, 0); return [{ x: q.x, y: q.y, z: 5, label: only(th, '°'), bare: true }]; },
+  });
+}
+
+/* ── hanging still from a bar by both arms, seen from in front: a tension up each arm, the weight down ── */
+export function bothArms({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const T = v('T'), W = v('W'), th = v('theta'), m = v('m'); if (!(T > 0) || !(W > 0) || !(th > 0) || th > 75) return null; const c0 = Math.cos(th * RAD), s0 = Math.sin(th * RAD), arm = 0.6, sh = { x: 0.19, y: 1.44 }, up = 0.55, bar = up + sh.y + arm * c0, hand = sh.x + arm * s0, big = Math.max(T, W), len = (f) => 0.25 + (0.65 * f) / big;
+  return like('both-arms', 4, [mover('A', '', 4, () => ({ x: 0, y: up }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 1, r: 0.4, top: 1.8 } })], {
+    backdrop: 'room', mood: 'evening', room: { x0: -4, x1: 4, back: -2.4, front: 4, h: 3.8 }, ruler: false, box: { xLo: -1.7, xHi: 1.7, yLo: 0, yHi: bar + 0.95 }, cam: { fit: true, frame: 1.05, yaw: 10, pitch: 4, fov: 38, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), wide = Math.max(1.15, hand + 0.35), rod = K.mesh(new THREE.CylinderGeometry(0.018, 0.018, 2 * wide, 16).rotateZ(Math.PI / 2), K.M.steel); rod.position.set(0, bar, 0); c.add(rod);
+      for (const x of [-wide, wide]) { const p = K.mesh(new THREE.CylinderGeometry(0.03, 0.035, bar + 0.04, 16), K.paint(0x3a5f9a)), f = K.rounded(0.12, 0.05, 1.0, 0.02, K.M.black); p.position.set(x, (bar + 0.04) / 2, 0); f.position.set(x, 0.025, 0); c.add(p, f); } const mat = K.rounded(2.6, 0.09, 1.7, 0.03, K.matt(0x2f7f8f)); mat.position.set(0, 0.045, 0.1); c.add(mat);
+      const f = figureOf(c, O, PEOPLE.test(things[0]?.is || '') ? things[0].is : 'person'); f.o.rotation.y = -Math.PI / 2; f.o.position.set(0, up, 0); c.add(f.o); c.live((t, d, now) => { f.live?.({ act: 'stand', now, pose: { sN: Math.PI, sF: Math.PI, aN: -th * RAD, aF: -th * RAD, eN: 0.02, eF: 0.02, hN: 0.04, hF: 0.0, kN: 0.12, kF: 0.12, fN: 0.6, fF: 0.6, lean: 0, head: 0 } }); });
+    },
+    forces: () => [...[-1, 1].map((q) => arrowAt(q * hand, bar + 0.03, q * s0, c0, len(T), q > 0 ? said('T', T, 'N') : only(T, 'N'), { z: 0.05 })), arrowAt(0, up + 0.75, 0, -1, len(W), only(W, 'N'), { z: 0.35 })],
+    marks: () => [{ x: 0.42, y: up + 1.2, z: 0.1, label: m > 0 ? only(m, 'kg') : only(th, '°'), small: true }, ...(m > 0 ? [{ x: sh.x + 0.09, y: up + sh.y + arm * 0.75, z: 0.1, label: only(th, '°'), small: true, bare: true }] : [])],
+  });
+}
+
+/* ── a balloon coming down, a sack or two over the side, and it goes up again ── */
+export function ballastOut({ v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [M, U, a1, a2, b] = ['M', 'U', 'a1', 'a2', 'b'].map((q) => v(q)); if (![M, U, a1, a2, b].every((q) => fin(q) && q > 0)) return null; const Y0 = 13, tc = clamp(Math.sqrt(8 / a1), 2, 4), k = Math.min(1, 4 / (0.5 * a1 * tc * tc)), y1 = Y0 - 0.5 * a1 * tc * tc * k, vc = a1 * tc, tr = clamp((2 * vc) / a2, 2.5, 6), tMax = tc + tr, y = (t) => (t < tc ? Y0 - 0.5 * a1 * t * t * k : y1 + (-vc * (t - tc) + 0.5 * a2 * (t - tc) ** 2) * k), low = Math.min(...Array.from({ length: 60 }, (_, i) => y((tMax * i) / 59))), high = Math.max(Y0, y(tMax)), g = v('g') || 9.8, big = 5.2;
+  return like('ballast', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), (t) => ({ x: 0, y: t < tc ? -a1 * t * k : (-vc + a2 * (t - tc)) * k }), { noPath: true, size: { lift: 2, r: 3, top: 11 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -7.5, xHi: 7.5, yLo: 0, yHi: high + 13 }, cam: { fit: true, frame: 1.0, yaw: 14, pitch: 3, fov: 40, lookY: 0.5, lim: 80 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 70, { back: 20, trees: 60, seed: 12 })); const f = figureOf(c, O, 'hot air balloon'), q = 11 / Math.max(f.h, 1); f.o.scale.multiplyScalar(q); c.add(f.o);
+      const cloth = K.matt(0xc9a86a, { roughness: 1 }), sacks = [0, 1, 2].map((i) => { const o = K.mesh(new THREE.SphereGeometry(0.42, 20, 14), cloth), n = K.mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.2, 12), cloth), G = new THREE.Group(); o.scale.set(0.85, 1.05, 0.85); n.position.y = 0.48; G.add(o, n); c.add(G); return { G, x: [-0.95, 1.0, 0.1][i], z: [0.5, 0.4, 1.1][i], w: i * 0.35 }; });
+      c.live((t) => { f.o.position.set(0, y(t), 0); for (const s of sacks) { const tt = t - tc - s.w, ys = y(tc + s.w); s.G.position.set(s.x, tt < 0 ? y(t) + 0.55 : Math.max(0.4, ys + 0.55 - 2 * tt - 0.5 * g * tt * tt), s.z); } });
+    },
+    forces: (t) => { const up = t >= tc, Y = y(t); return [arrowAt(0, Y + 11.1, 0, 1, 2.6, said('U', U, 'N'), { z: 0 }), arrowAt(4.9, Y + (up ? 5 : 7.4), 0, up ? 1 : -1, 2.4, said('a', up ? a2 : a1, 'm s^-2'), { z: 0, hue: 'acc' })]; },
+    marks: (t) => [{ x: -4.6, y: y(t) + 5.6, z: 0, label: only(M, 'kg'), small: true, bare: true }, ...(t >= tc ? [{ x: 1.8, y: Math.max(0.8, y(tc) - 5 * (t - tc) ** 2), z: 1, label: said('b', b, 'kg'), bare: true }] : [])],
+  });
+}
+
+/* ── carried along by friction alone: on a conveyor belt, or on a flat trolley somebody has pulled away ── */
+export function carriedOn({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const F = v('F'), a = v('a'), m = v('m'); if (!(F > 0) || !(a > 0)) return null; const belt = /\bbelt\b/.test(words), tray = /\btray\b/.test(words), tMax = 4, far = 2.2, x = (t) => -far / 2 + far * (clamp(t, 0, tMax) / tMax) ** 2, top = belt ? 0.86 : tray ? 0.94 : 0.34, noun = things[0]?.is || 'crate';
+  return like('carried-on', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y: top }), (t) => ({ x: (2 * far * t) / tMax ** 2, y: 0 }), { size: { lift: 0.3, r: 0.35, top: 0.7 }, line: true, noPath: true })], {
+    backdrop: 'room', mood: 'evening', room: { x0: -5, x1: 5, back: -2.6, front: 4, h: 3.4 }, ruler: false, box: { xLo: -2.7, xHi: 2.9, yLo: 0, yHi: top + 1.5 }, cam: { fit: true, frame: 1.06, lean: 0.75, yaw: 17, pitch: 10, fov: 38, lookY: 0.45, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, noun, { kg: m }), s = clamp((tray ? 0.24 : 0.62) / Math.max(f.h, f.L * 0.8, 0.02), 0.2, 6), load = new THREE.Group(); f.o.scale.multiplyScalar(s); load.add(f.o); c.add(load);
+      if (belt) {
+        const L = 5.2, rub = K.matt(0x2c3036, { roughness: 0.95 }), side = K.paint(0x3a6ea5); for (const [y, h] of [[top - 0.012, 0.024], [top - 0.28, 0.02]]) { const o = K.rounded(L, h, 0.78, 0.005, rub); o.position.set(0, y, 0); c.add(o); } for (const q of [-1, 1]) { const o = K.mesh(new THREE.CylinderGeometry(0.146, 0.146, 0.78, 28).rotateX(Math.PI / 2), rub); o.position.set(q * L / 2, top - 0.145, 0); c.add(o); }
+        for (const z of [-0.43, 0.43]) { const o = K.rounded(L + 0.1, 0.16, 0.05, 0.015, side); o.position.set(0, top - 0.15, z); c.add(o); for (const X of [-2.1, 0, 2.1]) { const p = K.rounded(0.08, top - 0.2, 0.06, 0.01, K.M.satin); p.position.set(X, (top - 0.2) / 2, z); c.add(p); } }
+        const marks = Array.from({ length: 13 }, () => { const o = K.rounded(0.035, 0.004, 0.76, 0.001, K.matt(0x8b9099)); c.add(o); return o; }); c.live((t) => { marks.forEach((o, i) => { const q = ((i * 0.4 + x(t) + 60) % L + L) % L - L / 2; o.position.set(q, top + 0.003, 0); }); load.position.set(x(t), top, 0); });
+      } else if (tray) {
+        const t0 = K.rounded(0.62, 0.02, 0.42, 0.01, K.M.oak), rim = K.rounded(0.66, 0.05, 0.02, 0.008, K.M.darkWood), rim2 = rim.clone(), g = new THREE.Group(), p = figureOf(c, O, 'person'); t0.position.y = -0.01; rim.position.set(0, 0.01, 0.21); rim2.position.set(0, 0.01, -0.21); g.add(t0, rim, rim2); p.o.position.set(-0.62, -top, 0); g.add(p.o); c.add(g); c.live((t, d, now) => { g.position.set(x(t), top, 0); load.position.set(x(t), top, 0); p.live({ act: 'walk', now, s: x(t) + 2, pose: undefined }); });
+      } else {
+        const g = new THREE.Group(), deck = K.rounded(1.5, 0.07, 0.8, 0.02, K.M.oak), wheels = []; deck.position.y = top - 0.035; g.add(deck); for (const X of [-0.55, 0.55]) for (const z of [-0.33, 0.33]) { const w = K.mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 24).rotateX(Math.PI / 2), K.M.black), h = K.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.065, 12).rotateX(Math.PI / 2), K.M.satin), sp = K.rounded(0.02, 0.09, 0.067, 0.004, K.M.satin), W = new THREE.Group(); sp.position.y = 0.055; W.add(w, h, sp); W.position.set(X, 0.12, z); g.add(W); wheels.push(W); }
+        for (const z of [-0.33, 0.33]) g.add(stick(c, [0.72, top, z], [0.98, 1.02, z], 0.018, K.paint(0x3a6ea5))); g.add(stick(c, [0.98, 1.02, -0.34], [0.98, 1.02, 0.34], 0.018, K.paint(0x3a6ea5))); c.add(g); c.live((t) => { g.position.x = x(t); for (const w of wheels) w.rotation.z = -x(t) / 0.12; load.position.set(x(t) - 0.12, top, 0); });
+      }
+    },
+    forces: (t) => [arrowAt(x(t) + 0.1, top + 0.05, 1, 0, 0.75, said('F', F, 'N'), { z: 0.5 }), arrowAt(x(t) - 0.35, top + 1.0, 1, 0, 0.8, said('a', a, 'm s^-2'), { z: 0, hue: 'acc' })],
+    marks: (t) => (m > 0 ? [{ x: x(t) - 0.42, y: top + 0.55, z: 0.3, label: only(m, 'kg'), small: true, bare: true }] : []),
   });
 }
