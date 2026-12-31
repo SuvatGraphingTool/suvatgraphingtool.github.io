@@ -23,7 +23,7 @@ const VEHICLE = { car: [4.4, 1.45], taxi: [4.4, 1.45], jeep: [4.4, 1.6], van: [4
 const ROAD = { car: 'car', taxi: 'car', jeep: 'car', van: 'lorry', lorry: 'lorry', truck: 'lorry', motorbike: 'motorcycle', motorcycle: 'motorcycle', scooter: 'motorcycle' };
 const YOUNG = /\b(boy|girl|child|kid|toddler|baby|brother|sister)\b/i, BOX = /^(crate|box|parcel|package)$/;
 const BOARDED = /\b(skateboarder|snowboarder|surfer|skier)$/;
-const vehicle = (n) => (/\bcable car$/.test(n) ? null : (/roller-?\s?coaster/.test(n) ? [2.5, 1.25] : null) || VEHICLE[String(n).split(' ').at(-1)]);
+const vehicle = (n) => (/\bcable car$/.test(n) ? null : /^toy (?!train)/.test(n) ? [0.62, 0.28] : (/roller-?\s?coaster/.test(n) ? [2.5, 1.25] : null) || VEHICLE[String(n).split(' ').at(-1)]);
 /** whether there is a picture of it */
 export const can = (n) => !!(/^ball$/.test(n) || vehicle(n) || BOX.test(n) || BOARDED.test(n) || objectOf(n) || WHO.test(n) || creatureOf(n));
 /** its length and height as it stands, in metres */

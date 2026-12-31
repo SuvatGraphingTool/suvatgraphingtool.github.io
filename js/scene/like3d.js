@@ -404,6 +404,8 @@ export function sceneLike(result, { title = '' } = {}) {
     return b;
   });
   const byKey = Object.fromEntries(bodies.map((b) => [b.key, b]));
+  // (two coming towards each other: it is their fronts that are so far apart, and their fronts that meet)
+  if (bodies.length === 2 && bodies.every((b) => b.drives && fin(b.size?.dx) && !b.aside)) { const [l, r] = [...bodies].sort((p, q) => p.pos(0).x - q.pos(0).x); if (l.size.dx > 0 && r.size.dx < 0 && r.pos(0).x - l.pos(0).x > 1) for (const b of bodies) b.aside = -b.size.dx; }
 
   // ── the place
   const surf = (W.surfaces || []).filter((s) => !s.behind);
@@ -966,7 +968,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const metres = (v) => T`${num(v, v < 10 ? 2 : v < 100 ? 1 : 0, { trim: true })} [m]`;
   if (air) { const pl = bodies.find((b) => b.family === 'plane'), q = sub.pos(sub.t0); if (pl && q.y > 20) bars.push({ x: q.x - fw * 0.05, y0: 0, y1: q.y, z: 0, step: q.y > 250 ? 100 : 50, label: metres(q.y) }); }
   for (const s of shapes) if (s.piece === 'well') bars.push({ x: s.from[0] - 1.1, y0: s.from[1] - s.depth, y1: s.from[1], z: 0.4, step: s.depth > 12 ? 5 : 1, label: metres(s.depth) });
-  if (STAND === 'cliff' && first.edge[1] > 5) bars.push({ x: first.edge[0] + 1.2, y0: 0, y1: first.edge[1], z: 3, label: metres(first.edge[1]) });
+  if (STAND === 'cliff' && first.edge[1] > 5) bars.push({ cliff: true, x: first.edge[0] + 1.2, y0: 0, y1: first.edge[1], z: 3, label: metres(first.edge[1]) });
   plan.bars = bars; plan.pieces = pieces;
 
   // the scale on the ground in front of everything standing on it, where the ground is level under the motion
@@ -995,8 +997,8 @@ export function sceneLike(result, { title = '' } = {}) {
   if (/\b(mouse ?hole|hole|burrow|warren|den)\b/.test(words.toLowerCase())) { const a = (S.asks || []).find((q) => fin(q?.at?.distance) && byKey[q.thing]?.family === 'creature'); if (a) { const b = byKey[a.thing], p = b.pos(b.t0), way = Math.sign(b.pos(b.tEnd).x - p.x) || 1; plan.hole = { x: p.x + way * a.at.distance, y: p.y, way, r: Math.max(0.12, b.size.top * 1.1, frameH * 0.035) }; } }
   const ruler = !hasWell && !indoor && bodies.some((b) => goes(b) > 0.3) && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
   // (a wall whose height nobody gave, only something to throw at, has no size written on it)
-  { const said = [...title.replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/\d+(?:\.\d+)?/g)].map((m) => +m[0]); plan.untold = (h) => said.length > 0 && !(S.asks || []).some((a) => /height|clear/.test(String(a?.q))) && !(S.course || []).some((p) => p.height === '?') && !said.some((n) => [1, 0.01, 0.001, 1000].some((k) => Math.abs(n * k - h) < 1e-6 * Math.max(1, h)));
-    if (cruise) plan.bars = plan.bars.filter((q) => !plan.untold(q.y1 - q.y0)); }   // (how high it cruises, when nobody said, is not a fact of the question)
+  { const said = [...title.replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/(\d+(?:\.\d+)?)(?![\d.]*\d)(?! ?(?:k?m ?\/|k?m ?s\b|k?m ?h\b|mph\b|s\b|secs?\b|seconds?\b|min|kg\b|g\b|°|deg|k?N\b|k?J\b|k?W\b))/g)].map((m) => +m[1]), any = /\d/.test(title); plan.untold = (h) => any && !(S.asks || []).some((a) => /height|clear/.test(String(a?.q))) && !(S.course || []).some((p) => p.height === '?') && !said.some((n) => [1, 0.01, 0.001, 1000].some((k) => Math.abs(n * k - h) < 1e-6 * Math.max(1, h)));
+    plan.bars = plan.bars.filter((q) => !(cruise || q.cliff) || !plan.untold(q.y1 - q.y0)); }   // (how high it cruises, when nobody said, is not a fact of the question)
   // (a dartboard on that wall, its bull level with the hand it was thrown from)
   if (/\bdart/i.test(title) && /\bboard\b|dartboard/i.test(title)) { const s = shapes.find((q) => q.piece === 'box'), b = bodies.find((q) => /\bdart\b/i.test(q.is || q.name || q.key || '')) || bodies[0]; if (s && b) plan.dartboard = { x: s.from[0], y: b.pos(b.t0).y }; }
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
@@ -1180,6 +1182,8 @@ function overScene(g, t, o, plan, bodies) {
     if (s.piece === 'drop' && plan.indoor && fin(s.height) && s.height < 3 && s.edge && s.foot && !plan.untold?.(s.height)) dim([s.edge[0] + 0.06, s.foot[1]], [s.edge[0] + 0.06, s.edge[1]], metres(s.height), { side: 1, z: 0.72 });
     if (s.piece === 'box' && fin(s.height)) {
       if (s.id !== 'face' && !plan.untold?.(s.height)) dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
+      // (down from one top to another: how much lower it is, which is what was said, and not how high either stands)
+      { const hi = (plan.shapes.find((q) => q.id === 'face' && q.edge) || {}).edge, y2 = s.from[1] + s.height; if (s.id === 'face2' && hi && hi[1] - y2 > 0.3 && !plan.untold?.(+(hi[1] - y2).toFixed(6))) dim([s.from[0] - 0.35, y2], [s.from[0] - 0.35, hi[1]], metres(+(hi[1] - y2).toPrecision(6)), { side: 1, z: 1.2 }); }
       const back = prev ? (prev.to ? prev.to[0] : prev.from[0] + (prev.length || prev.width || 0)) : null;
       const sup = (plan.supports || []).find((q) => q.x <= s.from[0]), x0 = sup ? sup.x : back;
       if (fin(x0) && s.from[0] - x0 > 0.5) dim([x0, s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - x0), { side: 1, z: 1.6 });
