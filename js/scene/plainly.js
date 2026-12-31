@@ -25,6 +25,10 @@ export function plainly(s0) {
   s = s.replace(/^how long (?:does it take|would it take|will it take|is it before|for) (?:for )?(an?|the) (?:dropped |falling )?([a-z-]+(?: [a-z-]+)?) (?:dropped )?to (?:fall|drop|hit the ground from|reach the ground from)(?: a height of| from)? ([\d.]+ ?(?:m|cm|metres)\b)\??/i, 'A $2 is dropped from a height of $3. How long does it take to reach the ground?');
   // "from 0 to 60 mph", "does 0 to 60mph": from rest to it
   s = s.replace(/\b(?:does|goes|accelerates|gets|go|going)(?: from)? (?:0|zero|nought) ?(?:to|-) ?([\d.]+ ?(?:mph|km\/h|m\/s))/i, 'accelerates from rest to $1').replace(/\bfrom (?:0|zero|nought)(?: m\/s| km\/h| mph)? ?(?:to|-) ?([\d.]+ ?(?:mph|km\/h|m\/s))/i, 'from rest to $1');
+  s = s.replace(/\b(?:travels|runs|goes|moves) between two (?:stations|stops|sets of (?:traffic )?lights|points) ([\d.]+ ?k?m) apart\b/i, 'travels from rest at one place to rest at the next, a distance of $1').replace(/\btravels at (?:that|this) speed\b/i, 'travels at this constant speed');
+  // "when does it reach the surface?": a time
+  s = s.replace(/\bwhen (does|will|do) ((?:it|he|she|they|the [a-z]+)\b)(?= (?:reach|hit|land|arrive|stop|get|come|touch|fall|catch|meet|return|pass))/i, 'After what time $1 $2').replace(/\b(accelerat\w*|ris\w*|climb\w*|goes|moves|flies) (?:straight|directly) up\b(?! (?:the|a|an)\b)/i, '$1 vertically upwards');
+  s = ended(s);
   s = s.replace(/\bskids? to (rest|a halt|a stop)\b/i, 'brakes to rest');
   // (it slides down, and how fast it set off is not said: from rest, and said to be taken so)
   if (/\b(?:slides?|rolls?|skis?|slips?|toboggans?|sledges?) down (?:an?|the)\b/i.test(s) && !/\brest\b|released|m\/s|speed of|initial|pushed|constant|steady|stationary|lets? go|\btime\b|how long/i.test(s)) s = s.replace(/\b(slides?|rolls?|skis?|slips?|toboggans?|sledges?) down (?=an?\b|the\b)/i, '$1 from rest down ');
@@ -44,4 +48,12 @@ export function plainly(s0) {
   // the question said on the end of what is told: a sentence of its own
   s = s.replace(/([^.?!,;])[,;]? (?=(?:find|calculate|work out|determine|how (?:far|fast|high|long|much|deep)|what (?:is|was|are|will|speed|force|height))\b(?! (?:it|he|she) (?:is|was|had)\b))/gi, (m, a, i, all) => (i < 12 || /\b(?:to|and|or|from|of|out|know|says?|in)$/i.test(all.slice(0, i + 1)) ? m : `${a}. `));
   s = s.replace(/(^|[.?!] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); return /[.?!]$/.test(s) ? s : `${s}.`;
+}
+
+/** a shelf on a bracket at each end: a beam AB on supports at A and B, and the left end is A */
+const BOARD = /\b(shelf|plank|beam|bridge|bench|scaffold(?:ing)?(?: board)?|board|bar|rod|pole)\b/i;
+function ended(s) {
+  if (!BOARD.test(s) || /\b[A-Z][A-Z]\b|slope|wall at|angle|°|hinge|tilt/.test(s) || !/\b(?:held|supported|rests?|resting|sits?|lies|carried|hung)\b(?:[^.]|[.](?=[0-9]))*\b(?:at (?:each|either) end|at (?:its|both|the two)(?: two)? ends|(?:each|either) end\b)/i.test(s)) return s;
+  const stop = s.search(/[.] /); if (stop < 0) return s; const first = s.slice(0, stop + 1), rest = s.slice(stop + 2), L = /([\d.]+ ?m)\b(?: |-)?long|length (?:of )?([\d.]+ ?m)\b/i.exec(first), m = /(?:mass|weighs|weighing) (?:of )?([\d.]+ ?kg)|([\d.]+ ?kg)\b/i.exec(first); if (!L || !m || (first.match(/\d[\d.]*/g) || []).length !== 2) return s;
+  return `A uniform beam AB of length ${L[1] || L[2]} and mass ${m[1] || m[2]} rests on supports at A and B. ${rest.replace(/\b(?:the |its )?(?:left(?:[- ]hand)?(?: end)?|one end)\b/gi, 'A').replace(/\b(?:the |its )?(?:right(?:[- ]hand)?(?: end)?|other end)\b/gi, 'B').replace(/\b(?:force|push|load) (?:on|from|at|in) each (?:bracket|support|end|rope|chain|trestle)\b/i, 'reaction at each support')}`;
 }

@@ -334,13 +334,43 @@ const ASKED = [
   ["A slope is at 20° and a box slides down it from rest at 2 m/s² for 3 s. How long is the slope?", 'slope_down', 9],
   ["A ball rolls down a ramp from rest with acceleration 1.5 m/s² for 4 s. How long is the ramp?", 'steady_run', 12],
   ["A man pulls a sledge 40 m with a force of 120 N at 25° to the ground. Find the work he does.", 'work_slant', 4800 * cos(25)],
+  // a textbook's own, and a load whose place on the beam was once taken for the support's
+  ["A box of mass 8 kg is pulled along a rough horizontal floor at constant speed by a rope inclined at 25° above the horizontal. The tension in the rope is 30 N. Find the coefficient of friction.", 'pull', [30 * cos(25), (30 * cos(25)) / (8 * 9.8 - 30 * sin(25))]],
+  ["A particle P of mass 0.3 kg moves in a horizontal circle of radius 0.5 m on a smooth table at the end of a string. The tension is 15 N. Find the speed of P.", 'circle_force', 5],
+  ["Two particles A and B of masses 0.4 kg and 0.6 kg move towards each other with speeds 5 m/s and 3 m/s. After the collision A moves back at 1 m/s. Find the speed of B.", 'collide', 1],
+  ["A particle moves in a straight line so that its velocity at time t seconds is v = 3t² − 12t + 9 m/s. Find the times when it is at rest.", 'stops_twice', [1, 3]],
+  ["A train travels between two stations 4 km apart. It accelerates at 0.5 m/s² to 20 m/s, travels at that speed, then decelerates at 1 m/s² to rest. Find the total time.", 'rest_to_rest', 230],
+  ["A ship sails 12 km on a bearing of 060° and then 9 km on a bearing of 150°. How far is it from its starting point?", 'two_legs', 15],
+  ["A dog on a 5 m lead runs round a post twice each second. How fast is it running?", 'round_rate', 20 * Math.PI],
+  ["A hippo of mass 1500 kg slides down a muddy bank at 12° to the horizontal, coefficient of friction 0.1. Find its acceleration.", 'slope_down', 9.8 * (sin(12) - 0.1 * cos(12))],
+  ["Santa's sleigh of mass 500 kg is pulled along level snow by 8 reindeer each pulling with 150 N against a resistance of 200 N. Find its acceleration.", 'both_pull', 2],
+  ["A drone of mass 1.5 kg hovers. What is the total lift from its four rotors, and how much from each?", 'hovers', [14.7, 3.675]],
+  ["A vending machine of mass 300 kg is 1.8 m tall and 0.8 m wide. At what angle will it topple if tilted?", 'goes_over', 23.9625],
+  ["An ant carries a 5 mg crumb up a 30 cm wall in 20 s. What useful power does it develop?", 'raised_work', 7.35e-7],
+  ["A golf ball is hit from the top of a 40 m cliff with speed 25 m/s at 30° above the horizontal. How far from the foot of the cliff does it land?", 'off_a_height', 95.3589],
+  ["A bowling ball of mass 6 kg moving at 4 m/s hits a pin of mass 1.5 kg at rest. The pin moves off at 5 m/s. What is the speed of the ball afterwards?", 'collide', 2.75],
+  ["A magnet of mass 50 g sticks to a vertical fridge door. The magnetic force is 4 N. Find the friction force on it and the least coefficient of friction.", 'on_a_wall', [0.49, 0.1225]],
+  ["A tortoise walks at 0.1 m/s. A hare gives it a 200 m start and runs at 10 m/s. When does the hare catch the tortoise?", 'chase', 200 / 9.9],
+  ["A 0.5 kg book lies on a car dashboard. The car brakes at 6 m/s². What coefficient of friction stops it sliding?", 'floor_grip', 6 / 9.8],
+  ["A catapult stretches 20 cm with a force of 30 N. Find the energy stored.", 'spring_pulled', 3],
+  ["A bee flies 3 m north, 4 m east and then 12 m straight up. How far is it from where it started?", 'three_ways', 13],
+  ["A 2 m long uniform shelf of mass 4 kg is held by brackets at each end. A 3 kg vase stands 0.5 m from the left end. Find the force on each bracket.", 'beam', [41.65, 26.95]],
+  ["A kite of mass 0.4 kg is held at rest by a string at 60° to the horizontal with tension 5 N. Find the horizontal and vertical force of the wind on it.", 'kite_held', [5 * cos(60), 0.4 * 9.8 + 5 * sin(60)]],
+  ["A sprinter pushes back on the blocks with 900 N at 40° to the ground. Her mass is 60 kg. Find her horizontal acceleration.", 'push_off', 15 * cos(40)],
+  ["A mole digs upwards at 2 cm/s from 80 cm under the lawn. When does it reach the surface?", 'steady_pace', 40],
+  ["A tightrope walker of mass 60 kg stands in the middle of a rope 20 m long which sags so each half is at 10° to the horizontal. Find the tension.", 'two_ropes', [(30 * 9.8) / sin(10), (30 * 9.8) / sin(10)]],
+  ["A UFO accelerates straight up at 50 m/s² from rest for 4 s. How high does it get and how fast is it going?", 'rises', [400, 200]],
+  ["A uniform plank AB of length 4 m and mass 20 kg rests on supports at A and B. A boy of mass 40 kg stands 1 m from B. Find the reaction at each support.", 'beam', [196, 392]],
+  ["A uniform beam AB of length 6 m and mass 10 kg rests on supports at A and C, where AC = 4 m. A load of mass 5 kg is placed 2 m from A. Find the reaction at each support.", 'beam', [49, 98]],
+  ["A uniform rod AB, of length 3 m and mass 6 kg, is supported at A and B. A particle of mass 2 kg is attached to the rod at a distance 1 m from A. Find the reactions.", 'beam', [42.4667, 35.9333]],
+  ["A uniform shelf AB of mass 4 kg and length 2 m rests on supports at A and B. A vase of mass 3 kg stands 0.5 m from A. Find the reaction at each support.", 'beam', [41.65, 26.95]],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
-  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['weight_on_spring', 'rests_on'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['weight_on_spring', 'rests_on', 'collide'].includes(setup)), like?.kit3);
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
