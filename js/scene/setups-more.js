@@ -16,6 +16,7 @@ import { BOOK, chaseFrom, letGoFrom } from './setups-book.js';
 import { SEVENTH, meetsFrom, hitsFace, throughHoop, overGap } from './setups-seventh.js';
 import { COMMON, clearsFrom, landsBack, levelFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
+import { SHORT } from './setups-short.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
@@ -229,12 +230,12 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON,
+  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
 export function raceFrom(raw, taker) {
-  const t = raw.toLowerCase(); if (!/\brac(?:e|es|ing)\b/.test(t) || !/(?:by how (?:many seconds|much time|long)|how (?:many seconds|long)(?:[^.]|[.](?=[0-9]))*(?:before|after|ahead|behind|win)|who wins|which wins)/.test(t) || /accelerat|rest\b|relay|lap|stops?|sleeps?|rests\b/.test(t)) return null;
+  const t = raw.toLowerCase(); if (!/\brac(?:e|es|ing)\b/.test(t) || !/(?:by how (?:many seconds|much time|long)|how much (?:longer|sooner|later|earlier|quicker)|how (?:many seconds|long)(?:[^.]|[.](?=[0-9]))*(?:before|after|ahead|behind|win)|who wins|which wins)/.test(t) || /accelerat|rest\b|relay|lap|stops?|sleeps?|rests\b/.test(t)) return null;
   const who = /\b(?:an?|the)\s+([a-z]+(?: [a-z]+)?)\s+and\s+(?:an?|the)\s+([a-z]+(?: [a-z]+)?)\s+(?:have a |are |hold a )?rac/.exec(t); if (!who || who[1] === who[2]) return null; const [, A, B] = who, q = taker(raw), n = (w) => new RegExp(`\\b${w.split(' ').at(-1)}\\b(?:[^.]|[.](?=[0-9])){0,28}$`);
   const starts = q.count('length') === 2 ? q.take('length', /\b(?:has|given|gets|with|gives?)\b(?:[^.]|[.](?=[0-9]))*$/) : 0, d = q.take('length'), ua = q.take('speed', n(A)), ub = q.take('speed', n(B)); let s = starts;
   if (![d, ua, ub, s].every(fin) || q.left() || s >= d) return null;
@@ -259,12 +260,6 @@ export function legsFrom(raw, taker) {
   if (legs.length < 2 || legs[0].do === 'wait' || legs.at(-1).do === 'wait') return null;
   return { setup: 'legs', scene: { course: [wet ? { piece: 'water', is: 'pool', ...(back && legs[0].until.distance > 0 && legs[0].until.distance <= 60 ? { length: legs[0].until.distance } : {}) } : { piece: 'ground', is: /train/.test(who) ? 'railway' : 'road' }], things: [{ id: who, is: who, moves: { speed: legs[0].speed }, story: legs }], asks: [{ q: 'average speed', thing: who, at: 'end' }] } };
 }
-/** a train right through a tunnel, over a bridge or past a platform: its own length on top */
-export function throughFrom(raw, taker) {
-  const t = raw.toLowerCase(), place = (t.match(/\b(tunnel|bridge|platform|station|viaduct)\b/) || [])[1]; if (!place || !/\btrain|\btram\b/.test(t) || !/completely|entirely|right through|wholly|clear|whole train|pass/.test(t) || !/how long|time/.test(t) || /accelerat|from rest|to rest|two trains|another/.test(t)) return null;
-  const q = taker(raw), v = q.take('speed'), a = q.take('length'), b = q.take('length'); if (![v, a, b].every((x) => x > 0) || q.left()) return null;
-  return { setup: 'through', scene: { course: [{ piece: 'ground', is: 'railway' }], set: [{ kind: 'railway' }], things: [{ id: 'train', is: 'train', moves: { speed: v }, story: [{ do: 'drive', accel: 0, until: { distance: a + b } }] }], asks: [{ q: 'time', thing: 'train', at: 'end' }, { q: 'distance', thing: 'train', at: 'end' }] } };
-}
 /** the thinking distance and then the braking: a scene, and how far it goes in all */
 export function stoppingFrom(raw, taker) {
   const t = raw.toLowerCase(); if (!/think|reaction/.test(t) || !/stopping distance|(?:total|whole) distance|how far/.test(t) || /mass|force|wet|friction|\bhits?\b|deer|obstacle|ahead/.test(t)) return null;
@@ -277,7 +272,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;
