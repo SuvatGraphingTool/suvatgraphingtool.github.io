@@ -77,6 +77,18 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
       const step = std({ color: 0x55575c, roughness: 1 }), a = []; for (let i = 0; i < 26; i++) a.push(i / 26); many(new THREE.CylinderGeometry(0.15, 0.15, 0.006, 14), step, a, (q, u, i) => { set(q, i, x - 2 + (cx - x + 1) * u + (i % 2 ? 0.13 : -0.13), 0.004, z + 3 + (-1.8 - z - 3) * u + Math.sin(u * 5) * 0.5, 0.7, 1, 1.25, 0.5); q.castShadow = false; }); }
     return;
   }
+  if (name === 'ice' && /\b(?:lake|pond|loch|river|penguin|polar|arctic|antarctic\w*|dragon|seal|walrus|iceberg|tundra|mammoth)\b/.test(String(plan.words || '').toLowerCase()) && !/\b(?:rink|hockey|puck|curling|skat\w*)\b/.test(String(plan.words || '').toLowerCase())) {
+    // a frozen lake or a sheet of polar ice, not a rink: the ice with its cracks, banks of snow behind, bergs or firs beyond
+    const polar = /penguin|polar|arctic|walrus|seal|iceberg/.test(String(plan.words).toLowerCase()), W = Math.max(fw * 3, 160), k = clamp(dist / 14, 0.7, 5), front = dist + 6, back = -clamp(dist * 0.95, 10, 60);
+    lie(W * 2, front - back * 6, std({ color: 0xf2f6f9, roughness: 1 }), cx, 0.003, (front + back * 6) / 2); lie(W * 2, front - back, new THREE.MeshPhysicalMaterial({ color: 0x9fcbe0, roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1 }), cx, 0.006, (front + back) / 2);
+    const crack = new THREE.MeshBasicMaterial({ color: 0xf8fcfe, transparent: true, opacity: 0.75 }), cr = []; for (let i = 0; i < 34; i++) { let x = cx + R(-1, 1) * (fw + 8 * k), z = R(back * 0.9, dist * 0.45), a = R(0, TAU); for (let j = 0; j < 4; j++) { const l = R(0.5, 1.9) * k; cr.push([x + (Math.cos(a) * l) / 2, z - (Math.sin(a) * l) / 2, l, a]); x += Math.cos(a) * l; z -= Math.sin(a) * l; a += R(-0.6, 0.6); } }
+    many(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), crack, cr, (q, [x, z, l, a], i) => { set(q, i, x, 0.011, z, l, 1, 0.022 * k, a); q.castShadow = false; });
+    const snow = std({ color: 0xffffff, roughness: 1 }), banks = []; for (let i = 0; i < 40; i++) banks.push([cx + R(-1, 1) * W * 0.7, back - R(0, 5) * k, R(2.5, 6) * k, R(0.35, 0.9) * k]);
+    many(new THREE.SphereGeometry(1, 20, 12), snow, banks, (q, [x, z, r, h], i) => set(q, i, x, -0.05, z, r, h, r * 0.6, R(-0.3, 0.3)));
+    if (polar) { const berg = std({ color: 0xdcebf3, roughness: 0.55, flatShading: true }), b = []; for (let i = 0; i < 12; i++) b.push([cx + R(-1, 1) * W * 0.75, back - R(12, 60) * k, R(3, 9) * k, R(2.5, 8) * k]); many(new THREE.IcosahedronGeometry(1, 1), berg, b, (q, [x, z, r, h], i) => set(q, i, x, h * 0.15, z, r, h, r * 0.7, R(0, TAU))); }
+    else { const fir = std({ color: 0x2f5a4c, roughness: 1, flatShading: true }), trunk = std({ color: 0x5a4330, roughness: 1 }), f = []; for (let i = 0; i < 46; i++) f.push([cx + R(-1, 1) * W * 0.7, back - R(5, 26) * k, R(3.2, 6.5) * Math.sqrt(k)]); many(new THREE.CylinderGeometry(0.1, 0.14, 1, 8).translate(0, 0.5, 0), trunk, f, (q, [x, z, h], i) => set(q, i, x, 0, z, h * 0.3, h * 0.3, h * 0.3)); for (let j = 0; j < 3; j++) many(new THREE.ConeGeometry(1, 1, 9).translate(0, 0.5, 0), j === 2 ? snow : fir, f, (q, [x, z, h], i) => set(q, i, x, h * (0.18 + 0.25 * j), z, h * (0.26 - 0.065 * j), h * 0.4, h * (0.26 - 0.065 * j), i)); }
+    return;
+  }
   if (name === 'ice') {
     const curl = plan.things.find((b) => /curling/.test(b.noun || '')), x0 = Math.min(plan.box.xLo, cx - fw / 2) - 22, x1 = Math.max(plan.box.xHi, cx + fw / 2) + 22, W = x1 - x0, mid = (x0 + x1) / 2, back = -clamp(dist * 0.55, 6.5, 13), depth = -back + Math.max(9, dist);
     lie(W, depth, new THREE.MeshPhysicalMaterial({ color: 0xeaf3f8, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1 }), mid, 0.006, back + depth / 2);
