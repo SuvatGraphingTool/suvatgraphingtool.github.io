@@ -34,7 +34,7 @@ export function courseOf(res, words) {
 /** an outline drawn out along z by `d`, no bevel, its middle at z = 0 */
 const bar = (c, pts, d, m) => { const { THREE, P: K } = c, g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return K.mesh(g, m); };
 /** a stick between two points */
-const stick = (c, a, q, r, m) => { const { THREE, P: K } = c, A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), o = K.mesh(new THREE.CylinderGeometry(r, r, Math.max(1e-4, d.length()), 14), m); o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
+export const stick = (c, a, q, r, m) => { const { THREE, P: K } = c, A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), o = K.mesh(new THREE.CylinderGeometry(r, r, Math.max(1e-4, d.length()), 14), m); o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
 
 /* ── a level rod: a hinge on the wall, a cable from its other end back up to the wall ── */
 export function hingedRod({ light = false, words, things = [], v, like, mover, arrowAt, figureOf, makeObjects }) {
