@@ -80,11 +80,17 @@ export function initRecap({ $, setTime, getTime, onOpen, onClose, again, ask, pr
     const table = $('recap-table'), bars = $('recap-bars'), box = $('recap-beat').parentElement, rows = table.querySelectorAll ? [...table.querySelectorAll('tbody tr')] : [];
     bars.style.display = ''; for (const r of rows) r.style.display = '';
     if (!rows.length || !box?.getBoundingClientRect) return;
-    const now = rows.filter((r) => +r.dataset.beat <= at).pop() || rows[0], over = () => now.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom - 4;
+    const now = rows.filter((r) => +r.dataset.beat <= at).pop() || rows[0], over = () => now.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom - (box.scrollHeight > box.clientHeight + 3 ? 22 : 4);
     if (over()) bars.style.display = 'none';
     if (over()) for (const r of rows) if (+r.dataset.beat > at) r.style.display = 'none';
     for (let i = rows.indexOf(now) - 1; i > 0 && over(); i--) rows[i].style.display = 'none';
     if (over()) table.scrollIntoView?.({ block: 'end' });
+    // (the bars say again what the table says, so they go first; what is still too long for the card fades out at its foot)
+    const long = () => box.scrollHeight > box.clientHeight + 3;
+    if (long()) bars.style.display = 'none';
+    // (one row from between is given up if that makes room for all of the rest)
+    { const r = rows.slice(1, rows.indexOf(now)).filter((x) => x.style.display !== 'none').pop(); if (long() && r && rows.length > 3) { r.style.display = 'none'; if (long()) r.style.display = ''; } }
+    box.dataset.more = long() ? 'true' : 'false';
   }
 
   function goTo(i, then) {

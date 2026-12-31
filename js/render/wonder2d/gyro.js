@@ -33,7 +33,7 @@ export function over(g, f, t, S) {
     if (S.flat) L.add(txt, at(0, 0, 0).x, at(0, 2.02, 0).y, o2); else {
       const ax = [e.x - m[0], e.y - m[1], e.z - m[2]], n = Math.hypot(...ax) || 1, [i, j, k] = ax.map((v) => v / n), hl = Math.hypot(i, k) || 1, U = [-k / hl, 0, i / hl], V = [U[1] * k - U[2] * j, U[2] * i - U[0] * k, U[0] * j - U[1] * i], R = 0.375, pts = [];
       for (let u = 0; u <= 24; u++) { const b = 0.35 + (2.45 * u) / 24, cb = -Math.cos(b) * R, sb = Math.sin(b) * R; pts.push(at(m[0] + U[0] * cb + V[0] * sb, m[1] + U[1] * cb + V[1] * sb, m[2] + U[2] * cb + V[2] * sb)); }
-      stroke(g, pts.slice(0, -3), { color: 'rgba(0,0,0,0.45)', width: 8 }); stroke(g, pts.slice(0, -4), { color: P.vel, width: 5 }); const z = pts[24], y0 = pts[19]; S.arrow(g, y0.x, y0.y, z.x, z.y, { color: P.vel, width: 5, head: 15 }); const top = pts.reduce((p, q) => (q.y < p.y ? q : p)); L.add(txt, top.x, top.y - 16, o2);
+      stroke(g, pts.slice(0, -3), { color: 'rgba(0,0,0,0.45)', width: 8 }); stroke(g, pts.slice(0, -4), { color: '#ffc64a', width: 5 }); const z = pts[24], y0 = pts[19]; S.arrow(g, y0.x, y0.y, z.x, z.y, { color: '#ffc64a', width: 5, head: 15 }); const top = pts.reduce((p, q) => (q.y < p.y ? q : p)); L.add(txt, top.x, top.y - 16, o2);
     }
   }
 }

@@ -14,11 +14,13 @@ export function slinky(K) {
   // the tennis ball that can be tied on: felt, a white seam
   const ball = new THREE.Group(), S = 0.034; { ball.add(mesh(new THREE.SphereGeometry(S, 36, 26), K.std({ color: 0xc9dc2e, roughness: 0.95 }))); const seam = []; for (let i = 0; i <= 90; i++) { const a = (i / 90) * 2 * Math.PI, y = 0.62 * Math.sin(2 * a), q = Math.sqrt(1 - y * y); seam.push(new THREE.Vector3(q * Math.cos(a), y, q * Math.sin(a)).multiplyScalar(S + 0.0002)); } ball.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam, true), 120, 0.0012, 6, true), M.white)); const th = mesh(new THREE.CylinderGeometry(0.0014, 0.0014, 0.07, 8), M.white); th.position.y = S + 0.034; ball.add(th); } group.add(ball);
   // the shadow straight under it, that says it is in the air
-  for (const [q, o] of [[0.16, 0.20], [0.12, 0.22], [0.085, 0.26]]) { const d = mesh(new THREE.CircleGeometry(q, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0e12, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), false); d.position.y = 0.003 + 0.0006 * q; group.add(d); }
+  for (const [q, o] of [[0.21, 0.24], [0.16, 0.30], [0.11, 0.36]]) { const d = mesh(new THREE.CircleGeometry(q, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0e12, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), false); d.position.y = 0.003 + 0.0006 * q; group.add(d); }
+  // and the whole of it as it hung before it was let go, left faint in the air
+  const g0 = g.clone(), was = mesh(g0, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.30, depthWrite: false }), false); was.frustumCulled = false; was.receiveShadow = false; group.add(was); let hung = null;
   let grab = [0, 2.3, 0];
 
   function update(f, t, o) {
-    const go = o.armed ? 0 : t; wind(f, go); grab = [0, f.h, 0]; ball.visible = f.tied; ball.position.set(0, f.base - S - 0.068, 0);
+    const go = o.armed ? 0 : t; if (hung !== f) { hung = f; wind(f, 0); g0.attributes.position.copy(g.attributes.position); g0.attributes.position.needsUpdate = true; } was.visible = go > f.wait + 0.25; was.material.opacity = 0.46 * smooth(go, f.wait + 0.25, f.wait + 0.8); wind(f, go); grab = [0, f.h, 0]; ball.visible = f.tied; ball.position.set(0, f.base - S - 0.068, 0);
     // both hands pinch the top coil; let go, they spring apart and stay there, and the eyes go down with the spring
     const open = smooth(go, f.wait - 0.14, f.wait + 0.12), low = smooth(go, f.wait + 0.6, f.tMax), Lp = [0.070, f.h + 0.030, -0.045], Rp = [-0.045, f.h + 0.030, 0.070], Lo = [0.115, f.h + 0.02, -0.125], Ro = [-0.125, f.h + 0.02, 0.115];
     who.pose({ at: [P0[0], HIGH, P0[1]], yaw: YAW, now: o.now, lean: 0.06 + 0.06 * low, look: [0, go < f.wait ? f.h - 0.2 : mix(f.top(go), f.base, 0.4 * low), 0.02],

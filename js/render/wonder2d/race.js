@@ -21,8 +21,9 @@ export function over(g, f, t, S) {
   g.font = `600 13px ${S.FONT}`; g.fillStyle = P.vel; g.fillText('along', bx, y + H - 14); g.fillStyle = '#ffc64a'; g.textAlign = 'right'; g.fillText('turning', bx + bw, y + H - 14); g.restore(); L.reserve({ x, y, w: W, h: H });
   // (a name painted on its own lane, ahead of the thing it names, and a dotted line back to it)
   const paint = (txt, x, y, c, align, size) => { g.save(); g.font = `800 ${size}px ${S.FONT}`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,10,14,0.9)'; g.lineWidth = 5; g.strokeText(txt, x, y); g.fillStyle = c; g.fillText(txt, x, y); g.restore(); };
+  // each named beside itself: at the gate, and while they are still near it
+  if (!S.flat && !phone && !S.done) for (const b of f.lanes) { const p = place(f, b.s(go), b.R), q = at(p[0], p[1], LANE[b.key]); if (q.seen) paint(b.name, q.x - b.R * q.s - 12, q.y, '#ffffff', 'right', 15); }
   if (armed) {
-    if (!S.flat && !phone) f.lanes.forEach((b, i) => { const z = LANE[b.key], u = place(f, 0.34, 0), v = place(f, 0.62 + 0.34 * i, 0), p = at(u[0], u[1], z), q = at(v[0], v[1], z); if (!q.seen) return; g.save(); g.setLineDash([3, 6]); g.lineCap = 'round'; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x - 6, q.y); g.stroke(); g.restore(); paint(b.name, q.x, q.y, '#ffffff', 'left', 15); });
     return;
   }
   // a line across the lanes through the first of them: the other one's nose is on it too
@@ -33,6 +34,6 @@ export function over(g, f, t, S) {
     if (c >= b.T && S.flat) { const r = at(0.45, 1.62 - 0.25 * f.lanes.indexOf(b)); L.add(T`${b.name}  ${num(b.T, 2)} [s]`, r.x, r.y, { color: tie ? gold : '#ffffff', size: phone ? 13 : 16, weight: 800, align: 'center', pri: 9, maxPush: 20 }); }
     else if (c >= b.T) L.add(phone ? T`${num(b.T, 2)} [s]` : `${b.name} ${T`${num(b.T, 2)} [s]`}`, q.x + b.R * q.s + 16, q.y + (b.key === 'marble' ? 6 : b.R * q.s - 6), { color: tie ? gold : '#ffffff', size: phone ? 13 : tie ? 17 : 15, weight: 800, align: 'left', pri: tie ? 9 : 7, maxPush: 44 });
     else if (S.done && !tie) L.add(`${b.name}: ${num(f.L - b.s(f.wait + f.lanes[1].T), 2)} m behind`, S.flat || phone ? q.x : q.x - b.R * q.s - 14, S.flat || phone ? q.y - 16 : at(p[0], p[1] - b.R, LANE[b.key]).y, { color: '#ffffff', size: phone ? 13 : 15, weight: 800, align: S.flat || phone ? 'center' : 'right', pri: 9, maxPush: 90 });
-    else if (b.key === 'marble' && c > 0.15) L.add('marble', q.x, q.y + 2 * b.R * q.s + 24, { color: '#ffffff', size: phone ? 13 : 15, weight: 700, align: 'center', pri: 7, maxPush: 34 });
+    else if ((S.flat || phone) && b.key === 'marble' && c > 0.15) L.add('marble', q.x, q.y + 2 * b.R * q.s + 24, { color: '#ffffff', size: phone ? 13 : 15, weight: 700, align: 'center', pri: 7, maxPush: 34 });
   }
 }

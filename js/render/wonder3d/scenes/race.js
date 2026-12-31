@@ -31,7 +31,7 @@ export function race(K) {
   }
   const camera = (f, t, o) => {
     // from the side and well above, so that no lane hides the next; along with the first two; and at the line, square to it, on the gap they leave
-    const lead = f.lanes[1], th = f.th * Math.PI / 180, lx = o.armed ? 0 : Math.min(0, -(f.L - lead.s(t)) * Math.cos(th)), ly = -lx * Math.tan(th), a = { pos: [-1.05, 2.75, 4.75], at: [-1.62, 0.45, -0.05], fov: 37, reach: 3.4 }, b = { pos: [lx - 0.30, ly + 2.55, 2.75], at: [lx - 0.30, ly + 0.12, -0.10] };
+    const lead = f.lanes[1], th = f.th * Math.PI / 180, lx = o.armed ? 0 : Math.min(0, -(f.L - lead.s(t)) * Math.cos(th)), ly = -lx * Math.tan(th), up = LIFT + f.L * Math.sin(th), a = { pos: [-4.55, up + 2.05, 3.55], at: [-2.15, 0.62 * up + 0.05, -0.10], fov: 37, reach: 3.4 }, b = { pos: [lx - 0.30, ly + 2.55, 2.75], at: [lx - 0.30, ly + 0.12, -0.10] };
     if (o.wide === true || o.armed) return a; const u = smooth(t, f.wait + 0.05 * lead.T, f.wait + 0.62 * lead.T); return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 37, reach: 3.2, focus: mix([-1.4, 0, 0], [lx - 0.3, 0, 0], u) };
   };
   return { group, update, camera, who, grip: () => top, plane: () => ({ p: [0, LIFT, 0.78], n: [0, 0, 1] }) };

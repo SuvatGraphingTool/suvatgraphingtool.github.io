@@ -132,7 +132,7 @@ function rope(k) {
     vals: (t) => [y(t), pull(t), handN(t)],
     beats: [
       { t: 0, h: 'The catch is on', say: `A steel catch holds the piano. The rope ${N ? `goes ${words.toLowerCase()} round the post` : 'runs straight past the post'}, and its end is in your hand.` },
-      { t: free, h: 'Set free', say: `You pull the lever and the piano’s whole weight comes on to the rope.`, eq: M`W = mg = ${n(kg)} × ${n(g)} = ${num(W, 0)} [N]` },
+      { t: free, h: 'Set free', say: `The catch opens and the piano’s whole weight comes on to the rope.`, eq: M`W = mg = ${n(kg)} × ${n(g)} = ${num(W, 0)} [N]` },
       ...(holds ? [{ t: ROPE.ease + ROPE.down / 2, h: 'Down it comes', say: `You let the rope out and the piano comes down as slowly as you like. The rope presses on the post and the post grips it. Every whole turn leaves only one part in ${num(share, 1)} of the pull that came in, and then the next turn does the same to that.` },
         { t: tMax, h: 'In your hand', say: `${words} ${N === 1 ? 'takes' : 'take'} ${M`${num(W, 0)} [N]`} down to ${M`${N1(left)} [N]`}${left < 12 ? `, about the weight of ${left < 1.6 ? 'an apple' : `${num(left, 0)} apples`}` : ''}. The post is doing the rest.`, eq: M`${num(W, 0)}/${num(share, 1)}^${n(N)} = ${N1(left)} [N]` }]
         : [{ t: Math.min(land, tMax), h: 'Too much to hold', say: `To hold it you would have to pull with ${M`${num(left, 0)} [N]`}, and a hand can manage about ${M`${n(grip)} [N]`}. So the rope runs, and the piano is on the mat after ${sec(land - free)}.` }]),
@@ -150,7 +150,7 @@ function rope(k) {
    An egg is thrown at a wall, or at a hanging sheet. Either way it has the same momentum to lose, so force × time is the
    same. The wall takes a few thousandths of a second over it, the sheet a hundred times longer, with a hundredth of the
    force. The film is slowed for the flight and slowed again for the stop: real(t) is the clock on the wall. */
-const EGG = { m: 0.058, breaks: 35, D: 3.15, from: [-1.45, 1.78], at: 1.42, wind: 0.75, slowFly: 5, stopFilm: 2.6, after: 1.6, give: { wall: 0.004, sheet: 0.55 } };
+const EGG = { m: 0.058, breaks: 35, D: 3.15, from: [-1.45, 1.78], at: 1.42, wind: 0.75, slowFly: 5, stopFilm: 2.6, after: 1.6, give: { wall: 0.004, sheet: 0.56 } };
 function egg(k) {
   const g = have(k.g) ? k.g : 9.81, v = pick(k.v, 18), into = pick(k.into, 1) ? 'sheet' : 'wall', { m: kg, breaks, D, from, at, wind, stopFilm } = EGG, s = pick(k.give, EGG.give[into]);
   if (!(g >= 0)) return fail('Give g as a number of metres a second squared.');
@@ -174,8 +174,8 @@ function egg(k) {
     vals: (t) => [kg * (t <= wind ? v : speed(t)), force(t)],
     beats: [
       { t: 0, h: 'Thrown', say: `The egg leaves your hand at ${ms(v, 0)}. All that matters now is its momentum, which something has to take away.`, eq: M`p = mv = ${n(kg, 3)} × ${n(v, 1)} = ${num(kg * v, 2)} [kg m s^-1]` },
-      { t: (t1 + t2) / 2, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The egg arrives with ${M`${num(p, 2)} [kg m s^-1]`} to lose. The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
-      { t: tMax, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, 3)}/${num(stop, stop < 0.01 ? 6 : 4)} = ${num(F, 0)} [N]` },
+      { t: (t1 + t2) / 2, h: into === 'sheet' ? 'Into the sheet' : 'Into the wall', say: into === 'sheet' ? `The egg arrives with ${M`${num(p, 2)} [kg m s^-1]`} to lose${num(p, 2) > num(kg * v, 2) ? ', a little more than it left with, as it has fallen on the way' : ''}. The sheet gives way in front of it, by ${m(s)}, so stopping takes ${M`${ms1(stop)} [ms]`}.` : `The wall does not give at all. The egg has only the few millimetres of its own shell to stop in, so it is over in ${M`${ms1(stop)} [ms]`}.` },
+      { t: tMax, h: whole ? 'Whole' : 'Broken', say: whole ? `Force × time has to come to the same momentum, so a long time means a small force: ${M`${num(F, 0)} [N]`}. A shell takes about ${M`${n(breaks)} [N]`} to break. Against the wall it would have been ${M`${num(Fo, 0)} [N]`}.` : `Force × time has to come to the same momentum, so a short time means a huge force: ${M`${num(F, 0)} [N]`}. A shell breaks at about ${M`${n(breaks)} [N]`}. In the sheet it would have been ${M`${num(Fo, 0)} [N]`}.`, eq: M`F = (mv)/t = ${num(p, stop < 0.01 ? 3 : 2)}/${num(stop, stop < 0.01 ? 5 : 3)} = ${num(F, 0)} [N]` },
     ],
     work: [{ f: M`t = 2s/v`, s: M`2 × ${n(s, 3)}/${num(hit, 1)}`, r: M`${num(stop, stop < 0.01 ? 5 : 3)} [s]` }, { f: M`Ft = mv`, s: M`F × ${num(stop, stop < 0.01 ? 5 : 3)} = ${n(kg, 3)} × ${num(hit, 1)}`, r: M`F = ${num(F, 0)} [N]` }] });
   Object.assign(res.f, { wonder: 'egg', sheet: into === 'sheet', whole, F, Fo, stop, stopo: p / Fo, p, hit, t1, t2, wind, give: s, given, force, real, slow, breaks, from, D, at, dir: th,
@@ -217,7 +217,7 @@ function walk(k) {
 /* ── the drum that won't come: moments ────────────────────────────────────
    A cable drum stands on the floor and the rope comes off the underneath of its middle. It can only turn about the
    point where it touches the floor, so what matters is which side of that point the rope's line passes. */
-const DRUM = { m: 12, F: 20, R: 0.5, r: 0.3, o: -0.3, start: 0.45, room: 0.75, most: 5, after: 0.9, low: 0.95, far: 2 };
+const DRUM = { m: 12, F: 20, R: 0.5, r: 0.3, o: -0.3, start: 0.45, room: 0.75, most: 5, after: 0.9, low: 0.86, far: 2 };
 function drum(k) {
   const { F, R, o, start, room } = DRUM, kg = pick(k.kg, DRUM.m), deg = pick(k.ang, 70), r = pick(k.r, DRUM.r), th = deg * RAD, c = Math.cos(th), s = Math.sin(th);
   if (!(deg >= 5 && deg <= 85)) return fail('Give the rope an angle from 5° to 85° above the floor.');
@@ -440,7 +440,7 @@ function race(k) {
   if (!(g > 0)) return fail('With no gravity nothing rolls: give a value for g.');
   if (!(th >= 2 && th <= 25)) return fail('Tilt the ramp by from 2° to 25°.');
   const pull = g * Math.sin(th * RAD), wait = 0.12, lanes = RACE.lanes.map((b) => { const a = pull / (1 + b.k), T = Math.sqrt((2 * L) / a), v = a * T; return { ...b, a, T, v, turning: b.k / (1 + b.k), s: (t) => { const c = Math.max(0, t - wait); if (c <= T) return (a * c * c) / 2; const stop = (2 * run) / v, q = Math.min(c - T, stop); return L + v * q - (v * q * q) / (2 * stop); }, u: (t) => { const c = t - wait; if (c <= 0) return 0; if (c <= T) return a * c; return Math.max(0, v * (1 - (c - T) / ((2 * run) / v))); } }; });
-  const [mar, ball, , hoop] = lanes, tMax = wait + ball.T + 0.004, clock = (t) => clamp(t - wait, 0, hoop.T), body = (b, i) => ({ key: b.key, name: b.name, second: i > 0, sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: b.s(t) * Math.cos(th * RAD), y: (L - Math.min(b.s(t), L)) * Math.sin(th * RAD) }), vel: (t) => ({ x: b.u(t) * Math.cos(th * RAD), y: -b.u(t) * Math.sin(th * RAD) }), speed: b.u });
+  const [mar, ball, , hoop] = lanes, tMax = wait + ball.T + 0.004, clock = (t) => clamp(t - wait, 0, ball.T), body = (b, i) => ({ key: b.key, name: b.name, second: i > 0, sprite: 'none', t0: wait, tEnd: tMax, pos: (t) => ({ x: b.s(t) * Math.cos(th * RAD), y: (L - Math.min(b.s(t), L)) * Math.sin(th * RAD) }), vel: (t) => ({ x: b.u(t) * Math.cos(th * RAD), y: -b.u(t) * Math.sin(th * RAD) }), speed: b.u });
   const heavy = ball.kg / mar.kg, res = lab({ id: 'race', g, tMax, bodies: lanes.map(body), th,
     scene: { backdrop: 'lab', box: { xLo: -2, xHi: 3, yLo: 0, yHi: 2 }, props: [] },
     title: 'The marble and the bowling ball tie.',

@@ -27,7 +27,7 @@ export const WONDERS = [
     caveat: 'The engine keeps the angular momentum exactly the same throughout, and works out the spin from the spread at every instant.' },
   { id: 'hold-a-piano', wonder: 'rope', about: 'Friction', name: 'Hold up a piano with one hand', sub: 'a rope taken round a post', you: 'Take the piano’s weight',
     claim: 'Three turns, and one hand holds a piano.',
-    note: 'A piano hangs by a rope from the gantry of a harbour warehouse. The rope comes down, goes round an iron post a few times, and the end is in your hand. You pull a lever and the piano is yours to hold. With three turns it pulls on you no harder than a few apples would. It is how one sailor holds a ship against a quay.',
+    note: 'A piano hangs by a rope from the gantry of a harbour warehouse. The rope comes down, goes round an iron post a few times, and the end is in your hand. The catch opens and the piano is yours to hold. With three turns it pulls on you no harder than a few apples would. It is how one sailor holds a ship against a quay.',
     place: 'A harbour warehouse, a piano on a rope, and a post to take it round',
     fields: [{ key: 'turns', label: 'Whole turns round the post' }, { key: 'kg', label: 'The piano’s mass (kg)' }, { key: 'mu', label: 'Friction between rope and post, μ', optional: true, placeholder: '0.3' }], example: { turns: 3, kg: 230, mu: 0.3, g: 9.81 },
     chips: [{ key: 'turns', name: 'Turns round the post', values: [0, 1, 2, 3, 4], words: ['None', '1', '2', '3', '4'] }],
