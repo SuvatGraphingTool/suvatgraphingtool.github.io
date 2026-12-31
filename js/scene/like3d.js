@@ -572,6 +572,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // ── staging the makers: where a crane's mast stands (on the high ground beside its pivot, back from the motion)
   // (someone on a vine or a rope swing hangs from a tree, not from a crane)
   for (const l of links) if ((l.kind === 'string' || l.kind === 'rod') && l.pivot && (/\b(vine|liana|creeper|tarzan|jungle|tree|branch|rope swing|tyre swing)\b/.test(words.toLowerCase()) || (l.L > 2 && l.holds.some((k) => byKey[k]?.family === 'person')))) l.tree = true;
+  for (const l of links) if (l.tree) for (const k of l.holds) if (byKey[k]?.family === 'person') byKey[k].swings = { x: l.pivot[0], y: l.pivot[1] };
   const cranes = links.filter((l) => (l.kind === 'string' || l.kind === 'rod') && l.L > 5 && !l.tree).map((l) => {
     const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1;
     // (the mast stands clear of everything the load swings through, on the high side)

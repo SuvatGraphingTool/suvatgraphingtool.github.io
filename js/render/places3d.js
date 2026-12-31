@@ -15,7 +15,7 @@ export const PLACE = {
 /** which place the words name, or null; g: the question's own gravity */
 /** on: what the ground itself is said to be — a football on a beach is on a beach, whatever its own game is played on */
 export function placeOf(words, { g = 9.8, small = false, on = '' } = {}) {
-  if (on) { const p = placeOf(on, { g }); if (p) return p; if (/\b(?:road|street|lawn|grass|field|park|playground|meadow|snow\w*)\b/.test(on.toLowerCase()) && !/\b(?:playing|games?|football|rugby|hockey) (?:field|pitch|ground)/.test(on.toLowerCase())) { const q = placeOf(words, { g, small }); return ['moon', 'mars', 'garden', 'golf'].includes(q) ? q : null; } }
+  if (on) { const p = placeOf(on, { g }); if (p) return p; if (/\b(?:road|street|lawn|grass|field|park|playground|meadow|snow\w*)\b/.test(on.toLowerCase()) && !/\b(?:playing|games?|football|rugby|hockey) (?:field|pitch|ground)/.test(on.toLowerCase())) { const q = placeOf(words, { g, small }); return ['moon', 'mars', 'garden', 'golf', ...(/lily ?pad/i.test(words) ? ['pond'] : [])].includes(q) ? q : null; } }
   const w = String(words || '').toLowerCase();
   if (/\b(?:asteroids?|satellites?|space ?(?:ship|craft|probe|station|walk|debris)|(?:deep|outer|in) space|meteoroids?|comets?)\b/.test(w) && !/dish|\btv\b|television|the ground|earth|falls?|lands?|crater|moon|lunar|mars|launch|field/.test(w)) return 'space';
   if (/\bmoon\b|\blunar\b/.test(w) || Math.abs(g - 1.62) < 0.07) return 'moon';
@@ -108,6 +108,8 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     lie(W, front + 14 * k, std({ color: 0x2f5f58, roughness: 0.1, metalness: 0.05, envMapIntensity: 1.1 }), cx, 0.004, (front - 14 * k) / 2);
     const leaf = std({ color: 0x4f8d3f, roughness: 0.5, side: THREE.DoubleSide }), shape = (r) => { const g = new THREE.CircleGeometry(r, 40, 0.22, TAU - 0.44); g.rotateX(-Math.PI / 2); return g; }, own = [];
     for (const s of pads) { const L = s.to[0] - s.from[0]; if (!(L > 0) || L > 4) continue; const r = Math.max(L / 2, 0.11), q = mesh(shape(r), leaf, false); q.position.set((s.from[0] + s.to[0]) / 2, 0.012, 0); q.rotation.y = R(0, TAU); q.receiveShadow = true; own.push([q.position.x, r]); c.add(q); }
+    // (one to jump from and one to land on, where the pads are said and not drawn as pieces)
+    if (!own.length && /lily|\bpads?\b/i.test(plan.words || '')) for (const b of plan.things) for (const x of [b.pos(b.t0 || 0).x, b.pos(Number.isFinite(b.tEnd) ? b.tEnd : plan.tMax).x]) { if (own.some(([a]) => Math.abs(a - x) < 0.25)) continue; const q = mesh(shape(0.13), leaf, false); q.position.set(x, 0.012, 0); q.rotation.y = R(0, TAU); q.receiveShadow = true; own.push([x, 0.13]); c.add(q); }
     const rest = []; for (let i = 0; i < 90; i++) { const x = cx + R(-1, 1) * 9 * k, z = R(-9, 2.2) * k, r = R(0.08, 0.2) * Math.sqrt(k); if (Math.abs(z) < 0.35 * k || own.some(([a, b]) => Math.hypot(a - x, z) < b + r + 0.05) || rest.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + r)) continue; rest.push([x, z, r]); }
     many(shape(1), std({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), rest, (q, [x, z, r], i) => { set(q, i, x, 0.009, z, r, 1, r, R(0, TAU)); q.setColorAt(i, col.setHSL(0.27 + R(-0.03, 0.03), 0.42, 0.36 + R(-0.06, 0.08))); });
     // the flowers: two rings of petals round a yellow heart
