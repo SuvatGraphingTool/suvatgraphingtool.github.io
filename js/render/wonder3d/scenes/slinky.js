@@ -27,8 +27,8 @@ export function slinky(K) {
       hand: { L: { at: mix(Lp, Lo, open), dir: mix([-0.55, 0.25, 0.42], [-0.28, 0.75, 0.40], open), pole: [0.9, -0.8, -0.2] }, R: { at: mix(Rp, Ro, open), dir: mix([0.42, 0.25, -0.55], [0.40, 0.75, -0.28], open), pole: [-0.9, -0.8, -0.2] } }, feet: { L: [0.11, 0, 0.03, 0.15], R: [-0.11, 0, -0.03, -0.15] } });
   }
   const camera = (f, t, o) => {
-    const a = { pos: [1.35, 1.62, 4.10], at: [0.12, 1.78, -0.05], fov: 37, reach: 2.4 }, b = { pos: [1.20, f.base + 0.85, 4.35], at: [0.12, f.base + 0.27, -0.02], fov: 38, reach: 2.2 };
-    if (o.wide === true || o.armed) return a; const u = smooth(t, f.wait + 0.7, f.tMax - 0.6) * 0.8; return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 36 + 3.5 * u, reach: 2.4 };
+    const a = { pos: [1.35, 1.62, 4.45], at: [0.12, 1.49, -0.05], fov: 40, reach: 2.4 }, b = { pos: [1.20, f.base + 0.85, 4.35], at: [0.12, f.base + 0.27, -0.02], fov: 38, reach: 2.2 };
+    if (o.wide === true || o.armed) return a; const u = smooth(t, f.wait + 0.7, f.tMax - 0.6) * 0.8; return { pos: mix(a.pos, b.pos, u), at: mix(a.at, b.at, u), fov: 40 - 1.5 * u, reach: 2.4 };
   };
   return { group, update, camera, who, grip: () => ({ x: grab[0], y: grab[1], z: grab[2] }), plane: () => ({ p: [0, 0, 0], n: [0, 0, 1] }) };
 }

@@ -1227,7 +1227,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .recap-scroll[data-more='true'] { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
 .recap-card .done-back { position: absolute; top: var(--sp-3); left: auto; right: var(--sp-3); }
 [dir='rtl'] .recap-card .done-back { right: auto; left: var(--sp-3); }
-.recap-table .m { white-space: nowrap; }
+.recap-table .m, .recap-say .m { white-space: nowrap; }
 .recap-card .done-eyebrow { margin: 0; padding-inline-end: var(--sp-10); }
 .recap-h { font-size: var(--fs-xl); line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
 .recap-dots { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; }

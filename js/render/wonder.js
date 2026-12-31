@@ -99,7 +99,7 @@ const said = (c, i) => c.words?.[i] || (c.unit === '°' ? T`${num(c.values[i], 1
 export function render(canvas, cam, o) {
   const { traj: f, t: tRaw, fired = true } = o; if (!f?.wonder) return null;
   // (while it is gone back over, beside or under the words, the choices wait, and what the words' own bars say is not said twice in a small picture)
-  const { ctx: g, w, h } = fitCanvas(canvas), telling = canvas.closest?.('.canvas-wrap')?.dataset.recap === 'on', card = w < 520 ? rig.card && !telling : !telling || w > 640, P = palette(), L = labels(), kept = [], keep = L.reserve, phone = w < 520, armed = pending(); L.reserve = (b) => { kept.push(b); keep(b); };
+  const { ctx: g, w, h } = fitCanvas(canvas), telling = canvas.closest?.('.canvas-wrap')?.dataset.recap === 'on', card = w < 520 ? rig.card && !telling : !telling || w > 900, P = palette(), L = labels(), kept = [], keep = L.reserve, phone = w < 520, armed = pending(); L.reserve = (b) => { kept.push(b); keep(b); };
   const t = fired && !armed ? clamp(tRaw, 0, f.tMax) : 0, done = fired && !armed && t >= f.tMax - 1e-9, since = done && rig.phase === 'done' ? (now() - rig.at) / 1000 : done ? 9 : 0;
   const HUD = hudBoxes(w, phone ? 2 : Math.min(3, f.units.length)); for (const b of HUD) L.reserve(b);
   let D = null;
@@ -173,7 +173,7 @@ export function render(canvas, cam, o) {
     say(`${C ? `${C.hint}, ` : ''}${C?.letGo ? 'and let go' : phone ? 'then tap to start' : 'then click to start'}`, y0 + dy, 14, 600, '#e6e6ea', 9);
   } else if (rig.drag && C?.say) say(C.say(f), y0, phone ? 16 : 19, 800);
   // (the card has it as its heading, once the card is open)
-  if (done && since > 0.15 && !(telling && card)) say(f.title, y0, phone ? 17 : 22, 800, '#ffe08a');
+  if (done && since > 0.15 && !(telling && !phone)) say(f.title, y0, phone ? 17 : 22, 800, '#ffe08a');
   if (coming()) say('Setting up the 3D…', h - 40, 14, 600);
   void dark; L.draw(g, w, h); unview(g); return null;
 }

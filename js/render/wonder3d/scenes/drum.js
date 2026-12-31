@@ -14,9 +14,9 @@ export function drum(K) {
   const was = mesh(new THREE.TorusGeometry(0.485, 0.012, 10, 80), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false }), false); was.receiveShadow = false; group.add(was);
   let grab = [0.5, 1, 0];
   function update(f, t, o) {
-    wind(f.r); const go = o.armed ? 0 : t, cx = f.cx(go), H = f.hand(go), H0 = f.hand(0), end = f.hand(f.end), pull = f.pull(go) / f.F, ease = smooth(go, f.end, f.end + 0.5); grab = [H[0], H[1], 0];
+    wind(f.r); const go = o.armed ? 0 : t, cx = f.cx(go), H = f.hand(go), H0 = f.hand(0), end = f.hand(f.end), pull = go > f.end ? 0.85 : f.pull(go) / f.F, ease = smooth(go, f.end, f.end + 0.5); grab = [H[0], H[1], 0];
     const thump = f.hits && go > f.end ? 0.012 * Math.exp(-(go - f.end) * 9) * Math.sin((go - f.end) * 40) : 0; roll.position.set(cx + thump, f.R, 0); roll.rotation.z = -f.x(go) / f.R; chocks[0].position.x = f.o + f.room; chocks[1].position.x = f.o - f.room;
-    put(line, [...f.leaves(go), 0], [H[0] + Math.cos(f.th) * 0.05, H[1] + Math.sin(f.th) * 0.05, 0]); line.material.map.offset.y = 0; was.position.set(f.o, f.R, -0.30); was.visible = Math.abs(f.x(go)) > 0.06;
+    put(line, [...f.leaves(go), 0], [H[0] + Math.cos(f.th) * 0.05, H[1] + Math.sin(f.th) * 0.05, 0]); line.material.map.offset.y = 0; was.position.set(f.o, f.R, -0.30); was.visible = false;
     const D = [Math.cos(f.th), Math.sin(f.th)], G2 = [H[0] - D[0] * 0.17, H[1] - D[1] * 0.17, 0], steep = clamp((f.ang - 30) / 40, 0, 1);
     // they step along with it, one foot and then the other
     const all = end[0] - H0[0], p = Math.abs(all) > 1e-3 ? clamp((H[0] - H0[0]) / all, 0, 1) : 0, off = mix([0.46], [0.45], steep)[0], X0 = H0[0] + off, X = H[0] + off, fl = smooth(p, 0.05, 0.55), fr = smooth(p, 0.5, 0.98), up = (u) => Math.sin(Math.PI * u) * 0.06 * Math.min(1, Math.abs(all) * 3);
