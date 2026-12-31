@@ -813,7 +813,8 @@ export function sceneLike(result, { title = '' } = {}) {
     if (skiing) {
       // (smoothly: where it will be a little later counts as much as where it is, so the camera leads)
       const q = skiing.pos(Math.min(t, run.end)), q2 = skiing.pos(Math.min(t + 0.4, run.end)), cx = (q.x + q2.x) / 2, cy = (q.y + q2.y) / 2;
-      B = { ...F, x0: cx - 8.5, x1: cx + 8.5, y0: cy - 3.4, y1: cy + 5.6 };   // (the run low in the picture: the forest and the peaks over it, not an empty slope under it)
+      const near = !skiing.segs.some((sg) => sg.kind === 'fly') && box.xHi - box.xLo < 26 ? 0.62 : 1;   // (on a short slope, with no jump to come: closer in, so her forces can be read)
+      B = { ...F, x0: cx - 8.5 * near, x1: cx + 8.5 * near, y0: cy - 3.4 * near, y1: cy + 5.6 * near };   // (the run low in the picture: the forest and the peaks over it, not an empty slope under it)
       // (and drawn back as she flies, so the lip she left stays in the picture with her, and the landing joins them)
       const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0);
       if (!fs || t >= fs.t0) { B.x0 = Math.min(B.x0, lip.x - 3); B.x1 = Math.max(B.x1, q2.x + 4); B.y0 = Math.min(B.y0, q2.y - 3); B.y1 = Math.max(B.y1, lip.y + 4); }
@@ -844,8 +845,8 @@ export function sceneLike(result, { title = '' } = {}) {
   const onSlope = (b) => shapes.some((s) => (s.piece === 'ramp' || s.piece === 'slope') && s.to && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) < SHORT && [0, 0.15, 0.4, 0.7].some((u) => { const p = b.pos(b.t0 + (tMax - b.t0) * u), w = (p.x - s.from[0]) / ((s.to[0] - s.from[0]) || 1); return w >= -0.02 && w <= 1.02 && Math.abs(p.y - (s.from[1] + w * (s.to[1] - s.from[1]))) < 0.05; }));
   const wellW = shapes.find((s) => s.piece === 'well')?.width;
   for (const b of bodies) if (b.ballR) {
-    const want = frameH * (wellW ? 0.03 : onSlope(b) ? 0.036 : 0.02);   // (a stone down a well a little larger: it is seen against the shaft)
-    let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? 8 : 4));
+    const want = frameH * (wellW ? 0.03 : onSlope(b) ? 0.036 : bodies.length === 1 && !b.flight && bw > 2 && kind !== 'track' ? 0.045 : 0.02);   // (a stone down a well a little larger: it is seen against the shaft)
+    let r = b.family === 'bob' ? b.ballR : clamp(want, b.ballR, b.ballR * (b === bodies[0] ? (bodies.length === 1 && !b.flight && b.ballR < 0.02 ? 14 : 8) : 4));
     if (wellW) r = Math.min(r, wellW * 0.3, 0.09);   // (a stone in the hand is fist-sized: no bigger than his head)
     if (kind === 'track' && !onSlope(b)) r = Math.min(r, 0.16);
     if (cliffCar) r = Math.min(r, b.ballR * 1.25);   // (the frame opens close on the car: a ball by it its own size, near enough — not a football as big as the driver)
@@ -856,14 +857,16 @@ export function sceneLike(result, { title = '' } = {}) {
   // (one on the runway is an airliner at its own size, 37.6 m long, its name over its fin)
   if (grounded) { const light = /propell?er|light|cessna|prop\b|small|glider|trainer/.test(grounded.noun.toLowerCase()); grounded.size = light ? { lift: 3.2, r: 5, top: 3 } : { lift: 7, r: 19, top: 12.5 }; grounded.airliner = true; grounded.light = light; }
   // (in a long run what is far off is drawn larger than life, to three times, and comes down to its own size as the frame draws in)
-  if (running) for (const b of bodies) if (['object', 'creature', 'person'].includes(b.family) && !b.rider) { const long = b.family === 'creature' ? (creatureOf(b.noun) || creatureOf('goat')).long : 9, wee = long < 0.7, len = wee ? long : Math.max(0.4, b.family === 'person' ? 1.2 : (b.obj ? b.obj.size[0] : (b.size?.r || 0.6) * 1.4)); b.vscale = 1; b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * (long < 0.2 ? 0.06 : 0.075)) / len, 1, wee ? 14 : 3); }; }
+  if (running) for (const b of bodies) if (['object', 'creature', 'person'].includes(b.family) && !b.rider) { const long = b.family === 'creature' ? (creatureOf(b.noun) || creatureOf('goat')).long : b.family === 'object' && b.obj?.size[0] < 0.7 ? b.obj.size[0] : 9, wee = long < 0.7,   /* (a puck, a curling stone, a toy car: small enough to be lost on a long run) */ len = wee ? long : Math.max(0.4, b.family === 'person' ? 1.2 : (b.obj ? b.obj.size[0] : (b.size?.r || 0.6) * 1.4)); b.vscale = 1; b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * (b.family === 'object' ? 0.075 : long < 0.2 ? 0.06 : 0.075)) / len, 1, wee ? (b.family === 'object' ? 45 : 14) : 3); }; }
   // (cars a long way apart on one road: larger than life while the frame is wide, their own size once they are close)
   if (running) for (const b of bodies) if (['car', 'lorry', 'bus', 'motorbike'].includes(b.family) && bodies.length > 1 && !b.rides) { const long = 2 * (b.size?.r || 2.3); b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * 0.085) / long, 1, 3); }; }
   const sub = bodies[0];
+  // (a motorbike over a canyon, seen whole: it grows to be seen as it goes out over the gap)
+  for (const b of bodies) if (b.family === 'motorbike' && b.flight && !b.vscaleAt && bodies.length === 1) { const f0 = b.segs?.find((sg) => sg.kind === 'fly')?.t0 ?? b.t0 ?? 0, k = clamp((frameH * 0.12) / 2.1, 1, 3.2); if (k > 1.05) b.vscaleAt = (t) => { const q = clamp((t - f0) / 0.5, 0, 1); return 1 + (k - 1) * q * q * (3 - 2 * q); }; }
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   // (an ordinary thing out in the open, seen from far off, is drawn larger than life as far as it must be to be seen; in a room it is its own size, near enough)
-  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? 0.075 : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? (/^flying/.test(String(b.bird || '')) ? 0.2 : 0.14) : onSlope(b) ? 0.13 : b.flight ? 0.09 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : big < 0.12 ? 3.2 : big < 0.22 ? 2.4 : 1.7) : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
+  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? (bodies.length === 1 && !b.flight && big < 0.3 && bw > 4 ? 0.13 : 0.075) : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? (/^flying/.test(String(b.bird || '')) ? 0.2 : 0.14) : onSlope(b) ? 0.13 : b.flight ? 0.09 : bodies.length === 1 && (big < 0.7 || spot === 'space') ? 0.15 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : bodies.length === 1 && !b.flight && big < 0.3 && bw > 4 ? 7 : big < 0.12 ? 3.2 : big < 0.22 ? 2.4 : 1.7) : big < 0.02 || (bodies.length === 1 && !b.flight && !onSlope(b) && big < 0.12) ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
   // (a block on its own: never under a sixteenth of the picture's height)
   if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * (onSlope(sub) ? 0.065 : 0.05)) / sub.side, 1, onSlope(sub) ? (indoor ? 1.5 : 3) : 1.8);   /* (big enough to read, never a crate wider than the slope's own track) */ sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
@@ -1009,7 +1012,7 @@ export function sceneLike(result, { title = '' } = {}) {
       // and the far end is still there)
       fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
       arrows: { max: 0.16, label: true }, ...(forces ? { forces } : {}),
-      ink: { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
+      ink: spot === 'space' ? { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } : { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
       follow: [subject],
       ...(indoor ? { room: plan.room } : {}),
       plan,

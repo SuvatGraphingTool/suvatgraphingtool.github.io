@@ -103,3 +103,19 @@ export function ijMoves({ v, like, mover, arrowAt }) {
     marks: () => [{ x: 2.5, y: 0.09, z: 1.78, label: 'i', small: true, bare: true }, { x: -2.52, y: 0.09, z: -1.7, label: 'j', small: true, bare: true }],
   });
 }
+
+/* ── a hatch in a loft floor, hinged at one side, somebody under it holding its edge up ── */
+export function hatchHeld({ v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const W = v('W'), P = v('P'), L0 = v('L'), X0 = v('X'); if (![W, P].every(fin)) return null; const L = Math.min(1.5, Math.max(0.7, L0 || 0.9)), y = 2.16, big = Math.max(W, P), len = (f) => 0.25 + (0.45 * f) / big;
+  return like('hatch-held', 4, [mover('A', '', 4, () => ({ x: L / 2, y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.3, top: 0.1 } })], {
+    backdrop: 'room', mood: 'day', ruler: false, room: { home: 'hall', x0: -2.6, x1: L + 2.4, back: -1.7, front: 4, h: 4.6, stand: null }, box: { xLo: -0.9, xHi: L + 1.1, yLo: 0, yHi: 3.2 }, cam: { fit: true, frame: 1.05, yaw: 18, pitch: 3, fov: 38, lookY: 0.55, lim: 40 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), oak = K.M.oak, D = 0.8, slab = (x0, x1, z0, z1) => { const q = K.rounded(x1 - x0, 0.14, z1 - z0, 0.01, K.matt(0xefe9dc)), f = K.rounded(x1 - x0, 0.03, z1 - z0, 0.008, oak); q.position.set((x0 + x1) / 2, y - 0.05, (z0 + z1) / 2); f.position.set((x0 + x1) / 2, y + 0.035, (z0 + z1) / 2); c.add(q, f); };
+      slab(-2.4, -0.02, -1.65, 0.7); slab(L + 0.03, L + 2.2, -1.65, 0.7); slab(-0.02, L + 0.03, -1.65, -D / 2 - 0.02);
+      const flap = K.rounded(L, 0.045, D, 0.01, K.M.darkWood); flap.position.set(L / 2, y, 0); c.add(flap); for (const z of [-0.26, 0.26]) { const h = K.mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 16).rotateX(Math.PI / 2), K.M.brass); h.position.set(0, y - 0.03, z); c.add(h); }
+      const p = figureOf(c, O, 'person'); p.o.position.set(L - 0.1, 0, 0); c.add(p.o); c.live((t, d, now) => p.live({ act: 'stand', now, pose: { sN: 3.06, sF: 3.0, eN: 0.1, eF: 0.14, aN: 0.06, aF: 0.06, hN: 0.05, hF: -0.05, kN: 0.06, kF: 0.04, lean: 0, head: 0.2 } }));
+    },
+    forces: () => [arrowAt(L - 0.03, y + 0.05, 0, 1, len(P), said('P', P, 'N'), { z: 0.42 }), arrowAt(L / 2, y - 0.03, 0, -1, len(W), only(W, 'N'), { z: 0.42 }), ...(fin(X0) ? [arrowAt(0, y + 0.05, 0, 1, len(X0), only(X0, 'N'), { z: 0.42 })] : [])],
+    marks: () => [{ x: 0, y: y - 0.05, z: 0.42, label: 'hinge', small: true }, ...(L0 > 0 ? [{ x: L * 0.55, y: y + 0.12, z: 0.42, label: only(L0, 'm'), small: true, bare: true }] : [])],
+  });
+}

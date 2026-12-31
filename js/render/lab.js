@@ -495,10 +495,11 @@ function overlay3(g, f, t, D, P, L, o) {
     if (b.sprite === 'ship' || b.sprite === 'mass' || b.noPath) continue;
     const t1 = Math.min(t, b.tEnd), up = BALLS.has(b.sprite) ? D.sizeOf(b).lift : 0, pts = [];
     if (t1 <= b.t0) continue;
-    for (let i = 0; i <= 60; i++) { const tq = b.t0 + ((t1 - b.t0) * i) / 60, q = b.pos(tq); pts.push(at(q.x, q.y + up, zOf(b, tq))); }
+    const p0 = b.pos(b.t0), z0 = zOf(b, b.t0); let flat = true;
+    for (let i = 0; i <= 60; i++) { const tq = b.t0 + ((t1 - b.t0) * i) / 60, q = b.pos(tq), z = zOf(b, tq); if (Math.abs(q.y - p0.y) > 1e-6 || Math.abs(z - z0) > 1e-6) flat = false; pts.push(at(q.x, q.y + up, z)); }
     // along a line it is dashed (it is all across); a path that rises and falls is solid (rule 2)
-    run(pts, { color: hue(b), width: 2.6, dash: (CARS[b.sprite] && !b.ay) || b.line ? [6, 4] : null });
-    if (CARS[b.sprite] || b.line) continue;
+    run(pts, { color: hue(b), width: 2.6, dash: (CARS[b.sprite] && !b.ay) || b.line || flat ? [6, 4] : null });
+    if (CARS[b.sprite] || b.line || flat) continue;
     const dtS = f.tMax / 10;
     for (let i = 1; i * dtS < t1 - 1e-9; i++) { if (i * dtS <= b.t0) continue; const q = b.pos(i * dtS), a = at(q.x, q.y + up, zOf(b, i * dtS)); if (!a.seen) continue; g.fillStyle = withAlpha(hue(b), 0.75); g.beginPath(); g.arc(a.x, a.y, 3.4, 0, TAU); g.fill(); }
   }
