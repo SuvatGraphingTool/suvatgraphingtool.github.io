@@ -129,9 +129,9 @@ export const DEMOS = {
       asks: [{ q: 'tension', thing: 'lift' }, { q: 'height', thing: 'lift', at: 'end' }] },
   },
   'bridge-boat': {
-    title: 'A stone dropped from a bridge onto a passing boat',
-    prompt: 'A stone is dropped from a bridge 45 m above a river just as a boat moving at 5 m/s passes under it. How far has the boat gone when the stone hits the water?',
-    scene: { course: [{ piece: 'cliff', height: 45, is: 'bridge' }, { piece: 'water', is: 'river' }], things: [{ id: 'stone', is: 'stone', start: { at: 'cliff.edge' } }, { id: 'boat', is: 'boat', start: { at: 'cliff.foot' }, moves: { speed: 5 } }],
+    title: 'A stone dropped from a bridge onto a boat',
+    prompt: 'A boat 15 m from a bridge is heading towards it at 5 m/s when a stone is dropped from the bridge, 45 m above the river. Where is the boat when the stone hits the water?',
+    scene: { course: [{ piece: 'cliff', height: 45, is: 'bridge' }, { piece: 'water', is: 'river' }], things: [{ id: 'stone', is: 'stone', start: { at: 'cliff.edge' } }, { id: 'boat', is: 'boat', start: { at: 'cliff.foot', along: 15 }, moves: { speed: 5, dir: 'left' } }],
       asks: [{ q: 'time', thing: 'stone', at: 'lands' }, { q: 'distance', thing: 'boat', at: 'lands', of: 'stone', from: 'start' }] },
   },
   'bike-river': {
