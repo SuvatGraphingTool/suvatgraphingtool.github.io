@@ -110,7 +110,7 @@ const UNITS = [
   [/^(?:rpm\b|rev(?:olution)?s?\s*(?:per|\/|a)\s*min)/, 'rpm', 1], [/^rev(?:olution)?s?\s*(?:per|\/|a)\s*s/, 'rpm', 60],
   [/^rad(?:ians?)?\s*(?:\/\s*s|s\s*⁻¹|per second)/, 'omega', 1], [/^(?:N\s*\/\s*m|N\s*m\s*(?:\^?[-−]1|⁻¹))/, 'stiff', 1], [/^N\s*\/\s*kg/, 'acc', 1],
   [/^(?:kg|kilograms?)\s*(?:\/\s*m|m\s*(?:\^?[-−]|⁻)|per cubic)/, 'density', 1], [/^(?:Pa|pascals?)\b/, 'pressure', 1], [/^kPa\b/, 'pressure', 1000], [/^(?:m²|m\^2|square met)/, 'area', 1], [/^cm²|^cm\^2/, 'area', 1e-4], [/^(?:Hz|hertz)\b/, 'freq', 1], [/^kJ\b/, 'energy', 1000],
-  [/^(?:kg|kilograms?)\b/, 'mass', 1], [/^(?:tonnes?|t)\b/, 'mass', 1000], [/^(?:grams?|g)\b/, 'mass', 0.001], [/^(?:kN)\b/, 'force', 1000], [/^(?:N|newtons?)\b/, 'force', 1],
+  [/^(?:kg|kilograms?)\b/, 'mass', 1], [/^(?:tonnes?|t)\b/, 'mass', 1000], [/^(?:grams?|g)\b/, 'mass', 0.001], [/^(?:N\s*s|newton[- ]seconds?)\b/, 'impulse', 1], [/^(?:kN)\b/, 'force', 1000], [/^(?:N|newtons?)\b/, 'force', 1],
   [/^(?:kW)\b/, 'power', 1000], [/^(?:W|watts?)\b/, 'power', 1], [/^(?:J|joules?)\b/, 'energy', 1], [/^(?:°|degrees?|deg)/, 'angle', 1],
   [/^(?:cm|centimetres?)\b/, 'length', 0.01], [/^(?:mm)\b/, 'length', 0.001], [/^(?:km)\b/, 'length', 1000], [/^(?:m|metres?|meters?)\b/, 'length', 1], [/^(?:s|secs?|seconds?)\b/, 'time', 1], [/^(?:min|minutes?)\b/, 'time', 60],
 ];

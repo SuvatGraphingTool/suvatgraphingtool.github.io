@@ -24,10 +24,10 @@ const RUB = (n) => E('F = mu N', ['F', 'mu', 'N'], (q) => q.F - q.mu * q.N, n);
 /** the last word of what the question is about: "a shopping trolley of mass 30 kg" → "shopping trolley" */
 const PLAINLY = /^(?:force|mass|resistance|speed|coefficient|angle|slope|road|hill|ground|surface|total|rough|smooth|horizontal|constant|plane|table|floor|rest)$/;
 export function bodyIn(t, dflt = 'block') {
-  const M = /\b(?:an?|the|one|her|his)\s+((?:[a-z-]+\s+){0,3}?[a-z-]+)(?:\s+(?:and|with)\s+[a-z ]{0,24}?)?,?\s+(?:of|has|with|whose|which has)\s+(?:an?\s+)?(?:total\s+|combined\s+)?(?:mass|weight)\b/.exec(t) || /\b(?:an?|the)\s+(?:[\d.,]+\s*(?:kg|g|tonnes?)\s+)((?:[a-z-]+\s+)?[a-z-]+)\b/.exec(t) || /^\s*(?:an?|the)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\s+(?:is|slides?|rolls?|rests?|sits?|falls?|goes|moves|travels?|brakes?|orbits?|swings?|slips|stands?)\b/.exec(t);
+  const M = /\b(?:an?|the|one|her|his)\s+((?:[a-z-]+\s+){0,3}?[a-z-]+)(?:\s+(?:and|with)\s+[a-z ]{0,24}?)?,?\s+(?:of|has|with|whose|which has)\s+(?:an?\s+)?(?:total\s+|combined\s+)?(?:mass|weight)\b/.exec(t) || /\b(?:an?|the)\s+(?:[\d.,]+\s*(?:kg|g|tonnes?)\s+)((?:[a-z-]+\s+)?[a-z-]+)\b/.exec(t) || /^\s*(?:an?|the)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\s+(?:is|slides?|rolls?|rests?|sits?|falls?|goes|moves|travels?|brakes?|orbits?|swings?|slips|stands?|accelerates|decelerates|slows|speeds|starts|passes|sets|jumps?|leaps?|hops?)\b/.exec(t);
   // (somebody by their own name: Tarzan, Asha)
   if (!M && /^\s*(?!an?\b|the\b|two\b|find\b|calculate\b)[a-z]+ (?:swings|slides|jumps|runs|skis|falls|drops|walks|sits|stands|climbs|lands|is)\b/.test(t)) return 'person';
-  const w = M ? M[1].replace(/ driver$/, '').replace(/\b(?:small|large|heavy|light|loaded|empty|uniform|smooth|rough|total|toy(?= [a-z]+ [a-z]+))\s+/g, '').replace(/^(?:an?|the)\s+/, '').trim() : ''; return !w || PLAINLY.test(w.split(' ').at(-1)) ? dflt : w;
+  const w = M ? M[1].replace(/ driver$/, '').replace(/\b(?:small|large|heavy|light|loaded|empty|uniform|smooth|rough|total|toy(?= [a-z]+ [a-z]+))\s+/g, '').replace(/^(?:an?|the)\s+/, '').trim() : ''; if (/^(?:pendulum )?bob$|^pendulum$/.test(w)) return 'ball'; return !w || PLAINLY.test(w.split(' ').at(-1)) ? dflt : w;
 }
 
 /** the speeds: from rest, from A to B, A at first, B at the end */
@@ -45,7 +45,7 @@ function speeds(q, t) {
 function forces(q, t) {
   const o = {}; let n; const AGAINST = /resist|friction|drag|retard|oppos|brak/, WITH = /push|pull|driv|thrust|tow|tension|upthrust|lift force|engine|tractive|propel|forward|force|resultant/;
   while ((n = q.next('force'))) {
-    const near = n.pre.split(/[.;]/).at(-1), i = Math.max(...[...near.matchAll(new RegExp(AGAINST, 'g'))].map((m) => m.index), -1), j = Math.max(...[...near.matchAll(new RegExp(WITH, 'g'))].map((m) => m.index), -1), post = n.post.split(/[.;,]/)[0];
+    const near = n.pre.split(/[.;]/).at(-1).replace(/\b(?:(?:is|are|can be|may be) (?:modelled as|taken as|taken to be|assumed to be|equal to)?|has|of) ?(?:an? )?(?:constant |total |single |steady )*(?:force )?(?:of )?(?:magnitude )?$/, ''), i = Math.max(...[...near.matchAll(new RegExp(AGAINST, 'g'))].map((m) => m.index), -1), j = Math.max(...[...near.matchAll(new RegExp(WITH, 'g'))].map((m) => m.index), -1), post = n.post.split(/[.;,]/)[0];
     const k = (AGAINST.test(near.slice(-34)) && i >= j - 26) || (j < 0 && AGAINST.test(post)) || (i > j) ? (/friction/.test(near.slice(-34)) && !/resist/.test(near.slice(-34)) ? 'F' : 'R') : j >= 0 || WITH.test(post) ? 'P' : null; if (!k || o[k] !== undefined) return null; o[k] = n.v;
   } return o;
 }
@@ -95,7 +95,7 @@ export const LINES = {
 
   downward: { what: 'a mass m going down: a force P up on it (tension, upthrust) and a resistance R up, its weight W down; acceleration a downwards, from speed u to v in a distance s and a time t', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], W: ['N', 'weight'], P: ['N', 'force upwards'], R: ['N', 'resistance'], ...MOVES, a: ['m s^-2', 'acceleration downwards'] }, eqs: [
     E('W = mg', ['W', 'm', 'g'], (q) => q.W - q.m * q.g, 'its weight'), E('W - P - R = ma', ['W', 'P', 'R', 'm', 'a'], (q) => q.W - q.P - q.R - q.m * q.a, 'downwards'), ...FIVE],
-  has: /\b(?:lowered|lowers|falls?|falling|descend\w*|sinks?|sinking)\b/, not: new RegExp(`${BUSY.source.replace('|string|rope|cable|chain', '')}|slope|hill|incline|°|\\bup(?:wards)?\\b|\\blift\\b(?! force)|elevator|thrown|projected|off a|table|passenger|stands|terminal|steady speed under|parachut|bounc|jumps?`), read: ({ q, t, ask }) =>
+  has: /\b(?:lowered|lowers|falls?|falling|descend\w*|sinks?|sinking)\b/, not: new RegExp(`${BUSY.source.replace('|string|rope|cable|chain', '')}|slope|hill|incline|°|\\bup(?:wards)?\\b|\\blift\\b(?! force)|elevator|thrown|projected|off a|table|passenger|stands|terminal|steady speed under|parachute (?:opens|is|then)|opens (?:his|her|the|their|a) parachute|bounc|jumps?`), read: ({ q, t, ask }) =>
     (/force|tension|upthrust|resist/.test(t) ? put(q, t, ask, { letters: LINES.downward.letters, on: 'air', dflt: 'crate', arrows: (g) => [F('A', 'W', 'down'), ...(g.zero.includes('P') ? [] : [F('A', 'P', 'up')]), ...(g.zero.includes('R') ? [] : [F('A', 'R', 'up')]), ...(near0(g.a) ? [] : [F('A', 'a', 'down', 'acceleration')])] }) : null) },
 
   level: { what: 'a mass m on the level: a force P forwards, resistance R and friction F = mu N against it; acceleration a (negative when it slows), from speed u to v in a distance s and a time t', letters: LINE, eqs: [
