@@ -112,7 +112,7 @@ const FIRST_STAGES = { ...PAPER_STAGES, pass_by: passesBy, table_time: overTable
 export function sketchLike(res, { title = '', text = '' } = {}) {
   if (!res?.ok || !res.sketch || !(res.things || []).length) return null;
   // ("they stick together": no stick)
-  const words = spelt(`${title} ${text}`).toLowerCase().replace(/\bstick(s|ing)?(?= (?:together|to\b))/g, 'join$1'), things = [...res.things];
+  const words = spelt(`${title} ${text}`).toLowerCase().replace(/\bstick(s|ing)?(?= (?:together|to\b))/g, 'join$1').replace(/^(?=[^]*\btugs?\b)([^]*?)\b(?:oil |super)?tanker\b/, '$1ship'), things = [...res.things];
   const v = (sym, of) => { const list = (res.values || []).filter((q) => q.sym === sym && fin(q.value)); return (list.find((q) => q.of === of) || (of == null ? list[0] : list.find((q) => !q.of)))?.value; };
   const unitOf = (sym) => (res.values || []).find((q) => q.sym === sym)?.unit;
   const say = (sym, of, word) => { const x = v(sym, of); return fin(x) ? `${word} ${quantityText('', x, unitOf(sym)).replace(/^[^\d−-]*/, '')}` : word; };
@@ -215,6 +215,12 @@ export function figureOf(c, O, noun, { kg = null, scale = 1, look = null, second
   if (C4) {
     const q = animal(THREE, C4.key), g = new THREE.Group(); g.add(q.outer); g.scale.setScalar(scale);
     return { o: g, h: C4.top * scale, L: C4.long * scale, step: (s) => { q.legs.forEach((l, i) => { const w = Math.sin((s / (C4.L * scale)) * 7 + (l.front ? 0 : Math.PI) + (i % 2 ? Math.PI : 0)); l.hip.rotation.z = 0.4 * w; l.knee.rotation.z = -0.3 * Math.max(0, w); }); } };
+  }
+  // (a ball by its own name, its own size and colour)
+  const kick = /\b(football|soccer ball|golf ball|tennis ball|baseball|hockey ball|squash ball|ping-?\s?pong ball|beach ball|rounders ball|volleyball|netball|bouncy ball|cannon ?ball)$/i.exec(n)?.[1].toLowerCase().replace(/[ -]/g, '');
+  if (kick) {
+    const [r0, col, rough] = { football: [0.11, 0xffffff, 0.5], soccerball: [0.11, 0xffffff, 0.5], golfball: [0.022, 0xf8f8f4, 0.4], tennisball: [0.034, 0xd3ea45, 0.95], baseball: [0.037, 0xf4efe2, 0.7], hockeyball: [0.036, 0xf4f4f0, 0.4], squashball: [0.02, 0x23262b, 0.7], pingpongball: [0.02, 0xf6a13a, 0.5], beachball: [0.2, 0xf2c230, 0.4], roundersball: [0.03, 0xf4efe2, 0.7], volleyball: [0.105, 0xf6f2e4, 0.6], netball: [0.112, 0xf2f2ee, 0.6], bouncyball: [0.02, 0xe0457a, 0.3], cannonball: [kg > 0 ? clamp(Math.cbrt((3 * kg) / (4 * Math.PI * 7200)), 0.03, 0.4) : 0.08, 0x34383e, 0.45] }[kick];
+    const r = r0 * scale, o = new THREE.Group(), q = K.mesh(new THREE.SphereGeometry(r, 40, 28), /football|soccer/.test(kick) && c.TEX?.ball ? new THREE.MeshStandardMaterial({ map: c.TEX.ball(), roughness: rough }) : K.matt(col, { roughness: rough })); q.position.y = r; o.add(q); return { o, h: 2 * r, L: 2 * r, ball: true };
   }
   const spec = objectOf(n, look);
   if (spec) { const o = O.build(spec, { scale }); return { o, h: spec.size[1] * scale, L: spec.size[0] * scale }; }
@@ -588,18 +594,18 @@ function general(X) {
   const zAt = plan ? (i) => ({ zAt: (q) => place(i, q).z }) : () => ({});
   const bodies = stand.map((t, i) => mover(t.id, stand.length > 1 ? String(t.is || t.id) : '', tMax, (q) => place(i, q), (q) => { const m = run[i]; if (!m) return { x: 0, y: 0 }; const w = (m.u + m.a * q) * k, d = (m.dir ?? 0) * RAD; return { x: w * Math.cos(d), y: w * Math.sin(d) }; }, { second: i === 1, ...zAt(i), kg: v('m', t.id), size: { lift: hs[i] / 2, r: size(t) / 2, top: hs[i] } }));
   if (pulled) { box.xHi = Math.max(box.xHi, ...[0, tMax].map((q) => place(0, q).x + 1.0 / Math.tan(pulled) + 0.9)); box.yHi = Math.max(box.yHi, 2.15); }
-  if (afloat && res.setup === 'two_forces') { box.xHi += 13; box.yHi += 1; }
-  const mid0 = (box.xLo + box.xHi) / 2, forceMax = Math.max(1e-12, ...(res.arrows || []).filter((a) => a.kind === 'force' && fin(a.value)).map((a) => Math.abs(a.value))), reach = clamp(Math.max(unit * 0.9, (box.yHi - box.yLo) * 0.22), 0.32, 4);
+  const tugs = afloat && res.setup === 'two_forces'; if (tugs) { box.xHi += 13; box.yHi += 1; }
+  const mid0 = (box.xLo + box.xHi) / 2, forceMax = Math.max(1e-12, ...(res.arrows || []).filter((a) => a.kind === 'force' && fin(a.value)).map((a) => Math.abs(a.value))), reach = clamp(Math.max(unit * 0.9, (box.yHi - box.yLo) * 0.22), 0.32, 4) * (tugs ? 1.7 : 1);
   return like('general', tMax, bodies, {
     backdrop: outdoors ? 'field' : 'room', mood: aloft ? 'day' : 'evening', ruler: false, box, ...(outdoors ? {} : { room: table || rope || slope || (roomKind(words) === 'living' && !/home|house|living|sofa|carpet|rug|lounge|teddy|\btoy\b|cat|dog/.test(words)) ? { x0: box.xLo - 2, x1: box.xHi + 2 } : homeOf(words, box.xLo - 0.6, box.xHi + 0.6, box.yHi + 0.6) }),
-    cam: { fit: true, frame: 1.12, yaw: 20, pitch: plan ? 22 : aloft ? 3 : 10, fov: 40, lookY: 0.5, lim: 70 },
+    cam: { fit: true, frame: 1.12, ...(tugs ? { flat: 'above' } : {}), yaw: 20, pitch: plan ? 22 : aloft ? 3 : 10, fov: 40, lookY: 0.5, lim: 70 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX);
       if (table) c.add(K.bench(box.xLo - 0.3, box.xHi + 0.3, top, 0.8));
       if (slope) { const w = K.wedge(2.4, al / RAD, 0.7, 1); w.position.set(-1.1 * Math.cos(al), 0.08, 0); c.add(w); }
       if (vehicles) c.add(K.road(box.xLo - 200, box.xHi + 200, 10));
       if (ice) { const w = K.mesh(new THREE.PlaneGeometry(60, 26), new THREE.MeshPhysicalMaterial({ color: 0xd9e9f1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.12 }), false); w.rotation.x = -Math.PI / 2; w.position.set(mid0, 0.012, -6); c.add(w); const bd = K.rounded(60, 1, 0.12, 0.04, K.paint(0xf4f4f0)), kick = K.rounded(60.02, 0.18, 0.14, 0.03, K.paint(0xe0b52e)); bd.position.set(mid0, 0.5, -9); kick.position.set(mid0, 0.1, -9); c.add(bd, kick); }
-      if (plan) { const w = K.mesh(new THREE.PlaneGeometry(700, 26), new THREE.MeshPhysicalMaterial({ color: 0x3d7f9e, roughness: 0.14, clearcoat: 1 }), false); w.rotation.x = -Math.PI / 2; w.position.set(0, 0.03, -6); c.add(w); for (const z of [-19.4, 7.4]) { const b = K.rounded(700, 0.5, 1.4, 0.2, K.matt(0x9a8560, { roughness: 1 })); b.position.set(0, 0, z); c.add(b); } }
+      if (plan) { const w = K.mesh(new THREE.PlaneGeometry(700, tugs ? 37 : 26), new THREE.MeshPhysicalMaterial({ color: 0x3d7f9e, roughness: 0.14, clearcoat: 1 }), false); w.rotation.x = -Math.PI / 2; w.position.set(0, 0.03, tugs ? -0.5 : -6); c.add(w); for (const z of [-19.4, tugs ? 18.4 : 7.4]) { const b = K.rounded(700, 0.5, 1.4, 0.2, K.matt(0x9a8560, { roughness: 1 })); b.position.set(0, 0, z); c.add(b); } }
       else if (any('water')) { const w = K.mesh(new THREE.PlaneGeometry(400, 260), new THREE.MeshPhysicalMaterial({ color: 0x3d7f9e, roughness: 0.12, metalness: 0.1, clearcoat: 1 }), false); w.rotation.x = -Math.PI / 2; w.position.set(0, 0.02, -60); c.add(w); }
       if (outdoors && !aloft) c.add(K.country(mid0, Math.max(26, span * 2.2), { back: plan ? 24 : ice ? 13 : vehicles ? 14 : 15, trees: 34, seed: 6 }));
       if (rope) { const w = box.xHi - box.xLo, b = K.rounded(w, 0.1, 0.12, 0.015, K.M.darkWood); b.position.set((box.xLo + box.xHi) / 2, beam + 0.05, 0); c.add(b); for (const s of [box.xLo + 0.08, box.xHi - 0.08]) { const l = K.rounded(0.06, beam + 0.05, 0.06, 0.01, K.M.darkWood); l.position.set(s, (beam + 0.05) / 2, 0); c.add(l); } }

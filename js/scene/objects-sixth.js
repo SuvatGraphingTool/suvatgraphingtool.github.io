@@ -15,6 +15,9 @@ const flier = ({ L, span, body, wing, tip, head, tail, beak }) => ({ size: [L, L
   ...all(6, (i) => { const u = (i + 0.5) / 6; return ball(L * (0.36 - 0.16 * u * u), L * 0.035, (span * 0.5) / 6 * 1.7, L * (0.06 + 0.1 * Math.sin(u * Math.PI) - 0.16 * u * u), L * 0.2 + span * 0.5 * (0.2 * Math.sin(u * 1.9)), (span * 0.5) * (0.05 + u * 0.9), 'feather', i > 3 ? tip : wing, Z); }),
   ...all(4, (i) => ball(L * 0.3, L * 0.018, L * 0.045, -L * (0.12 + i * 0.03), L * 0.2 + span * 0.5 * 0.19, span * 0.5 * (0.96 - i * 0.07), 'feather', tip, { rot: [0, 14 - i * 7, 0], mirror: 'z' })),
 ] });
+/* a bird in a dive: nose down, its wings folded back along it */
+const stooping = ({ L, body, wing, tip, head, tail, beak, bill = 0.2 }) => up([ball(L * 0.24, L * 0.62, L * 0.24, 0, L * 0.6, 0, 'feather', body), ball(L * 0.16, L * 0.24, L * 0.16, 0, L * 0.29, 0, 'feather', head), cone(L * 0.035, L * bill, 0, L * (0.2 - bill / 2), 0, 'gloss', beak, { rot: [180, 0, 0] }), ball(L * 0.03, L * 0.03, L * 0.03, L * 0.055, L * 0.25, L * 0.055, 'gloss', '#15161a', Z),
+  ...[-1, 1].flatMap((s) => [ball(L * 0.12, L * 0.5, L * 0.2, s * L * 0.13, L * 0.68, 0, 'feather', wing, { rot: [0, 0, s * 9] }), ball(L * 0.07, L * 0.42, L * 0.13, s * L * 0.12, L * 0.98, 0, 'feather', tip, { rot: [0, 0, -s * 6] })]), cone(L * 0.07, L * 0.3, 0, L * 0.98, 0, 'feather', tail)]);
 /* a bench meter: a sloped case, a dial or a screen, a letter on it, two terminals. Its front is towards the camera (z) */
 const letter = { A: [[-0.9, -1.2, 0, 1.2], [0, 1.2, 0.9, -1.2], [-0.45, -0.2, 0.45, -0.2]], V: [[-0.9, 1.2, 0, -1.2], [0, -1.2, 0.9, 1.2]] };
 const strokes = (which, x, y, z, s, c = '#1b1b1e') => (letter[which] || []).map(([a, b, d, e]) => box(Math.hypot(d - a, e - b) * s, 0.28 * s, 0.1, x + ((a + d) / 2) * s, y + ((b + e) / 2) * s, z, 'black', c, { rot: [0, 0, (Math.atan2(e - b, d - a) * 180) / Math.PI] }));
@@ -118,6 +121,7 @@ export const SIXTH = {
     box(0.75, 0.55, 0.05, -1.6, 0.5, 0, 'gloss', '#c8302c'), ball(0.8, 0.34, 0.36, 0.35, 0.3, 0, 'screen'), box(3.6, 0.07, 0.09, 0.1, -0.62, 0.42, 'steel', undefined, Z), box(0.12, 0.42, 0.07, -1.2, -0.42, 0.36, 'iron', undefined, Z), box(0.12, 0.42, 0.07, 1.0, -0.42, 0.36, 'iron', undefined, Z)]),
   // a plumb bob: a brass drop to a steel point, a collar where the line is tied
   'plumb bob': up([lathe([[0, 0.02], [0.012, 0.05], [0.055, 0.17], [0.06, 0.21], [0.05, 0.25], [0.022, 0.27], [0.022, 0.3], [0, 0.302]], 'gloss', '#c9973a'), cone(0.012, 0.05, 0, 0.025, 0, 'steel', '#c3c8cc')]),
+  cannonball: up([ball(0.16, 0.16, 0.16, 0, 0.08, 0, 'gloss', '#34383e')]), 'cannon ball': up([ball(0.16, 0.16, 0.16, 0, 0.08, 0, 'gloss', '#34383e')]),
   // a wrecking ball: a ton of iron, and the shackle it hangs by
   'wrecking ball': up([ball(1, 1, 1, 0, 0.5, 0, 'gloss', '#3b4046'), cyl(0.13, 0.1, 0, 1.02, 0, 'steel', '#5d646b'), torus(0.09, 0.028, 0, 1.13, 0, 'steel', '#7b838b')]),
   sledge: up([...all(5, (i) => box(1.05, 0.025, 0.075, -0.05, 0.27, -0.2 + i * 0.1, 'wood', i % 2 ? '#c08a52' : '#cf9a5e')), ...all(3, (i) => box(0.05, 0.03, 0.5, -0.45 + i * 0.4, 0.245, 0, 'wood', '#a8743e')), tube([[-0.62, 0.02, 0.2], [0.35, 0.02, 0.2], [0.58, 0.08, 0.2], [0.68, 0.24, 0.2], [0.58, 0.36, 0.2]], 0.018, 'gloss', '#c8302c', Z), ...all(3, (i) => cyl(0.016, 0.23, -0.45 + i * 0.4, 0.13, 0.2, 'wood', '#a8743e', Z)), cyl(0.014, 0.4, 0.58, 0.36, 0, 'wood', undefined, FACE), tube([[0.6, 0.34, 0.16], [0.85, 0.2, 0.08], [0.9, 0.16, 0], [0.85, 0.2, -0.08], [0.6, 0.34, -0.16]], 0.007, 'rope')]),
@@ -127,6 +131,9 @@ export const SIXTH = {
   'ceiling fan': up([cyl(0.07, 0.04, 0, 0.5, 0, 'brass'), cyl(0.012, 0.3, 0, 0.35, 0, 'brass'), cyl(0.11, 0.12, 0, 0.16, 0, 'brass'), ...all(4, (i) => [box(0.52, 0.012, 0.13, 0.38 * cos(i * 90), 0.15, 0.38 * sin(i * 90), 'darkwood', undefined, { rot: [0, i * 90, 0] })]), ball(0.16, 0.12, 0.16, 0, 0.07, 0, 'light')]),
   // (birds on the wing: along +x, their wings out to either side; the ones that perch are on the first shelves)
   'flying eagle': flier({ L: 0.9, span: 2.1, body: '#4d3522', wing: '#5d422b', tip: '#2e2016', head: '#f7f5ee', tail: '#f7f5ee', beak: '#f0b01e' }),
+  'diving gannet': stooping({ L: 0.9, body: '#f4f4f0', wing: '#e3e6e8', tip: '#26282c', head: '#ecd08a', tail: '#f4f4f0', beak: '#8fa3b3' }),
+  'diving hawk': stooping({ L: 0.5, body: '#b08a5c', wing: '#6a4b2f', tip: '#38271a', head: '#7d5a39', tail: '#8a6540', beak: '#d8a52c', bill: 0.1 }),
+  'diving kingfisher': stooping({ L: 0.2, body: '#d9772e', wing: '#1f87b8', tip: '#17618a', head: '#1f87b8', tail: '#17618a', beak: '#23262b', bill: 0.26 }),
   'flying gull': flier({ L: 0.55, span: 1.3, body: '#f7f7f4', wing: '#c3cad1', tip: '#26282c', head: '#f7f7f4', tail: '#f7f7f4', beak: '#f0b01e' }),
   'flying bird': flier({ L: 0.3, span: 0.62, body: '#e2552c', wing: '#6b5038', tip: '#4a3526', head: '#7a5a3c', tail: '#5f452d', beak: '#26282c' }),
   'flying crow': flier({ L: 0.48, span: 0.95, body: '#1f2126', wing: '#2a2d34', tip: '#15161a', head: '#1f2126', tail: '#1f2126', beak: '#2e3036' }),

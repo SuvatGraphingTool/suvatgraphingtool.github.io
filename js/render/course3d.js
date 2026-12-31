@@ -2823,6 +2823,7 @@ export function buildCourse(c, plan) {
       if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t));
       if (!b.flight && b.face) turn(g, b.face(t));   // (on a slope it lies along it, and goes the way it faces)
       if (/helicopter|chopper/.test(b.noun || '')) { spin.rotation.z = -clamp(Math.abs(b.vel(t).x) * 0.004, 0, 0.12); return; }   // (level, its nose a little down as it goes)
+      if (/^diving /.test(b.noun || '')) return;   // (a bird in its dive: nose down all the way)
       if (/paper/.test(b.noun || '')) spin.rotation.x = 0.7;   // (banked towards the camera: flat on, it is a line)
       if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = driven ? (b.flight ? Math.atan2(v.y, Math.abs(v.x) + 1) * 0.6 : 0) : ahead ? Math.atan2(v.y, v.x) : Math.atan2(v.y, v.x) - Math.PI / 2; return; }
       // (breaking, it is still turning as it strikes; otherwise it is upright again by the time it is down)
