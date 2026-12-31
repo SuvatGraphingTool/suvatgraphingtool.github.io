@@ -14,6 +14,10 @@ const asked = (t) => t.split(/(?<=[.?])\s/).filter((s) => /find|calculate|how|wh
 
 /* ── said another way: the same question in the words the readers know ── */
 export const otherwise = (s) => s
+  // (no air resistance is what the engine does anyway, said or not)
+  .replace(/(^|[.?!] )(?:ignoring|neglecting) (?:the effects? of )?(?:any )?air resistance,? ([a-z])/gi, (m, a, b) => a + b.toUpperCase()).replace(/,? (?:ignoring|neglecting) (?:the effects? of )?(?:any )?air resistance(?=[.?])/gi, '').replace(/ (?:You (?:may|can|should) )?(?:ignore|neglect) (?:the effects? of )?(?:any )?air resistance[.]/gi, '').replace(/ Air resistance (?:can be|may be|is) (?:ignored|neglected|negligible)[.]/gi, '')
+  // (a floor is level: a bounce off a horizontal floor is a bounce off the floor)
+  .replace(/^(?=[^]*\b(?:rebounds?|bounces?)\b)([^]*?\b(?:on ?to|on|hits|strikes|meets|above) (?:a|the) )(?:smooth )?(?:fixed )?horizontal (floor|ground|surface|table)\b/i, '$1$2')
   // (into the water, and stopped by it: going down, so its weight is with it and not against it)
   .replace(/\b(?:enters?|hits?|plunges? into|dives? into|strikes?) (?:the )?(water|sea|pool|lake|swimming pool) at (?=[\d.]+ ?m ?\/ ?s(?:[^.]|[.](?=[0-9]))*\b(?:rest|stops?|stopped)\b)/i, 'falls into the $1 at ').replace(/^(?=[^]*falls into the (?:water|sea|pool|lake))([^]*)\b(average )?upwards? (force|push)\b/i, '$1$2$3')
   .replace(/\b(?:dives?|jumps?|leaps?|hops?) (?:from rest )?(off|from) (an?|the) (?=(?:[\d.]+ ?m(?:etres?)?(?: high)? )?(?:diving )?board\b)(?![^]*m ?\/ ?s)/gi, 'steps off $2 ')
@@ -144,10 +148,11 @@ export function levelHeight(raw, taker) {
 
 /** one let fall from a height and another thrown up to meet it, both at once: when, and how high */
 export function dropMeetsThrow(raw, taker) {
-  const t = raw.toLowerCase().replace(/\s+/g, ' '), ask = asked(t); if (!/\b(?:same (?:instant|time|moment)|simultaneously|at once|instant)\b/.test(t) || !/\b(?:dropped|released|falls?|let (?:go|fall))\b/.test(t) || !/\b(?:thrown|projected|fired|kicked)\b[^.]*\b(?:up|upwards?)\b/.test(t) || !/\bmeet|\bpass|\bcollide|same height/.test(ask) || /°|horizontal|mass|force|slope|later|resist|how fast|speed (?:of each|when)|bounc/.test(t)) return null;
-  const q = taker(raw), h = q.take('length'), u = q.take('speed'); if (!(h > 0) || !(u > 0) || q.left() || !(h / u < (2 * u) / 9.8)) return null; const is = /\bstone/.test(t) ? 'stone' : bodyIn(t, 'ball').replace(/s$/, ''), A = 'first', B = 'second', place = /\b(cliff|tower|building|bridge)\b/.exec(t)?.[1];
+  const t = raw.toLowerCase().replace(/\s+/g, ' '), ask = asked(t); if (!/\b(?:same (?:instant|time|moment)|simultaneously|at once|instant)\b/.test(t) || !/\b(?:dropped|drops|released|falls?|lets? (?:go|fall))\b/.test(t) || !/\b(?:thrown|throws?|projected|fire[sd]|kick(?:ed|s))\b[^.]*\b(?:up|upwards?)\b/.test(t) || !/\bmeet|\bpass|\bcollide|same height/.test(ask) || /°|horizontal|mass|force|slope|later|resist|how fast|speed (?:of each|when)|bounc/.test(t)) return null;
+  const q = taker(raw), h = q.take('length'), u = q.take('speed'); if (!(h > 0) || !(u > 0) || q.left() || !(h / u < (2 * u) / 9.8)) return null; const named = (re) => re.exec(t)?.[1]?.replace(/ (?:straight|vertically|up|upwards?|from|at|with|of|on|is|was|meet|pass|off|over|down)\b.*$/, ''), n1 = named(/\b(?:lets? go of|drops?|releases?) (?:an?|the|his|her) ([a-z]+(?: [a-z]+)?)/) || named(/\b(?:an?|the) ([a-z]+(?: [a-z]+)?) (?:is |falls|drops)/), n2 = named(/\b(?:throws?|fires?|kicks?) (?:an?|the|his|her) ([a-z]+(?: [a-z]+)?)/) || named(/\b(?:an?|the) ([a-z]+(?: [a-z]+)?) is (?:thrown|projected|fired|kicked)/), two = n1 && n2 && n1 !== n2 && !/first|second|other|another|particle|identical/.test(`${n1} ${n2}`);
+  const one = /\bstone/.test(t) ? 'stone' : bodyIn(t, 'ball').replace(/s$/, ''), is = two ? n1 : one, is2 = two ? n2 : one, A = two ? n1.replace(/ /g, '_') : 'first', B = two ? n2.replace(/ /g, '_') : 'second', place = /\b(cliff|tower|building|bridge)\b/.exec(t)?.[1];
   const asks = [/\bwhen\b|how long|\btime\b/.test(ask) && { q: 'time' }, /how high|\bheight\b|\bwhere\b|how far (?:above|from)/.test(ask) && { q: 'height', from: 'ground' }].filter(Boolean); if (!asks.length) return null; void place;
-  return { setup: 'drop_meets_throw', scene: { playTo: 'asked', course: [{ piece: 'ground', is: 'grass' }], things: [{ id: A, is, start: { air: h } }, { id: B, is, start: { at: 'ground.start' }, launch: { speed: u, dir: 'up' } }], asks: asks.map((a) => ({ ...a, thing: A, with: B, at: 'meet' })) } };
+  return { setup: 'drop_meets_throw', scene: { playTo: 'asked', course: [{ piece: 'ground', is: 'grass' }], things: [{ id: A, is, start: { air: h } }, { id: B, is: is2, start: { at: 'ground.start' }, launch: { speed: u, dir: 'up' } }], asks: asks.map((a) => ({ ...a, thing: A, with: B, at: 'meet' })) } };
 }
 
 /** let fall from a height, as a lift or a balloon sets off up from the bottom at a steady speed: when they meet, and where */

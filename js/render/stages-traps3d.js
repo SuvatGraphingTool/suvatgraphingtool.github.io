@@ -49,17 +49,36 @@ export function partWayBack({ res, words, things, v, like, mover, arrowAt, figur
 }
 
 /* ── two forces at right angles on a thing on a smooth table, from above: they add up along the diagonal, and it goes that way ── */
-export function pushedTwoWays({ res, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+/* ── the same one stood on two worlds: its mass the same on both, its weight not ── */
+export function twoWorlds({ res, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [W, X, m, g, G] = ['W', 'X', 'm', 'g', 'G'].map((q) => v(q)); if (![W, X, m, g, G].every((q) => fin(q) && q > 0)) return null;
+  const big = 1.5 / Math.max(W, X), D = 1.75, tMax = 5, show = showing(res), who = things[0]?.is || 'person';
+  return like('two-worlds', tMax, [mover('A', '', tMax, () => ({ x: -D, y: 1.9 }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0.4, r: 0.4, top: 1 } })], {
+    backdrop: 'hill', mood: 'moon', ruler: false, ink: { text: '#f3efe6', halo: 'rgba(8,11,20,0.85)' }, box: { xLo: -3.6, xHi: 3.6, yLo: -0.3, yHi: 4 }, cam: { fit: true, frame: 1.05, lean: 0, yaw: 0, pitch: 6, fov: 38, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), r = K.rng(41), st = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), 380), M4 = new THREE.Matrix4();
+      for (let i = 0; i < 380; i++) { const k = 0.012 + 0.03 * r() ** 3; M4.makeScale(k, k, k).setPosition((r() - 0.5) * 34, (r() - 0.42) * 20, -7 - r() * 7); st.setMatrixAt(i, M4); } st.castShadow = false; c.add(st);
+      const R0 = 1.5, top = 1.9, ball = (x, color, spots, spotR) => { const o = new THREE.Group(); o.position.set(x, top - R0 + 0.02, 0); o.add(K.mesh(new THREE.SphereGeometry(R0, 56, 40), K.matt(color, { roughness: 0.95 }))); for (const [a, b, s] of spots) { const q = K.mesh(new THREE.SphereGeometry(s, 24, 16), K.matt(spotR, { roughness: 0.95 }), false), L = R0 + 0.02 - s * 0.24, n = new THREE.Vector3(Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)); q.scale.set(1, 1, 0.24); q.position.copy(n).multiplyScalar(L); q.lookAt(n.clone().multiplyScalar(9)); o.add(q); } c.add(o); };
+      ball(-D, 0x8a5fa8, [[-0.7, 0.1, 0.3], [0.5, 0.35, 0.22], [0.1, -0.35, 0.36], [0.95, -0.2, 0.2], [-0.3, 0.6, 0.16], [-1.1, -0.45, 0.25]], 0x6b4688);
+      ball(D, 0x2f7fc4, [[-0.6, 0.35, 0.52], [-0.35, 0.05, 0.36], [0.55, -0.15, 0.5], [0.75, 0.42, 0.34], [-0.2, -0.65, 0.34], [-1.15, -0.2, 0.3]], 0x4f9a52);
+      for (const x of [-D, D]) { const f = figureOf(c, O, who), q = 0.95 / Math.max(f.h, 1e-4); f.o.scale.multiplyScalar(q); f.o.position.set(x, top, 0); f.o.rotation.y = -1.1; c.add(f.o); }
+    },
+    forces: (t) => [arrowAt(-D + 0.42, 2.45, 0, -1, W * big, said('W', W, 'N'), { z: 0.5 }), arrowAt(D + 0.42, 2.45, 0, -1, X * big, show('X') || t > 1 ? said('X', X, 'N') : 'X', { z: 0.5 })],
+    marks: () => [{ x: -D - 1.05, y: 3.35, z: 0, label: `there: ${said('g', g, 'm s^-2')}`, bare: true, small: true }, { x: D - 1.15, y: 3.35, z: 0, label: `on Earth: ${said('g', G, 'm s^-2')}`, bare: true, small: true }, { x: -D - 1.7, y: 2.3, z: 0, label: said('m', m, 'kg'), bare: true, small: true }, { x: D - 1.7, y: 2.3, z: 0, label: said('m', m, 'kg'), bare: true, small: true }],
+  });
+}
+
+export function pushedTwoWays({ res, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const [X, Y, R, m, a, al] = ['X', 'Y', 'R', 'm', 'a', 'alpha'].map((q) => v(q)); if (![X, Y, R, m, a].every((q) => fin(q) && q > 0)) return null;
-  const big = 1.05 / Math.max(X, Y), ux = X / R, uz = -Y / R, tMax = 5, run = 0.7, s = (t) => run * (clamp(t, 0, 4) / 4) ** 2, x0 = -0.65, z0 = 0.95, at = (t) => ({ x: x0 + ux * s(t), z: z0 + uz * s(t) }), top = 0.9, show = showing(res);
+  const west = /\bwest\b/.test(words) ? -1 : 1, south = /\bsouth\b/.test(words) ? -1 : 1, compass = /\b(?:north|south)\b/.test(words), brg = (west < 0) === (south < 0) ? v('B') : v('C'), big = 1.05 / Math.max(X, Y), ux = (west * X) / R, uz = (-south * Y) / R, tMax = 5, run = 0.7, s = (t) => run * (clamp(t, 0, 4) / 4) ** 2, x0 = -0.65 * west, z0 = south > 0 ? 0.95 : -0.6, at = (t) => ({ x: x0 + ux * s(t), z: z0 + uz * s(t) }), top = 0.9, show = showing(res);
   return like('two-ways', tMax, [mover('A', '', tMax, (t) => ({ x: at(t).x, y: top }), () => ({ x: 0, y: 0 }), { zAt: (t) => at(t).z, noPath: true, size: { lift: 0.1, r: 0.15, top: 0.2 } })], {
     backdrop: 'room', mood: 'day', ruler: false, room: { x0: -2.6, x1: 2.6 }, box: { xLo: -1.6, xHi: 1.6, yLo: -0.35, yHi: 2.65 }, cam: { fit: true, frame: 1.06, lean: 0, yaw: 0, pitch: 48, fov: 36, lookY: 0.4, lim: 40 },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), slab = K.rounded(3, 0.06, 2.9, 0.02, K.M.oak), f = figureOf(c, O, things[0]?.is === 'particle' ? 'block' : things[0]?.is || 'block', { kg: m }), g = new THREE.Group(), q = 0.24 / Math.max(f.L, f.h, 1e-4); slab.position.set(0, top - 0.03, 0); c.add(slab); for (const i of [-1.35, 1.35]) for (const j of [-1.1, 1.1]) { const l = K.rounded(0.08, top - 0.06, 0.08, 0.01, K.M.oak); l.position.set(i, (top - 0.06) / 2, j); c.add(l); }
       f.o.scale.multiplyScalar(q); g.add(f.o); c.add(g); c.live((t) => { const p = at(t); g.position.set(p.x, top, p.z); });
     },
-    forces: (t) => { const p = at(t), y = top + 0.1, r = 0.14; return [arrowAt(p.x + r, y, 1, 0, X * big, only(X, 'N'), { z: p.z }), { ...arrowAt(p.x, y, 0, 0, 1, only(Y, 'N'), { z: p.z - r }), dz: -Y * big }, { ...arrowAt(p.x + ux * r, y, ux, 0, R * big, show('R') || t > 1.2 ? said('R', R, 'N') : 'R', { z: p.z + uz * r }), dz: uz * R * big }, { ...arrowAt(p.x - 0.32, y, ux, 0, 0.5, said('a', a, 'm s^-2'), { z: p.z + 0.3, hue: 'acc' }), dz: uz * 0.5 }]; },
-    marks: (t) => { const p = at(t); return [{ x: p.x, y: top + 0.05, z: p.z + 0.16, label: only(m, 'kg'), small: true }, ...(show('alpha') && fin(al) ? [{ x: p.x + 0.45, y: top + 0.1, z: p.z - 0.12, label: `${n3(al)}°`, bare: true }] : [])]; },
+    forces: (t) => { const p = at(t), y = top + 0.1, r = 0.14; return [arrowAt(p.x + west * r, y, west, 0, X * big, only(X, 'N'), { z: p.z }), { ...arrowAt(p.x, y, 0, 0, 1, only(Y, 'N'), { z: p.z - south * r }), dz: -south * Y * big }, { ...arrowAt(p.x + ux * r, y, ux, 0, R * big, show('R') || t > 1.2 ? said('R', R, 'N') : 'R', { z: p.z + uz * r }), dz: uz * R * big }, { ...arrowAt(p.x - west * 0.32, y, ux, 0, 0.5, said('a', a, 'm s^-2'), { z: p.z + south * 0.3, hue: 'acc' }), dz: uz * 0.5 }, ...(compass ? [{ ...arrowAt(-west * 0.78, top + 0.02, 0, 0, 1, 'North', { z: 1.05 }), dz: -0.4 }] : [])]; },
+    marks: (t) => { const p = at(t); return [{ x: p.x, y: top + 0.05, z: p.z + 0.16, label: only(m, 'kg'), small: true }, ...(show('alpha') && fin(al) ? [{ x: p.x + 0.45, y: top + 0.1, z: p.z - 0.12, label: `${n3(al)}°`, bare: true }] : []), ...(fin(brg) && (show('B') || show('C')) ? [{ x: p.x + ux * 0.9, y: top + 0.1, z: p.z + uz * 0.9 + 0.2 * south, label: `bearing ${String(Math.round(brg)).padStart(3, '0')}°`, bare: true }] : [])]; },
   });
 }
 

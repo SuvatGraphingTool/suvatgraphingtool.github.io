@@ -193,7 +193,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     const tt = pinned ?? t, s = { x: m.x(tt), y: m.y(tt), vx: m.vx(tt), vy: m.vy(tt), sp: m.speed(tt), d: m.distance(tt) };
     const ang = Math.atan2(s.vy, s.vx) * 180 / Math.PI;
     const rows = [['time', q('t', tt, 's')], ['height', q('h', s.y, 'm')], ['across', q('x', m.sx(tt), 'm')], ['speed', q('v', s.sp, 'm s^-1')],
-      ['direction', say(`${valueSrc(+Math.abs(ang).toFixed(1))}° ${ang < -0.05 ? 'below' : 'above'} the horizontal`)], ['distance gone', q('d', s.d, 'm')]];
+      ['direction', Math.abs(ang) > 89.95 && Math.abs(ang) < 90.05 ? `straight ${ang < 0 ? 'down' : 'up'}` : `${say(`${valueSrc(+Math.abs(ang).toFixed(1))}°`)} ${ang < -0.05 ? 'below' : 'above'} the horizontal`], ['distance gone', q('d', s.d, 'm')]];
     read.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
   function drawGraphs() {
