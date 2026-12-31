@@ -8,6 +8,13 @@ const sized = (parts, k) => parts.map((q) => {
   if (o.d) o.d = o.d.map((v) => v * k); if (o.at) o.at = o.at.map((v) => v * k); if (o.p) o.p = o.p.map((a) => a.map((v) => v * k)); return o;
 });
 const cm = (parts, more) => up(sized(parts, 0.01), more);
+/* a bird on the wing: L its length, span across its wings */
+const flier = ({ L, span, body, wing, tip, head, tail, beak }) => ({ size: [L, L * 0.42, span], parts: [
+  ball(L * 0.62, L * 0.24, L * 0.24, 0, L * 0.14, 0, 'feather', body, { rot: [0, 0, 4] }), ball(L * 0.2, L * 0.17, L * 0.16, L * 0.33, L * 0.2, 0, 'feather', head), cone(L * 0.035, L * 0.13, L * 0.47, L * 0.19, 0, 'gloss', beak, { rot: [0, 0, -96] }), ball(L * 0.03, L * 0.03, L * 0.02, L * 0.39, L * 0.225, L * 0.07, 'black', undefined, Z),
+  slab([[0, -0.06], [-0.34, -0.17], [-0.38, 0], [-0.34, 0.17], [0, 0.06]].map(([x, y]) => [x * L, y * L]), L * 0.02, -L * 0.24, L * 0.14, 0, 'feather', tail, { rot: [90, 0, 0] }),
+  ...all(6, (i) => { const u = (i + 0.5) / 6; return ball(L * (0.36 - 0.16 * u * u), L * 0.035, (span * 0.5) / 6 * 1.7, L * (0.06 + 0.1 * Math.sin(u * Math.PI) - 0.16 * u * u), L * 0.2 + span * 0.5 * (0.2 * Math.sin(u * 1.9)), (span * 0.5) * (0.05 + u * 0.9), 'feather', i > 3 ? tip : wing, Z); }),
+  ...all(4, (i) => ball(L * 0.3, L * 0.018, L * 0.045, -L * (0.12 + i * 0.03), L * 0.2 + span * 0.5 * 0.19, span * 0.5 * (0.96 - i * 0.07), 'feather', tip, { rot: [0, 14 - i * 7, 0], mirror: 'z' })),
+] });
 /* a bench meter: a sloped case, a dial or a screen, a letter on it, two terminals. Its front is towards the camera (z) */
 const letter = { A: [[-0.9, -1.2, 0, 1.2], [0, 1.2, 0.9, -1.2], [-0.45, -0.2, 0.45, -0.2]], V: [[-0.9, 1.2, 0, -1.2], [0, -1.2, 0.9, 1.2]] };
 const strokes = (which, x, y, z, s, c = '#1b1b1e') => (letter[which] || []).map(([a, b, d, e]) => box(Math.hypot(d - a, e - b) * s, 0.28 * s, 0.1, x + ((a + d) / 2) * s, y + ((b + e) / 2) * s, z, 'black', c, { rot: [0, 0, (Math.atan2(e - b, d - a) * 180) / Math.PI] }));
@@ -109,6 +116,20 @@ export const SIXTH = {
   log: { size: [1.2, 0.34, 0.34], parts: [cyl(0.165, 1.18, 0, 0.17, 0, 'bark', '#6a5138', ALONG), ...[-1, 1].map((s) => cyl(0.155, 0.012, s * 0.592, 0.17, 0, 'wood', '#d2a873', ALONG)), ...[-1, 1].flatMap((s) => [0.05, 0.1].map((q) => torus(q, 0.004, s * 0.6, 0.17, 0, 'wood', '#a87a48', { rot: [0, 90, 0] }))), cyl(0.035, 0.12, 0.2, 0.33, 0.05, 'bark', '#6a5138')] },
   fan: up([cyl(0.13, 0.03, 0, 0.015, 0, 'white'), cyl(0.014, 0.26, 0, 0.14, 0, 'white'), cyl(0.05, 0.12, -0.02, 0.34, 0, 'white', undefined, ALONG), ...all(3, (i) => ball(0.012, 0.16, 0.1, 0.07, 0.34 + 0.085 * cos(i * 120), 0.085 * sin(i * 120), 'glass', '#6ab8e8', { rot: [i * 120, 0, 0] })), ...all(4, (i) => torus(0.05 + i * 0.043, 0.0025, 0.1, 0.34, 0, 'steel', undefined, { rot: [0, 90, 0] })), torus(0.18, 0.006, 0.07, 0.34, 0, 'white', undefined, { rot: [0, 90, 0] }), ...all(8, (i) => cyl(0.0018, 0.36, 0.105, 0.34, 0, 'steel', undefined, { rot: [i * 22.5, 0, 0] })), ball(0.04, 0.05, 0.05, 0.1, 0.34, 0, 'white')]),
   'ceiling fan': up([cyl(0.07, 0.04, 0, 0.5, 0, 'brass'), cyl(0.012, 0.3, 0, 0.35, 0, 'brass'), cyl(0.11, 0.12, 0, 0.16, 0, 'brass'), ...all(4, (i) => [box(0.52, 0.012, 0.13, 0.38 * cos(i * 90), 0.15, 0.38 * sin(i * 90), 'darkwood', undefined, { rot: [0, i * 90, 0] })]), ball(0.16, 0.12, 0.16, 0, 0.07, 0, 'light')]),
+  // (birds on the wing: along +x, their wings out to either side; the ones that perch are on the first shelves)
+  'flying eagle': flier({ L: 0.9, span: 2.1, body: '#4d3522', wing: '#5d422b', tip: '#2e2016', head: '#f7f5ee', tail: '#f7f5ee', beak: '#f0b01e' }),
+  'flying gull': flier({ L: 0.55, span: 1.3, body: '#f7f7f4', wing: '#c3cad1', tip: '#26282c', head: '#f7f7f4', tail: '#f7f7f4', beak: '#f0b01e' }),
+  'flying bird': flier({ L: 0.3, span: 0.62, body: '#e2552c', wing: '#6b5038', tip: '#4a3526', head: '#7a5a3c', tail: '#5f452d', beak: '#26282c' }),
+  'flying crow': flier({ L: 0.48, span: 0.95, body: '#1f2126', wing: '#2a2d34', tip: '#15161a', head: '#1f2126', tail: '#1f2126', beak: '#2e3036' }),
+  'paper pellet': cm([ball(3.6, 3.2, 3.4, 0, 1.7, 0, 'card', '#f6f4ec'), ...all(9, (i) => box(1.9, 1.7, 0.3, 1.25 * cos(i * 137), 1.7 + 1.1 * sin(i * 71), 1.2 * sin(i * 137), 'card', i % 2 ? '#ffffff' : '#e6e2d4', { rot: [i * 40, i * 75, i * 20], b: 0.1 }))]),
+  'clay pigeon': cm([lathe([[0, 0], [3.2, 0], [4.2, 0.4], [5.5, 1.3], [5.5, 1.6], [4.6, 2.0], [3.6, 2.6], [0, 2.7]], 'clay', '#e8641e'), torus(4.4, 0.25, 0, 2.0, 0, 'clay', '#b8480f', FLAT)]),
+  // (an open coal truck, as a shunting question has them: a timber box on a steel frame, two axles, a buffer beam at each end)
+  'railway truck': { size: [5.6, 2.55, 2.4], parts: [
+    box(4.8, 0.24, 2.1, 0, 1.04, 0, 'iron'), box(4.9, 0.1, 2.3, 0, 1.2, 0, 'darkwood'), ...all(4, (i) => box(4.9, 0.27, 0.08, 0, 1.4 + i * 0.285, 1.12, 'wood', i % 2 ? '#8d3a2c' : '#983f30', { ...Z, b: 0.01 })), ...all(4, (i) => box(0.08, 0.27, 2.3, 2.42, 1.4 + i * 0.285, 0, 'wood', i % 2 ? '#8d3a2c' : '#983f30', { mirror: 'x', b: 0.01 })), ...all(5, (i) => box(0.09, 1.2, 0.05, -2.2 + i * 1.1, 1.82, 1.18, 'iron', undefined, Z)),
+    ball(4.6, 0.75, 2.1, 0, 2.3, 0, 'stone', '#26272b'), ...all(14, (i) => ball(0.44, 0.34, 0.44, -1.95 + (i % 7) * 0.65, 2.42 + (i % 3) * 0.08, i < 7 ? 0.5 : -0.45, 'stone', i % 2 ? '#303136' : '#1f2024')),
+    ...all(2, (i) => ({ s: 'cyl', r: 0.46, h: 0.12, at: [-1.4 + i * 2.8, 0.46, 0.72], rot: [90, 0, 0], m: 'iron', mirror: 'z' })), ...all(2, (i) => ({ s: 'cyl', r: 0.36, h: 0.125, at: [-1.4 + i * 2.8, 0.46, 0.725], rot: [90, 0, 0], m: 'steel', mirror: 'z' })), ...all(2, (i) => cyl(0.06, 1.7, -1.4 + i * 2.8, 0.46, 0, 'iron', undefined, FACE)), ...all(2, (i) => box(0.5, 0.42, 0.1, -1.4 + i * 2.8, 0.78, 0.9, 'iron', undefined, Z)),
+    box(0.14, 0.34, 2.3, 2.47, 1.04, 0, 'paint', '#b8322c', { mirror: 'x' }), ...[1, -1].flatMap((d) => [cyl(0.07, 0.22, d * 2.62, 1.04, 0.86, 'iron', undefined, { ...ALONG, ...Z }), cyl(0.2, 0.05, d * 2.76, 1.04, 0.86, 'steel', undefined, { ...ALONG, ...Z })]),
+  ] },
 };
 
 /* other names for these */
@@ -116,6 +137,7 @@ export const SIXTH_ALIAS = {
   galvanometer: 'ammeter', microammeter: 'ammeter', 'power pack': 'power supply', 'lab pack': 'power supply', cro: 'oscilloscope', coil: 'solenoid', dynamo: 'electric motor', motor: 'electric motor', alternator: 'electric motor', 'van de graaff': 'van de graaff generator', 'light emitting diode': 'led', ldr: 'thermistor', speaker: 'loudspeaker',
   'clamp stand': 'retort stand', 'lab stand': 'retort stand', 'photogate': 'light gate', clamp: 'g-clamp', dropper: 'pipette', 'geiger-muller tube': 'geiger counter', 'radioactive sample': 'radioactive source', 'lead-lined box': 'radioactive source', pliers: 'tongs',
   sharpener: 'pencil sharpener', photocopier: 'printer', joystick: 'games controller', gamepad: 'games controller', 'lunch tray': 'tray', 'tray of drinks': 'tray', 'serving tray': 'tray', 'wire rack': 'cooling rack', straw: 'drinking straw', serviette: 'napkin', 'cake mixer': 'food mixer', 'coffee maker': 'coffee machine', 'thermos flask': 'thermos', 'vacuum flask': 'thermos', 'cutlet': 'lamb chop', 'potato chip': 'crisp',
+  'railway wagon': 'railway truck', 'coal truck': 'railway truck', 'coal wagon': 'railway truck', 'goods wagon': 'railway truck', 'goods truck': 'railway truck', 'freight wagon': 'railway truck', 'mine truck': 'railway truck', 'ball of paper': 'paper pellet', 'clay target': 'clay pigeon', 'clay disc': 'clay pigeon',
   grapefruit: 'orange', 'pumpkin seed': 'seed', 'sunflower seed': 'seed', 'helicopter seed': 'sycamore seed', 'maple seed': 'sycamore seed', clam: 'seashell', scallop: 'seashell', 'oak tree': 'tree', 'apple tree': 'tree', 'pine tree': 'tree', hornet: 'wasp', grouse: 'partridge', quail: 'partridge', buzzard: 'osprey', kestrel: 'osprey', 'baby frog': 'tadpole',
   'electric fan': 'fan', 'desk fan': 'fan', 'soapbox cart': 'soapbox racer', 'soapbox car': 'soapbox racer', 'wooden train': 'toy train', 'model train': 'toy train', 'model boat': 'toy boat', 'toy yacht': 'toy boat', 'wooden horse': 'rocking horse', 'trojan horse': 'rocking horse', sled: 'sledge', toboggan: 'sledge', luge: 'sledge', column: 'pillar', tool: 'hammer', 'plane mirror': 'mirror', 'concave mirror': 'mirror', 'convex mirror': 'mirror',
 };

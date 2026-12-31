@@ -281,7 +281,7 @@ function mover(b) {
   if (BALL[s]) {
     const m = mesh(SHAPE[s] ? SHAPE[s]() : new THREE.SphereGeometry(1, 40, 28), BALL[s]());
     if (s === 'apple') { const st = mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.5, 6), std({ color: 0x4a3520, roughness: 0.9 })); st.position.y = 1.05; m.add(st); }
-    return { o: m, place(p) { const R = b.size?.r || SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
+    return { o: m, place(p, t = 0) { const R = b.sizeAt?.(t) || b.size?.r || SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
   }
   if (s === 'truck' || s === 'bus') {
     const t = fine(() => KIT.truck?.lorry(THREE, tex), (v) => v.g?.isObject3D && Array.isArray(v.wheels) && v.r > 0) || lorry();
@@ -495,7 +495,7 @@ function build(o, envFor, sets) {
       for (const s of [-1, 1]) lie(new THREE.PlaneGeometry(GW, 0.15), paint, camX, 0.02, s * 3.3);
     }
     const M = new THREE.Matrix4(), I = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
-    if (mood === 'moon' || mood === 'mars') {
+    if ((mood === 'moon' || mood === 'mars') && !f.scene.void) {
       // an airless (or nearly) plain: boulders lying where they fell, a rim of low hills, and the Earth up in the black
       const moon = mood === 'moon', n = 60, stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), std({ color: 0xffffff, roughness: 1, bumpMap: TEX.moon(), bumpScale: 2 }), n);
       for (let i = 0; i < n; i++) { const near = i < 12, s = near ? 0.1 + r() * 0.25 : 0.3 + r() * r() * 2.6; stones.setMatrixAt(i, M.compose(V.set(camX + (r() - 0.5) * wide * 3.6, s * 0.2, near ? 4 + r() * wide * 0.25 : -(5 + r() * wide * 2.8)), I.setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), S.set(s * (1 + r() * 0.6), s * (0.45 + r() * 0.3), s * (1 + r() * 0.6)))); stones.setColorAt(i, tint.copy(far).multiplyScalar(0.7 + r() * 0.4)); }

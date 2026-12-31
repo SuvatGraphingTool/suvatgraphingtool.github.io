@@ -9,7 +9,7 @@ import { makeObjects } from './objects3d.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /** the ground each place stands on (js/render/world3d.js paints it), and its light */
 export const PLACE = {
-  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, pool: {}, track: {}, velodrome: { ground: '#d9b383' }, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
+  moon: { mood: 'moon', ground: '#a3a6ac' }, mars: { mood: 'mars', ground: '#b5683f' }, space: { mood: 'moon', ground: '#05060b' }, ice: { ground: '#dfe9ee' }, pond: {}, garden: {}, pitch: {}, golf: {}, court: {}, carpark: {}, pool: {}, track: {}, velodrome: { ground: '#d9b383' }, beach: { ground: '#e6d3a3' }, desert: { ground: '#d9b777' },
 };
 
 /** which place the words name, or null; g: the question's own gravity */
@@ -17,6 +17,7 @@ export const PLACE = {
 export function placeOf(words, { g = 9.8, small = false, on = '' } = {}) {
   if (on) { const p = placeOf(on, { g }); if (p) return p; if (/\b(?:road|street|lawn|grass|field|park|playground|meadow|snow\w*)\b/.test(on.toLowerCase()) && !/\b(?:playing|games?|football|rugby|hockey) (?:field|pitch|ground)/.test(on.toLowerCase())) { const q = placeOf(words, { g, small }); return ['moon', 'mars', 'garden', 'golf'].includes(q) ? q : null; } }
   const w = String(words || '').toLowerCase();
+  if (/\b(?:asteroids?|satellites?|space ?(?:ship|craft|probe|station|walk|debris)|(?:deep|outer|in) space|meteoroids?|comets?)\b/.test(w) && !/dish|\btv\b|television|the ground|earth|falls?|lands?|crater|moon|lunar|mars|launch|field/.test(w)) return 'space';
   if (/\bmoon\b|\blunar\b/.test(w) || Math.abs(g - 1.62) < 0.07) return 'moon';
   if (/\bmars\b|\bmartian\b/.test(w) || Math.abs(g - 3.7) < 0.06) return 'mars';
   if (/\b(curling|ice hockey|ice rink|rink|ice skat\w*|puck|on ice|frozen lake|the ice)\b/.test(w) || (/\bice\b(?![ -]?(?:cream|berg|cube|lolly|pack|axe|bucket))/.test(w) && !/block of ice|ice block|lump of ice|slope|hill|floe|cliff|ledge/.test(w))) return 'ice';
@@ -56,10 +57,16 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     many(new THREE.SphereGeometry(0.115, 14, 10).translate(0, 1.12, 0.02), std({ color: 0xffffff, roughness: 0.8 }), fans, (q, s, i) => { set(q, i, s[0], s[1], s[2], 1, 1, 1); q.setColorAt(i, col.set([0xe3b48e, 0xc98f66, 0x8a5a3c, 0xf0c8a4][(rnd() * 4) | 0])); });
   };
 
+  if (name === 'space') {
+    // nothing under them, nothing over them: stars below the way they go as well as above it, and the Earth a long way off (js/render/world3d.js)
+    const pts = [], z1 = -dist * 1.2 - 8; for (let i = 0; i < 420; i++) pts.push([cx + R(-1, 1) * (fw * 3 + 160), R(0.4, 150), z1 - R(40, 160)], [cx + R(-1, 1) * (fw + 30), 0.03, R(z1 * 3, dist)]);
+    many(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), pts, (q, s, i) => { const k = (Math.hypot(s[0] - cx, s[2] - dist) + 6) * R(0.0006, 0.0016); set(q, i, s[0], s[1], s[2], k, i % 2 ? k * 0.4 : k, k); q.castShadow = false; });
+    return;
+  }
   if (name === 'moon' || name === 'mars') {
     // whoever let it go from the ground, beside it (from a height, the course has its thrower)
     const q0 = plan.things[0], s0 = q0?.pos(0);
-    if (s0 && s0.y < 0.35 && Math.abs(q0.vel(0).y) > 0.5 && !['person', 'car', 'creature'].includes(q0.family) && c.person) { const g = c.person(true), v = q0.vel(0); g.scale.setScalar(1.85); g.position.set(s0.x - 0.75, 0, -0.35); c.add(g); c.live((t, done, now) => g.userData.animate?.({ act: 'throw', u: t, now, slow: 1.6, aim: Math.atan2(v.y, Math.abs(v.x)), look: 0.5 })); }
+    if (s0 && !(plan.pieces || []).some((q) => q.kind === 'launcher') && s0.y < 0.35 && Math.abs(q0.vel(0).y) > 0.5 && !['person', 'car', 'creature'].includes(q0.family) && c.person) { const g = c.person(true), v = q0.vel(0); g.scale.setScalar(1.85); g.position.set(s0.x - 0.75, 0, -0.35); c.add(g); c.live((t, done, now) => g.userData.animate?.({ act: 'throw', u: t, now, slow: 1.6, aim: Math.atan2(v.y, Math.abs(v.x)), look: 0.5 })); }
     // the lander they came in, back from the motion, the flag beside it, and the tracks between
     const moon = name === 'moon', L = O.build(moon ? { parts: [
       { s: 'cyl', r: 2.1, h: 1.5, n: 8, at: [0, 2.0, 0], m: 'gold' }, { s: 'box', d: [2.6, 2.0, 2.4], b: 0.35, at: [0, 3.8, 0], m: 'metal', c: '#c9ccd0' }, { s: 'box', d: [0.9, 1.1, 0.1], b: 0.05, at: [0, 3.5, 1.22], m: 'black' }, { s: 'box', d: [0.6, 0.5, 0.1], b: 0.05, at: [0.85, 4.25, 1.2], rot: [0, 0, 20], m: 'screen', mirror: 'x' }, { s: 'cyl', r: 0.45, h: 0.5, at: [0, 5.0, 0], m: 'steel' }, { s: 'cone', r: 0.6, h: 0.7, at: [0, 1.0, 0], m: 'iron' }, { s: 'cone', r: 0.5, h: 0.3, at: [1.2, 5.2, 0], rot: [150, 0, 20], m: 'china' },
@@ -118,7 +125,7 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     trees(14, 26, [6, 11]); return;
   }
   // who sets it going, where it leaves the ground: a footballer mid-kick, a golfer round their swing
-  const first = plan.things[0], p0 = first?.pos(0), v0 = first?.vel(0) || { x: 0, y: 0 }, yb = plan.bank && p0 && Math.abs(p0.y - plan.bank.h) < 0.1 ? plan.bank.h : 0, struck = p0 && p0.y - yb < 0.35 && Math.hypot(v0.x, v0.y) > 3 && c.person;
+  const sent = (plan.pieces || []).some((q) => q.kind === 'launcher'), first = plan.things[0], p0 = first?.pos(0), v0 = first?.vel(0) || { x: 0, y: 0 }, yb = plan.bank && p0 && Math.abs(p0.y - plan.bank.h) < 0.1 ? plan.bank.h : 0, struck = !sent && p0 && p0.y - yb < 0.35 && Math.hypot(v0.x, v0.y) > 3 && c.person;
   if (struck && name === 'pitch' && /ball/.test(first.noun)) {
     const g = c.person(); g.scale.setScalar(1.78); g.position.set(p0.x - 0.62, 0, 0.12); c.add(g); c.live((t, done, now) => g.userData.animate?.({ act: 'kick', u: t, now, look: 0.2 }));
   }

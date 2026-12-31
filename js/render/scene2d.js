@@ -17,7 +17,10 @@ import { objectOf } from '../scene/objects.js';
 import { vantageOf } from '../scene/vantage.js';
 import { fitObstacle, libraryStand, obstacleOf } from '../scene/obstacle.js';
 import { carriesOn, slideParts, slopeOf, slopeParts } from '../scene/surface.js';
+import { launcherOf } from '../scene/launcher.js';
+import { besideOf } from '../scene/beside.js';
 import { roomKind } from './homes3d.js';
+import { placeOf } from './places3d.js';
 import { WHO, INDOORS, OUTDOORS } from '../scene/sizes.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -32,7 +35,7 @@ const KINDS = [
   [/\bmonster truck\b/, 'monsterTruck', 5], [/\btractor\b/, 'tractor', 4], [/\b(motor ?bike|motor ?cycle|scooter)\b/, 'motorcycle', 2.1],
   [/\b(car|taxi|jeep|suv|racing car|sports car|vehicle)\b/, 'car', 4.5], [/\b(bike|bicycle|cyclist)\b/, 'cyclist', 1.8],
   [/\b(boat|ship|ferry|speedboat|yacht|dinghy|canoe|kayak)\b/, 'speedboat', 7], [/\bjet ?ski\b/, 'jetski', 3],
-  [/\bsnowboard/, 'snowboarder', 1.8], [/\b(skier|ski)\b/, 'skier', 1.8], [/\bsnowmobile\b/, 'snowmobile', 3], [/\bhorse\b/, 'horse', 2.4],
+  [/\bsnowboard/, 'snowboarder', 1.8], [/\b(skier|ski)\b(?! ?(?:poles?|boots?|goggles|helmet|lift|sticks?)\b)/, 'skier', 1.8], [/\bsnowmobile\b/, 'snowmobile', 3], [/\bhorse\b/, 'horse', 2.4],
   [/\b(rocket|missile|firework)\b/, 'rocket', 12], [/\b(lift|elevator)\b/, 'lift', 2.4], [/\b(hot.?air )?balloon\b/, 'balloon', 16],
   [/\bdog\b/, 'dog', 1],
   [/\b(person|man|woman|boy|girl|child|kid|runner|student|tourist|athlete|sprinter|jumper|diver|teacher|player|pilot|skydiver|parachutist|climber|he|she|someone|stuntman|gymnast)\b/, 'person', 1.8],
@@ -50,6 +53,8 @@ const asObject = (w, look) => { let spec = null; try { spec = objectOf(w, look);
 export function kindOf(words = '', look = null) {
   const w = String(words).toLowerCase();
   if (STREAM.test(w)) return { kind: 'stream', size: 0.3 };
+  // (a wagon on rails, a bumper car, a pellet of paper, a clay: their own models, not a lorry, a car, a bullet, a bird)
+  if (/\b(?:railway|goods|freight|coal|mine) (?:truck|wagon)$|\b(?:bumper|dodgem) ?cars?$|\bdodgem$|\bpaper pellet$|\bball of paper$|\bclay (?:pigeon|disc|target)$|\b(?:ski|chair) ?lift$/.test(w)) { const q = asObject(w.replace(/bumper ?cars?|dodgem ?cars?/, 'dodgem').replace(/(?:ski|chair) ?lift/, 'cable car'), look); if (q) return q; }
   // (a toy car is a small thing; a sofa, a kettle, a piano as itself: the same object the 3D builds, side on)
   if (/\b(toy|model)\b/.test(w)) { const q = asObject(w, look); if (q) return q; }
   // (an animal, once its model is here: the one the 3D walks about, side on)
@@ -63,6 +68,7 @@ export function kindOf(words = '', look = null) {
 /* ── where it is: the Moon, a room, the ice, or outdoors ── */
 function whereOf(res, set) {
   const g = res?.run?.g || res?.scene?.g || 9.8, w = [res?.words || '', ...(res?.compiled?.shapes || []).map((s) => s.is || ''), ...(res?.scene?.things || []).map((x) => x.is || ''), ...set.map((s) => `${s?.kind || ''} ${s?.name || ''}`)].join(' ').toLowerCase();
+  if (placeOf(w, { g }) === 'space') return 'space';
   if (/\bmoon\b|\blunar\b/.test(w) || Math.abs(g - 1.62) < 0.07) return 'moon';
   if (/\bmars\b|\bmartian\b/.test(w) || Math.abs(g - 3.7) < 0.06) return 'mars';
   const over = (res?.compiled?.shapes || []).map((s) => s.is || '').join(' ').toLowerCase();
@@ -76,7 +82,7 @@ function whereOf(res, set) {
 }
 /** the black sky over the Moon, with the Earth in it; the rusty one of Mars */
 function otherSky(g, w, h, where) {
-  const moon = where === 'moon', gr = g.createLinearGradient(0, 0, 0, h), r = rng(9); gr.addColorStop(0, moon ? '#05070d' : '#c98f63'); gr.addColorStop(1, moon ? '#141a27' : '#ecc79d'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const moon = where !== 'mars', gr = g.createLinearGradient(0, 0, 0, h), r = rng(9); gr.addColorStop(0, moon ? '#05070d' : '#c98f63'); gr.addColorStop(1, moon ? '#141a27' : '#ecc79d'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   if (!moon) { g.fillStyle = 'rgba(255,248,230,0.9)'; g.beginPath(); g.arc(w * 0.14, h * 0.2, 9, 0, Math.PI * 2); g.fill(); return; }
   g.fillStyle = '#ffffff'; for (let i = 0; i < 110; i++) { g.globalAlpha = 0.25 + 0.7 * r(); const s = 0.5 + r(); g.fillRect(r() * w, r() * h * 0.8, s, s); } g.globalAlpha = 1;
   const x = w * 0.14, y = h * 0.2, R = Math.min(22, h * 0.07); g.save(); g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.clip(); g.fillStyle = '#2f6fb7'; g.fillRect(x - R, y - R, 2 * R, 2 * R); g.fillStyle = '#4f9a57'; for (const [a, b, c, d] of [[-0.3, -0.2, 0.42, 0.3], [0.3, 0.35, 0.3, 0.38]]) { g.beginPath(); g.ellipse(x + a * R, y + b * R, c * R, d * R, 0.5, 0, Math.PI * 2); g.fill(); } g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.arc(x + R * 0.75, y + R * 0.2, R * 1.15, 0, Math.PI * 2); g.fill(); g.restore();
@@ -117,7 +123,7 @@ function endOn(spec) {
   const out = { ...spec, parts: spec.parts.map((q) => { const o = f(q); if (q.mirror && !o.rot) o.mirror = q.mirror.replace(/[xz]/g, (m) => (m === 'x' ? 'z' : 'x')); return o; }) }; ENDS.set(spec, out); return out;
 }
 function standIn(g, what, x, Y, G, k, is = what) {
-  const v = vantageOf(is);
+  const v = vantageOf(is, (G - Y) / k);
   if (v && !v.afloat) { const q = (G - Y) / v.top; if (q * v.top >= 8) return place(g, v, x, G, v.rigid ? Math.max(0.85 * k, Math.min(1.25 * k, q)) : q, q); }
   if (v?.afloat) { const o = objectOf(is); if (o) return place(g, o, x, Y - 2, k, k); }
   const lib = !v && libraryStand(is); if (lib && G - Y >= 8) { const f = flatOf(lib), q = (G - Y) / Math.max(0.01, f.hi[1]), w = Math.max(0.5 * k, Math.min(G - Y > 3.5 * k ? 1e9 : 2.2 * k, q)); return place(g, lib, x - f.hi[0] * w, G, w, q); }
@@ -186,6 +192,49 @@ function seated(g, x, y, L, dir, ang) {
   g.save(); g.translate(x, y); g.scale(dir, 1); g.rotate(ang); g.lineCap = g.lineJoin = 'round';
   limb([[-0.08, 0.42], [-0.34, 0.2]], 0.075, '#d9a98a'); limb([[0, 0.1], [0.44, 0.2], [0.84, 0.07]], 0.13, '#d9a98a'); limb([[0, 0.11], [0.4, 0.19]], 0.17, '#2d3346'); limb([[0.84, 0.09], [0.87, 0.2]], 0.1, '#23262d'); limb([[0, 0.14], [-0.1, 0.5]], 0.22, '#54789f'); limb([[-0.09, 0.52], [0.16, 0.36], [0.3, 0.46]], 0.08, '#d9a98a'); dot(-0.12, 0.8, 0.125, '#d9a98a'); g.fillStyle = '#33241b'; g.beginPath(); g.arc(-0.13 * u, -0.82 * u, 0.13 * u, Math.PI * 0.75, Math.PI * 1.95); g.fill(); g.restore();
 }
+/** whoever and whatever set it off, where it leaves (js/scene/launcher.js; the 3D's are js/render/launchers3d.js) */
+function launcher2(g, res, t, X, Y, k) {
+  const ids = Object.keys(res?.run?.bodies || {}); if (ids.length !== 1) return;
+  const b = res.run.bodies[ids[0]], T = (res.scene?.things || []).find((q) => q.id === ids[0]), s0 = b.segs?.[0]; if (s0?.kind !== 'fly') return;
+  const p = s0.at(s0.t0).p, v = s0.at(s0.t0).v, L = launcherOf(res.words, T?.is || ids[0], T?.launch?.by); if (!L || !v || Math.hypot(v[0], v[1]) < 1 || Math.abs(v[0]) < 1e-6 || p[1] > (L.hold === 'swing' ? 3.3 : 1.9) || (STREAM.test(String(T?.is || '').toLowerCase()) && L.kind !== 'water pistol')) return;
+  const dir = v[0] < 0 ? -1 : 1, a = Math.atan2(v[1], Math.abs(v[0])), floor = L.hold === 'floor', q = floor ? Math.max(k, 62 / Math.max(L.spec.size[0], 0.2)) : Math.max(k, 30), G = Y(Math.min(0, p[1])), high = p[1] > 0.55, gone = t > s0.t0 + 1e-6, px = X(p[0]);
+  const oy = floor ? Math.max(0, p[1] * k) : high ? Math.max(p[1] * k, 1.36 * q) : Math.max(p[1] * k, 0.1 * q);   // (drawn larger than life in a wide picture: what they hold is still at their shoulder)
+  const limb = (pts, w, c) => { for (const [col, e] of [['rgba(30,20,14,0.85)', 2], [c, 0]]) { g.strokeStyle = col; g.lineWidth = w * q + e; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * q, -y * q)); g.stroke(); } }, SKIN = '#d9a98a', SHIRT = '#54789f', LEGS = '#2d3346', SHOE = '#23262d';
+  const head = (x, y) => { g.fillStyle = SKIN; g.strokeStyle = 'rgba(30,20,14,0.85)'; g.lineWidth = 1; g.beginPath(); g.arc(x * q, -y * q, 0.125 * q, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = '#33241b'; g.beginPath(); g.arc((x - 0.01) * q, -(y + 0.02) * q, 0.13 * q, Math.PI * 0.75, Math.PI * 1.95); g.fill(); };
+  g.save(); g.translate(px, G); g.scale(dir, 1); g.lineCap = g.lineJoin = 'round';
+  const y0 = oy / q;
+  if (L.hold === 'kick') { limb([[-0.55, 0.92], [-0.5, 0.48], [-0.56, 0.04]], 0.15, LEGS); limb([[-0.56, 0.04], [-0.44, 0.03]], 0.09, SHOE); const e = gone ? 0.42 : 0; limb([[-0.55, 0.92], [-0.28 + e * 0.3, 0.56], [-0.08 + e, 0.1 + e * 0.9]], 0.15, LEGS); limb([[-0.08 + e, 0.1 + e * 0.9], [0.05 + e, 0.13 + e * 1.1]], 0.09, SHOE); limb([[-0.55, 0.95], [-0.62, 1.4]], 0.24, SHIRT); limb([[-0.62, 1.38], [-0.9, 1.14]], 0.08, SKIN); limb([[-0.62, 1.38], [-0.3, 1.2]], 0.08, SKIN); head(-0.6, 1.66); g.restore(); return; }
+  if (L.hold === 'swing' && p[1] > 1.75) {
+    const o = objectOf(L.name), hand = gone ? [0.1, 1.0] : [-0.12, 2.02], S = [-0.34, 1.38];
+    limb([[-0.36, 0.92], [-0.24, 0.48], [-0.28, 0.04]], 0.15, LEGS); limb([[-0.36, 0.92], [-0.52, 0.48], [-0.64, 0.05]], 0.15, LEGS); limb([[-0.28, 0.04], [-0.16, 0.03]], 0.09, SHOE); limb([[-0.64, 0.05], [-0.52, 0.03]], 0.09, SHOE); limb([[-0.36, 0.95], S], 0.24, SHIRT); head(-0.3, 1.64);
+    if (o) { g.save(); g.translate(hand[0] * q, -hand[1] * q); g.rotate(gone ? 1.9 : 0.3); drawFlat(g, o, 0, 0.06 * q, q); g.restore(); }
+    limb([S, [(S[0] + hand[0]) / 2 - 0.02, (S[1] + hand[1]) / 2], hand], 0.085, SKIN); g.restore(); return;
+  }
+  if (L.hold === 'swing') {
+    const o = objectOf(L.name), len = o ? Math.max(...o.size) : 0.95, low = y0 < 0.5, hx = -0.32, hy = low ? Math.min(0.92, y0 + len * 0.86) : y0 + 0.1, S = [-0.5, Math.max(1.36, hy + 0.3) > 1.36 ? 1.36 : 1.36], to = gone ? [0.02, 1.75] : [hx, hy];
+    limb([[-0.5, 0.9], [-0.38, 0.48], [-0.42, 0.04]], 0.15, LEGS); limb([[-0.5, 0.9], [-0.66, 0.48], [-0.72, 0.04]], 0.15, LEGS); limb([[-0.42, 0.04], [-0.3, 0.03]], 0.09, SHOE); limb([[-0.72, 0.04], [-0.6, 0.03]], 0.09, SHOE); limb([[-0.5, 0.93], S], 0.24, SHIRT); head(-0.47, 1.62);
+    const ang = gone ? 2.4 : Math.atan2(-hx, hy - y0); g.save(); g.translate(to[0] * q, -to[1] * q); g.rotate(-ang);
+    if (o) { const f = flatOf(o), up = /racket|table/.test(L.name) ? -1 : 1; g.save(); if (up < 0) g.scale(1, -1); if (o.size[0] > o.size[1]) { g.rotate(Math.PI / 2); drawFlat(g, o, len * 0.45 * q, (f.hi[1] - f.lo[1]) * q / 2, q); } else drawFlat(g, o, 0, up < 0 ? 0.06 * q : (len - 0.1) * q, q); g.restore(); } else { limb([[0, 0.05], [0, -0.92]], 0.02, '#b8bec6'); limb([[-0.02, -0.92], [0.09, -0.92]], 0.05, '#4a4e56'); }
+    g.restore(); limb([[S[0], S[1] - 0.04], [(S[0] + to[0]) / 2 - 0.03, (S[1] + to[1]) / 2 - 0.06], to], 0.085, SKIN); g.restore(); return;
+  }
+  const at = (s, n = 0) => [Math.cos(a) * s - Math.sin(a) * n, y0 + Math.sin(a) * s + Math.cos(a) * n], reach = Math.min(0.42, L.spec.size[0] * 0.5), flat = !high && a < 0.75 && /rifle|crossbow|tube|pistol/.test(L.kind);
+  if (!floor) {
+    let S;
+    if (flat) { S = [-0.3, 0.26]; limb([[-0.95, 0.13], [-1.72, 0.07]], 0.15, LEGS); limb([[-1.72, 0.07], [-1.8, 0.16]], 0.09, SHOE); limb([[-0.95, 0.14], S], 0.23, SHIRT); head(-0.1, 0.42); }
+    else if (high) { S = [-0.4, 1.36]; limb([[-0.42, 0.92], [-0.28, 0.48], [-0.24, 0.04]], 0.15, LEGS); limb([[-0.42, 0.92], [-0.52, 0.48], [-0.62, 0.04]], 0.15, LEGS); limb([[-0.24, 0.04], [-0.12, 0.03]], 0.09, SHOE); limb([[-0.62, 0.04], [-0.5, 0.03]], 0.09, SHOE); limb([[-0.42, 0.94], S], 0.24, SHIRT); head(-0.34, 1.64); }
+    else { S = [-0.26, 0.72]; limb([[-0.62, 0.34], [-0.2, 0.42], [-0.24, 0.04]], 0.15, LEGS); limb([[-0.62, 0.34], [-0.42, 0.06], [-0.78, 0.05]], 0.15, LEGS); limb([[-0.24, 0.04], [-0.12, 0.03]], 0.09, SHOE); limb([[-0.62, 0.38], S], 0.23, SHIRT); head(-0.14, 0.98); }
+    for (const to of [at(L.kind === 'sling' ? 0.42 : L.kind === 'bow' ? 0.64 : reach), at(-0.02)]) limb([S, [(S[0] + to[0]) / 2, (S[1] + to[1]) / 2 - 0.05], to], 0.08, SKIN);
+  }
+  // the thing itself, along the way it sets off (its own (0, 0) where what it fires starts)
+  const upright = (o) => (L.spec.side ? { ...o, ...(o.p ? { p: o.p.map(([x, y, z]) => [x, z, y]) } : {}), rot: o.p ? o.rot : [0, 0, 0] } : o);   // (a bow is held up in this view, so its limbs are seen)
+  const spec = { size: L.spec.size, parts: [...L.spec.parts, ...(L.spec.up || []), ...((gone ? L.spec.loose : L.spec.drawn) || [])].map(upright) };
+  const memo = MADE2.get(L.spec) || MADE2.set(L.spec, {}).get(L.spec), it = (memo[gone ? 1 : 0] ||= spec), f = flatOf(it);
+  if (L.spec.foot && L.kind !== 'mortar') limb([[at(L.spec.size[0] * 0.4)[0], 0.02], at(L.spec.size[0] * 0.4, -0.04)], L.spec.size[0] * 0.14, '#a87a4e'); else if (L.kind === 'mortar') limb([at(0.62), [at(0.62)[0] + 0.3, 0.02]], 0.03, '#8d949c');
+  if (f) { g.save(); g.translate(0, -y0 * q); if (L.kind !== 'seat') g.rotate(L.spec.level ? -0.06 : -a); drawFlat(g, it, ((f.lo[0] + f.hi[0]) / 2) * q, -f.lo[1] * q, q); g.restore(); }
+  g.restore();
+}
+const MADE2 = new WeakMap();
+
 /** a snooker table side on: the green of its bed, its rail, its turned legs, the floor it is on */
 function snookerBed(g, a, b, y, y1, k) {
   const q = Math.max(9, Math.min(20, k * 0.1)); g.fillStyle = '#6b2f2c'; g.fillRect(a, y, b - a, y1 - y); g.fillStyle = '#5a2c1a'; for (let x = Math.ceil(a / 170) * 170 + 40; x < b; x += 170) g.fillRect(x, y + q, 16, y1 - y); g.fillRect(a, y + 4, b - a, q * 1.6); g.fillStyle = '#7a4128'; g.fillRect(a, y + 4, b - a, 3); g.fillStyle = '#23915b'; g.fillRect(a, y, b - a, 5);
@@ -203,7 +252,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   const set = res?.scene?.set || [];
   // the sky, to the ground's highest point; the ground fills below it
   const where = whereOf(res, set);
-  if (where === 'moon' || where === 'mars') otherSky(g, w, h, where);
+  if (where === 'moon' || where === 'mars' || where === 'space') otherSky(g, w, h, where);
   else if (where === 'room') { const y0 = Math.max(...surfaces.filter((u) => !u.behind && Math.abs(u.x2 - u.x1) > 1e-6 && Math.abs(u.x1) < 1e5).map((u) => Y(Math.min(u.y1, u.y2))), h * 0.5); interior(g, 0, 0, w, Math.min(h, y0)); }
   else skyscape(g, 0, 0, w, h, { seed: 5 });
   const room = where === 'room' ? roomKind([res?.words || '', ...(res?.compiled?.shapes || []).map((s) => s.is || '')].join(' ')) : null, floorY = Y(Math.min(0, ...surfaces.filter((u) => !u.behind && Math.abs(u.x1) < 1e5).flatMap((u) => [u.y1, u.y2])));
@@ -221,6 +270,9 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     const before = real.find((u) => Math.abs(Math.max(u.x1, u.x2) - q.from[0]) < 1e-6 && Math.abs(u.y2 - u.y1) < 1e-9);
     real.push({ ...(before || {}), id: `${before?.id || 'ground'}~`, x1: q.from[0] - 0.01, y1: q.from[1], x2: q.from[0] + q.length + 0.01, y2: q.from[1], water: false });
   }
+  // (and from the foot of what it is thrown off to the wall or the box: nothing is missing there but a word for it)
+  { const flat = real.filter((u) => Math.abs(u.x2 - u.x1) > 1e-6).map((u) => [Math.min(u.x1, u.x2), Math.max(u.x1, u.x2), u]).sort((a, b) => a[0] - b[0]); let end = flat[0]?.[1];
+    for (const [a, b, u] of flat.slice(1)) { if (a > end + 0.02 && u.id?.endsWith('~') && !shapes.some((q) => q.piece === 'gap' || (q.piece === 'water' && q.from?.[0] < a && q.from?.[0] >= end - 1e-6))) real.push({ ...u, id: 'ground~', x1: end, x2: a, y1: u.y1, y2: u.y1, water: false }); end = Math.max(end, b); } }
   const left = real.reduce((a, u) => (!a || Math.min(u.x1, u.x2) < Math.min(a.x1, a.x2) ? u : a), null);
   const right = real.reduce((a, u) => (!a || Math.max(u.x1, u.x2) > Math.max(a.x1, a.x2) ? u : a), null);
   const ext = [];
@@ -236,7 +288,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   const at = (u, x) => u.y1 + ((u.y2 - u.y1) * (x - u.x1)) / ((u.x2 - u.x1) || 1);
   // the land: each stretch down to the bottom of the panel — rock under a drop, earth under the rest
   for (const u of vis) {
-    if (u.water) continue;
+    if (u.water || where === 'space') continue;
     const ua = Math.max(Math.min(u.x1, u.x2), xa), ub = Math.min(Math.max(u.x1, u.x2), xb);
     if (Math.abs(u.x2 - u.x1) < 1e-9) continue;   // (a sheer face: drawn with what it is the face of)
     const pa = X(ua), pb = X(ub); let ya = Y(at(u, ua)), yb = Y(at(u, ub));
@@ -304,16 +356,21 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     for (let y = by + c, r = 0; y < by + bh; y += c, r++) { g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + bw, y); g.stroke(); for (let x = bx + (r % 2 ? c : c * 2); x < bx + bw; x += c * 2.2) { g.beginPath(); g.moveTo(x, y - c); g.lineTo(x, y); g.stroke(); } }
     g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 1.5; g.strokeRect(bx, by, bw, bh); g.restore();
   }
+  launcher2(g, res, t, X, Y, k);
   // every thing, where the engine has it now
   const things = new Map((res?.scene?.things || []).map((x) => [x.id, x]));
   const bodies = res?.run?.bodies || {};
   // (the big ones first, so a ball in a car's window is drawn over the car)
   const facing = FACING.get(bodies) || new Map(); FACING.set(bodies, facing);
-  const said = String(res?.words || '').toLowerCase(), named = (id) => { const is = String(things.get(id)?.is || id); return /broom/.test(said) && /witch|wizard|warlock|sorcer/i.test(is) ? 'witch' : is; };
+  const said = String(res?.words || '').toLowerCase(), named = (id) => { const is = String(things.get(id)?.is || id); if (/^(?:crossbow )?bolt$/i.test(is) && /crossbow/.test(said)) return 'arrow'; return /broom/.test(said) && /witch|wizard|warlock|sorcer/i.test(is) ? 'witch' : is; };
   const order = Object.keys(bodies).map((id) => ({ id, ...kindOf(named(id), things.get(id)?.look), board: /skateboard/.test(`${id} ${named(id)} ${Object.keys(bodies).length === 1 ? said : ''}`.toLowerCase()) })).sort((a, b) => b.size - a.size);
+  // (two that collide touch when they do, and do not pass through each other: js/scene/beside.js — by the lengths they are drawn)
+  const long = (o) => { const f = o.kind === 'object' && o.spec ? flatOf(o.spec) : null; return f ? (f.hi[0] - f.lo[0]) * (clamp(o.size * k, 30, 420) / o.size) : ['car', 'lorry', 'motorcycle', 'cyclist'].includes(o.kind) || VEHICLES[o.kind] ? clamp(o.size * k, 48, 500) : o.kind === 'animal' ? clamp(o.size * k, 34, 420) : o.kind === 'person' ? clamp(o.size * k, 44, 300) * 0.4 : o.kind === 'train' ? null : clamp(o.size * k, 14, 300); };
+  const beside = order.length > 1 ? besideOf(res?.run, (id) => { const o = order.find((q) => q.id === id), L = o && long(o); return L == null ? null : L / 2 / k; }) : {};
   for (const o of order) {
     const cart = /\b(?:and|with|pulling|drawing|towing) (?:an? |its |the )?(?:\w+ )?(?:cart|carriage|wagon|trap)\b/i.test(named(o.id)) && ['horse', 'animal'].includes(o.kind) ? objectOf('cart') : null;
     let s; try { s = bodies[o.id].at(Math.min(t, tMax)); } catch { s = null; }
+    if (s?.p && beside[o.id]) s = { ...s, p: [s.p[0] + beside[o.id], ...s.p.slice(1)] };
     if (!s?.p || !s.p.every(fin)) continue;
     const seg = (bodies[o.id].segs || []).find((q) => t >= q.t0 - 1e-9 && t < q.t1 + 1e-9);
     if (o.kind === 'stream') { streamIn(g, bodies[o.id], Math.min(t, tMax), X, Y, k); continue; }

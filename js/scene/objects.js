@@ -179,6 +179,7 @@ const ALIAS = {
 // (the second shelf: animals, instruments, tools, sports things, the house — js/scene/objects-more.js)
 // (and the third: aircraft, ships, clothes, sweets, shapes, small beasts — js/scene/objects-third.js)
 const TABLE = { ...SIXTH, ...FIFTH, ...FOURTH, ...THIRD, ...MORE, ...OBJECTS };
+for (const k of ['clay pigeon', 'clay disc', 'clay target', 'coal truck', 'coal wagon', 'railway wagon', 'goods wagon', 'freight wagon']) if (SIXTH[SIXTH_ALIAS[k] || k]) TABLE[k] = SIXTH[SIXTH_ALIAS[k] || k];
 for (const [k, v] of Object.entries(MORE_ALIAS)) TABLE[k] ??= TABLE[v];
 for (const [k, v] of Object.entries(ALIAS)) TABLE[k] ??= OBJECTS[v];
 for (const [k, v] of Object.entries(THIRD_ALIAS)) if (TABLE[v]) TABLE[k] ??= TABLE[v];
