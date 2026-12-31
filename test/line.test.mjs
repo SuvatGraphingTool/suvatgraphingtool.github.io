@@ -1925,13 +1925,61 @@ const ASKED = [
   ["A cyclist accelerates from rest at 2 m/s^2 for 5 s and then rides at a constant speed for the rest of a 1 km race. Find the time taken.", 'stages', 102.5],
   ["A sprinter runs 100 m. She accelerates from rest at 4 m/s^2 for 2.5 s and then runs at constant speed. Find the time she takes.", 'stages', 11.25],
   ["A car accelerates from rest to 10 m/s in 2.5 s and then travels at this speed for a further 100 m. Find the total time.", 'stages', 12.5],
+  ["A diver of mass 60 kg steps off a 10 m board and is brought to rest by the water in 3 m. Find the average force of the water on the diver.", 'plunge', 2548],
+  ["A van passes a parked police car at 25 m/s. The police car sets off 4 s later and accelerates at 3 m/s^2. How long after setting off does it catch the van?", 'catches_up', 20],
+  ["A crate is lowered on a rope with an acceleration of 0.8 m/s^2. The tension is 450 N. Find the mass of the crate.", 'downward', 50],
+  ["A stone skims off a cliff at 12 m/s horizontally and takes 3 s to reach the sea. How high is the cliff and how far out does the stone land?", 'lands_back', [44.1, 36]],
+  ["A skier of mass 70 kg starts from rest at the top of a slope 80 m long at 15 degrees. The resistance is 60 N. Find her speed at the bottom.", 'slope_down', 16.39163],
+  ["A shelf 1.2 m long and weighing 30 N is held up by brackets at each end. A 50 N vase stands 0.3 m from the left end. Find the force on each bracket.", 'beam_loads', [52.5, 27.5]],
+  ["A pendulum bob passes its lowest point at 1.8 m/s. How high does it rise?", 'swing_up', 0.1653061],
+  ["A motorcyclist rides off a ramp at 20 degrees at 22 m/s. How far away does he land at the same level?", 'kicked', 31.74584],
+  ["A particle hangs in equilibrium from two strings at 30 and 60 degrees to the horizontal. The particle weighs 20 N. Find the tensions.", 'two_ropes', [10, 17.32051]],
+  ["Two trains 1.5 km apart head towards each other at 20 m/s and 30 m/s. After how long do they pass?", 'meets', 30],
+  ["A diver of mass 60 kg falls 10 m into the water and is brought to rest in 3 m. Find the average force of the water on the diver.", 'plunge', 2548],
+  ["A car passes a stationary motorcycle at 25 m/s. The motorcycle starts 4 s later and accelerates at 3 m/s^2. How long after starting does it catch the car?", 'catches_up', 20],
+  ["A crate is lowered on a rope with acceleration 0.8 m/s^2. The tension in the rope is 450 N. Find the mass of the crate.", 'downward', 50],
+  ["A lift accelerates upwards at 0.8 m/s^2. The tension in the cable is 4500 N. Find the mass of the lift.", 'lift_mass', 424.5283],
+  ["A load of mass 50 kg is lowered on a rope with an acceleration of 0.8 m/s^2. Find the tension.", 'downward', 450],
+  ["A stone is thrown horizontally off a cliff at 12 m/s and takes 3 s to reach the sea. Find the height of the cliff and how far from the cliff it lands.", 'lands_back', [44.1, 36]],
+  ["A pendulum bob swings through its lowest point at 1.8 m/s. How high above this point does it rise?", 'swing_up', 0.1653061],
+  ["Two trains 1.5 km apart travel towards each other at 20 m/s and 30 m/s. How long until they meet?", 'meets', 30],
+  ["Two trains are 1500 m apart and travel towards each other at 20 m/s and 30 m/s. After how long do they pass?", 'meets', 30],
+  ["A crane lifts a load with an acceleration of 0.5 m/s^2. The tension in the cable is 2060 N. Find the mass of the load.", 'upward', 200],
+  ["A pendulum of length 1.5 m passes its lowest point at 2 m/s. Find the greatest angle the string makes with the vertical.", 'swing_up', 30.23748],
+  ["A lift descends with an acceleration of 1.2 m/s^2. The tension in the cable is 8600 N. Find the mass of the lift.", 'lift_mass', 1000],
+  ["A rock of mass 2 kg is dropped 5 m into a pond of water and stops after sinking 0.5 m. Find the average force of the water on it.", 'plunge', 215.6],
+  ["A box slides from rest down a smooth ramp 4 m long inclined at 30 degrees. How long does it take to reach the bottom?", 'slope_down', 1.277753],
+  ["The brakes on a 900 kg car provide 5400 N. It is going at 24 m/s. How far does it travel before stopping?", 'level', 48],
+  ["A golf ball lands 160 m away after 4 s in the air. Find its launch speed.", 'landed_there', 44.54391],
+  ["A rocket of mass 2000 kg takes off with thrust 30 000 N. Find how high it is after 6 s.", 'upward', 93.6],
+  ["A hockey puck of mass 0.17 kg slides 30 m across the ice and slows from 12 m/s to 9 m/s. Find the coefficient of friction.", 'level', 0.1071429],
+  ["A 70 kg man jumps out of a stationary 130 kg boat at 2 m/s. Find the speed of the boat.", 'recoil', 1.076923],
+  ["The engine of a 1500 kg car works at 30 kW. Find the driving force at 20 m/s.", 'engine_force', 1500],
+  ["A stunt car leaves a horizontal roof at 18 m/s and lands on a roof 3 m lower. How wide a gap can it clear?", 'over_gap', 14.08429],
+  ["A trailer breaks loose from a car at 15 m/s and slows at 2.5 m/s^2. How far does it roll?", 'steady_run', 45],
+  ["A cyclist freewheels down a hill from rest, dropping 12 m vertically. Ignoring resistance, find the speed at the bottom.", 'down_a_hill', 15.33623],
+  ["A block of mass 6 kg is held against a vertical wall by a horizontal force of 150 N. Find the smallest coefficient of friction that stops it slipping.", 'on_a_wall', 0.392],
+  ["A pole vaulter rises 5.5 m. What speed must she have at take-off if all her kinetic energy becomes potential energy?", 'speed_to_height', 10.38268],
+  ["A train of mass 200 tonnes is pulled by an engine with a force of 60 kN. The resistance is 20 kN. How long does it take to reach 15 m/s from rest?", 'level', 75],
+  ["A paper boat drifts 45 m downstream in 90 s. How fast is the stream?", 'steady_pace', 0.5],
+  ["A tractor pulls a log of mass 400 kg with a chain at 25 degrees to the horizontal. The tension is 2000 N and the coefficient of friction is 0.4. Find the acceleration.", 'pull', 1.456775],
+  ["A golf ball is hit from level ground and lands 160 m away after 4 s. Find the speed and angle at which it was hit.", 'landed_there', [44.54391, 26.10485]],
+  ["A football is kicked and lands 40 m away 2.5 s later. Find its initial speed.", 'landed_there', 20.15099],
+  ["A ball is in the air for 3 s and travels 60 m horizontally. Find its launch speed.", 'landed_there', 24.82116],
+  ["A man of mass 70 kg jumps out of a boat of mass 130 kg at 2 m/s. Find the recoil speed of the boat.", 'recoil', 1.076923],
+  ["A car drives off a roof at 18 m/s horizontally and lands on another roof 3 m lower. How far apart are the roofs?", 'over_gap', 14.08429],
+  ["A stunt car drives horizontally off the edge of a roof at 18 m/s. It lands on another roof 3 m below. Find the horizontal distance it travels.", 'over_gap', 14.08429],
+  ["A cyclist freewheels from rest down a hill of height 12 m. Ignoring resistance, find the speed at the bottom.", 'down_a_hill', 15.33623],
+  ["A stick floats 45 m down a river in 90 s. Find the speed of the current.", 'steady_pace', 0.5],
+  ["A pooh stick takes 30 s to float 12 m downstream. What is the speed of the stream?", 'steady_pace', 0.4],
+  ["A ball lands 50 m away after 2.5 s in the air. Find its launch angle.", 'landed_there', 31.48747],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'pulley_slope', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'one_stops', 'before_joining', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // two entries under one name: the later one would take the other's place without a word said
 {
