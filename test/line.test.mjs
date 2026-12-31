@@ -2030,13 +2030,57 @@ const ASKED = [
   ["A rider of mass 60 kg starts from rest and slides down a slope 80 m long that drops 12 m, arriving at 10 m/s. Find the average resistance.", 'drops_against', 50.7],
   ["A box of mass 8 kg is on a rough slope inclined at 30°. A force of 60 N acting up the slope holds it at rest. Find the friction force.", 'held_rough', 20.8],
   ["A mouse is 6 m from a tree. A nut falls from a branch 8 m high. How fast must the mouse run to be there when the nut lands?", 'under_it', 4.695743],
+  ["A stone is thrown up at 19.6 m/s. How far has it moved after 3 seconds?", 'past_the_top', 24.5],
+  ["A ball is thrown vertically upwards at 14 m/s from the edge of a cliff 50 m high. How long does it take to reach the foot of the cliff?", 'off_a_height', 4.927842],
+  ["A car accelerates from rest at 2 m/s^2. How far does it go in the third second?", 'nth_second', 5],
+  ["A stone falls from rest. How far does it fall during the fourth second?", 'nth_fall', 34.3],
+  ["A train slows uniformly from 40 m/s and stops in 800 m. What is its speed when it has travelled 600 m?", 'on_the_way', 20],
+  ["A ball rolls off a table 0.8 m high and lands 1.2 m from its foot. How fast was it rolling?", 'sent_off_level', 2.969848],
+  ["A projectile has a horizontal range of 90 m and a time of flight of 3 s. Find its speed of projection.", 'landed_there', 33.40793],
+  ["A shell is fired at 50 m/s at 40° to the horizontal. What is its speed 2 seconds later?", 'flight_at', 40.30256],
+  ["At what angle to the horizontal is a ball moving 1 s after being thrown at 20 m/s at 60°?", 'flight_at', 36.94503],
+  ["A box of mass 5 kg is pushed across a floor by a 30 N force at a constant velocity. What is the coefficient of friction?", 'level', 0.6122449],
+  ["A 3 kg block slides across ice at 8 m/s and stops after 40 m. What was the frictional force?", 'level', 2.4],
+  ["A climber of mass 65 kg abseils down a rope with an acceleration of 1.2 m/s^2. What is the tension in the rope?", 'downward', 559],
+  ["A 1200 kg car crashes into a wall at 15 m/s and stops in 0.08 s. What average force acts on it?", 'average_force', 225000],
+  ["A 60 kg woman climbs a flight of 20 stairs, each 18 cm high, in 9 s. What is her average power?", 'up_steps', 235.2],
+  ["A snooker ball moving at 3 m/s hits a stationary ball of the same mass and stops dead. How fast does the second ball move?", 'equal_hit', [0, 3]],
+  ["Two ice skaters of masses 50 kg and 70 kg stand together and push off from each other. The lighter one moves away at 2.1 m/s. How fast does the other move?", 'recoil', 1.5],
+  ["A rock of mass 4 kg falls 20 m. Its speed on landing is 18 m/s. How much energy was lost to air resistance?", 'fall_loss', 136],
+  ["A pole vaulter of mass 75 kg runs at 9 m/s. If all her kinetic energy became potential energy, how high could she rise?", 'speed_to_height', 4.132653],
+  ["A box sits on the flat bed of a truck. The coefficient of friction is 0.4. What is the greatest acceleration the truck can have without the box slipping?", 'floor_grip', 3.92],
+  ["A child of mass 25 kg slides down a slide 4 m long at 35° to the horizontal and reaches the bottom at 5 m/s from rest. Find the frictional force.", 'friction_on_slope', 62.40123],
+  ["A monkey of mass 12 kg hangs from the middle of a rope. Each half of the rope makes 15° with the horizontal. What is the tension?", 'two_ropes', [227.1858, 227.1858]],
+  ["A plank 5 m long weighs 200 N and is supported at one end and at a point 1 m from the other end. How much force does each support give?", 'near_end', [75, 125]],
+  ["A cable car travels 1.8 km in 6 minutes. Find its average speed in metres per second.", 'steady_pace', 5],
+  ["A kangaroo jumps 2.5 m high. How long is it in the air?", 'jump_time', 1.428571],
+  ["A ball is dropped from a tower. It takes 3.2 s to land. How tall is the tower and how fast does it hit the ground?", 'dropped', [50.176, 31.36]],
+  ["A cyclist going at 12 m/s passes a parked police motorbike. The motorbike sets off 2 s later and accelerates at 4 m/s^2. How long after setting off does it catch the cyclist?", 'catches_up', 7.582576],
+  ["A fairground ride spins riders in a circle of radius 5 m once every 4 s. What is the acceleration of a rider?", 'turning', 12.33701],
+  ["A 0.4 kg stone on a string 0.9 m long is whirled in a vertical circle. Its speed at the top is 5 m/s. Find the tension in the string at the top.", 'circle_ends', 7.191111],
+  ["A mass of 2 kg stretches a spring by 5 cm when it hangs from it at rest. What is the stiffness of the spring?", 'hanging_spring', 392],
+  ["An owl flying level at 9 m/s, 16 m above a field, drops a vole. Where does the vole land?", 'dropped_flying', 16.26314],
+  ["A hiker walks 5 km on a bearing of 060° and then 5 km on a bearing of 120°. How far is she from the start?", 'two_legs', 8.660254],
+  ["A person in a lift stands on bathroom scales which read 65 kg. The person has a mass of 60 kg. Find the acceleration of the lift.", 'scales_read', 0.8166667],
+  ["A rope can just support 900 N. What is the greatest acceleration with which it can lift a 75 kg load?", 'cable_limit', 2.2],
+  ["A particle has velocity (3i + 4j) m/s and acceleration (2i - j) m/s^2. Find its speed after 4 seconds.", 'vector_motion', 11],
+  ["A ball is kicked from level ground and lands 90 m away after 3 s. Find its speed of projection.", 'landed_there', 33.40793],
+  ["A 60 kg woman climbs 20 stairs, each 18 cm high, in 9 s. Find her average power.", 'up_steps', 235.2],
+  ["A rock of mass 4 kg falls 20 m and lands at 18 m/s. Find the energy lost to air resistance.", 'fall_loss', 136],
+  ["A rock of mass 4 kg falls from rest through 20 m and hits the ground at 18 m/s. Find the work done against air resistance.", 'fall_loss', 136],
+  ["A plank 5 m long weighs 200 N. It rests on supports at one end and 1 m from the other end. Find the force from each support.", 'near_end', [75, 125]],
+  ["A uniform plank AB of length 5 m and weight 200 N rests on supports at A and C, where C is 1 m from B. Find the reactions at A and C.", 'near_end', [75, 125]],
+  ["A kangaroo jumps to a height of 2.5 m. How long is it in the air?", 'jump_time', 1.428571],
+  ["A stone of mass 0.4 kg moves in a vertical circle on a string of length 0.9 m. At the top its speed is 5 m/s. Find the tension at the top.", 'circle_ends', 7.191111],
+  ["A ball is thrown at 20 m/s at 60° to the horizontal. Find its direction of motion after 1 s.", 'flight_at', 36.94503],
+  ["A train travelling at 40 m/s comes to rest in 800 m. Find its speed after 600 m.", 'on_the_way', 20],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'pulley_slope', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'one_stops', 'before_joining', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill', 'high_and_far', 'bounce_lost', 'weight_elsewhere', 'above_at_angle', 'past_the_top'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill', 'high_and_far', 'bounce_lost', 'weight_elsewhere', 'above_at_angle', 'past_the_top', 'jump_time'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // two entries under one name: the later one would take the other's place without a word said
 {

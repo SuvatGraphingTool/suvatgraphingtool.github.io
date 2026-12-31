@@ -16,7 +16,7 @@ const mover = (t) => bodyIn(t, 'block'), UP = (g) => (fin(g.m) ? {} : g);
 export const FIRST = {
   moving_energy: { what: 'a mass m moving at speed v: its kinetic energy Ek and momentum p', letters: { m: ['kg', 'mass'], v: ['m s^-1', 'speed'], Ek: ['J', 'kinetic energy'], p: ['kg m s^-1', 'momentum'] }, eqs: [
     E('E_k = (1/2)m v^2', ['Ek', 'm', 'v'], (q) => q.Ek - 0.5 * q.m * q.v * q.v, 'kinetic energy', { v: (q) => root((2 * q.Ek) / q.m) }), E('p = mv', ['p', 'm', 'v'], (q) => q.p - q.m * q.v, 'momentum')],
-  has: /kinetic energy|\bmomentum\b/, not: not('collid|collision|change|drop|fall|height|slope|friction|resist|force|work|lost|loses?\\b|gains?\\b|spring|impulse|total|two |each|°|stick|together|conserv|bounce|hits?\\b|recoil'), read: ({ q, t, ask }) => {
+  has: /kinetic energy|\bmomentum\b/, not: not('collid|collision|change|drop|fall|height|slope|friction|resist|force|work|lost|loses?\\b|gains?\\b|spring|impulse|total|two |each|°|stick|together|conserv|bounce|hits?\\b|recoil|how high|rises?\\b'), read: ({ q, t, ask }) => {
     const g = { m: q.take('mass'), v: q.take('speed'), Ek: q.take('energy'), p: q.take('momentum') }, asks = settle(g, [/kinetic/.test(ask) && 'Ek', /momentum/.test(ask) && 'p', /speed|velocity|how fast/.test(ask) && 'v', /\bmass\b/.test(ask) && 'm'], 2); return asks && { given: g, asks, things: [['A', mover(t), 'floor']], arrows: [F('A', 'v', 'right', 'velocity')] }; } },
 
   height_energy: { what: 'a weight W (mass m) raised a height h: the potential energy Ep it gains', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], W: ['N', 'weight'], h: ['m', 'height'], Ep: ['J', 'gain in potential energy'] }, eqs: [
