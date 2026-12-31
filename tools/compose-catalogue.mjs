@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BACKDROPS, FIGURES, EFFECTS, ENGINES, CARRIERS, LAUNCHERS } from '../js/compose/registry.js';
 import { compose } from '../js/compose/recipe.js';
+import '../js/kits/index.js';
 import { answersFor } from '../js/parts/answers.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');

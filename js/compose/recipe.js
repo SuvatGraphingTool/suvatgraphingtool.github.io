@@ -24,7 +24,7 @@ import { sensible, overGiven } from './sense.js';
 import { BACKDROPS, FIGURES, EFFECTS, ENGINES, ANSWERS, LANDS_WITH, MOMENTS, CARRIERS, LAUNCHERS, figureOf, belowOf, placeOf, placeIn, carrierIn, launcherIn, pieceOf, ownWord, senderIn, directionOf } from './registry.js';
 import { thingName, materialOf, landingFor, floats, shownName } from './things.js';
 import { toApp } from '../core/question.js';
-import { KITS } from '../kits/index.js';
+import { KITS } from '../kits/held.js';
 import { GRAVITY } from '../scenarios.js';
 import { num, M } from '../notation.js';
 import * as stage from '../render/composed.js';

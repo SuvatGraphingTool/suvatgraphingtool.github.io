@@ -901,6 +901,8 @@ export async function make(opts = {}) {
     const nearD = S.near ? S.near : view.each && S.follow ? S.follow : clamp(5.5 + spread * 2.5, 6, span * 1.4 + 8), farD = S.far ? S.far : (span * 0.78 + 5) * (S.dist || 1);
     // (a setting built to real size keeps every mover in frame while it follows them: never nearer than their spread allows)
     let nearFit = S.fit ? Math.max(nearD, spread * 2.4 + nearD * 0.35) : nearD, farFit = farD;
+    // (a tall, narrow panel sees less to either side: a real-sized setting stands back until as much is in view)
+    if (S.fit && !S.frame) { const back = clamp(1.4 / (vw / vh), 1, 1.75); nearFit *= back; farFit *= back; }
     // (a rig on a bench is framed whole, always: the follow shot is only a little closer, and leans towards what moves)
     if (S.frame) { const tanH = Math.tan((S.fov * RAD) / 2), fitD = Math.max(bh / (2 * tanH), (bw * Math.cos(yaw * 0.6)) / (2 * tanH * (vw / vh))) * S.frame + 0.25; farFit = fitD; nearFit = fitD * 0.88; }
     const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, cy = box.yLo + bh * (S.lookY ?? 0.5);

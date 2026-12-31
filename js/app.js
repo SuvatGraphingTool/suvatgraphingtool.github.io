@@ -27,7 +27,7 @@ import { standInFor } from './compose/standins.js';
 import { LIBRARY } from './library.js';
 import { EXPERIMENTS } from './experiments.js';
 import { cover } from './render/covers.js';
-import { KITS } from './kits/index.js';
+import { KITS, kitsIn, withKits, hintKits } from './kits/held.js';
 import { buildWorking, obstacleCheck, resolveAt } from './working.js';
 import { resolveKit } from './kitresolve.js';
 import * as stage3 from './render/stage3.js';
@@ -173,6 +173,7 @@ let paneSig = null;                 // the solve the panes were last built from
 let scenario = null, solved = null, traj = null, second = null, ghost = null, dirty = true;
 // a flight handed over from a drawn scene (js/ai/drawn.js): it can go back to it
 let from3d = false;
+let shell = null;    // the page around the app (js/shell.js), for a word said in passing
 let recap = null;   // the going-over an experiment ends on (js/recap.js), made once the page's handlers are
 let veiled = null;                   // a composed scene's arrival still under way: one at a time, and only its own launch
 
@@ -201,7 +202,7 @@ function buildScenarioScreen() {
       <div class="pgrid-row">${cards}</div></div>`;
   }).join('');
   for (const b of $('pgrid').querySelectorAll('.pcard')) {
-    b.addEventListener('click', () => chooseScenario(b.dataset.id, { example: true }));
+    b.addEventListener('click', () => openCard(b.dataset.id));
   }
   wireSpotlight();
   buildLibrary();
@@ -227,7 +228,7 @@ function buildExperiments() {
     for (const b of host.querySelectorAll('.xcard')) {
       b.addEventListener('click', () => {
         const own = document.querySelector(`#pgrid .pcard[data-id="${b.dataset.id}"]`);
-        if (own) own.click(); else chooseScenario(b.dataset.id, { example: true });
+        if (own) own.click(); else openCard(b.dataset.id);
       });
     }
   };
@@ -255,7 +256,7 @@ function buildLibrary() {
       <p class="pc-src">${s.sources.map((x) => `<span>${x.board} ${x.paper} · ${x.session} · Q${x.q}${x.part ? `, ${x.part}` : ''}</span>`).join('')}</p>
     </button>`).join('');
   for (const b of grid.querySelectorAll('.pcard')) {
-    b.addEventListener('click', () => chooseScenario(b.dataset.id, { example: true }));
+    b.addEventListener('click', () => openCard(b.dataset.id));
   }
   $('lib-count').textContent = `${LIBRARY.length} ${LIBRARY.length === 1 ? 'scenario' : 'scenarios'}`;
   const box = $('lib-q');
@@ -336,7 +337,7 @@ function wireSpotlight() {
  * what you are choosing between.
  */
 function thumb(s) {
-  if (s.kit) return KITS[s.kit].thumb(s);
+  if (s.kit) return kitsIn() ? KITS[s.kit].thumb(s) : `<svg class="thumb-to-come" data-thumb="${s.id}" viewBox="0 0 120 60" aria-hidden="true"></svg>`;
   if (s.descent) return descentThumb(s);
   if (s.road) return roadThumb(s);
   const g = s.params.g || 9.81;
@@ -510,6 +511,25 @@ function gateOpen() {
 $('exp-gate').addEventListener('click', gateOpen);
 $('exp-gate').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); gateOpen(); } });
 
+/** A card pressed: its scenario, once its kit is in (js/kits/held.js). The last card pressed while they come is the one opened. */
+let pressed = null;
+function openCard(id) {
+  const wait = byId(id)?.kit ? withKits() : null;
+  pressed = id;
+  if (!wait) return chooseScenario(id, { example: true });
+  document.body.dataset.fetching = '1';
+  kitsReady().then(() => { if (pressed === id) chooseScenario(id, { example: true }); }, () => {}).finally(() => { delete document.body.dataset.fetching; });
+}
+/** withKits(), saying so if they will not come. */
+function kitsReady() {
+  return withKits()?.catch((e) => { shell?.toast('That did not load. Check the connection and try again.', { tone: 'warn' }); throw e; }) ?? null;
+}
+/** The kits, asked for as soon as the page is up; the cards' pictures drawn when they land. */
+function fetchKits() {
+  if (kitsIn()) return;
+  hintKits();
+  withKits().then(() => { for (const t of document.querySelectorAll('[data-thumb]')) { const s = byId(t.dataset.thumb); if (s) t.outerHTML = thumb(s); } }, (e) => console.warn('kits', e));
+}
 function chooseScenario(id, { example = false } = {}) {
   $('exp-gate').hidden = true;
   gatePending = FUN().some((x) => x?.id === id) ? id : null;
@@ -4202,6 +4222,7 @@ $('to-3d').addEventListener('click', () => { drawn.resume(); });
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) globalThis.__suvat = { drawn };
 const ask = createAsk({
   drawn,
+  ready: kitsReady,
   apply: applyReading,
   run: showFlight,
   scene: (id) => (/^part:-?\d+$/.test(id) ? openPart(parseInt(id.slice(5), 10)) : showScene(id)),
@@ -4214,7 +4235,8 @@ const ask = createAsk({
    frame's "Open on the stage" goes the route a chat answer goes: the reading
    through applyReading, then the flight. */
 board = createBoard({
-  open(x) {
+  async open(x) {
+    await withKits();
     const r = applyReading(x, { graph: true });
     if (r.ok && traj) showFlight(); else go('values');
   },
@@ -4235,7 +4257,7 @@ setSceneOpener(async (reading, { object, container }) => {
 $('board-top').addEventListener('click', () => go(state.step === 'board' ? 'scenario' : 'board'));
 $('ask-top').addEventListener('click', () => ask.open());
 
-window.SUVAT = { state, get traj() { return traj; }, get solved() { return solved; },
+window.SUVAT = { state, ready: withKits, get traj() { return traj; }, get solved() { return solved; },
                  cam, win, choose: chooseScenario, launch, runFlight, go,
                  showDone, showEnding, hideDone, openResolve, closeResolve,
                  openAskAt, closeAskAt, easeAngle, applyReading, gravity, get board() { return board; },
@@ -4250,6 +4272,8 @@ window.SUVAT = { state, get traj() { return traj; }, get solved() { return solve
 // The redesign's chrome — the sidebar's views, the command menu, the
 // shortcuts, the toasts. It reads state and presses the app's own buttons;
 // it calculates nothing (rule 4).
-initShell(window.SUVAT, { scenarios: SCENARIOS, library: LIBRARY, experiments: FUN(), byId });
+shell = initShell(window.SUVAT, { scenarios: SCENARIOS, library: LIBRARY, experiments: FUN(), byId });
 // Signing in, and the chats kept in the account — only once the site has it on.
 initAccount();
+// The page is up: now the kits, behind it (js/kits/held.js).
+setTimeout(fetchKits, 30);

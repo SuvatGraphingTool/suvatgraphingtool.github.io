@@ -197,6 +197,10 @@ h1, h2 { margin: 0; font-weight: var(--w-semi); letter-spacing: -0.025em; line-h
 }
 @media (hover: none) { .pcard::before, .pcard::after { display: none; } }
 .pcard svg { display: block; width: 100%; height: auto; margin-bottom: var(--sp-3); }
+/* a card's picture, or a question, waiting for the kits (js/kits/held.js) */
+.thumb-to-come { background: color-mix(in srgb, currentColor 6%, transparent); }
+body[data-fetching], #ask-form[data-held] { cursor: progress; }
+#ask-form[data-held] #ask-send { opacity: 0.55; }
 .pcard b { display: block; font-size: var(--fs-base); font-weight: var(--w-semi); }
 .pc-sub { display: block; font-size: var(--fs-xs); color: var(--accent); margin-top: 2px; }
 .pc-note { font-size: var(--fs-xs); color: var(--ink-muted); line-height: 1.5; margin: var(--sp-2) 0 0; }

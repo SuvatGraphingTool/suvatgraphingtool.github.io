@@ -9,6 +9,7 @@
 // not, the Worker asks again with it (index.js), so a miss costs a second
 // call, not a wrong reading; this file keeps those misses rare.
 
+import '../js/kits/index.js';   // (the page fetches these after it is up: js/kits/held.js)
 import { focusFor, libraryIdsIn, idsInHistory, termsOf } from '../worker/src/focus.js';
 import { systemPrompt, SYSTEM_PROMPT } from '../worker/src/schema.js';
 import { LIBRARY_IDS } from '../worker/src/library.js';
