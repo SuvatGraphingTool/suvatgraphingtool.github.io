@@ -185,13 +185,53 @@ const ASKED = [
   ["A gorilla of mass 160 kg hangs at rest from a branch by both arms, which are vertical. Find the tension in each arm.", 'held_alike', 80 * g],
   ["A cricket ball is hit at 30 m/s at 45°. A fielder is 80 m away. How far must the fielder run to catch it?", 'run_to_catch', 900 / g - 80],
   ["A lift cable can bear a tension of 12000 N. The lift has mass 900 kg. Find the greatest upward acceleration it can have.", 'cable_limit', 12000 / 900 - g],
+  // (as the A-level papers word them: tan α = 3/4, a coefficient of 2/3; and their favourites)
+  ["A car moves with constant acceleration along a straight road. It passes three posts A, B and C. AB = 50 m and BC = 80 m. It takes 4 s to go from A to B and 4 s from B to C. Find the acceleration of the car.", 'three_posts', 30 / 16],
+  ["A golf ball is hit from a point O on horizontal ground with speed 35 m/s at an angle whose tangent is 3/4. Find the greatest height of the ball.", 'kicked', (35 * 0.6) ** 2 / (2 * g)],
+  ["A box of mass 12 kg is held at rest on a rough plane inclined at 25° to the horizontal by a rope parallel to the plane. The coefficient of friction is 0.3. Find the least tension in the rope.", 'hold_on_slope', [12 * g * (sin(25) - 0.3 * cos(25)), 12 * g * cos(25), 0.3 * 12 * g * cos(25)]],
+  ["A train starts from rest at station A, accelerates at 0.5 m/s² to 20 m/s, travels at this speed for 90 s, then decelerates at 1 m/s² to rest at station B. Find the distance AB.", 'rest_to_rest', 400 + 1800 + 200],
+  ["The velocity of a particle at time t seconds is v = 6t - 2t^2 m/s. Find the time at which it is at rest again and how far it has gone by then.", 'varying', [3, 9]],
+  ["A bead of mass 0.2 kg is threaded on a smooth circular wire of radius 0.6 m in a vertical plane. It passes the lowest point at 7 m/s. Find its speed at the top.", 'full_circle', Math.sqrt(49 - 2.4 * g)],
+  ["A pump raises 200 kg of water a minute through 12 m and sends it out at 5 m/s. Find the power of the pump.", 'pumped', (200 * (12 * g + 12.5)) / 60],
+  ["A ladder of mass 20 kg and length 5 m leans against a smooth wall with its foot on rough ground 3 m from the wall. Find the friction at the foot.", 'ladder', (20 * g * 3) / 8],
+  ["A bullet of mass 20 g travelling at 300 m/s embeds itself in a wooden block of mass 2.98 kg hanging at rest on a string. How high does the block rise?", 'hung_block', 2 ** 2 / (2 * g)],
+  ["A boat heads due north at 4 m/s in still water. The current flows east at 3 m/s. Find the resultant speed and its bearing.", 'in_current', [5, (Math.atan2(3, 4) * 180) / Math.PI]],
+  ["A skier of mass 75 kg is pulled up a slope of 20° at constant speed by a rope parallel to the slope. The resistance is 100 N. Find the tension.", 'slope_up', 75 * g * sin(20) + 100],
+  ["A ball falls from 2.5 m onto a floor and rebounds to 1.6 m. Find the coefficient of restitution.", 'rebound', 0.8],
+  ["A block of mass 5 kg is released from rest on a rough plane inclined at an angle α to the horizontal, where tan α = 3/4. The coefficient of friction between the block and the plane is 1/4. Find the acceleration of the block.", 'slope_down', 0.4 * g],
+  ["A stone is projected from the top of a cliff 40 m high with speed 25 m/s at an angle α above the horizontal, where sin α = 3/5. Find the time taken to reach the sea.", 'off_a_height', (15 + Math.sqrt(225 + 80 * g)) / g],
+  ["A pump raises 50 litres of water every second through a height of 8 m. Find its power.", 'pumped', 50 * g * 8],
+  ["A tennis ball is dropped from a height of 1.8 m. The coefficient of restitution between the ball and the ground is 2/3. Find the height to which it rebounds.", 'rebound', 0.8],
+  ["A fire engine pumps 1200 kg of water a minute from a lake 6 m below and delivers it at 14 m/s. Calculate the power it needs.", 'pumped', (1200 * (6 * g + 98)) / 60],
+  ["A pellet of mass 5 g is fired horizontally at 240 m/s into a block of mass 1.195 kg hanging at rest from a string 2 m long and lodges in it. Find the angle through which the string swings.", 'hung_block', (Math.acos(1 - 1 / (4 * g)) * 180) / Math.PI],
+  ["A motorcyclist moving with uniform acceleration passes three lamp posts P, Q and R. PQ = 60 m and QR = 100 m. She takes 3 s to go from P to Q and 4 s to go from Q to R. Find her acceleration and her speed at P.", 'three_posts', [5 / 3.5, 20 - 7.5 / 3.5]],
+  ["A particle moves so that its velocity after t seconds is v = 3t^2 - 12t + 9 m/s. Find when it is first at rest.", 'varying', 1],
+  ["A conker of mass 0.05 kg on a string of length 0.4 m is whirled in a vertical circle. At the lowest point its speed is 6 m/s. Find the tension in the string at the highest point.", 'full_circle', (0.05 * (36 - 1.6 * g)) / 0.4 - 0.05 * g],
+  ["A swimmer heads due east at 1.5 m/s relative to the water. A tide runs due south at 2 m/s. Find the swimmer's resultant speed and direction.", 'in_current', [2.5, 180 - (Math.atan2(1.5, 2) * 180) / Math.PI]],
+  ["A uniform ladder of weight 250 N and length 6.5 m rests against a smooth vertical wall, reaching 6 m up the wall, with its foot on rough ground. Find the frictional force.", 'ladder', (250 * 2.5) / 12],
+  ["A sledge of mass 25 kg is pulled across level snow by a rope at angle θ to the horizontal, where cos θ = 4/5. The tension is 60 N and the resistance is 18 N. Find the acceleration.", 'pulled_along', (48 - 18) / 25],
+  ["A particle is projected from O with speed 20 m/s at an angle of 60° to the horizontal. Find its height when it has travelled 15 m horizontally.", 'flight_at', (15 * sin(60)) / cos(60) - (g * 1.5 ** 2) / 2],
+  ["A particle is thrown vertically upwards at 21 m/s. For how long is it more than 10 m above the point of projection?", 'above_for', (2 * Math.sqrt(441 - 20 * g)) / g],
+  ["A car travelling at 30 m/s brakes with constant deceleration and stops in 6 s. Find how far it travels in the last second.", 'last_second', 2.5],
+  ["A parcel falls from a helicopter which is hovering 80 m above the ground. Find its speed when it has fallen for 3 s.", 'dropped', 3 * g],
+  ["A sandbag is dropped from a hot-air balloon which is stationary 45 m above a field. How long does it take to reach the ground and how fast is it then moving?", 'dropped', [29.6985, 3.0305]],
+  ["A stone is dropped into a well and the splash is heard 2.5 s later. The speed of sound is 340 m/s. Find the depth of the well.", 'heard_splash', 28.5989],
+  ["Two cars start from the same point. The first moves at a constant 20 m/s. The second starts 5 s later from rest with acceleration 4 m/s². When does the second catch the first?", 'catches_up', 10 + Math.sqrt(75)],
+  ["A block of mass 3 kg is pushed up a smooth slope of 30° by a horizontal force of 40 N. Find its acceleration.", 'level_push', (40 * cos(30) - 3 * g * 0.5) / 3],
+  ["A uniform rod AB of mass 8 kg and length 6 m is hung horizontally by two vertical ropes, at A and at a point 1 m from B. Find the tension in each rope.", 'beam', [8 * g * 0.4, 8 * g * 0.6]],
+  ["A cyclist and bicycle of total mass 80 kg freewheel down a hill inclined at sin⁻¹(1/20) at constant speed. Find the resistance to motion.", 'slope_down', 4 * g],
+  ["The resultant of forces (2i + 3j) N, (pi - j) N and (4i + qj) N is (9i + 7j) N. Find p and q.", 'vector_letters', [3, 5]],
+  ["A shell of mass 6 kg is moving at 50 m/s when it explodes into two pieces. One of mass 2 kg moves on at 110 m/s. Find the velocity of the other piece.", 'bursts', 20],
+  ["A rocket of mass 1200 kg travelling at 300 m/s in space separates into two parts. The front part of mass 400 kg moves on at 420 m/s. Find the speed of the other part.", 'bursts', 240],
+  ["A firework of mass 0.5 kg moving at 12 m/s explodes into two pieces. One piece of mass 0.2 kg moves back in the opposite direction at 9 m/s. Find the speed of the other piece.", 'bursts', 26],
+  ["A particle moves with constant acceleration (2i - 3j) m/s². At t = 0 its velocity is (i + 5j) m/s. Find its speed when t = 4.", 'vector_motion', Math.sqrt(130)],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && like.kit3 !== 'general', like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.length > 0 || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && a.label && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.length > 0 || /Tarzan|arms/.test(q) || ['lowest_point', 'rolls_down', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && a.label && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [

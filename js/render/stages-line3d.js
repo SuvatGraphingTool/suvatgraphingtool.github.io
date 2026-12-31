@@ -28,6 +28,10 @@ export function asLine(res, words, name) {
     return { ...res, setup: 'level', notes, ...(res.setup === 'work_along' ? { as: { P: 'F' } } : {}), values: val(res.setup === 'work_along' ? { P: of('F'), s: of('s'), a: 0, ...(fin(of('t')) ? { t: of('t'), u: of('s') / of('t') } : {}) } : res.setup === 'work_speeds' ? { m: of('m'), u: u0, v: v0, t: 4, a: (v0 - u0) / 4 } : { m: of('m'), u: v0, v: v0, a: 0, s: of('s'), t: of('t') ?? (fin(of('s')) ? of('s') / v0 : Math.min(5, wee / v0)) }) };
   }
   if (res.setup === 'up_a_ramp') { const h = of('h'), L = of('L'); return { ...res, setup: 'slope_up', tall: h, values: [...res.values.filter((q) => !['h', 'L', 'E'].includes(q.sym)), { sym: 'theta', value: Math.asin(h / L) / RAD }, { sym: 's', value: L }, { sym: 'a', value: 0 }] }; }
+  if (res.setup === 'three_posts') { const d1 = of('d1'), d2 = of('d2'); return { ...res, setup: 'level', posts: [[0, 'A'], [d1, 'B'], [d1 + d2, 'C']], values: [{ sym: 'u', value: of('u'), given: true }, { sym: 'a', value: of('a') }, { sym: 's', value: d1 + d2 }, { sym: 't', value: of('t1') + of('t2') }] }; }
+  if (res.setup === 'last_second') { const T0 = of('T'); return { ...res, setup: 'level', last: of('d'), values: [{ sym: 'u', value: of('u'), given: true }, { sym: 'a', value: -of('a') }, { sym: 't', value: T0 }, { sym: 's', value: of('D') }] }; }
+  if (res.setup === 'level_push') return { ...res, setup: 'slope_up', flat: true, still: Math.abs(of('a')) < 1e-9 && /equilibrium|at rest|held|stationary/.test(words) };
+  if (res.setup === 'hold_on_slope') return { ...res, setup: 'slope_up', helps: true, still: true, values: [...res.values.filter((q) => q.sym !== 'R'), { sym: 'N', value: of('R') }, { sym: 'a', value: 0 }] , as: { N: 'R', ...(/tension|rope|string|cable|chain/.test(words) ? { P: 'T' } : {}) } };
   if (res.setup === 'net_up') return { ...res, setup: 'upward', as: { P: 'F' } };
   if (res.setup !== 'slope_pull') return res; const a = (res.values || []).find((q) => q.sym === 'a')?.value; if (!fin(a) || (Math.abs(a) < 1e-9 && !/\b(steady|constant|uniform)\b/.test(words))) return res;
   const as = { T: 'P', R: 'N' }; return { ...res, setup: 'slope_up', things: [{ ...res.things[0], is: name || res.things[0]?.is || 'block' }], values: res.values.map((q) => ({ ...q, sym: as[q.sym] || q.sym })) };
@@ -44,7 +48,7 @@ export function lineCourse(res, words) {
   // how it goes: the speeds and the time the question fixes; else ones that can be watched
   const big = /plane|aircraft|\bjet\b|airliner/.test(is) || VEHICLE.test(is) || RAIL.test(is) || AFLOAT.test(is), room = res.setup === 'upward' || res.setup === 'downward' ? 6 : /cycl|scooter|bike/.test(is) && !/motor/.test(is) ? 11 : big ? 32 : 4; let u = v('u'), t = v('t'), bare = false; const w = v('v'), s0 = v('s');
   if (res.setup !== 'tilt_slip' && !fin(a)) return null;
-  if (fin(a) && Math.abs(a) < 1e-9) { if (!(u > 0)) { u = /\bhover/.test(words) ? 0.02 : big ? 9 : 1.6; bare = true; } if (!(t > 0)) t = s0 > 0 ? s0 / u : clamp(room / u, 3, 6); }
+  if (fin(a) && Math.abs(a) < 1e-9) { if (!(u > 0)) { u = /\bhover/.test(words) || res.still ? 0.02 : big ? 9 : 1.6; bare = true; } if (!(t > 0)) t = s0 > 0 ? s0 / u : clamp(room / u, 3, 6); }
   else if (fin(a) && a < 0) { if (!(u > 0)) { bare = true; u = Math.min(3 * -a, Math.sqrt(2 * -a * room)); } if (!(t > 0)) t = u / -a; }
   else if (fin(a)) { if (!fin(u)) { bare = !fin(w); u = 0; } if (!(t > 0)) t = s0 > 0 ? (Math.sqrt(u * u + 2 * a * s0) - u) / a : fin(w) && w > u ? (w - u) / a : (bare = bare || !given('u') && !/rest|released/.test(words), Math.min(5, (Math.sqrt(u * u + 2 * a * room) - u) / a)); }
   const s = fin(a) ? u * t + 0.5 * a * t * t : 0, stops = fin(a) && a < 0 && Math.abs(u + a * t) < 1e-6 * Math.max(1, u);
@@ -65,7 +69,7 @@ export function lineCourse(res, words) {
   const gs = g * Math.sin(th * RAD), gc = g * Math.cos(th * RAD), mu = down ? (gs - a) / gc : (-a - gs) / gc, told = v('mu') > 1e-9 || /\b(smooth|frictionless)\b/.test(words) ? v('mu') : undefined, L = s0 > 0 ? s0 : Math.max(s, /cycl|scooter/.test(is) ? 9 : big ? 20 : 3);
   if (down && mu > -1e-9) return { scene: { g, course: [{ piece: 'slope', angle: th, length: +L.toPrecision(6) * (s0 > 0 ? 1 : 1.12), mu: Math.max(0, mu), is: named }, ...(s0 > 0 ? [] : [])], things: [{ ...thing, start: { at: 'slope.top' }, ...(u > 0 ? { launch: { speed: u } } : {}) }], asks: [{ q: 'speed', thing: is, at: 'bottom' }] }, bare, told, long: s0 > 0 };
   if (!down && mu > -1e-9) return { scene: { g, course: [{ piece: 'ramp', angle: th, length: +(L * (s0 > 0 ? 1.15 : 1.25)).toPrecision(6), mu: Math.max(0, mu), is: named }], things: [{ ...thing, start: { at: 'ramp.bottom' }, launch: { speed: u } }], asks: [{ q: 'speed', thing: is, at: { distance: +(s * 0.98).toPrecision(6) } }] }, bare, told };
-  return { scene: { g, course: [{ piece: 'ramp', angle: th, length: +(L * 1.15).toPrecision(6), is: named }], things: [{ ...thing, start: { at: 'ramp.bottom' }, story: [{ do: 'drive', accel: a, angle: th, until: { time: t } }], moves: { speed: u, angle: th } }], asks }, bare, told };
+  return { scene: { g, course: [{ piece: 'ramp', angle: th, length: +(L * 1.15).toPrecision(6), is: named }], things: [{ ...thing, start: { at: 'ramp.bottom', ...(res.still ? { along: L * 0.45 } : {}) }, story: [{ do: 'drive', accel: a, angle: th, until: { time: t } }], moves: { speed: u, angle: th } }], asks }, bare, told };
 }
 
 /** the forces the laws found, on the body as it goes: each from the side it acts on, the biggest the longest */
@@ -75,6 +79,9 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
   const m = v('m'), g = v('g') || 9.8, W = v('W') ?? (fin(m) && fin(v('N')) || set === 'swing_down' ? m * g : null), N = v('N'), P = v('P'), R = v('R'), F = v('F'), a = v('a'), T1 = v('T'), F0 = Math.max(...[W, N, P, R, F, T1].filter(fin).map(Math.abs), 1e-9), reach = clamp(Math.max(tall * 0.3, B ? (B.xHi - B.xLo) * 0.055 : 0), 0.7, Math.max(1.1, half * 3)), len = (f) => reach * (0.5 + (0.5 * Math.abs(f)) / F0);
   const word = (s, f, u = 'N') => said(res.as?.[s] || s, Math.abs(f), u), known = (s) => fin(v(s)) && Math.abs(v(s)) > 1e-9;
   out.scene.noVel = out.scene.noVel || C.bare; if (fin(res.power)) { const old = out.scene.marks; out.scene.marks = (t) => { const p = b.pos(t); return [...(old?.(t) || []), { x: p.x, y: p.y + (b.size?.top || 1) + tall * 0.2, z: 0, label: said('P', res.power, 'W'), small: true }]; }; } if (res.notes?.length) { const old = out.scene.marks; out.scene.marks = (t) => { const p = b.pos(t); return [...(old?.(t) || []), ...res.notes.map(([s, x, u], i) => ({ x: p.x, y: p.y + (b.size?.top || 1) + tall * (0.2 + 0.11 * i), z: 0, label: /^[A-Z][a-z]/.test(s) ? `${s} ${said('', x, u).replace(/^[^\d−-]*/, '')}` : said(s, x, u), small: true }))]; }; } if (C.bare) out.scene.ruler = false; b.accelAt = null;
+  // the posts it passes, each with its letter; or where its last second begins
+  if (res.posts && out.scene.build) { const build0 = out.scene.build, x0 = b.pos(0).x, h = clamp(half * 1.5, 1, 3), old = out.scene.marks, zb = -Math.max(b.size?.w || 0, half * 0.7) - 1.6; out.scene.build = (c) => { build0(c); for (const [d] of res.posts) { const K = c.P, p = K.mesh(new c.THREE.CylinderGeometry(0.06, 0.07, h, 18), K.paint(0xf2efe6)), q = K.mesh(new c.THREE.CylinderGeometry(0.075, 0.075, h * 0.2, 18), K.paint(0xc8322c)); p.position.set(x0 + d, h / 2, zb); q.position.set(x0 + d, h * 0.86, zb); c.add(p, q); } }; out.scene.marks = (t) => [...(old?.(t) || []), ...res.posts.map(([d, s]) => ({ x: x0 + d, y: h + 0.35, z: zb, label: s }))]; }
+  if (fin(res.last)) { const old = out.scene.marks, p1 = b.pos(out.tMax - 1); out.scene.marks = (t) => [...(old?.(t) || []), ...(t >= out.tMax - 1 ? [{ x: (p1.x + b.pos(out.tMax).x) / 2, y: 0.1, z: (b.size?.r || 1) + 0.6, label: T`${n3(res.last)} [m] ${'in the last second'}` }] : [])]; }
   // those who pull it, ahead of it, each on a line of their own
   if (set === 'level' && res.pullers > 0 && out.scene.build) {
     const build0 = out.scene.build, who = /\b(dog|husky|huskies|horse|ox|oxen|reindeer|pony|ponies|elephant|camel|donkey|tug|child|man|men|boy|girl|student|sailor)\w*\b/.exec(words)?.[1] || 'person', one = { huskies: 'husky', oxen: 'ox', ponies: 'pony', men: 'man' }[who] || who, n = Math.min(8, Math.round(res.pullers));
@@ -82,7 +89,7 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
     if (B) B.xHi += 1.8;
   }
   // whoever pushes it, behind it with their hands on it
-  if ((set === 'level' || set === 'slope_up') && P > 0 && /\bpush/.test(words) && !VEHICLE.test(b.noun) && !AFLOAT.test(b.noun) && b.family !== 'person' && out.scene.build) {
+  if ((set === 'level' || set === 'slope_up') && !res.flat && P > 0 && /\bpush/.test(words) && !VEHICLE.test(b.noun) && !AFLOAT.test(b.noun) && b.family !== 'person' && out.scene.build) {
     const build0 = out.scene.build, who = /\b(girl|boy|child|woman|nurse|farmer|student|shopper|robot|elephant|gorilla)\b(?=[^.]{0,30}push(?:es|ing))/.exec(words)?.[1] || 'person';
     out.scene.build = (c) => { build0(c); const f = figureOf(c, makeObjects(c.THREE, c.TEX), who), g = new c.THREE.Group(); g.add(f.o); c.add(g); g.rotation.z = th * 0.0; c.live((t, d, now) => { const p = b.pos(t), back = (b.size?.r || 0.4) + (f.person ? 0.5 : f.L / 2), s = p.x - b.pos(0).x; g.position.set(p.x - along[0] * back, p.y - along[1] * back, p.z || 0); if (f.person) f.live({ act: t > 0 && t < out.tMax ? 'run' : 'stand', dist: (s / f.h) * 0.55, now, pose: { sN: 1.3, sF: 1.3, eN: 0.12, eF: 0.12, aN: 0.04, aF: 0.04, lean: 0.24 } }); else { f.step?.(s); f.live?.({ now }); } }); };
     if (B) B.xLo -= 0.9;
@@ -99,8 +106,8 @@ export function withForces(out, res, C, arrowAt, { words = '', figureOf, makeObj
     if (set === 'upward' || set === 'downward') { if (known('P')) at(0, up * 0.6, 0, 1, len(P), word('P', P)); if (known('R')) at(half * 0.6, set === 'upward' ? -up * 0.5 : up * 0.5, 0, set === 'upward' ? -1 : 1, len(R), word('R', R)); }
     else {
       if (known('N') && !massless && !plain) at(out1[0] * up * 0.5, out1[1] * up * 0.5, out1[0], out1[1], len(N), word('N', N)); const k = half * 0.9;
-      if (known('P')) at(along[0] * k, along[1] * k, along[0], along[1], len(P), word('P', P)); const back = (f, s, dy) => at(-along[0] * k + out1[0] * dy, -along[1] * k + out1[1] * dy, -along[0], -along[1], len(f), word(s, f));
-      if (known('R')) back(R, 'R', 0); if (known('F') && !massless) back(F, 'F', -up * 0.75);
+      if (known('P') && res.flat) at(-along[0] * k - len(P) - 0.05, -along[1] * k * 0.4, 1, 0, len(P), word('P', P)); else if (known('P')) at(along[0] * k, along[1] * k, along[0], along[1], len(P), word('P', P)); const back = (f, s, dy) => at(-along[0] * k + out1[0] * dy, -along[1] * k + out1[1] * dy, -along[0], -along[1], len(f), word(s, f));
+      if (known('R')) back(R, 'R', 0); if (known('F') && !massless && res.helps) at(along[0] * k - out1[0] * up * 0.75, along[1] * k - out1[1] * up * 0.75, along[0], along[1], len(F), word('F', F)); else if (known('F') && !massless) back(F, 'F', -up * 0.75);
     }
     if (fin(a) && Math.abs(a) > 1e-9) { const s = Math.sign(a), ver = set === 'upward' ? [0, 1] : set === 'downward' ? [0, -1] : along; at(ver[0] ? -out1[0] * 0 + out1[0] * (up + Math.min(reach * 0.34, 0.8)) : -half - reach * 0.35, ver[0] ? out1[1] * (up + Math.min(reach * 0.34, 0.8)) : 0, ver[0] * s, ver[1] * s, reach * 0.55, said('a', Math.abs(a), 'm s^-2'), 'acc'); }
     return q;
