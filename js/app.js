@@ -21,6 +21,7 @@ import { prepare, DEADLINE_MS } from './compose/pictures.js';
 import { clearMovers, moverAt, markMover } from './render/util.js';
 import { recordTracks, trackAt, drawTracks, tracksToFill, resetTracks, OWN_PATH } from './render/tracks.js';
 import { setStandIn, ownWords } from './render/standin.js';
+import { setCast } from './scene/cast.js';
 import { stillFrame, useStill, forgetStill } from './render/still.js';
 import { standInFor } from './compose/standins.js';
 import { LIBRARY } from './library.js';
@@ -3927,6 +3928,7 @@ function applyLibrary(x, { graph = true, assume = false } = {}) {
   // what the question says moves is what the stage draws (js/render/standin.js)
   const stand = standInFor(x.who);
   setStandIn(stand, s.id);
+  setCast(x.cast || null);   // (each named thing in a pair: js/scene/cast.js)
   if (stand?.thing) prepare({ objects: [{ figure: 'thing', thing: stand.thing }] }, { until: showBy() }).then(() => { dirty = true; });
   const fields = boxesOf(KITS[s.kit], s.example);
   const keys = new Set([...fields.map((f) => f.key), ...Object.keys(s.example || {}), 'g']);
@@ -4190,7 +4192,7 @@ drawn = createDrawn({
   runs(id, boxes) { const K = KITS[byId(id)?.kit]; try { return !!K && !!K.solve(K.read({ g: 9.8, ...boxes }))?.ok; } catch { return false; } },
   read(x) { return applyReading({ understood: true, scenario: 'library', library: x.library, boxes: x.boxes, parts: x.parts, summary: x.summary }, { graph: true }); },
   kit(x) {
-    const r = applyReading({ understood: true, scenario: 'library', library: x.library, boxes: x.boxes, parts: x.parts, summary: x.summary }, { graph: true });
+    const r = applyReading({ understood: true, scenario: 'library', library: x.library, boxes: x.boxes, parts: x.parts, summary: x.summary, cast: x.cast }, { graph: true });
     if (!(r?.ok && traj)) return false;
     stage3.setView('3d'); showFlight(); return true;
   },

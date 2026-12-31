@@ -12,6 +12,7 @@
 // Everything drawn is read from js/core/pulley.js (rule 4). Positions along
 // each line are the engine's; this file only lays the lines out in the room.
 
+import { castNow } from '../scene/cast.js';
 import { fitCanvas, palette, clamp, labels, arrow, withAlpha, hudBoxes, unview, stroke } from './util.js';
 import { fitSide, env, paper, softShadow } from './scenery.js';
 import { labWall, table } from './bench.js';
@@ -233,11 +234,17 @@ export function render(canvas, cam, o) {
   // ── the particles
   for (const n of ['A', 'B']) {
     const l = lines[n], q = pos[n], tint = n === 'A' ? '#8d96a0' : '#a08a6e';
-    if (l.p.hang) hangingMass(g, q.x, q.y + bpx * 0.1, bpx * 0.8, tint);
+    // (named in the question: drawn as what it is — js/scene/cast.js)
+    const who = castNow(), noun = who?.names?.[n], o3 = l.p.hang ? { x: 0, y: bpx * 0.78 } : baseOff(n), wide = Math.min(bpx * 2.1, l.p.hang ? rpx * 2.6 + 30 : bpx * 2.4), tall = bpx * (l.p.hang ? 1.4 : 1.7);
+    const art = !noun ? null : l.p.hang ? who.flat(g, noun, q.x, q.y - bpx * 0.44, wide, tall, { hung: true, kg: l.p.m }) : who.flat(g, noun, q.x + o3.x, q.y + o3.y, wide, tall, { flip: l.sx > 0, spin: l.sx < 0 ? -l.al : l.al, kg: l.p.m });
+    // (what hangs wider than it is tall is slung by two short ropes from the end of the string)
+    if (art && l.p.hang) { const s = art.w > art.h * 1.1 ? art.w * 0.3 : 0; for (const d of s ? [-s, s] : [0]) stroke(g, [{ x: q.x, y: q.y - bpx * 0.66 }, { x: q.x + d, y: q.y - bpx * 0.4 + (s ? art.h * 0.12 : 0) }], { color: '#7a6a4f', width: 2 }); }
+    if (art) { /* drawn */ }
+    else if (l.p.hang) hangingMass(g, q.x, q.y + bpx * 0.1, bpx * 0.8, tint);
     else { const o2 = baseOff(n); slideBlock(g, q.x + o2.x, q.y + o2.y, bpx, l.sx < 0 ? -l.al : l.al, n === 'A' ? '#b98a55' : '#9c7a4e'); }
     Lb.reserve({ x: q.x - bpx * 0.5, y: q.y - bpx * 0.6, w: bpx, h: bpx * 1.1 });
-    const lx = q.x, ly = l.p.hang ? q.y + bpx * 0.78 : q.y - bpx * 0.95;
-    Lb.add(`${n} ${T`${sf(l.p.m)} [kg]`}`, lx, ly, { color: P.ink, size: 14, weight: 800, align: 'center', pri: 8, maxPush: 26 });
+    const lx = q.x, ly = l.p.hang ? q.y + bpx * (noun ? 1.12 : 0.78) : q.y - bpx * (noun ? 1.45 : 0.95);
+    Lb.add(`${noun ? noun.charAt(0).toUpperCase() + noun.slice(1) : n} ${T`${sf(l.p.m)} [kg]`}`, lx, ly, { color: P.ink, size: 14, weight: 800, align: 'center', pri: 8, maxPush: 26 });
   }
   // the landing: a thud and a puff of dust
   if (fired && thudT != null && t >= thudT && f.down) {

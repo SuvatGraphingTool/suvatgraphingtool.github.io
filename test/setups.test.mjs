@@ -36,7 +36,7 @@ const Q = [
   ['combine', 'A bullet of mass 0.02 kg travelling at 400 m/s embeds itself in a 1.98 kg block of wood at rest on a smooth table. Find their speed afterwards.', { v: 4 }],
   ['pulley_lands', 'Two particles of mass 3 kg and 5 kg hang over a smooth pulley, 2 m above the floor. Find the speed at which the heavier hits the floor.', { v: 3.1305 }],
   ['elastic_drop', 'A bungee jumper of mass 70 kg on an elastic rope of natural length 20 m and modulus 1500 N falls. How far does she fall?', { D: 50.349 }],
-  ['rest_to_rest', 'A tram starts from rest and accelerates at 1.5 m/s² to a speed of 12 m/s. It travels at this constant speed and then brakes at 2 m/s² to rest. The stops are 300 m apart. Find the time taken.', { T: 32 }],
+  ['stages', 'A tram starts from rest and accelerates at 1.5 m/s² to a speed of 12 m/s. It travels at this constant speed and then brakes at 2 m/s² to rest. The stops are 300 m apart. Find the time taken.', { T: 32 }],
   ['full_power', 'A car of mass 900 kg has an engine of power 24 kW and meets a constant resistance of 600 N on a level road. Find its acceleration at 10 m/s and its maximum speed.', { a: 2, V: 40 }],
   ['varying', 'A particle moves in a straight line with velocity v = 2t + 3t² m/s. Find its acceleration when t = 2.', { a: 14 }],
   ['varying', 'The displacement of a particle is s = t³ - 2t² + 5t metres. Find its velocity when t = 3.', { v: 20 }],
@@ -51,19 +51,25 @@ const Q = [
   ['efficiency', 'A crane lifts a 500 kg load through 10 m using 70 kJ of energy. Find its efficiency.', { eff: 70 }],
   ['depth_pressure', 'Find the pressure at a depth of 5 m in water of density 1000 kg/m³.', { p: 49000 }],
   ['lift_man', 'A lift of mass 600 kg carries a woman of mass 60 kg. It accelerates upwards at 0.5 m/s². Find the tension in the cable and the force between the woman and the floor.', { T: 6798, R: 618 }],
+  ['steady_fall', 'A parachutist of total mass 90 kg falls at a steady speed. Taking g = 10 N/kg, what is the air resistance on her?', { D: 900 }],
+  ['steady_fall', 'A skydiver of weight 750 N falls at terminal velocity. What is the size of the air resistance on him?', { D: 750 }],
+  ['power_hill', 'A car of mass 1000 kg moves up a hill inclined at 5° to the horizontal at a constant speed of 15 m/s against a resistance of 400 N. Find the power of the engine.', { P: 18811.8942 }],
+  ['power_hill', 'A lorry of mass 5000 kg drives up a slope at 3° to the horizontal against a resistance of 1500 N. Its engine works at 60 kW. Find its maximum speed.', { v: 60000 / (1500 + 5000 * 9.8 * Math.sin(3 * Math.PI / 180)) }],
+  ['corner_walk', 'A jogger runs 400 m north and then 300 m east in 350 s. Find the size of her displacement and her average speed.', { d: 500, v: 2 }],
+  ['river_steer', 'A swimmer who can do 2 m/s in still water wants to go straight across a river flowing at 1.2 m/s. The river is 48 m wide. How long does she take?', { t: 30 }],
+  ['river_steer', 'A river flows at 3 m/s. A boat which travels at 5 m/s in still water is to land at the point directly opposite. At what angle must it be steered?', { phi: 36.8699 }],
   ['river_across', 'A boat is rowed straight across a river 90 m wide at 3 m/s. The river flows at 1.2 m/s. How long does it take, and how far downstream is it carried?', { t: 30, s: 36 }],
   ['rim_speed', 'A grindstone turns at 300 rpm. Find the speed of a point 0.1 m from its axis.', { v: 3.1416 }],
   ['two_forces', 'Two tugs pull a barge, each with a force of 5000 N. Their ropes are 20° either side of the way the barge moves. Find the resultant pull.', { R: 9397 }],
 ];
 for (const [name, text, want] of Q) {
-  const s = setupFrom(text), r = s && solveSketch(s.sketch);
+  const s = setupFrom(text), r = s && (s.scene ? solve(s.scene) : solveSketch(s.sketch));
   ok(s?.setup === name && r?.ok, `${name}: read from the words (${s?.setup}) ${JSON.stringify(r?.errors || '')}`);
-  for (const [k, v] of Object.entries(want)) { const a = r?.answers?.find((x) => x.ask.sym === k); ok(a && near(a.value, v), `${name}: ${k} = ${a?.value}, wants ${v}`); }
+  for (const [k, v] of Object.entries(want)) { const a = s?.scene ? r?.answers?.[0] : r?.answers?.find((x) => x.ask.sym === k); ok(a && near(a.value, v), `${name}: ${k} = ${a?.value}, wants ${v}`); }
 }
 // ── left for the reader: a number with no place, a step more than the arrangement has ──
 for (const text of [
-  'A ball is thrown at 20 m/s at 30° above the horizontal. Find its range.',
-  'A ladder of mass 20 kg and length 5 m rests at 60° on rough ground against a smooth wall. A man of mass 80 kg climbs 3 m up it. Find the friction force.',
+  'A ball is thrown at 20 m/s at 30° above the horizontal over a tree. Find by how much it clears it.',
   'A car goes round a bend of radius 40 m, then brakes at 3 m/s² to rest from 14 m/s. Friction is 0.4. How far does it go?',
 ]) ok(setupFrom(text) === null, `left for the reader: ${text.slice(0, 60)}… (${setupFrom(text)?.setup})`);
 
@@ -106,6 +112,23 @@ ok(near(val({ course: [{ piece: 'ground' }], things: [{ id: 'w', is: 'witch', st
 ok(near(val({ course: [{ piece: 'drop', height: 30 }], things: [{ id: 'c', is: 'car', start: { at: 'drop.edge' }, story: [{ do: 'slide', until: 'end' }] }], asks: [{ q: 'speed', thing: 'c', at: 'bottom' }] }), 24.25), 'a roller coaster’s drop is a track down it: 24.2 m/s');
 ok(near(val({ course: [{ piece: 'ground', length: 0.1 }, { piece: 'gap', length: 1.2, depth: 0.5 }, { piece: 'ground', length: 0.1 }], things: [{ id: 'f', is: 'frog', start: { at: 'ground.start' }, launch: { speed: '?', angle: 45 } }], asks: ['speed'], given: [{ thing: 'f', at: 'lands', distance: 1.2 }] }), 3.429), 'a frog over a gap of exactly its jump: 3.43 m/s');
 ok(near(val({ course: [{ piece: 'ground' }], things: [{ id: 'a', is: 'snail', start: { at: 'ground.start' }, moves: { speed: 0.001 } }, { id: 'b', is: 'slug', start: { at: 'ground.start', along: 0.1 }, moves: { speed: 0.0005 } }], asks: [{ q: 'time', thing: 'a', at: { meet: 'b' } }] }), 200), 'a snail after a slug: 200 s');
+// the fourth unseen set's slips: a ramp's lip to come down from, a car that would have to come back, a slope with its
+// acceleration, a train longer than its track, how long above a height, a flyer that stays up
+ok(near(val({ g: 10, course: [{ piece: 'ramp', height: 1.8 }, { piece: 'ground' }], things: [{ id: 's', is: 'person', mass: 50, start: { at: 'ramp.lip' } }], asks: [{ q: 'speed', thing: 's', at: 'end' }] }), 6), 'at rest at the lip of a ramp: it comes down it');
+ok(near(val({ course: [{ piece: 'ramp', height: 1, angle: 30 }, { piece: 'ground' }], things: [{ id: 's', is: 'car', start: { at: 'ramp.lip' }, launch: { speed: 10 } }], asks: [{ q: 'time', thing: 's', at: 'lands' }] }), (5 + Math.sqrt(25 + 2 * 9.8)) / 9.8), 'sent off the lip, it leaves along the ramp');
+ok(near(val({ course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'c', is: 'car', moves: { speed: 10, accel: '?', until: { distance: 340 } } }], given: [{ thing: 'c', at: { distance: 340 }, speed: 24 }], asks: [{ q: 'time', thing: 'c', at: { distance: 340 } }] }), 20), 'the acceleration that takes it there, not the one that brings it back');
+for (const until of ['stops', { distance: 25 }]) { const S = { course: [{ piece: 'slope', length: 25 }], things: [{ id: 'b', is: 'snowball', start: { at: 'slope.top' }, moves: { speed: 0, accel: 2, until } }], asks: [{ q: 'speed', thing: 'b', at: 'end' }, { q: 'time', thing: 'b', at: 'end' }] }; ok(near(val(S), 10) && near(val(S, 1), 5), `down a slope at a given acceleration (until ${JSON.stringify(until)})`); }
+ok(near(val({ course: [{ piece: 'ground', length: 480, is: 'tunnel' }], things: [{ id: 't', is: 'train', moves: { speed: 15 }, story: [{ do: 'slide', on: 'tunnel', until: { distance: 600 } }] }], asks: [{ q: 'time', thing: 't', at: 'end' }] }), 40) && near(val({ course: [{ piece: 'ground', length: 480 }], things: [{ id: 't', is: 'train', start: { at: 'ground.start' }, moves: { speed: 15, until: { distance: 600 } } }], asks: [{ q: 'time', thing: 't', at: 'end' }] }), 40), 'a train right through a tunnel');
+ok(near(val({ course: [{ piece: 'ground' }], things: [{ id: 'p', is: 'particle', start: { at: 'ground.start' }, launch: { speed: 21, dir: 'up' } }], asks: [{ q: 'time above', thing: 'p', at: { height: 10 } }] }), 2 * Math.sqrt(21 ** 2 - 196) / 9.8), 'for how long it is above 10 m');
+{ const r = solve({ course: [{ piece: 'ground' }], things: [{ id: 'w', is: 'wizard', start: { air: 30 }, moves: { speed: 9 } }, { id: 'c', is: 'cauldron', start: { in: 'w', spot: 'hand' } }], asks: [{ q: 'time', thing: 'c' }] }); ok(r.ok && r.run.bodies.w.at(2).p[1] === 30, 'whoever dropped it flies on'); }
+for (const [t, sym, want] of [['A box of mass 12 kg is held at rest on a rough plane inclined at 35° to the horizontal by a force up the plane of 40 N. The box is about to slide down. Find the coefficient of friction.', 'coefficient', 0.284978], ['A crate of mass 20 kg rests on a rough plane inclined at 30° to the horizontal. The coefficient of friction is 0.2. Find the least force parallel to the plane needed to prevent it sliding down.', 'force', 64.0518]]) { const s = setupFrom(t), r = s?.sketch && solveSketch(s.sketch), a = r?.answers?.[0]; ok(s?.setup === 'hold_on_slope' && near(a?.value, want), `held on a slope (${sym}): ${a?.value}`); }
+{ const s = setupFrom('A train 90 m long travelling at 30 m/s passes completely over a bridge 210 m long. How long does it take?'), r = s?.scene && solve(s.scene); ok(near(r?.answers?.[0]?.value, 10), 'a train over a bridge, from the words'); }
+// the fifth unseen set's: speed is not velocity, two that land together, energy, along the ground, how far apart
+ok(near(val({ course: [{ piece: 'ground', is: 'road' }], things: [{ id: 'l', is: 'lorry', moves: { speed: 25, accel: '?', until: 4 } }], given: [{ thing: 'l', at: { time: 4 }, speed: 15 }], asks: [{ q: 'distance', thing: 'l', at: { time: 4 } }] }), 80), 'slowing to 15 m/s, not to 15 m/s backwards');
+for (const fact of [{ with: 'a' }, { time: 0 }, { same: 'a' }]) ok(near(val({ course: [{ piece: 'cliff', height: 50 }, { piece: 'ground' }], things: [{ id: 'a', is: 'stone', start: { at: 'cliff.edge' } }, { id: 'b', is: 'stone', start: { at: 'cliff.edge', when: 1 }, launch: { speed: '?', dir: 'down' } }], given: [{ thing: 'b', at: 'lands', ...fact }], asks: [{ q: 'speed', thing: 'b', at: 'release' }] }), 12.03297), `they land together (${JSON.stringify(fact)})`);
+{ const S = (q) => ({ g: 10, course: [{ piece: 'cliff', height: 20 }, { piece: 'ground' }], things: [{ id: 's', is: 'sack', mass: 50, start: { at: 'cliff.edge' } }], asks: [{ q, thing: 's', at: 'lands' }] }); ok(near(val(S('kinetic energy')), 10000) && near(val(S('momentum')), 1000), 'its kinetic energy and its momentum as it lands'); }
+ok(near(val({ course: [{ piece: 'slope', angle: 30, length: 4 }, { piece: 'ground', mu: 0.4 }], things: [{ id: 'b', is: 'block', mass: 3, start: { at: 'slope.top' }, story: [{ do: 'slide', on: 'slope', until: 'end' }, { do: 'slide', on: 'ground', until: 'stops' }] }], asks: [{ q: 'distance', thing: 'b', at: 'stops', along: 'ground' }] }), 5), 'how far along the ground, after the slope');
+{ const S = (q) => ({ course: [{ piece: 'ground' }], things: [{ id: 'a', is: 'hot-air balloon', start: { air: 100 }, moves: { speed: 2, dir: 'up', until: 20 } }, { id: 'b', is: 'hot-air balloon', start: { air: 100 }, moves: { speed: 3, dir: 'down', until: 20 } }], asks: [{ q, thing: 'a', with: 'b', at: { time: 20 } }] }); ok(near(val(S('height')), 100) && near(val(S('distance')), 100), 'how far apart two balloons are'); }
 
 console.log(`${n - bad} of ${n} setups checks pass`);
 process.exit(bad ? 1 : 0);

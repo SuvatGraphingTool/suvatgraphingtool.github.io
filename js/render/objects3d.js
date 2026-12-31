@@ -36,9 +36,10 @@ const MATTER = {
 export const MATERIALS = Object.keys(MATTER);
 export const SHAPES = ['box', 'ball', 'cyl', 'cone', 'lathe', 'torus', 'tube', 'slab'];
 
+const FAR = 200;   // (a cruise ship is 280 m long: nothing is built bigger)
 const num = (x, d, lo, hi) => clamp(fin(x) ? x : d, lo, hi);
-const vec = (a, d = [0, 0, 0], lim = 60) => [0, 1, 2].map((i) => num(a?.[i], d[i], -lim, lim));
-const pts = (p, k, max = 40) => (Array.isArray(p) ? p : []).filter((q) => Array.isArray(q) && q.length >= k && q.slice(0, k).every(fin)).slice(0, max).map((q) => q.slice(0, k).map((x) => clamp(x, -60, 60)));
+const vec = (a, d = [0, 0, 0], lim = FAR) => [0, 1, 2].map((i) => num(a?.[i], d[i], -lim, lim));
+const pts = (p, k, max = 40) => (Array.isArray(p) ? p : []).filter((q) => Array.isArray(q) && q.length >= k && q.slice(0, k).every(fin)).slice(0, max).map((q) => q.slice(0, k).map((x) => clamp(x, -FAR, FAR)));
 
 /** a turned outline with its gentle bends drawn as curves (an egg, a balloon) and its corners (a rim, a foot) left sharp */
 function eased(p) {
@@ -58,6 +59,10 @@ function eased(p) {
   return out;
 }
 
+/** a material's colour, or the part's own, for the flat view (js/render/flat.js); and what reads its points */
+export function colourOf(name, colour) { const q = MATTER[name] || MATTER.plastic; return { c: /^#[0-9a-f]{6}$/i.test(colour || '') ? colour : q.c, glass: q.glass || 0, glow: q.glow || null }; }
+export const partsOf = { eased, pts };
+
 /** the makers, for one stage (THREE, and its wood texture when it has one) */
 export function makeObjects(THREE, TEX) {
   const cache = new Map();
@@ -66,7 +71,7 @@ export function makeObjects(THREE, TEX) {
     if (cache.has(key)) return cache.get(key);
     const o = { color: new THREE.Color(c), roughness: q.r, metalness: q.me ?? 0 };
     if (q.map === 'wood' && TEX?.wood) { o.map = TEX.wood(); o.color = new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.18); }
-    if (q.glow) { o.emissive = new THREE.Color(q.glow); o.emissiveIntensity = name === 'light' ? 1.4 : 0.55; }
+    if (q.glow) { o.emissive = new THREE.Color(name === 'light' && c !== q.c ? c : q.glow); o.emissiveIntensity = name === 'light' ? 1.4 : 0.55; }
     if (q.me) o.envMapIntensity = 1.25;
     if (q.glass) { o.transparent = true; o.opacity = q.glass; o.side = THREE.DoubleSide; o.depthWrite = q.glass > 0.6; o.envMapIntensity = 1.6; }
     if (q.coat) { o.clearcoat = q.coat; o.clearcoatRoughness = 0.12; }
@@ -119,7 +124,7 @@ export function makeObjects(THREE, TEX) {
         g.add(h);
       };
       const places = [];
-      if (q.ring && fin(q.ring.n)) { const n = clamp(q.ring.n | 0, 1, 40), R = num(q.ring.r, 0.1, 0, 60); for (let i = 0; i < n; i++) { const a = (i / n) * TAU + num(q.ring.from, 0, -360, 360) * RAD; places.push([at[0] + R * Math.cos(a), at[1], at[2] + R * Math.sin(a), -a]); } }
+      if (q.ring && fin(q.ring.n)) { const n = clamp(q.ring.n | 0, 1, 40), R = num(q.ring.r, 0.1, 0, FAR); for (let i = 0; i < n; i++) { const a = (i / n) * TAU + num(q.ring.from, 0, -360, 360) * RAD; places.push([at[0] + R * Math.cos(a), at[1], at[2] + R * Math.sin(a), -a]); } }
       else if (q.row && fin(q.row.n)) { const n = clamp(q.row.n | 0, 1, 40), s = vec(q.row.step); for (let i = 0; i < n; i++) places.push([at[0] + s[0] * i, at[1] + s[1] * i, at[2] + s[2] * i, 0]); }
       else places.push([...at, 0]);
       for (const [x, y, z, ry] of places) {
@@ -159,12 +164,12 @@ export function cleanSpec(x) {
   if (!x || typeof x !== 'object' || !Array.isArray(x.parts)) return null;
   const parts = x.parts.filter((q) => q && SHAPES.includes(q.s)).slice(0, 60);
   if (!parts.length) return null;
-  const size = Array.isArray(x.size) && x.size.length === 3 && x.size.every((v) => fin(v) && v > 0) ? x.size.map((v) => clamp(v, 0.002, 60)) : null;
+  const size = Array.isArray(x.size) && x.size.length === 3 && x.size.every((v) => fin(v) && v > 0) ? x.size.map((v) => clamp(v, 0.002, 2 * FAR)) : null;
   return { ...x, parts, size: size || reach(parts) };
 }
 
 /** how far the parts reach: [long, high, wide], near enough for framing */
-export function reach(parts) { const E = extent(parts); return E ? E.hi.map((v, i) => clamp(v - E.lo[i], 0.002, 60)) : [0.3, 0.3, 0.3]; }
+export function reach(parts) { const E = extent(parts); return E ? E.hi.map((v, i) => clamp(v - E.lo[i], 0.002, 2 * FAR)) : [0.3, 0.3, 0.3]; }
 
 /** the box the parts fill: { lo, hi }, near enough, or null */
 export function extent(parts) {

@@ -17,6 +17,7 @@ import { labWall } from './bench.js';
 import { pulleyWheel, hangingMass } from './pulley.js';
 import { pulse, ageOf } from './effects.js';
 import { T, num } from '../notation.js';
+import { castNow } from '../scene/cast.js';
 
 const D2R = Math.PI / 180;
 const sf = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true });
@@ -71,7 +72,8 @@ export function render(canvas, cam, o) {
     }
     // the weight below the knot
     const wy = knot.y + 70; stroke(g, [knot, { x: knot.x, y: wy - 20 }], { color: cord, width: 2.2 });
-    hangingMass(g, knot.x, wy, 38, '#7d8690');
+    // (what the question hangs there, where it names it: a chandelier, a pair of boots)
+    const who = castNow(); if (!who?.names?.A || !who.flat?.(g, who.names.A, knot.x, wy - 20, 84, 84, { hung: true })) hangingMass(g, knot.x, wy, 38, '#7d8690');
     g.fillStyle = P.ink; g.beginPath(); g.arc(knot.x, knot.y, 4, 0, Math.PI * 2); g.fill();
     // the forces on the knot, to one scale: the tensions along the strings, the weight down (ink: forces have no hue)
     const sc = clamp(L * 0.55, 60, 130) / Math.max(f.T1, f.T2, f.W);

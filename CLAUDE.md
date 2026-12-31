@@ -137,6 +137,7 @@ node test/anything.test.mjs     # draw anything: the ladder, the word, the sende
 node test/objects3d.test.mjs    # ordinary things, rooms and buildings: each stands where the engine has it
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
 node test/setups.test.mjs         # the standard arrangements (pulley, ladder, bend…): by hand-worked numbers, read from the words
+node test/faithful.test.mjs       # what the words call for is what is in the picture: a crane, a horse under a knight, a roof
 node test/sketch3d.test.mjs     # every solved sketch stood up in 3D, its arrows the engine's numbers
 node test/places3d.test.mjs     # where a scene happens, who rides what, and a camera that keeps up
 node test/explain.test.mjs      # Ask Suvat under an experiment: the reader's explain mode, models stood in for

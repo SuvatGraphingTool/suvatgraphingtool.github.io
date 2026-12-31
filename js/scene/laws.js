@@ -232,6 +232,8 @@ export function solveLaws(quantities = [], laws0 = [], { g = 9.8 } = {}) {
       const x = missing[0], known = {};
       for (const v of B.def.vars) if (v !== x) known[v] = values.get(B.map[v]).value;
       let r = rootsIn(B.def, known, x).filter(fin);
+      // (true whatever the last letter is: at a steady speed v = u + at holds for any t. It says nothing, and nothing is wrong)
+      if (!r.length) { const at = (y) => B.def.f({ ...known, [x]: y }), size = Math.max(1, ...Object.values(known).map(Math.abs)); if (Math.abs(at(1.37)) < 1e-9 * size && Math.abs(at(4.91)) < 1e-9 * size) { B.dead = true; continue; } }
       if (isSize(x.replace(/\d+$/, '')) || isSize(B.map[x].split('@')[0])) r = r.filter((v) => v >= -1e-12).map((v) => Math.abs(v) < 1e-12 ? 0 : v);
       if (!r.length) { errors.push({ code: 'no-solution', path: `sketch.laws[${B.i}]`, hint: `${B.def.says}: no ${B.map[x]} fits the other values — check them.` }); B.dead = true; continue; }
       const [value, ...also] = r;

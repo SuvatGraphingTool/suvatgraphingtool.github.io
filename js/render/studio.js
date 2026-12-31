@@ -13,6 +13,7 @@ import { palette, fitCanvas } from './util.js';
 import { mathText } from '../notation.js';
 import { valueSrc } from './sketch2d.js';
 import { paintScene, kindOf } from './scene2d.js';
+import { mayBeAnimal, prepare } from './side.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const say = (src) => { try { return mathText(src); } catch { return src; } };
@@ -97,8 +98,8 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     for (const p of m.path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     for (const o of others) for (const p of o.path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     // (room round it for the thing itself: a plane is not a point)
-    const big = Math.max(kindOf(name).size, ...(res?.scene?.things || []).map((x) => kindOf(x.is).size));
-    x0 -= big * 0.7; x1 += big * 0.7; y1 = Math.max(y1, y0 + big * 1.2);
+    const big = Math.max(kindOf(name).size, ...(res?.scene?.things || []).map((x) => kindOf(x.is || x.id, x.look).size));
+    x0 -= big * 0.7; x1 += big * 0.7; y1 = Math.max(y1 + big * 0.55, y0 + big * 1.2);
     // (room at each side for the thing drawn there, which is never smaller than can be seen)
     const pad = res?.run ? 64 : 34;
     // the picture at one scale both ways, the ground low in the panel and the sky above it — never squashed
@@ -204,6 +205,8 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
   });
   const ro = new ResizeObserver(() => draw()); ro.observe(root);
   sized.observe(c2d);
+  // (an animal in it: drawn again as itself once its model is here)
+  if ([name, ...(res?.scene?.things || []).map((x) => x.is || x.id)].some(mayBeAnimal)) prepare().then((ok) => { if (ok && !dead) draw(); });
   renderChips(); renderGraphs();
   // the theme can change under it
   const theme = new MutationObserver(() => { P = palette(); graphs = graphList(m, P); draw(); });

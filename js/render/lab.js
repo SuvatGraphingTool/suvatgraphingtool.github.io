@@ -36,6 +36,8 @@ const CARS = { car: 'car', police: 'car', truck: 'lorry', bus: 'lorry', runner: 
    shown    an instant being looked at */
 export const rig = { phase: 'shown', wait: 0, at: 0, hot: null, drag: null, fit: null, view: 'road', ride: false, wide: null, wideNow: false, cam: { yaw: 0, pitch: 0, zoom: 1 }, grab: null, hits: { chips: [], view: null, ride: null } };
 /** What carries the thing that is let go: a ship, a truck. The stage can be watched from it, as well as from the ground. */
+/** something that never goes faster than a snail: its speed is written to more places, not as 0.0 */
+const slowed = new WeakMap(), SLOW = (b, f) => { if (!slowed.has(b)) { const top = Math.max(...[0.001, 0.25, 0.5, 0.75, 0.999].map((u) => { const v = b.vel(u * f.tMax); return Math.hypot(v.x, v.y, v.z || 0); })); slowed.set(b, top > 1e-6 && top < 0.095); } return slowed.get(b); };
 const carrier = (f) => f.bodies.find((b) => b.sprite === 'ship' || b.sprite === 'truck');
 
 /* The view from the road (js/render/brake3d.js), for the one experiment that has it. It is fetched
@@ -611,7 +613,7 @@ function overlay3(g, f, t, D, P, L, o) {
     if (f.scene.ink) {
       // (a described scene: its words over the thing, never on it — its name and its mass in one label above its top; and
       // none for a thing still carried inside another, which the carrier's own label stands for until it is let go)
-      const held = !!b.rides && t < b.t0, words = [f.bodies.length > 1 && b.sprite !== 'ship' && !held ? b.name : null, b.kg && !held ? T`${num(b.kg, 2, { trim: true })} [kg]` : null].filter(Boolean);
+      const held = !!b.rides && t < b.t0, words = [f.bodies.length > 1 && b.sprite !== 'ship' && !held ? b.name : null, b.kg && !held ? T`${num(b.kg, b.kg < 0.1 ? 4 : 2, { trim: true })} [kg]` : null].filter(Boolean);
       // (a thing small in the picture keeps its name off to one side, a fine leader line from the name to it: nothing is
       // drawn over it, so it is seen itself)
       const rpx = Math.max(z.r * c.s, 1), small = rpx < 16;
@@ -622,7 +624,7 @@ function overlay3(g, f, t, D, P, L, o) {
         L.add(words.join(' · '), lx, ly, { color: b.second ? P.second : ink, size: 13, weight: 800, align: sx > 0 ? 'left' : 'right', pri: 8, maxPush: 10 });
       } else if (words.length) L.add(words.join(' · '), top.x, top.y - 14, { color: b.second && !b.carrier ? P.second : ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 26 });
     } else {
-      if (b.kg) L.add(T`${num(b.kg, 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
+      if (b.kg) L.add(T`${num(b.kg, b.kg < 0.1 ? 4 : 2, { trim: true })} [kg]`, c.x, c.y, { color: ink, size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0 });
       if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, top.x, top.y - 14, { color: b.second ? P.second : ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     }
     const v = b.vel(t);
@@ -636,7 +638,7 @@ function overlay3(g, f, t, D, P, L, o) {
       if (l1 > 8) arrow(g, c.x, c.y, e1.x, e1.y, { color: P.vel, width: 2.6, head: 9, dash: [6, 4] });
       if (l2 > 8) arrow(g, c.x, c.y, e2.x, e2.y, { color: P.vel, width: 2.6, head: 9 });
       if (AR?.label && b === f.bodies[0]) {
-        if (l1 > 24) L.add(T`${num(across, 1)} [m s^-1]`, e1.x + (e1.x >= c.x ? 8 : -8), e1.y - 10, { color: P.vel, size: 13, weight: 700, align: e1.x >= c.x ? 'left' : 'right', pri: 5, maxPush: 20 });
+        if (l1 > 24) L.add(T`${num(across, SLOW(b, f) ? 4 : 1, { trim: SLOW(b, f) })} [m s^-1]`, e1.x + (e1.x >= c.x ? 8 : -8), e1.y - 10, { color: P.vel, size: 13, weight: 700, align: e1.x >= c.x ? 'left' : 'right', pri: 5, maxPush: 20 });
         if (l2 > 24) L.add(T`${num(Math.abs(v.y), 1)} [m s^-1]`, e2.x + 8, e2.y + (e2.y >= c.y ? 14 : -6), { color: P.vel, size: 13, weight: 700, align: 'left', pri: 5, maxPush: 20 });
       }
       noteMover(g, c.x, c.y, Math.max(14, z.r * c.s + 6), { strong: true });
@@ -803,7 +805,7 @@ export function render(canvas, cam, o) {
   const vmax = Math.max(...f.bodies.map((b) => Math.max(b.speed(b.t0 + 1e-6), b.speed(Math.min(b.tEnd, f.tMax)))), 1e-6), vs = 50 / vmax;
   for (const b of [...f.bodies].sort((p, q) => (p.lane || 0) - (q.lane || 0))) {
     const at = drawBody(g, b, F, t, P, n, f);
-    if (at.kg) L.add(T`${num(at.kg, 2, { trim: true })} [kg]`, at.x, at.y, { color: '#1b1e23', size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0, halo: false });
+    if (at.kg) L.add(T`${num(at.kg, at.kg < 0.1 ? 4 : 2, { trim: true })} [kg]`, at.x, at.y, { color: '#1b1e23', size: 13, weight: 800, align: 'center', pri: 8, maxPush: 0, halo: false });
     if (f.bodies.length > 1 && b.sprite !== 'ship') L.add(b.name, at.x, (at.top ?? at.y - at.r) - 14, { color: b.second ? P.second : P.ink, size: 13, weight: 700, align: 'center', pri: 4, maxPush: 26 });
     // its velocity now, in its two parts: across dashed, up or down solid (rule 2)
     const v = b.vel(t);

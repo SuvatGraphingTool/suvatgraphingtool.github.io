@@ -1,0 +1,318 @@
+[
+ {
+  "kind": "gcse",
+  "text": "A swimmer swims one length of a 50 m pool in 40 s, turns, and swims back in 45 s. Find her average speed for the whole swim.",
+  "want": [
+   1.17647
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A rocket of mass 2000 kg has a thrust of 30 000 N as it lifts off. Taking g = 10 N/kg, find the resultant force on it and its initial acceleration.",
+  "want": [
+   10000.0,
+   5.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A 1200 kg car travelling at 20 m/s hits a wall and stops in 0.1 s. Find the average force on the car.",
+  "want": [
+   240000.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A gardener pushes a roller 30 m across a lawn with a horizontal force of 150 N. How much work does he do?",
+  "want": [
+   4500.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A seal slides off the edge of an ice floe at 3 m/s. The edge is 1.25 m above the water. Taking g = 10 m/s², how far from the floe does it enter the water?",
+  "want": [
+   1.5
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "An electric motor lifts a 60 kg crate through 5 m in 10 s. Using g = 10 N/kg, what is its useful power output?",
+  "want": [
+   300.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A trolley of mass 3 kg moving at 4 m/s runs into a stationary trolley of mass 1 kg and they stick together. What is their speed afterwards?",
+  "want": [
+   3.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A girl on a swing is let go from rest 0.8 m above the lowest point. Using g = 10 N/kg, what is her greatest speed?",
+  "want": [
+   4.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A golf ball is struck at 35 m/s at 40° above the horizontal from a tee 8 m above a level fairway. How far does it travel horizontally before it lands on the fairway?",
+  "want": [
+   131.99273
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle starts from the origin and moves in a straight line with velocity v = 3t² - 12t + 9 m/s. Find the total distance it travels in the first 3 seconds.",
+  "want": [
+   8.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A box of mass 10 kg is pulled across a rough horizontal floor at constant speed by a rope at 25° above the horizontal. The tension in the rope is 50 N. Find the coefficient of friction.",
+  "want": [
+   0.58951
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is thrown vertically upwards at 24.5 m/s. For how long is it more than 19.6 m above its point of projection?",
+  "want": [
+   3.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle B of mass 3 kg on a smooth horizontal table is joined by a light string over a smooth pulley at the edge to a particle A of mass 2 kg hanging freely. The system is released. Find the acceleration and the tension.",
+  "want": [
+   3.92,
+   11.76
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A lift of mass 500 kg carrying a man of mass 70 kg accelerates downwards at 1.5 m/s². Find the tension in the cable and the reaction of the floor on the man.",
+  "want": [
+   4731.0,
+   581.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform ladder of length 6 m and mass 20 kg rests with its top against a smooth vertical wall and its foot on rough horizontal ground, at 60° to the horizontal. Find the least possible coefficient of friction between the ladder and the ground.",
+  "want": [
+   0.28868
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected from a point on horizontal ground with velocity (12i + 21j) m/s, where j is vertically upwards. Find its greatest height above the ground.",
+  "want": [
+   22.5
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A conical pendulum consists of a bob on a string of length 1.2 m. The string makes an angle of 40° with the vertical. Find the angular speed of the bob.",
+  "want": [
+   3.26509
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 900 kg travels along a level road with its engine working at 27 kW against a constant resistance of 600 N. Find its acceleration when its speed is 15 m/s.",
+  "want": [
+   1.33333
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A small smooth sphere is dropped from rest at a height of 2.5 m onto a horizontal floor and rebounds to a height of 1.6 m. Find the coefficient of restitution between the sphere and the floor.",
+  "want": [
+   0.8
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block is released from rest at the top of a rough plane 5 m long inclined at 30° to the horizontal. The coefficient of friction is 0.2. Find its speed at the bottom.",
+  "want": [
+   5.65914
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A force of (6i - 8j) N acts on a particle of mass 2 kg which is initially at rest. Find the speed of the particle after 3 s.",
+  "want": [
+   15.0
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A tennis ball is hit horizontally at 45 m/s from a height of 2.5 m. The net is 12 m away and 0.9 m high. By how much does the ball clear the net?",
+  "want": [
+   1.25156
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform rod AB of length 4 m and mass 6 kg is hinged to a vertical wall at A. It is held horizontal by a light string from B to a point on the wall above A, the string making 30° with the rod. Find the tension in the string.",
+  "want": [
+   58.8
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle P of mass 0.5 kg is attached to one end of a light elastic string of natural length 1 m and modulus of elasticity 19.6 N. The other end is fixed to a ceiling and P hangs in equilibrium. Find the extension of the string.",
+  "want": [
+   0.25
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "An arrow of mass 0.05 kg hits a target at 60 m/s and goes 0.15 m into it. Find the average resistance of the target.",
+  "want": [
+   600.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "The water in a fountain rises 4.9 m above the nozzle. With what speed does it leave the nozzle, and for how long is each drop in the air?",
+  "want": [
+   9.8,
+   2.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A train passes a signal box at 30 m/s and slows uniformly to rest in the next 900 m. Find its deceleration and the time it takes to stop.",
+  "want": [
+   0.5,
+   60.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A rifle of mass 4 kg fires a 20 g bullet at 500 m/s. Find the speed with which the rifle recoils.",
+  "want": [
+   2.5
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "An astronaut on the Moon, where g = 1.6 m/s², jumps straight up at 4 m/s. How high does she rise and how long is she off the ground?",
+  "want": [
+   5.0,
+   5.0
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A roller coaster car of mass 800 kg rolls from rest at the top of a 45 m climb and goes over a second hill 20 m high. Ignoring friction, how fast is it going at the top of the second hill?",
+  "want": [
+   22.13594
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A satellite moves round the Earth in a circle of radius 7000 km at 7.5 km/s. Find its acceleration towards the Earth in m/s².",
+  "want": [
+   8.03571
+  ]
+ },
+ {
+  "kind": "book",
+  "text": "A hammer thrower whirls a 7 kg hammer in a horizontal circle of radius 1.8 m at 2 revolutions per second. Find the force needed to keep it in the circle.",
+  "want": [
+   1989.71225
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A penguin on a toboggan slides from rest down a smooth ice slope 20 m long at 15° to the horizontal, then across flat ice where the coefficient of friction is 0.05. How far across the flat ice does it go before it stops?",
+  "want": [
+   103.52762
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A genie flying level on a magic carpet at 10 m/s, 44.1 m above the desert, drops his lamp. How far ahead of the point below him does it land?",
+  "want": [
+   30.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A pancake is tossed straight up from a frying pan at 3.5 m/s and is caught back in the pan at the same height. How high does it go and how long is it in the air?",
+  "want": [
+   0.625,
+   0.71429
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An elephant of mass 4000 kg sits on a seesaw 2 m from the pivot. How far from the pivot on the other side must a 500 kg cow stand to balance it?",
+  "want": [
+   16.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A dragon flying level at 25 m/s, 122.5 m above a village, drops a helmet. How fast is the helmet going when it hits the ground?",
+  "want": [
+   55.00909
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A robot vacuum cleaner speeds up from rest at 0.2 m/s² for 3 s, goes at a steady speed for 10 s, then stops steadily in 1 s. How far has it gone?",
+  "want": [
+   7.2
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A pirate walks off the end of a plank at 1.5 m/s. The plank is 5 m above the sea. How far from the end of the plank does he hit the water?",
+  "want": [
+   1.51523
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An acrobat of mass 50 kg swings from rest on a 3 m rope that starts horizontal. How fast is she going at the lowest point, and what is the tension in the rope there?",
+  "want": [
+   7.66812,
+   1470.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A sumo wrestler of mass 150 kg and a ballet dancer of mass 50 kg stand face to face on smooth ice and push off each other. The dancer moves off at 3 m/s. How fast does the wrestler move?",
+  "want": [
+   1.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A squirrel drops a nut from a branch 8 m high. At the same moment a mouse 6 m from the spot below starts to run. At what steady speed must it run to catch the nut as it lands?",
+  "want": [
+   4.69574
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An ice cream van rolls from rest down a hill at 4° to the horizontal with its handbrake off. Ignoring friction, how fast is it going after 50 m?",
+  "want": [
+   8.26809
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A UFO lifts a cow of mass 600 kg from rest off a field with a constant upward force of 7000 N. How high is the cow after 6 s?",
+  "want": [
+   33.6
+  ]
+ }
+]

@@ -6,8 +6,11 @@
 //
 // Everything drawn is read from js/core/collision.js (rule 4).
 
+import { castNow } from '../scene/cast.js';
+import { slideBlock } from './pulley.js';
 import { fitCanvas, palette, clamp, labels, arrow, withAlpha, hudBoxes, unview, stroke } from './util.js';
 import { env, paper, softShadow, skyscape, railBed, floorboards } from './scenery.js';
+import { roadway } from './figures.js';
 import { labWall } from './bench.js';
 import { pulse, ageOf, dust } from './effects.js';
 import { T, num } from '../notation.js';
@@ -64,8 +67,18 @@ export function render(canvas, cam, o) {
   const span = Math.max(hi - lo, 1e-6), body = clamp(w * 0.13, 60, 150), x0 = (phone ? 16 : 40) + body * 1.15, x1 = w - (phone ? 16 : 40) - body * 1.15;
   const k = (x1 - x0) / span, X = (x) => x0 + (x - lo) * k, groundY = Math.round(h * 0.68);
 
+  // (named in the question: drawn as what they are — js/scene/cast.js)
+  const who = castNow(), named = who && (who.names.A || who.names.B) && !(heavy && /\b(railway|goods|freight|coal|mine|rail|siding)\b/.test(who.words)) ? who.names : null;
+  const sizes = named && ['A', 'B'].map((n) => who.sizeOf(named[n] || '', n === 'A' ? f.mA : f.mB)), out = named && Math.max(...sizes.flat()) >= 0.62;   // (too big for a table: on the ground outdoors)
+
   // ── the place
-  if (heavy) {
+  if (out) {
+    const ice = /\b(ice|icy|frozen|skat\w*|curling|puck|penguin|polar bear|snow\w*)\b/.test(who.words);
+    skyscape(g, 0, 0, w, groundY - 10, { seed: 12, far: 'hills', sun: true });
+    g.fillStyle = ice ? (E.night ? '#4c6472' : '#eaf3f8') : E.night ? '#3e4636' : '#7b8f5a'; g.fillRect(0, groundY - 10, w, h - groundY + 10);
+    if (ice) { g.fillStyle = E.night ? '#38586a' : '#bfdcea'; g.fillRect(0, groundY - 5, w, 34); }
+    else if (Object.values(named).some((n) => /\b(car|taxi|jeep|van|ambulance|minibus|lorry|truck|bus|coach|motorbike|motorcycle|scooter|cyclist|bicycle)$/.test(n))) roadway(g, 0, w, groundY, P);
+  } else if (heavy) {
     skyscape(g, 0, 0, w, groundY - 10, { seed: 12, far: 'hills', sun: true });
     g.fillStyle = E.night ? '#3e4636' : '#7b8f5a'; g.fillRect(0, groundY - 10, w, h - groundY + 10);
     railBed(g, 0, w, groundY);
@@ -84,8 +97,13 @@ export function render(canvas, cam, o) {
   // ── the two bodies: A's front and B's back meet at the point of collision
   const before = t < f.tc, xa = X(f.xA(t)), xb = X(f.xB(t));
   const braking = (n) => f.brake && (f.brake.together || f.brake.on === n) && t > f.tc && t - f.tc < f.brake.t;
-  let topA, topB;
-  if (heavy) {
+  let topA, topB, wA = null, wB = null;
+  const nameOf = (n) => { const s = named?.[n]; return s ? s.charAt(0).toUpperCase() + s.slice(1) : n; };
+  if (named) {
+    const base = out ? groundY : groundY - 14, size = sizes, s = Math.min((body * 1.15) / Math.max(size[0][0], size[1][0]), (h * 0.3) / Math.max(size[0][1], size[1][1]));
+    const put = (n, i, x, dir) => { const [L, H] = size[i], fit = Math.max(1, 20 / (Math.max(L, H) * s)), Lp = L * s * fit, Hp = H * s * fit; if (!named[n] || !who.flat(g, named[n], x + (i ? Lp / 2 : -Lp / 2), base, Lp, Hp, { flip: dir < 0, kg: i ? f.mB : f.mA })) slideBlock(g, x + (i ? Lp / 2 : -Lp / 2), base, Lp, 0); return [base - Hp, Lp]; };
+    [topA, wA] = put('A', 0, xa, f.uA < 0 ? -1 : 1); [topB, wB] = put('B', 1, xb, f.uB < 0 || (f.uB === 0 && !/car|lorry|truck|van|bus|bike|cycle|trolley/.test(named.B || '')) ? -1 : 1);
+  } else if (heavy) {
     topA = truck(g, xa - body, groundY, body, E.night ? '#5d3f30' : '#8c4a33', (f.xA(t) * k) / (body * 0.11), braking('A')).top;
     topB = truck(g, xb, groundY, body, E.night ? '#2f4357' : '#3f6a8f', (f.xB(t) * k) / (body * 0.11), braking('B')).top;
   } else {
@@ -93,11 +111,11 @@ export function render(canvas, cam, o) {
     pool(g, xa - r, groundY - 14 - r, r, '#c23a2c'); pool(g, xb + r, groundY - 14 - r, r, '#d9b52a');
     topA = topB = groundY - 14 - 2 * r;
   }
-  const midA = heavy ? xa - body / 2 : xa - clamp(body * 0.32, 16, 34), midB = heavy ? xb + body / 2 : xb + clamp(body * 0.32, 16, 34);
-  if (!(f.coalesce && t >= f.tc)) Lb.add(`A ${T`${sf(f.mA)} [kg]`}`, midA, topA - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 20 });
+  const midA = wA != null ? xa - wA / 2 : heavy ? xa - body / 2 : xa - clamp(body * 0.32, 16, 34), midB = wB != null ? xb + wB / 2 : heavy ? xb + body / 2 : xb + clamp(body * 0.32, 16, 34);
+  if (!(f.coalesce && t >= f.tc)) Lb.add(`${nameOf('A')} ${T`${sf(f.mA)} [kg]`}`, midA, topA - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 20 });
   const joined = f.coalesce && t >= f.tc;
-  if (joined) Lb.add(`A and B, ${T`${sf(f.mTot)} [kg]`} together`, (midA + midB) / 2, Math.min(topA, topB) - 30, { color: P.ink, size: 14, weight: 800, pri: 10, maxPush: 20 });
-  else Lb.add(`B ${T`${sf(f.mB)} [kg]`}`, midB, topB - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 20 });
+  if (joined) Lb.add(`${named?.A && named?.B && named.A !== named.B ? `${nameOf('A')} and ${named.B}` : 'A and B'}, ${T`${sf(f.mTot)} [kg]`} together`, (midA + midB) / 2, Math.min(topA, topB) - 30, { color: P.ink, size: 14, weight: 800, pri: 10, maxPush: 20 });
+  else Lb.add(`${nameOf('B')} ${T`${sf(f.mB)} [kg]`}`, midB, topB - 12, { color: P.ink, size: 14, weight: 800, pri: 9, maxPush: 48 });
   // the jolt: a flash where they meet
   if (fired && t >= f.tc) { const e = ageOf(t, f.tc, f.tMax, 0.6); pulse(g, cx, (topA + groundY) / 2, e.age, e.life, P.mark, { radius: 34 }); if (heavy) dust(g, cx, groundY - 4, e.age, e.life, { size: 0.6 }); }
   // the braked one comes to rest: ringed

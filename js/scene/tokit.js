@@ -37,11 +37,17 @@ function pulley(res) {
   if (fin(aB)) boxes.alphaB = aB;
   const mu = valueOf(res, 'mu');
   if (fin(mu)) boxes.mu = mu;
-  return { library: 'over-a-pulley', boxes };
+  return { library: 'over-a-pulley', boxes, masses: { A: boxes.mA, B: boxes.mB } };
 }
 
 /** two bodies on one line meeting: their masses, their velocities before, e */
 function collision(res) {
+  // (the two read straight from the words, js/scene/setups.js: they stick, or they part)
+  if (res.setup === 'combine' || res.setup === 'collide') {
+    const v = (s) => valueOf(res, s), m = (n) => valueOf(res, 'm', n), boxes = { mA: m('A'), mB: m('B'), uA: v('u1'), uB: v('u2') ?? 0 };
+    if (res.setup === 'combine') boxes.coalesce = 'yes'; else if (fin(givenOf(res, 'e'))) boxes.e = v('e'); else if (fin(givenOf(res, 'v1'))) boxes.vA = v('v1'); else boxes.vB = v('v2');
+    return { library: 'a-direct-collision', boxes, masses: { A: boxes.mA, B: boxes.mB } };
+  }
   const ids = [...new Set((res.values || []).filter((v) => v.sym === 'm' && v.of).map((v) => v.of))];
   if (ids.length !== 2) return null;
   const [A, B] = ids;
@@ -54,13 +60,22 @@ function collision(res) {
     const vA = valueOf(res, 'v', A), vB = valueOf(res, 'v', B);
     if (fin(vA)) boxes.vA = vA; else if (fin(vB)) boxes.vB = vB; else return null;
   }
-  return { library: 'a-direct-collision', boxes };
+  return { library: 'a-direct-collision', boxes, masses: { A: boxes.mA, B: boxes.mB } };
 }
 
 /** a vehicle driven at a power against a resistance */
 function power(res) {
+  // (that kit drives a car: a cyclist, a lorry, a train keeps its own shape, on the road or the rails of the one-body stage)
+  if (/^engine_|^full_power$/.test(res.setup || '') && /\b(cyclist|bicycle|lorry|truck|bus|coach|train|tram|locomotive|motorbike|motorcycle|van|tractor|boat|ship|ferry|scooter|aeroplane)\b/.test(res.text || '')) return null;
   const P = valueOf(res, 'P'), R = valueOf(res, 'R') ?? valueOf(res, 'resistance'), m = valueOf(res, 'm');
   if (!fin(P) || !fin(R) || !fin(m) || P < 50) return null;
+  // (a P in newtons is a pull: a husky's on its sledge was sent here once, and came out a car on a hill)
+  if ((res.values || []).some((q) => q.sym === 'P' && q.unit && !/^(?:k|M)?W$/.test(q.unit))) return null;
+  // (up a hill, whichever of them was asked: read from the words, every letter known)
+  if (res.setup === 'power_hill') {
+    const known = (s) => (res.values || []).some((q) => q.sym === s && q.given), v = valueOf(res, 'v'), a = valueOf(res, 'a'), find = ['P', 'v', 'a', 'R'].find((s) => !known(s)); if (!find || !(v > 0) || !(valueOf(res, 'theta') > 0)) return null;
+    const b = { m, PkW: P / 1000, R, v, a: a || 0, alpha: valueOf(res, 'theta'), dir: 'up', g: gOf(res), find }; delete b[find === 'P' ? 'PkW' : find]; if (b.a === 0) delete b.a; return { library: 'driven-at-a-power', boxes: b };
+  }
   const boxes = { m, PkW: P / 1000, R, g: gOf(res) };
   const a = valueOf(res, 'theta') ?? valueOf(res, 'alpha');
   if (fin(a) && a > 0) { boxes.alpha = a; boxes.dir = 'up'; }
@@ -81,12 +96,13 @@ const circles = (res) => (res.motion || []).some((m) => m.kind === 'circle') || 
 /** round a vertical circle: on a string or a rod, a bead on a wire, inside a loop or on top of a sphere */
 function vcircle(res) {
   const t = res.text;
+  if (res.setup === 'loop') { const m = valueOf(res, 'm'); return { library: 'round-a-vertical-circle', boxes: { a: valueOf(res, 'r'), m, hold: 'inside', th0: 0, from: 'down', u0: valueOf(res, 'u'), g: gOf(res) }, masses: { A: m } }; }
   if (!circles(res) || !/vertical circle|\bloop|\btop\b|\bbottom\b|highest|lowest|sphere|hemisphere|bead|leaves? the surface|loop-the-loop/.test(t) || /horizontal circle|conical|banked|\bbend\b|turntable/.test(t)) return null;
   const a = givenOf(res, 'r', 'a', 'L', 'l'), u = givenOf(res, 'v', 'u'), m = givenOf(res, 'm') ?? valueOf(res, 'm');
   if (!fin(a) || !(a > 0) || !fin(u)) return null;
   const hold = /\bbead|\bwire\b/.test(t) ? 'bead' : /\brod\b/.test(t) ? 'rod' : /on top of|outside|hemisphere|leaves? the surface/.test(t) ? 'outside' : /inside|\bloop|track|roller ?coaster|bowl/.test(t) ? 'inside' : 'string';
   const atTop = /(?:at|from) the top|highest/.test(t) && !/(?:at|from) the bottom|lowest/.test(t);
-  return { library: 'round-a-vertical-circle', boxes: { a, m: fin(m) ? m : 1, hold, th0: 0, from: atTop || hold === 'outside' ? 'up' : 'down', u0: u, g: gOf(res) } };
+  return { library: 'round-a-vertical-circle', boxes: { a, m: fin(m) ? m : 1, hold, th0: 0, from: atTop || hold === 'outside' ? 'up' : 'down', u0: u, g: gOf(res) }, ...(fin(m) ? { masses: { A: m } } : {}) };
 }
 
 /** a conical pendulum: a particle on a string, round a horizontal circle */
@@ -99,7 +115,7 @@ function conical(res) {
   // one more fact fixes it: the angle, else the radius, the depth, the speed, the angular speed or the tension
   for (const [k, syms] of [['theta', ['theta', 'alpha']], ['r', ['r']], ['h', ['h']], ['v', ['v']], ['omega', ['omega']], ['T', ['T']]]) {
     const v = givenOf(res, ...syms);
-    if (fin(v)) { boxes[k] = v; return { library: 'round-a-horizontal-circle', boxes }; }
+    if (fin(v)) { boxes[k] = v; return { library: 'round-a-horizontal-circle', boxes, ...(fin(m) ? { masses: { A: m } } : {}) }; }
   }
   return null;
 }
@@ -122,6 +138,7 @@ function ladder(res) {
   if (!/\bladder\b|\brod\b.*\bhinged\b|\bhinged\b.*\brod\b/.test(t)) return null;
   const L = givenOf(res, 'L', 'l'), m = givenOf(res, 'm') ?? valueOf(res, 'm'), W = givenOf(res, 'W');
   if (!fin(L) || !(fin(m) || fin(W))) return null;
+  if (res.setup === 'ladder_stood') return { library: 'ladder-against-a-wall', boxes: { setup: 'ladder', L, m, mp: valueOf(res, 'M'), xp: valueOf(res, 'x'), theta: valueOf(res, 'theta'), g: gOf(res), find: 'mu' }, masses: { P: valueOf(res, 'M') } };
   const boxes = { setup: /hinged/.test(t) ? 'hinge' : 'ladder', L, g: gOf(res) };
   if (fin(m)) boxes.m = m; else boxes.W = W;
   // (a hinged rod's angle is its string's, turned up from the rod; the string at its far end)
@@ -147,8 +164,9 @@ function strings(res) {
   if (angles.length !== 2 || !(fin(m) || fin(W))) return null;
   const boxes = { mode: 'strings', a1: angles[0], a2: angles[1], g: gOf(res) };
   if (fin(W)) boxes.W = W; else boxes.m = m;
-  if (/to the vertical/.test(t)) boxes.fromVertical = 'yes';
-  return { library: 'held-in-equilibrium', boxes };
+  // (the laws of two ropes measure both angles from the vertical, whatever the words did: js/scene/setups.js)
+  if (res.setup === 'two_ropes' || /(?:to|with) the (?:upward |downward )?vertical/.test(t)) boxes.fromVertical = 'yes';
+  return { library: 'held-in-equilibrium', boxes, ...(fin(m) ? { masses: { A: m } } : {}) };
 }
 
 const TRY = [pulley, collision, power, vcircle, conical, bungee, ladder, strings];
@@ -156,6 +174,7 @@ const TRY = [pulley, collision, power, vcircle, conical, bungee, ladder, strings
 /**
  * The library scenario and its boxes for a solved sketch, or null. `runs(id, boxes)` says whether
  * that kit's engine runs them (the app's KITS; left out in the tests, where any reading is taken).
+ * `masses` is each body's mass by its letter, for js/scene/cast.js to give it its name back.
  */
 export function kitFor(res, { text = '', runs = null } = {}) {
   if (!res?.ok || !res.sketch) return null;

@@ -21,6 +21,7 @@ import { env, paper, softShadow, floorboards } from './scenery.js';
 import { labWall } from './bench.js';
 import { pulse, ageOf } from './effects.js';
 import { T, num } from '../notation.js';
+import { castNow } from '../scene/cast.js';
 
 const sf = (x) => num(Number(Number(x).toPrecision(3)), 6, { trim: true });
 const TAU = Math.PI * 2;
@@ -120,7 +121,11 @@ export function render(canvas, cam, o) {
   const gr = g.createRadialGradient(Q.x - pr * 0.35, Q.y - pr * 0.35, 1, Q.x, Q.y, pr);
   gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, f.hold === 'bead' ? '#3b7dd8' : '#c23a2c'); gr.addColorStop(1, f.hold === 'bead' ? '#163a6e' : '#5a1610');
   if (f.hold === 'bead') { g.fillStyle = gr; g.beginPath(); g.ellipse(Q.x, Q.y, pr, pr * 0.8, Math.atan2(Q.y - Oy, Q.x - Ox) + Math.PI / 2, 0, TAU); g.fill(); }
-  else { g.fillStyle = gr; g.beginPath(); g.arc(Q.x, Q.y, pr, 0, TAU); g.fill(); }
+  else {
+    // (what the question calls it, its feet to the outside of the circle; else a ball)
+    const who = castNow(), n = f.hold !== 'outside' && who?.names?.A, a = Math.atan2(Q.y - Oy, Q.x - Ox), size = clamp(R * 0.36, 26, 74), far = f.hold === 'inside' ? pr : size * 0.4;
+    if (!n || !who.flat?.(g, n, Q.x + far * Math.cos(a), Q.y + far * Math.sin(a), size, size, { spin: a - Math.PI / 2 })) { g.fillStyle = gr; g.beginPath(); g.arc(Q.x, Q.y, pr, 0, TAU); g.fill(); }
+  }
   // forces, to one scale (ink: forces have no hue): the weight, and the tension or reaction along the radius
   const Fn = f.forceAt(t) / f.g, wsc = clamp(R * 0.32, 34, 70);
   arrow(g, Q.x, Q.y, Q.x, Q.y + wsc, { color: P.ink, width: 2.2, head: 8 });

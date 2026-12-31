@@ -129,6 +129,8 @@ export async function openScene(input, container, opts = {}) {
   const show = opts.seconds > 0 ? opts.seconds : clamp(like.tMax, 3, 8), rate = like.tMax / show, HOLD = 0.7, REST = 2.6;
   // whoever plays along (the studio's 2D panel and graphs, on this one clock): told the time every frame
   const listeners = new Set();
+  // the same stage flat, in a panel beside it (api.side): its canvas, its size, and whether anybody can see it
+  let flat = null, beat = 0;
   let api = null;
   // a described scene's motion, read off the engine (js/scene/motion.js), for resolving any instant of it
   const M = r.like && r.solved ? await import('../scene/motion.js').catch(() => null) : null;
@@ -159,7 +161,11 @@ export async function openScene(input, container, opts = {}) {
     const tt = clamp(t, 0, like.tMax), done = tt >= like.tMax - 1e-9 && t >= like.tMax;
     try {
       const k = w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1);
-      const D = world.draw({ f: like, t: tt, done, k, w: Math.round(w), h: Math.round(h), now: ms, cam, wide: null }); lastD = D;
+      // (the flat view every other frame: it is a second picture of the place, and thirty a second is plenty for it)
+      const fw = flat?.box.clientWidth || 0, fh = flat?.box.clientHeight || 0, sideNow = flat && fw > 20 && fh > 20 && (beat++ % 2 === 0 || flat.w !== fw || flat.h !== fh);
+      if (sideNow && (flat.w !== fw || flat.h !== fh)) { flat.w = fw; flat.h = fh; flat.canvas.width = Math.round(fw * dpr); flat.canvas.height = Math.round(fh * dpr); }
+      const D = world.draw({ f: like, t: tt, done, k, w: Math.round(w), h: Math.round(h), now: ms, cam, wide: null, side: sideNow ? { w: fw, h: fh, put(c, sx, sy, sw, sh) { flat.g.setTransform(1, 0, 0, 1, 0, 0); flat.g.drawImage(c, sx, sy, sw, sh, 0, 0, flat.canvas.width, flat.canvas.height); } } : null }); lastD = D;
+      if (sideNow && D.side) { const L2 = labels(); flat.g.setTransform(dpr, 0, 0, dpr, 0, 0); overlay3(flat.g, like, tt, D.side, palette(), L2, { flown: t > 0, done }); L2.draw(flat.g, fw, fh); }
       const p2 = pf ? now() : 0;
       // (the 3D picture is shown as it is drawn, in its own canvas behind this one: not copied into this one every
       // frame — a whole screen's copy saved, the same picture; this canvas holds only what is drawn over it)
@@ -217,6 +223,12 @@ export async function openScene(input, container, opts = {}) {
     play() { if (t >= like.tMax) { t = -HOLD; doneAt = null; } playing = true; },
     pause() { playing = false; },
     seek(s) { t = clamp(+s || 0, 0, like.tMax); doneAt = null; },
+    /** The same stage flat (2D), in `box`, on this one clock: { destroy() }. */
+    side(box) {
+      const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${scenario.name || 'The question'}, side on`);
+      box.append(c); const mine = flat = { box, canvas: c, g: c.getContext('2d'), w: 0, h: 0 };
+      return { destroy() { if (flat === mine) flat = null; c.remove(); } };
+    },
     /** The time the film is at, s (0 before it starts). */
     time() { return Math.max(t, 0); },
     /** How long the motion lasts, s. */

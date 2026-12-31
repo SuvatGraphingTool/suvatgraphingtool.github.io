@@ -239,7 +239,12 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
     // a sketch on its own stage; a course scene in 3D (three.js and the sets loaded only now, the first time one is asked for)
     let s;
     // (a pulley, a collision, a car at full power: the app's own kit, moving, in 3D — the sketch where that cannot be)
-    if (d.kit && kitOpen?.(d.kit)) return;
+    if (d.kit) {
+      // (what it is joined to what is drawn as what the question calls it: js/scene/cast.js)
+      const cast = d.kit.masses ? await import('../render/castart.js').then((A) => A.castArt(d.text, d.kit.masses)).catch(() => null) : null;
+      if (my !== opening) return;
+      if (kitOpen?.({ ...d.kit, cast })) return;
+    }
     if (d.sketch) {
       // (stood up in 3D, with the sketch itself beside it as the 2D; the sketch alone where 3D cannot be)
       const [{ openSketch }, { openScene }] = await Promise.all([import('../render/sketch2d.js'), import('../render/scene3d.js')]);
@@ -248,7 +253,8 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
       if (s?.ok) {
         const side = $('dr-side'), box = document.createElement('div'); box.className = 'st-sketch'; side.replaceChildren(box);
         $('dr-2d-btn').hidden = false; show.two = true; show.graphs = false; sideOn();
-        const flat = openSketch(d.sketch, box, { title: d.title });
+        // (the same stage, side on; the plain sketch where a stage has none)
+        const flat = s.side?.(box) || openSketch(d.sketch, box, { title: d.title });
         studio = { setTime() {}, destroy() { flat.destroy?.(); box.remove(); } };
       } else { stage.replaceChildren(); s = openSketch(d.sketch, stage, { title: d.title }); }
     }
@@ -265,7 +271,7 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
         const m = main && M.motionOf(res, main.id);
         if (m && my === opening) {
           const others = list.slice(1).map((o) => M.motionOf(res, o.id)).filter(Boolean);
-          studio = createStudio($('dr-side'), m, { name: main.is, others, surfaces: res.compiled?.world?.surfaces || [], res: { ...res, scene: { ...(res.scene || d.scene), set: (res.scene || d.scene)?.set?.length ? (res.scene || d.scene).set : d.base?.scene?.set || defaultSet(d.scene, d.text || '') } }, seek: (t) => { s.pause(); s.seek(t); on = false; setPlay(); } });
+          studio = createStudio($('dr-side'), m, { name: main.is, others, surfaces: res.compiled?.world?.surfaces || [], res: { ...res, words: d.text || '', scene: { ...(res.scene || d.scene), set: (res.scene || d.scene)?.set?.length ? (res.scene || d.scene).set : d.base?.scene?.set || defaultSet(d.scene, d.text || '') } }, seek: (t) => { s.pause(); s.seek(t); on = false; setPlay(); } });
           $('dr-2d-btn').hidden = $('dr-graphs-btn').hidden = false; sideOn(true);
         }
       }

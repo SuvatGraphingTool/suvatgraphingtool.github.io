@@ -760,7 +760,7 @@ export const ANIMALS = {
 const ALIAS = Object.fromEntries(Object.entries({
   cow: 'cattle calf calves heifer friesian holstein', bull: 'ox oxen bullock buffalo bison steer', horse: 'racehorse stallion mare gelding thoroughbred carthorse steed', pony: 'foal colt filly shetland', donkey: 'mule burro', sheep: 'ewe ram', goat: 'billy nanny ibex',
   pig: 'hog sow boar swine', piglet: 'piggy', deer: 'stag doe fawn reindeer caribou elk moose buck hart', antelope: 'gazelle impala springbok wildebeest gnu oryx kudu', kangaroo: 'wallaby roo', camel: 'dromedary', dog: 'hound labrador terrier spaniel greyhound collie retriever poodle alsatian beagle sheepdog dalmatian husky whippet', puppy: 'pup doggy',
-  cat: 'tomcat tabby', kitten: 'kitty', cheetah: 'leopard jaguar', lion: 'lioness', wolf: 'wolves coyote jackal', fox: 'vixen', bear: 'grizzly', rabbit: 'hare bunny', mouse: 'mice rat gerbil vole shrew hamster', elephant: 'mammoth', rhino: 'rhinoceros', hippo: 'hippopotamus hippopotami',
+  cat: 'tomcat tabby', kitten: 'kitty', cheetah: 'leopard jaguar panther puma lynx cougar', lion: 'lioness', wolf: 'wolves coyote jackal', fox: 'vixen', bear: 'grizzly', rabbit: 'hare bunny', mouse: 'mice rat gerbil vole shrew hamster', elephant: 'mammoth', rhino: 'rhinoceros', hippo: 'hippopotamus hippopotami',
   ostrich: 'emu rhea', chicken: 'hen rooster cockerel', duck: 'mallard drake duckling', crocodile: 'croc alligator caiman', tortoise: 'turtle terrapin',
 }).flatMap(([k, v]) => v.split(' ').map((w) => [w, k])));
 const BABY = { elephant: 'baby elephant', sheep: 'lamb', dog: 'puppy', cat: 'kitten', pig: 'piglet', horse: 'pony' };

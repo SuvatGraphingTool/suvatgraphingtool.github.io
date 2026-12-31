@@ -32,8 +32,13 @@ import { mergeGeometries } from '../../vendor/three/BufferGeometryUtils.js';
 import { makeHomes } from './homes3d.js';
 import { makeBuildings } from './buildings3d.js';
 import { ANIMALS, animal, animalFor } from './models3d/animals.js';
+import { fitObstacle, obstacleOf } from '../scene/obstacle.js';
+import { carriesOn, faceOf, slopeParts } from '../scene/surface.js';
+import { vantageOf } from '../scene/vantage.js';
 import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
+import { parachute } from './models3d/parachute.js';
+import { makePieces } from './setpieces3d.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -191,7 +196,7 @@ export function buildCourse(c, plan) {
   const lamp = (color, power = 0.8) => std({ color, emissive: color, emissiveIntensity: power, roughness: 0.3 });
   const water = () => std({ color: 0x2c5f70, roughness: 0.12, metalness: 0.05, envMapIntensity: 1.1, bumpMap: texOf('waves', 0.6, 0.6), bumpScale: 0.25 });
   const rockMat = (snow) => std({ map: texOf('rock', 1, 1), color: snow ? 0x8d8a84 : 0x9b8f80, roughness: 0.95 });
-  const ground = (repeat) => (c.grass ? c.grass(repeat, repeat) : matt(0x6f9a55));
+  const ground = (repeat) => { const m = c.grass ? c.grass(repeat, repeat) : matt(0x6f9a55); if (c.grass) m.userData.peekTint ??= [0.3, 0.42, 0.18]; return m; };   // (peekTint: tools/peek3d.mjs has no painted grass)
   const things = plan.things || [];
   const byKey = Object.fromEntries(things.map((b) => [b.key, b]));
   let homes = null;   // (the makers of ordinary rooms and things: js/render/homes3d.js, made when first wanted)
@@ -206,6 +211,7 @@ export function buildCourse(c, plan) {
   // (how far back from its straight line a cliff's edge bends, along it: the coast curving back to the land each side of the motion)
   const coastBend = (z) => (z > 9 ? -(((z - 9) / 34) ** 2) * 24 : z < -30 ? -(((-30 - z) / 60) ** 2) * 18 : 0);
   // (a cliff top's road, its verge and its barrier: nothing grows there — js/render/course3d.js cliffRoad)
+  const cliffEnd = (H) => clamp(H * 1.4, 70, 190);   // (its near end, out of the picture: a tall cliff is seen from further off)
   const onCliffRoad = (x, z) => !!plan.road?.cliff && x > plan.road.cliff.cx - (plan.road.W ?? 7.3) - 2 + coastBend(z);
   const cliff0 = plan.standsUp && plan.shapes[0]?.edge && (plan.edgeKind ? plan.edgeKind === 'cliff' : (plan.shapes[0].is || 'cliff') === 'cliff') ? plan.shapes[0] : null;
 
@@ -330,6 +336,12 @@ export function buildCourse(c, plan) {
   /* ── indoors: the sun through the room's windows, lying on the floor in their shapes ── */
   if (plan.indoor && plan.room && !plan.room.home) windowSun(plan.room);
   if (plan.room?.home) homeLight(plan.room);
+  if (plan.ledge) rockLedge(plan.ledge);
+  if (plan.hole) holeIn(plan.hole);
+  if (plan.bank) bankOf(plan.bank);
+  if (plan.saucer) saucer(plan.saucer);
+  const pieces = () => (madePieces ??= makePieces({ THREE, c, std, mesh, at, rbox, matt, paint, group, byKey, plan, groundAt, objects: smalls(), tex: texOf, vehicle: (of, color) => (/bus|coach/.test(of) ? coach(THREE, { L: 10, H: 3, color }).o : /lorr|truck/.test(of) ? lorry(8, 3.2, {}).o : sedan(THREE, { color }).o) })); let madePieces = null;
+  if (plan.pieces?.length) pieces().build(plan.pieces);
   if (plan.building) { const q = makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build(plan.building); if (q) c.add(q); }
   if (plan.stand) c.add((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).support(plan.stand));
 
@@ -354,21 +366,24 @@ export function buildCourse(c, plan) {
 
   if (plan.edgeKind === 'ship' || plan.edgeKind === 'ice') vessel(plan.edgeKind, { c, SC, std, mesh, plan });
   if (plan.coaster) coaster(plan.coaster);
+  if (plan.tree) treeStand(plan.tree);
   /* ── the movers ────────────────────────────────────────────────────────────── */
   for (let b of things) {
     const f = b.family;
-    if (/cannon ?ball/.test(b.noun || '') && b.segs?.[0]?.kind === 'fly' && Math.abs(b.vel(b.t0 + 1e-3).x) > 0.5 && !(plan.riders || []).some((r) => r.key === b.key)) cannon(b);
+    if ((b.by === 'cannon' || /cannon ?ball/.test(b.noun || '')) && b.segs?.[0]?.kind === 'fly' && Math.abs(b.vel(b.t0 + 1e-3).x) > 0.5 && !(plan.riders || []).some((r) => r.key === b.key)) cannon(b);
     // (an animal on a skateboard: the board under it, made to its size, and it that much higher)
     if (b.board && !b.rider) {
       const spec = objectOf(b.board), L0 = b.obj ? b.obj.size[0] * (b.vscale || 1) : creatureOf(b.noun)?.L || 0.5;
       if (spec) { const k = Math.max(1, (L0 * 0.95) / spec.size[0]), g = group((homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects.build(spec)), b0 = b, h = spec.size[1] * k; g.scale.setScalar(k); c.add(g); c.live((t) => { const p = b0.pos(t); g.position.set(p.x, p.y, p.z); turn(g, b0.face(t)); }); b = { ...b, pos: (t) => { const p = b0.pos(t); return { ...p, y: p.y + h }; } }; }
     }
-    if (f === 'car') carMover(b);
+    if (f === 'stream') streamMover(b);
+    else if (f === 'car') carMover(b);
     else if (f === 'bus' || f === 'lorry') { const v = f === 'bus' ? coach(THREE, { L: 12, H: 3, color: 0xc8302c }) : lorry(10, 3.5, { flat: (plan.riders || []).some((r) => r.host === b.key && (r.spot === 'hand' || byKey[r.key]?.family === 'plank')) }); vehicle(b, v); }
     else if (f === 'train') train(b);
     else if (f === 'plane') { if (b.airliner) airlinerMover(b); else plane(b); }
     else if (f === 'creature') creature(b);
     else if (f === 'skier') skier(b);
+    else if (f === 'skydiver') skydiver(b);
     else if (f === 'boat') boatMover(b);
     else if (f === 'motorbike') bikeMover(b);
     else if (f === 'lift') liftMover(b);
@@ -380,7 +395,7 @@ export function buildCourse(c, plan) {
     else if (f === 'bob') bobMover(b);
   }
   // (a trampoline let into the floor under whoever is on it: its bed level with their feet, the pads round it)
-  { const b = /trampolin/.test(plan.words || '') && things.find((q) => q.family === 'person' || q.family === 'creature'), p = b && b.pos(b.t0); if (p) { const pad = P.paint(0x2563b8), bed = std({ color: 0x1b1d22, roughness: 0.9 }); c.add(at(rbox(2.6, 0.03, 2.6, 0.01, bed), p.x, p.y - 0.005, 0)); for (const [w, d, x, z] of [[3.5, 0.45, 0, -1.52], [3.5, 0.45, 0, 1.52], [0.45, 2.6, -1.52, 0], [0.45, 2.6, 1.52, 0]]) c.add(at(rbox(w, 0.07, d, 0.03, pad), p.x + x, p.y + 0.025, z)); } }
+  { const b = /trampolin/.test(plan.words || '') && !(plan.shapes || []).some((s) => s.piece === 'box' && /trampolin/i.test(s.is || '')) && things.find((q) => q.family === 'person' || q.family === 'creature'), p = b && b.pos(b.t0); if (p) { const pad = P.paint(0x2563b8), bed = std({ color: 0x1b1d22, roughness: 0.9 }); c.add(at(rbox(2.6, 0.03, 2.6, 0.01, bed), p.x, p.y - 0.005, 0)); for (const [w, d, x, z] of [[3.5, 0.45, 0, -1.52], [3.5, 0.45, 0, 1.52], [0.45, 2.6, -1.52, 0], [0.45, 2.6, 1.52, 0]]) c.add(at(rbox(w, 0.07, d, 0.03, pad), p.x + x, p.y + 0.025, z)); } }
   for (const r of plan.riders || []) if (r.spot === 'hand') rider(r);
   if (plan.bridge) bridge(plan.bridge);
   trail(things[0]);
@@ -437,7 +452,7 @@ export function buildCourse(c, plan) {
       let k = 0;
       for (let i = 1; i <= n; i++) {
         const tq = t - i * dt; if (tq < f0 || t > f1 + 0.6) break;
-        const p = b.pos(tq), s = r0 * (1 - i / (n + 2));
+        const p = b.pos(tq), s = r0 * (1 - i / (n + 2)) * (b.sizeAt ? b.sizeAt(t) / b.size.r : 1);
         beads.setMatrixAt(k++, M4.makeScale(s, s, s).setPosition(p.x, p.y + lift, p.z));
       }
       beads.count = k; beads.instanceMatrix.needsUpdate = true;
@@ -514,7 +529,7 @@ export function buildCourse(c, plan) {
         sh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hit.n); sh.material.opacity = 0.75; sh.material.color.set(0x34508a); c.add(sh);
       }
       // ski tracks across the foreground: pairs of grooves in the snow, wandering, each a ribbon laid on the made snow
-      { const tm = new THREE.MeshBasicMaterial({ color: 0x8ea6d0, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }), rT = P.rng(31);
+      if (plan.snow) { const tm = new THREE.MeshBasicMaterial({ color: 0x8ea6d0, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }), rT = P.rng(31);
         for (let k = 0; k < 4; k++) {
           const z0 = 5.5 + k * 3.6 + rT() * 2, A = 1 + rT() * 2.5, ph = rT() * TAU, wl = 14 + rT() * 16, xa = F.x0 - 25, xb = F.x1 + 25;
           for (const off of [-0.11, 0.11]) {
@@ -532,6 +547,7 @@ export function buildCourse(c, plan) {
       // (no young spruce on the near side: on a groomed piste they read as trees in the middle of the run)
       if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
         if (yt.length) c.add(SC.conifers(yt)); }
+      if (!plan.snow && plan.hillRoad) hillRoad();
       const ref = along(plan.land.pts, cx);
       // (the ridges stand from well below the lowest of the land, so the sky never shows under them where it falls away)
       const yLow = Math.min(0, ...plan.land.pts.map((q) => q[1])) - 400;
@@ -548,9 +564,9 @@ export function buildCourse(c, plan) {
     const bare = verges(F);
     const inBare = (z) => bare.some(([a, b]) => z > a && z < b);
     // the floor under the action: grass worn in patches, earth and clover, fading out at its rim
-    if (!plan.waterLow && !cliff0 && !bare.length) c.add(SC.floor({ x: cx, z: plan.hasWell ? -6 : -1.5, rx: Math.max(14, fw * 0.75), rz: plan.hasWell ? 9 : Math.max(10, Math.min(r * 0.45, 26)), y: top }));
+    if (!plan.waterLow && !cliff0 && !bare.length && !plan.snow) c.add(SC.floor({ x: cx, z: plan.hasWell ? -6 : -1.5, rx: Math.max(14, fw * 0.75), rz: plan.hasWell ? 9 : Math.max(10, Math.min(r * 0.45, 26)), y: top }));
     // the grass is not one even green: patches of it lusher, drier, worn to earth and clover, here and there
-    if (!plan.waterLow && !plan.hasWell && !fin(bare.farm)) {
+    if (!plan.waterLow && !plan.hasWell && !fin(bare.farm) && !plan.snow) {
       const rp = P.rng(57), tints = [0x7f9a5c, 0xd6cc8e, 0xa7b878, 0x8a9e60, 0xc9b98a];
       for (let i = 0; i < 22; i++) {
         const x = cx + (rp() - 0.5) * (fw + 40) * 1.6, z = lerp(-Math.min(60, r * 1.4), Math.min(camZ - 8, 14), rp()), rx = 2.5 + rp() * 7, rz = rx * (0.4 + rp() * 0.5);
@@ -558,10 +574,13 @@ export function buildCourse(c, plan) {
         const pm = SC.floor({ x, z, rx, rz, y: top, tint: tints[i % tints.length] }); pm.rotation.y = rp() * Math.PI; c.add(pm);
       }
     }
+    // (on a clifftop nothing is laid past its edge, which bends back towards the land, nor past its near end: it hung in
+    // the air there, a flight of stones over the sea)
+    const offCliff = (x, z) => !!cliff0 && (z > cliffEnd(cliff0.edge[1]) - 8 || x > cliff0.edge[0] + coastBend(z) - 1.4 - 6 * smooth(6, 24, Math.abs(z)));
     // in front: undergrowth from just in front of the motion's plane to past the foot of the picture, across all of
     // the picture's width wherever the camera goes along the motion — grass, ferns, flowers, a stone or two — each kept
     // under the line from the camera to the ground the motion is on, so none of it stands in front of the motion
-    if (!plan.hasWell && !plan.waterLow && camZ > zFront + 1) {
+    if (!plan.hasWell && !plan.waterLow && !plan.snow && camZ > zFront + 1) {
       const fx = look[0] - cam[0], fy = look[1] - camY, fz = look[2] - camZ, fl = Math.hypot(fx, fy, fz) || 1, hz = Math.hypot(fx, fz) / fl;
       const dip = Math.asin(clamp(-fy / fl, -0.99, 0.99)) + Math.atan(ty), cz = fz / fl / (hz || 1);
       const reachD = dip > 0.02 ? (camY - top) / Math.tan(dip) : 40;   // (how far off, along the ground, the picture's foot is)
@@ -573,13 +592,13 @@ export function buildCourse(c, plan) {
         const x = lerp(xa - d * tx, xb + d * tx, SC.rnd());
         // (in drifts and clearings, not an even sprinkle: thick where a slow noise is high, none where it is low)
         if (inBare(z) || SC.rnd() > smooth(0.38, 0.62, noise2(x * 0.16 + 3.1, z * 0.21 + 7.7))) continue;
-        if (onCliffRoad(x, z)) continue;
+        if (onCliffRoad(x, z) || offCliff(x, z)) continue;
         const sight = top + (camY - top) * (1 - d / Math.max(camZ - zFront + 2, 1)), room = (sight - top) * 0.6;
         const s = Math.min(R(0.3, 0.7) * clamp(d / 7, 0.7, 1.6) * (plan.rails ? 0.6 : 1), room, 1.0);   // (by a railway the lineside is grazed short: low tufts, not a jungle in the foreground)
         if (s < 0.12) continue;
         list.push({ x, y: top, z, s });
       }
-      for (let i = 0; i < (fin(bare.farm) ? 0 : Math.round(n / 40)); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); if (onCliffRoad(x, z)) continue; st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
+      for (let i = 0; i < (fin(bare.farm) ? 0 : Math.round(n / 40)); i++) { const z = lerp(zFront + 1, z1, SC.rnd()), d = camZ - z, x = lerp(xa - d * tx, xb + d * tx, SC.rnd()); if (onCliffRoad(x, z) || offCliff(x, z)) continue; st.push({ x, y: top, z, s: R(0.12, 0.35) * clamp(d / 6, 0.6, 2) }); }
       if (!plan.bridge && !things.some((b) => b.family === 'lift')) c.add(SC.undergrowth(list, { verge: !!(plan.road || plan.rails) }), SC.rocks(st));   // (none on a river under a bridge)
     }
     // behind: trees, close enough to read, back from the motion; bushes and undergrowth at their feet
@@ -592,16 +611,17 @@ export function buildCourse(c, plan) {
     // in clumps, as trees stand, a copse here and a pair there, a few bushes at their feet
     // (on a sea cliff none: a clifftop is turf and gorse, wind-cut, not a park — js/render/course3d.js cliff)
     if (farm == null && !(k === 'coast' && cliff0)) for (const [x, z] of clumps(56, { x0: cx - xr, x1: cx + xr, z0: -(back + 34 + fw * 0.5), z1: -back, k: 8, spread: 0.07, seed: 43 })) {
-      if (cliff0 && x > cliff0.edge[0] - 8) continue;
+      if (cliff0 && (x > cliff0.edge[0] - 8 || offCliff(x + 6, z))) continue;
       if ((plan.cranes || []).some((q) => x > q.xm - q.counter - 6 && x < q.pivot[0] + 6 && z > -40)) continue;   // (nothing in front of or behind the crane's own shape)
       if (SC.rnd() < 0.45 && !inBare(z + 3)) bush.push({ x: x + R(-3, 3), y: top, z: z + R(1.5, 4), h: R(1.6, 3.2) });
       trees.push({ x, y: top, z, h: R(8, 15) });
     }
     const nLow = clamp(Math.round((fw + 24) * 2 * Math.min(back + 6, 36) * 0.22), 140, 900);
-    for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (cliff0 && x > cliff0.edge[0] - 2) continue; if (onCliffRoad(x, z)) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
+    for (let i = 0; i < (farm == null ? nLow : 0); i++) { const z = -R(2.5, Math.min(back + 6, 36)), x = cx + R(-1, 1) * (fw + 24); if (offCliff(x, z)) continue; if (onCliffRoad(x, z)) continue; if (plan.hasWell && Math.abs(x - cx) < 3.5 && z > -4) continue; if (inBare(z) || (bare.length && z > -2.5 - 9)) continue; low.push({ x, y: top, z, s: R(0.3, 0.7) }); }
     if (things.some((b) => b.family === 'lift')) { low.length = 0; bush.length = 0; }   // (at the foot of an office block a paved forecourt, not a meadow)
     if (plan.waterLow && !cliff0) { trees.length = 0; bush.length = 0; low.length = 0; }   // (open water: nothing grows on it)
     if (plan.bridge) { const dry = (q) => q.z < -34 || q.z > 36; trees.splice(0, trees.length, ...trees.filter(dry)); bush.splice(0, bush.length, ...bush.filter(dry)); low.length = 0; }   // (the river under a bridge is open water)
+    if (plan.snow) { c.add(SC.conifers(trees)); trees.length = 0; bush.length = 0; low.length = 0; }   // (snow lies: firs, and no grass)
     c.add(SC.broadleaf(trees), SC.broadleaf(bush), SC.undergrowth(low, { verge: !!(plan.road || plan.rails) }));
     // the horizon: a treeline two rings deep, and hills beyond it lost in the haze
     // (round an airfield, beyond the whole of the runway and its terminal)
@@ -679,7 +699,7 @@ export function buildCourse(c, plan) {
       the far verge, a pillar box and a fingerpost. A railway: the cess, mown strips, a post-and-wire fence each side,
       telegraph poles. A parked bus: a lay-by off a road behind it, its kerb, a footway and a bus-stop flag. */
   function verges(F) {
-    const bare = [], bus = (plan.shapes || []).find((q) => q.piece === 'box' && /bus|coach/.test(String(q.is || '')));
+    const bare = [], bus = (plan.shapes || []).find((q) => q.piece === 'box' && obstacleOf(q.is).how === 'bus');
     if (!plan.road && !plan.rails && !bus) return bare;
     const xa = Math.min(F.x0, plan.box.xLo) - 120, xb = Math.max(F.x1, plan.box.xHi) + 120, L = xb - xa, xm = (xa + xb) / 2;
     const mownT = painted('scene3d-mown', 256, 64, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#7fa458' : '#7a9f54'; g.fillRect((i * w) / 4, 0, w / 4, h); } for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${90 + Math.random() * 60},${30 + Math.random() * 30},0.35)`; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 2); } });
@@ -919,7 +939,7 @@ export function buildCourse(c, plan) {
   /** Layered rock: a sandstone cliff of bedded strata, recessed and jutting a little, dark and wet at its foot, a lip of
       turf over its top; boulders fallen to the foot, sea stacks standing off, the surf breaking white along it all. */
   function cliff(s) {
-    const H = s.edge[1], xe = s.edge[0], zB = -260, zF = 70, nz = 240, ny = Math.max(28, Math.round(H * 1.4));
+    const H = s.edge[1], xe = s.edge[0], zB = -260, zF = cliffEnd(H), nz = Math.round(240 * (zF + 260) / 330), ny = Math.max(28, Math.round(H * 1.4));
     const bands = [0xb59a76, 0x9c7e5c, 0xc6ad86, 0x8a7258, 0xab8f6a, 0x7d6c5a, 0xc0a37a, 0x948068].map((h) => new THREE.Color(h).lerp(new THREE.Color(0xa38a6a), 0.45));   // (beds of one rock, told apart by a shade, not stripes)
     const wet = new THREE.Color(0x3b322b), moss = new THREE.Color(0x4c5a2a), soil = new THREE.Color(0x3e3022);
     // (the strata dip gently along the coast, as real beds do — level bands all round a curve read as the layers of a cake)
@@ -1070,11 +1090,15 @@ export function buildCourse(c, plan) {
 
   /** A ramp (a kicker of snow, or of timber), or a short incline standing on the ground. */
   function incline(s) {
+    if ((plan.pieces || []).some((q) => q.kind === 'slide' && q.id === s.id)) return;   // (built as the slide it is: js/render/setpieces3d.js)
     const rise = s.to[1] > s.from[1], foot = rise ? s.from : s.to, deg = s.angle;
     const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]);
     const block = things.find((b) => b.family === 'block'), extra = block ? block.side + 0.12 : 0;   // (an incline reaches a little past its top, where a block's back is)
     const ramp = s.piece === 'ramp', depth = ramp ? (plan.snow ? 3.4 : 2.6) : block ? Math.max(1.1, block.side * 4) : 2;
     const mat = plan.snow ? std({ color: 0xf6f8fb, roughness: 0.8, map: texOf('sand', 1.5, 1.5), emissive: 0x7f8fa8, emissiveIntensity: 0.22 }) : ramp ? planks(depth / 1.1, len / 1.4, 0xe6d2b8) : null;
+    // (made of something: a plank, a conveyor, a bannister, a gutter — js/scene/surface.js)
+    { const wide = 2 * Math.max(0.05, ...things.map((b) => ({ block: (b.side || 0.3) * 0.55, object: (b.obj?.size[2] || 0.4) * 0.5 * (b.vscale || 1), ball: b.size?.r, car: 0.95, bus: 1.3, lorry: 1.3, boat: 1.2, motorbike: 0.4, creature: 0.35, person: 0.3 }[b.family] ?? b.size?.r ?? 0.2))) + 0.08, D = plan.snow || carriesOn(s, plan.shapes) ? null : slopeParts(s.is, { L: len, deg: Math.abs(deg), wide });
+      if (D) { const g = smalls().build({ parts: D.parts }, {}), f = group(g); if (D.stand) { const v = vantageOf(D.stand), q = smalls().build({ parts: v.parts }, {}), top = len * Math.sin((Math.abs(deg) * Math.PI) / 180); q.rotation.y = Math.PI; q.scale.y = top / v.top; q.position.x = len * Math.cos((Math.abs(deg) * Math.PI) / 180); f.add(q); } f.scale.x = rise ? 1 : -1; f.position.set(foot[0], foot[1], 0); c.add(f); return; } }
     if (plan.indoor) { trestleRamp(s, len + extra, block); return; }
     if (!ramp && !plan.snow) { embankment(s, len + extra, depth); return; }
     if (ramp && plan.snow) {
@@ -1169,28 +1193,57 @@ export function buildCourse(c, plan) {
     // (seen from the side, and from not much higher than its top: its near edge is just clear of whatever is on it, or the
     // bank's own front half hides it)
     const half = Math.max(0.18, ...things.map((b) => ({ block: b.side * 0.5, object: (b.obj?.size[2] || 0.4) * 0.5 * (b.vscale || 1), car: 0.95, bus: 1.3, lorry: 1.3, motorbike: 0.4, creature: 0.35, person: 0.3, skier: 0.35 }[b.family] ?? 0.2)));
-    depth = Math.max(depth, half * 2 + 0.3); const front = half + 0.14, zs = front - depth / 2;
+    depth = Math.max(depth, half * 2 + 0.3); const front = half + 0.14; let zs = front - depth / 2;
     const rise = s.to[1] > s.from[1], foot = rise ? s.from : s.to, a = (s.angle * Math.PI) / 180, dir = rise ? 1 : -1;
     const run = len * Math.cos(a), H = len * Math.sin(a), back = H / Math.tan(0.6), wide = depth + 1.6;
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(run, H); sh.lineTo(run + 0.6, H); sh.lineTo(run + 0.6 + back, 0); sh.closePath();
     const geo = new THREE.ExtrudeGeometry(sh, { depth: wide, bevelEnabled: false }); geo.translate(0, 0, front + 0.14 - wide);
+    // (the slope of a roof: a timber cabin whose roof comes down to the ground on both sides, snow on it if it is icy)
+    if (/roof/.test(String(s.is || ''))) {
+      const icy = plan.snow || /\b(ic[ey]|snow\w*|frost\w*)\b/.test(plan.words || ''), g = group(), zf = front - 0.12, D = 7, tri = (k, d, m, z) => { const q = new THREE.Shape(); q.moveTo(-run * k, 0); q.lineTo(0, H * k); q.lineTo(run * k, 0); q.closePath(); const e = new THREE.ExtrudeGeometry(q, { depth: d, bevelEnabled: false }); e.translate(0, 0, z); return mesh(e, m); };
+      const wood = matt(0x8a5a34, { roughness: 0.9 }), dark = matt(0x4e3220, { roughness: 0.95 }), trim = paint(0xf2ede0), roofM = icy ? matt(0xf4f8fc, { roughness: 0.45 }) : matt(0x7c3b2c, { roughness: 0.9 });
+      g.add(tri(0.94, D - 0.7, wood, zf - D + 0.3)); for (let i = 1; i < Math.floor(H / 0.24); i++) { const y = i * 0.24, w = run * 0.94 * (1 - y / (H * 0.94)); if (w > 0.1) g.add(at(rbox(2 * w, 0.02, 0.02, 0.004, dark), 0, y, zf - 0.4)); }
+      for (const q of [-1, 1]) { const r = mesh(new THREE.BoxGeometry(len + 0.1, 0.14, D), roofM); r.rotation.z = -q * a; r.position.set((q * run) / 2 - q * 0.07 * Math.sin(a), H / 2 - 0.07 * Math.cos(a), zf - D / 2); g.add(r); const f = mesh(new THREE.BoxGeometry(len + 0.1, 0.2, 0.05), dark); f.rotation.z = -q * a; f.position.set((q * run) / 2 - q * 0.12, H / 2 - 0.13, zf + 0.03); g.add(f); }
+      const dh = Math.min(1.95, H * 0.6), dw = dh * 0.46; g.add(at(rbox(dw + 0.16, dh + 0.08, 0.05, 0.01, trim), 0, dh / 2 + 0.04, zf - 0.38), at(rbox(dw, dh, 0.06, 0.01, matt(0x2f5145)), 0, dh / 2, zf - 0.36), at(mesh(new THREE.SphereGeometry(0.035, 12, 8), steel), dw * 0.34, dh * 0.48, zf - 0.31));
+      for (const q of [-1, 1]) { const wx = q * run * 0.42, wy = Math.min(H * 0.28, 1.1), wh = Math.min(0.62, H * 0.24); g.add(at(rbox(wh + 0.14, wh + 0.14, 0.05, 0.01, trim), wx, wy, zf - 0.38), at(rbox(wh, wh, 0.06, 0.01, glass), wx, wy, zf - 0.36), at(rbox(0.035, wh, 0.07, 0.005, trim), wx, wy, zf - 0.355), at(rbox(wh, 0.035, 0.07, 0.005, trim), wx, wy, zf - 0.355)); }
+      const ch = Math.max(0.9, H * 0.3); g.add(at(rbox(0.55, ch, 0.55, 0.03, matt(0x9c5a44, { roughness: 1 })), -run * 0.4 * dir, H * 0.6 + ch / 2, zf - D * 0.6), at(rbox(0.68, 0.1, 0.68, 0.02, icy ? roofM : trim), -run * 0.4 * dir, H * 0.6 + ch, zf - D * 0.6));
+      g.position.set(foot[0] + dir * run, foot[1], 0); c.add(g); return;
+    }
     const bank = mesh(geo, c.grass ? c.grass(0.4, 0.4) : matt(0x6f9a55)); bank.scale.x = dir; bank.position.set(foot[0], foot[1] - 0.01, 0); c.add(bank);
     // the face: a slab of concrete along the slope, its edges kerbed
-    const slab = mesh(new THREE.BoxGeometry(len + 0.02, 0.08, depth), P.M.concrete); slab.rotation.z = dir * a; slab.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 - 0.035, zs); c.add(slab);
-    for (const z of [zs - depth / 2 - 0.06, zs + depth / 2 + 0.06]) { const k = mesh(new THREE.BoxGeometry(len + 0.02, 0.1, 0.12), matt(0x8b8f93)); k.rotation.z = dir * a; k.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, z); c.add(k); }
+    const face = faceOf(s.is), earth = face === 'grass' || face === 'mud' || face === 'rock';   // (a grassy hill has no concrete on it; a drive has tarmac)
+    if (earth && face === 'grass') return;
+    const slab = mesh(new THREE.BoxGeometry(len + 0.02, 0.08, earth ? wide : depth), face === 'road' ? matt(0x4b4f55, { roughness: 0.95 }) : face === 'mud' ? matt(0x6b4e33, { roughness: 1 }) : face === 'rock' ? std({ map: texOf('rock', len / 2, depth / 2), color: 0x9a9184, roughness: 0.95 }) : P.M.concrete); if (earth) zs = front + 0.14 - wide / 2; slab.rotation.z = dir * a; slab.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 - 0.035, zs); c.add(slab);
+    if (!earth) for (const z of [zs - depth / 2 - 0.06, zs + depth / 2 + 0.06]) { const k = mesh(new THREE.BoxGeometry(len + 0.02, 0.1, 0.12), matt(0x8b8f93)); k.rotation.z = dir * a; k.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, z); c.add(k); }
   }
 
   /** The box of the course: a bus, a lorry, a wall, a table, a building, or a container, its top exactly at the height. */
   function boxPiece(s) {
     const is = String(s.is || 'box').toLowerCase(), L = s.length, H = s.height, x0 = s.from[0], y0 = s.from[1];
+    // (raised ground, a green up on its bank: earth with grass over it, its sides falling away, its near edge where it says)
+    if (/\b(?:grassy bank|grassy mound|raised green)\b/.test(is)) { const D = Math.max(9, L * 0.7), e = Math.min(H * 0.9, 5), sh = new THREE.Shape(); sh.moveTo(x0, y0); sh.lineTo(x0 + Math.min(e * 0.25, L * 0.1), y0 + H); sh.lineTo(x0 + L, y0 + H); sh.lineTo(x0 + L + e * 1.6, y0); sh.closePath(); const m = mesh(new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false }), matt(0x6f9f4c, { roughness: 1 })); m.position.z = -D / 2; const top = mesh(new THREE.BoxGeometry(L * 0.9, 0.04, D * 0.96), matt(0x93c76a, { roughness: 1 })); top.position.set(x0 + L * 0.55, y0 + H - 0.012, 0); c.add(m, top); return; }
+    if (plan.net != null && /\bnet\b/.test(is)) return;   // (the court's: js/render/places3d.js)
     let o;
     // (a parked bus faces back along the course, its front and its door to whatever comes at it; its roof is the course's)
-    if (/bus|coach/.test(is)) { o = coach(THREE, { L, H, color: 0xc8302c, pod: false, doors: -1 }); o.o.rotation.y = Math.PI; }
-    else if (/lorry|truck|van/.test(is)) o = lorry(L, H);
-    else if (/wall|fence|hedge/.test(is)) o = wall(L, H);
-    else if (/table|desk|bench/.test(is)) o = table(L, H);
-    else if (/roof|building|house|platform|shed|garage/.test(is)) o = building(L, H);
-    else if (/car/.test(is)) { const cc = P.car(0x2f6fb0); o = { o: cc.o }; }
+    const ob = obstacleOf(is), put = (g, x) => { g.position.x += x; c.add(g); }, O = () => smalls();
+    // (a row of them, or as many as are said: each its own length, side by side along the course)
+    const line = (one, len) => { const n = ob.row === true ? Math.max(2, Math.round(L / len)) : ob.row || 1; for (let i = 0; i < n; i++) { const q = one(L / n, i), f = group(); f.add(q); f.position.set(0, y0, 0); put(f, x0 + (L * (i + 0.5)) / n); } };
+    if (ob.how === 'bus') return line((l) => { const q = coach(THREE, { L: l, H, color: 0xc8302c, pod: false, doors: -1 }).o; q.rotation.y = Math.PI; return q; }, 10);
+    if (ob.how === 'lorry') return line((l) => lorry(l, H).o, 8);
+    if (ob.how === 'car') return line((l, i) => { const q = P.car(/police/.test(is) ? 0xf2f4f6 : [0x2f6fb0, 0xb8322c, 0xd9d6cc, 0x3c6e4c, 0x2b2f36][i % 5]).o, f = group(q), B = new THREE.Box3().setFromObject(q), d = B.getSize(new THREE.Vector3()); f.scale.set(clamp(l / d.x, 0.7, 1.25), H / d.y, 1); return f; }, 4.6);
+    if (ob.how === 'water') { const w = mesh(new THREE.BoxGeometry(L, 0.05, 60), std({ color: 0x3f8fb0, roughness: 0.12, metalness: 0.1 }), false), m = mesh(new THREE.BoxGeometry(L + 0.8, 0.03, 60), matt(0x7a6a4c), false); m.position.set(x0 + L / 2, y0 + 0.005, 0); w.position.set(x0 + L / 2, y0 + 0.01, 0); c.add(m, w); return; }
+    if (ob.how === 'hollow') { const w = mesh(new THREE.BoxGeometry(L, 0.04, 14), matt(/bunker/.test(is) ? 0xe2cc94 : 0x4a3b2a), false); w.position.set(x0 + L / 2, y0 + 0.01, -2); c.add(w); return; }
+    if (ob.how === 'tree') { const n = ob.row === true ? Math.max(3, Math.round(L / 4)) : ob.row || 1; c.add(SC.broadleaf(Array.from({ length: n }, (_, i) => ({ x: x0 + (L * (i + 0.5)) / n, y: y0, z: -0.2 + (i % 2) * 0.3, h: H })))); return; }
+    if (ob.how === 'person') return line((l, i) => { const f = c.person(false, ob.who); f.scale.setScalar(H); f.rotation.y = Math.PI; return f; }, 0.7);
+    if (ob.how === 'creature') return line((l) => { const A = creatureOf(ob.who), q = animal(THREE, A.key).outer; q.scale.setScalar(H / A.top); q.rotation.y = Math.PI; return group(q); }, 2.4);
+    // (what has a side it is met on — a goal's mouth, a stand's front — faces what comes: its near edge where the course has it)
+    if (ob.how === 'vantage') { const k = H / ob.v.top, q = O().build({ parts: ob.v.parts }, {}), f = group(q), w = ob.v.rigid ? clamp(k, 0.85, 1.25) : k; f.scale.set(-w, k, w); f.position.set(x0, y0, 0); c.add(f); return; }
+    if (ob.how === 'object') { const one = ob.row === true ? L / Math.max(2, Math.round(L / Math.max(0.2, (ob.o.size[0] * H) / ob.o.size[1]))) : ob.row ? L / ob.row : L; return line(() => { const F = fitObstacle(ob.o.size, one, H), q = O().build(ob.o, {}), f = group(q); if (F.turn) q.rotation.y = Math.PI / 2; f.scale.set(F.k * F.stretch, F.k, F.k); return f; }, one); }
+    if (ob.how === 'hedge' || ob.how === 'fence') o = fenceAcross(Math.max(L, 0.08), H, ob.how === 'hedge');
+    else if (ob.how === 'wall') o = wall(L, H);
+    else if (ob.how === 'table') o = table(L, H);
+    // (something thrown at a real building: a house, a block of flats, its near wall where the course has it)
+    else if (ob.how === 'building') { const q = L < 30 && (H > 4 || /barn|garage|shed|church|chimney|silo|windmill|lighthouse|tower/.test(is)) ? makeBuildings(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled }).build({ what: is, x: 0, h: H }) : null; if (q) { const f = group(); f.add(q); f.scale.x = -1; f.position.set(x0, y0, 0); c.add(f); return; } o = building(L, H); }
     else o = container(L, H);
     o.o.position.set(x0 + L / 2, y0, 0); c.add(o.o);
   }
@@ -1264,6 +1317,14 @@ export function buildCourse(c, plan) {
   }
 
   /** A wall of brick, L thick along the motion and H tall, with a coping. */
+  function fenceAcross(L, H, hedge) {
+    // (across the way it is met, thirty metres of it: palings on posts and rails, or a clipped hedge)
+    const g = group(), Z = 30, m = hedge ? std({ color: 0x3f6a30, roughness: 1 }) : std({ map: texOf('wood', 1, 1), color: 0xe9e2d2, roughness: 0.85 }), n = Math.round(Z / 0.2);
+    if (hedge) { g.add(at(rbox(Math.max(L, 0.5), H, Z, 0.12, m), 0, H / 2, -3)); return { o: g }; }
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, H - 0.06, 0.13), m, n), M = new THREE.Matrix4(); for (let i = 0; i < n; i++) im.setMatrixAt(i, M.makeTranslation(0, H / 2 + 0.03 - (i % 2) * 0.03, -3 - Z / 2 + (i + 0.5) * 0.2)); im.castShadow = im.receiveShadow = true; g.add(im);
+    for (const y of [H * 0.25, H * 0.78]) g.add(at(mesh(new THREE.BoxGeometry(0.045, 0.09, Z), m), L / 2, y, -3)); for (let z = -Z / 2; z <= Z / 2 + 0.01; z += 2.5) g.add(at(mesh(new THREE.BoxGeometry(0.1, H, 0.1), m), L / 2, H / 2, z - 3));
+    return { o: g };
+  }
   function wall(L, H) {
     const g = group(), Wd = 8, brick = std({ map: texOf('stone', Math.max(1, Wd / 1.2), Math.max(1, H / 0.6)), color: 0xc07a5a, roughness: 0.92 });
     g.add(at(mesh(new THREE.BoxGeometry(L, H - 0.08, Wd), brick), 0, (H - 0.08) / 2, -Wd / 2 + 1.5));
@@ -1472,6 +1533,106 @@ export function buildCourse(c, plan) {
     } else c.add(at(rbox(len, h, 1.2, 0.03, std({ map: texOf('stone', len / 0.9, h / 0.45), color: 0xb87656, roughness: 0.92 })), s.x - len / 2 + 0.2, s.y + h / 2, 0));
   }
 
+  /** A tree with a branch out to where something leaves it, h up; and the squirrel, the cat or the monkey on it. */
+  function treeStand({ x, h, who }) {
+    const gy = groundAt(x + 0.2), bark = std({ color: 0x6a5138, roughness: 0.96, map: texOf('rock', 1, 5) }), T3 = (a, b, d) => new THREE.Vector3(a, b, d), R = clamp(h * 0.045, 0.2, 0.55), tx = x - clamp(h * 0.24, 1.2, 2.6), tz = -0.9, H = h * 1.35 + 1.4, q = T3(0, 0, 0);
+    const limb = (pts, r0, r1) => { const cv = new THREE.CatmullRomCurve3(pts), n = 36, geo = new THREE.TubeGeometry(cv, n, 1, 14, false), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 15) / n, r = lerp(r0, r1, u) * (1 + 0.08 * noise2(u * 14, i % 15)); cv.getPointAt(Math.min(1, u), q); p.setXYZ(i, q.x + (p.getX(i) - q.x) * r, q.y + (p.getY(i) - q.y) * r, q.z + (p.getZ(i) - q.z) * r); } geo.computeVertexNormals(); c.add(mesh(geo, bark)); };
+    limb([T3(tx - 0.25, gy - 0.2, tz), T3(tx, gy + h * 0.4, tz + 0.08), T3(tx - 0.12, gy + h * 0.85, tz), T3(tx + 0.15, gy + H * 0.86, tz - 0.3)], R, R * 0.3);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3; limb([T3(tx - 0.2, gy + R * 1.8, tz), T3(tx - 0.2 + Math.cos(a) * R * 1.6, gy + 0.14, tz + Math.sin(a) * R * 1.6), T3(tx - 0.2 + Math.cos(a) * R * 3, gy - 0.12, tz + Math.sin(a) * R * 3)], R * 0.45, R * 0.12); }
+    // (the branch it leaves: its top just under the point, and out of the way of what falls past it)
+    const tip = R * 0.2; limb([T3(tx, h - 0.75, tz), T3(tx + (x - tx) * 0.45, h - 0.2, tz * 0.6), T3(x - 0.12, h - tip - 0.03, -0.06)], R * 0.42, tip);
+    limb([T3(tx - 0.1, h * 0.72, tz), T3(tx - 1, h * 0.88, tz - 0.3), T3(tx - 2, h * 1.02, tz - 0.2)], R * 0.4, R * 0.12); limb([T3(tx, h + 0.4, tz), T3(tx + 1.1, h + 1.2, tz - 0.7), T3(tx + 1.9, h + 2.1, tz - 0.9)], R * 0.34, R * 0.1);
+    c.add(SC.broadleaf([[0.1, 0.5, 1], [-1.7, -0.4, 0.8], [1.7, -1.5, 0.8], [0.2, -1.9, 0.9]].map(([a, d, s]) => ({ x: tx + a * (0.6 + h * 0.06), y: gy + h * 0.98 - 0.6, z: tz + d - 0.5, h: clamp(h * 0.62, 2.6, 6) * s })), { crowns: true }));
+    if (!who) return;
+    if (/monkey|chimp/.test(who)) { import('./models3d/monkey.js').then((m) => { const f = m.monkey(THREE); f.scale.setScalar(clamp(h * 0.24, 1.2, 2)); f.position.set(x - clamp(h * 0.09, 0.45, 0.9), h - tip * 1.4, 0.1); f.traverse?.((o) => { if (o.isMesh) o.castShadow = true; }); c.add(f); c.live((t, done, now) => f.userData.animate?.({ t: 0, now, falling: false, caught: false })); }).catch(() => {}); return; }
+    const A = creatureOf(who) || creatureOf('cat'), a = animal(THREE, A.key), k = clamp((h * 0.075) / A.top, 1, 3.4); a.outer.scale.setScalar(k); a.outer.position.set(x - A.long * k * 0.5 - 0.15, h - tip - 0.03, -0.1); c.add(a.outer);
+  }
+
+  /** A lane over the hills, laid on the land's own line: tarmac, its edges worn, a dash down its middle. */
+  function hillRoad() {
+    const pts = plan.land.pts, xa = plan.frame.x0 - 260, xb = plan.frame.x1 + 260, X = [xa, ...pts.map((q) => q[0]).filter((x) => x > xa && x < xb), xb], fine = [];
+    for (let i = 0; i + 1 < X.length; i++) { const n = Math.max(1, Math.ceil((X[i + 1] - X[i]) / 4)); for (let j = 0; j < n; j++) fine.push(X[i] + ((X[i + 1] - X[i]) * j) / n); } fine.push(xb);
+    const strip = (z0, z1, up, mat, keep = () => true) => { const pos = [], idx = [], uv = []; fine.forEach((x, i) => { const y = Math.max(0, along(pts, x)) + up; pos.push(x, y, z0, x, y, z1); uv.push(x / 8, 0, x / 8, 1); if (i && keep(x)) { const a = i * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const q = mesh(g, mat, false); q.receiveShadow = true; c.add(q); };
+    const lay = (o, k) => std({ roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k, ...o });
+    strip(-3.4, 3.2, 0.015, lay({ color: 0x8f8a78 }, 1)); strip(-3.05, 2.85, 0.03, lay({ color: 0x53565a }, 2));
+    const posts = []; for (let x = Math.ceil(xa / 12) * 12; x < xb; x += 12) posts.push(x);
+    const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.07, 1.15, 10).translate(0, 0.5, 0), matt(0x7a6248), posts.length), M4 = new THREE.Matrix4(); posts.forEach((x, i) => post.setMatrixAt(i, M4.makeTranslation(x, Math.max(0, along(pts, x)), -4.6))); post.castShadow = true; c.add(post);
+    for (const h of [0.45, 0.95]) { const w = new THREE.CatmullRomCurve3(posts.map((x) => new THREE.Vector3(x, Math.max(0, along(pts, x)) + h, -4.6)), false, 'catmullrom', 0); c.add(mesh(new THREE.TubeGeometry(w, posts.length * 2, 0.012, 5), matt(0x9aa0a4), false)); }
+    const dash = lay({ color: 0xf0eee4 }, 3); for (let x = Math.ceil(xa / 9) * 9; x < xb - 4; x += 9) { const g = new THREE.PlaneGeometry(3, 0.12).rotateX(-Math.PI / 2), y0 = Math.max(0, along(pts, x)), y1 = Math.max(0, along(pts, x + 3)), q = mesh(g, dash, false); q.position.set(x + 1.5, (y0 + y1) / 2 + 0.045, -0.1); q.rotation.z = Math.atan2(y1 - y0, 3); c.add(q); }
+  }
+
+  /** A flying saucer holding station at y over what it lifts, its beam down to it and on to the ground. */
+  function saucer({ x, y, key }) {
+    const g = smalls().build(objectOf('flying saucer')), b = byKey[key], gy = groundAt(x), L = y - gy; g.scale.setScalar(1.5); g.position.set(x, y, 0); c.add(g);
+    const beam = mesh(new THREE.CylinderGeometry(1.4, 3.4, L, 40, 1, true).translate(0, -L / 2, 0), new THREE.MeshBasicMaterial({ color: 0x9dffc4, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }), false); beam.position.set(x, y + 0.2, 0); beam.renderOrder = 3; c.add(beam);
+    const pool = mesh(new THREE.CircleGeometry(3.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8ffdc, transparent: true, opacity: 0.4, depthWrite: false }), false); pool.position.set(x, gy + 0.05, 0); c.add(pool);
+    c.live((t, done, now) => { g.rotation.y = (now || 0) / 1600; g.position.y = y + 0.12 * Math.sin((now || 0) / 700); if (b) beam.material.opacity = 0.17 + 0.05 * Math.sin((now || 0) / 260); });
+  }
+
+  /** A grassy bank: level on top to its edge at x, its face falling away over `run` to the ground below. */
+  function bankOf({ x, h, run }) {
+    const W = Math.max(60, plan.frameW || 0), zB = -34, zF = Math.max(9, h * 1.2), nz = 40, prof = [[-W, 0], [-W * 0.4, 0], [-6, 0], [-1.6, 0], [0, 0], ...[0.12, 0.28, 0.46, 0.64, 0.8, 0.92, 1].map((u) => [run * u, u * u * (3 - 2 * u) * 0.35 + u * 0.65])], pos = [], idx = [], uv = [];
+    prof.forEach(([dx, d], r) => { for (let j = 0; j <= nz; j++) { const z = zF + ((zB - zF) * j) / nz, off = Math.max(0, Math.abs(z) - 1.6), w = r >= 4 ? -Math.min(off * off * 0.03, 9) + (noise2(z * 0.2, 5) - 0.5) * Math.min(off, 4) * 0.5 - Math.min(off, 1) * 0.2 : 0, X = x + dx + w; pos.push(X, h * (1 - d) - (d === 1 ? 0.05 : 0.004), z); uv.push(X / 4, (z + h * d) / 4); } });
+    for (let r = 0; r + 1 < prof.length; r++) for (let j = 0; j < nz; j++) { const a = r * (nz + 1) + j, b = a + nz + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals(); const turf = c.grass ? c.grass(1, 1).clone() : matt(0x6f9a55); turf.side = THREE.DoubleSide; c.add(mesh(G, turf));
+    const sh = new THREE.Shape(); sh.moveTo(x - W, 0); prof.forEach((_, r) => { const i = r * (nz + 1) * 3; sh.lineTo(pos[i], Math.max(0, pos[i + 1])); }); sh.closePath(); const end = mesh(new THREE.ShapeGeometry(sh), turf); end.position.z = zF; c.add(end);
+    const T = []; for (let i = 0; i < 90; i++) { const z = lerp(zB, zF, SC.rnd()); if (Math.abs(z) < 2) continue; T.push({ x: x - SC.rnd() * 26 - Math.min(Math.max(0, Math.abs(z) - 1.6) ** 2 * 0.03, 9) - 1.5, y: h, z, s: 0.2 + 0.25 * SC.rnd() }); } c.add(SC.tufts(T));
+  }
+
+  /** A hole in a small bank of turf, its mouth to whatever runs for it: the mouth at x, r high. */
+  function holeIn({ x, y, way, r }) {
+    const R = r * 2.6, g = group(), geo = new THREE.SphereGeometry(1, 40, 20, 0, TAU, 0, Math.PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * (noise2(p.getX(i) * 3 + 5, p.getZ(i) * 3 + 2) - 0.5); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } geo.computeVertexNormals();
+    const bank = mesh(geo, c.grass ? c.grass(0.5, 0.5) : matt(0x6f9a55)); bank.scale.set(R, R * 0.72, R * 0.9); bank.position.set(way * R * 0.98, -0.01, 0); g.add(bank);
+    // (its mouth, turned a little to whoever is looking: bare earth round a dark way in)
+    const m = group(), earth = matt(0x7a5636, { roughness: 1 }), dark = std({ color: 0x120c08, roughness: 1 }); const rim = mesh(new THREE.TorusGeometry(r * 0.62, r * 0.16, 12, 32), earth); rim.position.y = r * 0.5; const inn = mesh(new THREE.CircleGeometry(r * 0.62, 32), dark, false); inn.position.set(0, r * 0.5, 0.01); m.add(rim, inn);
+    m.rotation.y = -way * 0.75; m.position.set(way * R * 0.22, 0, R * 0.5); g.add(m); g.position.set(x, y, 0); c.add(g);
+  }
+
+  /** A shelf of bare rock on the Moon or Mars, level on top to its edge at x, broken down its face, stones fallen to its foot. */
+  function rockLedge({ x, h }) {
+    const mars = plan.place === 'mars', rnd = P.rng(47), R = (a, b) => a + rnd() * (b - a), nz = 44, nd = 12, W = 26, zF = 9, zB = -17, P0 = [], C0 = [], I = [], hi = new THREE.Color(mars ? 0xc07a4c : 0xb4b7bd), lo = new THREE.Color(mars ? 0x7d4228 : 0x74777e), q = new THREE.Color();
+    // across it from the back of the shelf to its lip, then down the face to the ground; jittered where nothing stands on it
+    const rows = [[-W, 0], [-W * 0.5, 0], [-5, 0], [-1.5, 0], [-0.02, 0], ...Array.from({ length: nd }, (_, i) => [0, (i + 1) / nd])];
+    rows.forEach(([dx, d], r) => { for (let j = 0; j <= nz; j++) {
+      const z = zF + ((zB - zF) * j) / nz, mid = clamp((Math.abs(z) - 1) / 3, 0, 1), w = noise2(z * 0.35 + 3, 1.7) - 0.5, step = Math.floor(d * 3.2) / 3.2;
+      const out = d ? 0.12 * h * step + 0.15 * h * d * d + (noise2(z * 0.9, d * 5) - 0.5) * 0.28 * Math.min(h, 3) * (0.35 + 0.65 * mid) : 0, back = r >= 4 ? mid * w * 2.6 - mid * 0.4 : 0;
+      P0.push(x + dx + out + back, d ? h * (1 - d) - (d === 1 ? 0.1 : 0) : h - 0.01, z);
+      q.copy(hi).lerp(lo, clamp(d * 0.7 + (noise2(z * 0.5, d * 9 + 4) - 0.5) * 0.7, 0, 1)); C0.push(q.r, q.g, q.b);
+    } });
+    for (let r = 0; r + 1 < rows.length; r++) for (let j = 0; j < nz; j++) { const a = r * (nz + 1) + j, b = a + nz + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C0, 3)); G.setIndex(I); G.computeVertexNormals(); c.add(mesh(G, std({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide })));
+    // its near end, closed
+    const at3 = (r) => P0.slice(r * (nz + 1) * 3, r * (nz + 1) * 3 + 2), near = new THREE.Shape(); near.moveTo(x - W, 0); near.lineTo(x - W, h - 0.01); for (let r = 4; r < rows.length; r++) near.lineTo(at3(r)[0], Math.max(0, at3(r)[1])); near.closePath();
+    const end = mesh(new THREE.ShapeGeometry(near), std({ color: mars ? 0x9c5a38 : 0x8d9097, roughness: 1, side: THREE.DoubleSide })); end.position.z = zF; c.add(end);
+    const stones = []; for (let i = 0; i < 46; i++) { const z = R(zB * 0.8, zF); if (Math.abs(z) < 1.4) continue; stones.push({ x: x + 0.35 * h + R(0, 2.4), y: 0, z, s: R(0.08, 0.42) * clamp(h * 0.6, 0.6, 2), sink: 0.3 }); } c.add(SC.rocks(stones, mars ? 0xa3603c : 0x9b9ea4));
+  }
+
+  /** Water from a hose: every drop of it follows the engine's one path, so the stream is that path, as far as the first has got. */
+  function streamMover(b) {
+    const [f0, f1] = b.flight || [b.t0, b.tEnd], N = 520, rnd = P.rng(31), p0 = b.pos(f0), v0 = b.vel(f0 + 1e-3), a = Math.atan2(v0.y, v0.x), span = Math.max(4, Math.hypot(b.pos(f1).x - p0.x, b.pos(f1).y - p0.y)), k = clamp(span * 0.1, 1, 4.5);
+    const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0x58aee0, roughness: 0.08, transparent: true, opacity: 0.8, clearcoat: 1, depthWrite: false }), N), M = new THREE.Matrix4(), J = Array.from({ length: N }, () => [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, 0.6 + rnd() * 0.8, rnd()]); m.frustumCulled = false; m.castShadow = true; c.add(m);
+    const O = smalls(), noz = group(); noz.add(O.build({ parts: [{ s: 'lathe', p: [[0, -0.6], [0.06, -0.6], [0.065, -0.3], [0.045, -0.12], [0.03, 0], [0.02, 0], [0, -0.05]], at: [0, 0, 0], m: 'brass' }, { s: 'torus', R: 0.075, r: 0.018, at: [0, -0.5, 0], rot: [90, 0, 0], m: 'rubber' }] })); noz.scale.setScalar(k); noz.rotation.z = a - Math.PI / 2; noz.position.set(p0.x, p0.y, p0.z || 0); if (!b.pistol) c.add(noz);
+    if (/\bfountain\b/.test(plan.words || '')) {
+      // a stone fountain: a round basin of water, a pillar with a bowl on it, the nozzle at the bowl's middle (at the height the water leaves)
+      const gy = groundAt(p0.x), R = clamp(span * 0.32, 1.1, 2.6), st = matt(0xcfc8ba, { roughness: 0.9 }), wat = new THREE.MeshPhysicalMaterial({ color: 0x4fa6d0, roughness: 0.06, clearcoat: 1 }), g = group(), top = Math.max(0.05, p0.y - gy);
+      const ring = mesh(new THREE.LatheGeometry([[R * 0.9, 0], [R * 1.08, 0], [R * 1.08, 0.12], [R, 0.16], [R, 0.42], [R * 1.05, 0.46], [R * 1.05, 0.54], [R * 0.9, 0.54], [R * 0.9, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 64), st), pool = mesh(new THREE.CircleGeometry(R * 0.91, 56).rotateX(-Math.PI / 2), wat, false); pool.position.y = 0.4; g.add(ring, pool);
+      noz.rotation.z = 0; const pil = mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.5 + top, 24), st); pil.position.y = (0.5 + top) / 2 - 0.12; g.add(pil); g.position.set(p0.x, gy, 0); c.add(g); noz.scale.setScalar(0.6); noz.position.set(p0.x, p0.y + 0.02, 0);
+    }
+    const gy = groundAt(p0.x), bx = p0.x - Math.cos(a) * 0.55 * k, by = p0.y - Math.sin(a) * 0.55 * k, hose = new THREE.CatmullRomCurve3([new THREE.Vector3(bx, Math.max(by, gy + 0.05), 0), new THREE.Vector3(bx - 0.5 * k, gy + 0.06 * k, 0.1), new THREE.Vector3(bx - 1.6 * k, gy + 0.05 * k, 0.5 * k), new THREE.Vector3(bx - 2.8 * k, gy + 0.05 * k, -0.3 * k), new THREE.Vector3(bx - 4 * k, gy + 0.3 * k, -1.2 * k)]); if (!b.pistol && !/\bfountain\b/.test(plan.words || '')) c.add(mesh(new THREE.TubeGeometry(hose, 50, 0.05 * k, 10), matt(0xb8322a, { roughness: 0.8 })));
+    const eng = /fire ?(engine|truck|fighter)|firem[ae]n|fire brigade/.test(plan.words || '') && (objectOf('fire engine') || null); if (eng) { const e = O.build(eng), L = eng.size[0]; e.position.set(bx - 4 * k - L / 2 + 0.5, gy, -1.6 * k); c.add(e); }
+    // (a garden hose: held in both hands by someone standing there)
+    else if (!b.pistol && p0.y - gy > 0.55 && p0.y - gy < 1.7 && k < 2.2) { const f = c.person(), sh = 1.42, arm = Math.atan2(0.56, gy + sh - by); f.scale.setScalar(1.76); f.position.set(bx - 0.3, gy, 0); c.add(f); c.live((t, done, now) => f.userData.animate?.({ act: 'stand', now, pose: { lean: 0.06, head: 0.1, sN: arm, sF: arm, eN: 0.25, eF: 0.25, aN: -0.18, aF: -0.18, hN: 0.22, hF: -0.18, kN: 0.12, kF: 0.12 } })); }
+    c.live((t, done, now) => {
+      const T = clamp(t, f0, f1) - f0, run = ((now || 0) / 1000) * 0.6, end = b.pos(f1), hit = t >= f1 - 1e-3;
+      for (let i = 0; i < N; i++) {
+        const j = J[i], u = ((i / N + run) % 1), age = u * T, q = b.pos(f0 + age), g = age / Math.max(f1 - f0, 1e-6), sp = (0.03 + 0.12 * g) * k, s = T < 1e-4 ? 0 : (0.075 + 0.1 * g) * k * j[3];
+        if (hit && i % 6 === 0) { const w = (j[4] + run * 1.7) % 1; M.makeScale(s * 0.6 * (1 - w), s * 0.6 * (1 - w), s * 0.6 * (1 - w)); M.setPosition(end.x - w * 1.1 * k * Math.abs(j[0] + 0.3), end.y + (j[1] * 2.6 * w - 1.4 * w * w) * k, j[2] * 2.6 * w * k); } else { M.makeScale(s, s, s); M.setPosition(q.x + j[0] * sp, q.y + j[1] * sp, (q.z || 0) + j[2] * sp); }
+        m.setMatrixAt(i, M);
+      }
+      m.instanceMatrix.needsUpdate = true;
+    });
+  }
+
   /** A great tree whose branch comes forward over the swing, and the vine (or the rope) from it to whoever is on it. */
   function vine(l) {
     const [px, py] = l.pivot, gy = groundAt(px), bark = std({ color: 0x5d4630, roughness: 0.96, map: texOf('rock', 1, 5) }), zt = -3.4, b = byKey[l.holds[0]], green = !/rope|tyre/.test(plan.words || ''), T3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1623,7 +1784,7 @@ export function buildCourse(c, plan) {
     const hk = mesh(new THREE.TorusGeometry(0.2, 0.06, 10, 20, Math.PI * 1.45), steel); hk.position.set(0, -1.38, 0); hk.rotation.z = Math.PI * 0.78; hook.add(hk);
     c.add(hook);
     if (!b) return;
-    const attach = b.hang || 2.2, rel = plan.events.find((e) => e.body === k && e.kind === 'released'), Lc = l.L - attach;
+    const attach = b.hang || 2.2, rel = plan.events.find((e) => e.body === k && e.kind === 'released') || (Number.isFinite(l.lets) ? { t: l.lets } : null), Lc = l.L - attach;
     let th0 = 0;
     if (rel) { const q = b.pos(rel.t); th0 = Math.atan2(q.x - P0[0], P0[1] - q.y); }
     c.live((t) => {
@@ -2138,17 +2299,26 @@ export function buildCourse(c, plan) {
 
   /** The gun a cannonball leaves: its muzzle where the flight begins, its barrel along the way it sets off. */
   function cannon(b) {
-    const p = b.pos(b.t0), v = b.vel(b.t0 + 1e-3), a = Math.atan2(v.y, Math.abs(v.x)), way = v.x < 0 ? -1 : 1, k = clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.03, 1, 6), O = smalls(), g = group(), L = 1.52, tilt = (a * 180) / Math.PI - 90;
+    const p = b.pos(b.t0), v = b.vel(b.t0 + 1e-3), a = Math.atan2(v.y, Math.abs(v.x)), way = v.x < 0 ? -1 : 1, k = clamp(Math.hypot(b.pos(plan.tMax).x - p.x, b.pos(plan.tMax).y - p.y) * 0.03, /cannon ?ball/.test(b.noun || '') ? 1 : clamp((b.size?.top || 1.5) * 1.3, 1, 3.4), 6), O = smalls(), g = group(), L = 1.52, tilt = (a * 180) / Math.PI - 90;
+    // (fired from the ground, the engine's point is where its charge sits, at the breech: the barrel lies along the way it
+    // sets off and what it fires comes out of the far end; fired from higher up, the point is the muzzle)
+    const low = p.y - groundAt(p.x) < 0.3, mx = low ? Math.cos(a) * L : 0, my = low ? Math.sin(a) * L + 0.12 : 0;
     // (the axle, back from the muzzle along the barrel; the wheels are as tall as that puts it above the ground, near enough)
-    const ax = -Math.cos(a) * 0.95, ay = -Math.sin(a) * 0.95, bx = -Math.cos(a) * L, by = -Math.sin(a) * L, R = 0.42, drop = p.y - groundAt(p.x) < 0.3 ? Math.max(0, R - ay * 1) : 0;
-    const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, ay - 0.24, 0.17], [ax - 1.35, ay - R + 0.05, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
+    const ax = mx - Math.cos(a) * 0.95, ay = my - Math.sin(a) * 0.95, bx = mx - Math.cos(a) * L, by = my - Math.sin(a) * L, R = low ? clamp(ay, 0.16, 0.5) : 0.42, foot = low ? 0.05 : ay - R + 0.05;
+    const parts = [{ s: 'lathe', p: [[0, 0], [0.17, 0], [0.18, 0.1], [0.15, 0.7], [0.12, 1.4], [0.145, 1.45], [0.145, 1.52], [0.085, 1.52], [0.085, 1.2], [0, 1.2]], at: [bx, by, 0], rot: [0, 0, tilt], m: 'iron' }, { s: 'ball', d: [0.13, 0.13, 0.13], at: [bx - Math.cos(a) * 0.05, by - Math.sin(a) * 0.05, 0], m: 'iron' }, { s: 'cyl', r: 0.045, h: 0.98, at: [ax, ay, 0], rot: [90, 0, 0], m: 'iron' }, { s: 'torus', R, r: 0.045, at: [ax, ay, 0.42], m: 'darkwood', mirror: 'z' }, ...[0, 30, 60, 90, 120, 150].map((d) => ({ s: 'box', d: [R * 2, 0.05, 0.045], at: [ax, ay, 0.42], rot: [0, 0, d], m: 'darkwood', mirror: 'z' })), { s: 'cyl', r: 0.09, h: 0.12, at: [ax, ay, 0.42], rot: [90, 0, 0], m: 'iron', mirror: 'z' }, { s: 'tube', p: [[ax, ay - 0.06, 0.2], [ax - 0.7, Math.max(foot + 0.06, ay - 0.24), 0.17], [ax - 1.35, foot, 0.12]], r: 0.06, m: 'darkwood', mirror: 'z' }];
     g.add(O.build({ parts })); g.scale.set(k * way, k, k); g.position.set(p.x, p.y, p.z || 0); c.add(g);
-    // (fired from the ground, the engine's point is the muzzle: the gun stands in a shallow pit behind a bank of sandbags)
-    const under = (ay - R) * k; if (p.y - groundAt(p.x) + under < -0.02) { g.position.y += 0; const bag = matt(0xb39d72, { roughness: 0.98 }), bags = []; for (let row = 0; row < 3; row++) for (let i = 0; i < 9 - row; i++) bags.push([-2.3 * k + (i + row * 0.5) * 0.36 * k, row * 0.17 * k]); const M = new THREE.Matrix4(), im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), bag, bags.length); bags.forEach(([x, y], i) => im.setMatrixAt(i, M.makeScale(0.2 * k, 0.1 * k, 0.13 * k).setPosition(p.x + way * x - way * 0.1, groundAt(p.x) + y + 0.08 * k, -0.95 * k))); im.castShadow = im.receiveShadow = true; c.add(im); }
   }
 
   /** A plane: a high-winged twin-engined carrier, its hatch where what it drops leaves it. */
   function plane(b) {
+    // (a helicopter, a biplane, a hang glider, an airship: its own model, its belly just over what it carries, its rotor turning)
+    const alt = /helicopter|chopper|biplane|triplane|spitfire|microlight|paraglider|hang[- ]?glider|concorde|airship|zeppelin|blimp/.exec(b.noun || '')?.[0].replace(/^hang.?glider$/, 'hang glider'), spec = alt && objectOf(alt);
+    if (spec) {
+      const mine = (plan.riders || []).filter((r) => r.host === b.key), base = (mine.length ? Math.min(...mine.map((r) => r.off[1])) + 0.12 : 0) - (spec.rotor ? 0.75 : 0), g = group(), m = smalls().build(spec), pitch = group(m); g.add(pitch); m.position.y = Math.max(base, -0.75); { const k = clamp(18 / spec.size[0], 1, 1.9); m.scale.setScalar(k); m.position.y *= k; } c.add(g);
+      const rot = !!spec.rotor; if (rot) rotorOn(m);
+      c.live((t, done, now) => { const p = b.pos(t), v = b.vel(t), dir = b.face(t).dir; g.position.set(p.x, p.y, p.z); g.rotation.y = dir < 0 ? Math.PI : 0; pitch.rotation.z = rot ? -clamp(Math.abs(v.x) * 0.004, 0, 0.12) : clamp(Math.atan2(v.y, Math.max(Math.abs(v.x), 1)), -0.4, 0.4); });
+      return;
+    }
     // (the engine's point for a plane is the line what it carries leaves along: the fuselage is drawn round that line,
     // its belly just under what it carries, so the parcel is inside it and drops out through the open hatch)
     const mine = (plan.riders || []).filter((r) => r.host === b.key), dz = mine.length ? mine[0].off[2] : 0;
@@ -2196,8 +2366,32 @@ export function buildCourse(c, plan) {
   }
 
   /** A four-legged creature: a body, a neck and head, four jointed legs; it gathers and stretches in a leap. */
+  /** Somebody sat astride `on` at x along it: its back is found by looking down on it, their hips are put there. */
+  function astride(who, on, x, w, k = 1) {
+    const f = c.person(false, who), H = 1.7 / k; f.scale.setScalar(H);
+    on.updateWorldMatrix(true, true); const top = new THREE.Vector3(x, 50, 0).applyMatrix4(on.matrixWorld), hit = new THREE.Raycaster(top, new THREE.Vector3(0, -1, 0)).intersectObject(on, true)[0], back = hit ? on.worldToLocal(hit.point.clone()).y : 1; on.add(f);
+    c.live((t, done, now) => {
+      f.userData.animate?.({ act: 'sit', now, pose: { hN: 0.75, hF: 0.75, kN: 1.0, kF: 1.0, lean: -0.05, sN: 0.7, sF: 0.7, eN: 0.55, eF: 0.55, aN: 0.12, aF: 0.12, gN: 1, gF: 1 } });
+      const q = f.userData.parts; if (!q) return; for (const [s, d] of [['N', 1], ['F', -1]]) { q.hip[s].rotation.x = -d * w; q.ankle[s].rotation.z = 0; }
+      f.position.set(x - q.pelvis.position.x * H, back + (0.045 - q.pelvis.position.y) * H, 0);
+    });
+  }
   function creature(b) {
     const C = creatureOf(b.noun) || creatureOf('goat'), { outer, pivot, head, tail, legs } = animal(THREE, C.key), two = !legs.some((l) => l.front), hops = /kangaroo|rabbit/.test(C.key);
+    // (ridden: whoever is in the saddle goes with its body, over its back)
+    if (b.riderWho) {
+      // (somebody astride it: sat on its back, a leg down each side, holding on)
+      astride(b.riderWho, pivot, -0.08, clamp(C.H * 0.42, 0.45, 1.05));
+    }
+    if (b.winged) { const w = pieces().wings(Math.max(C.L || 1, C.long || 1) * 0.9); w.position.set(C.H * 0.16, C.H * 0.86 - pivot.position.y, 0); pivot.add(w); }
+    // (a horse and its cart: the cart behind it, its shafts either side)
+    if (b.cart) { const o = objectOf('cart'), r = smalls().build(o), k = clamp(C.H / 1.6, 0.3, 1.3); r.scale.setScalar(k); r.position.set(-o.size[0] * 0.5 * k - (C.L || 1.6) * 0.1, -pivot.position.y, 0); pivot.add(r); }
+    if (b.mounted) { const r = smalls().build(objectOf(b.mounted)); r.position.set(-0.08, C.H * 1.02 - pivot.position.y, 0); pivot.add(r); }
+    // (on skates: a boot and a chassis under each foot, wheels or a blade; it stands that much taller)
+    if (b.skates) {
+      const lift = 0.13 * clamp(C.H, 0.4, 2), s = lift / 0.13; outer.updateMatrixWorld(true); const box = new THREE.Box3(), feet = legs.map((l) => { box.setFromObject(l.knee); return [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2]; });
+      pivot.position.y += lift; for (const [x, z] of feet) { const k = smalls().build({ parts: [{ s: 'box', d: [0.26, 0.09, 0.15], b: 0.03, at: [0, 0.14, 0], m: 'gloss', c: '#d83a6a' }, { s: 'box', d: [0.3, 0.03, 0.12], b: 0.01, at: [0, 0.095, 0], m: 'steel' }, ...(b.skates === 'blade' ? [{ s: 'box', d: [0.36, 0.08, 0.02], b: 0.005, at: [0, 0.04, 0], m: 'steel' }] : [-0.1, 0.1].map((q) => ({ s: 'cyl', r: 0.05, h: 0.05, at: [q, 0.05, 0.06], rot: [90, 0, 0], m: 'gloss', c: '#f2c230', mirror: 'z' })))] }); k.scale.setScalar(s); k.position.set(x, 0, z); outer.add(k); }
+    }
     c.add(outer);
     const [f0, f1] = b.flight || [Infinity, Infinity];
     c.live((t, done, now) => {
@@ -2220,6 +2414,18 @@ export function buildCourse(c, plan) {
         else legs.forEach((l, i) => { const w = Math.sin(k + (two ? 0 : run > 0.5 ? (l.front ? 0 : Math.PI * 0.8) : (l.front ? 0 : Math.PI / 2)) + (i % 2 ? (two ? Math.PI : Math.PI * (1 - 0.75 * run)) : 0)); l.hip.rotation.z = big * w; l.knee.rotation.z = -0.55 * big * Math.max(0, Math.cos(k + (i % 2 ? Math.PI : 0))) * (l.front ? 1.6 : -0.6); });
         if (!two && !hops) { pivot.rotation.z = 0.05 * run * Math.sin(k); outer.position.y += 0.05 * C.H * run * Math.abs(Math.sin(k / 2)); }
       }
+    });
+  }
+
+  /** Someone under a parachute: flat out in the free fall, then the canopy breaks out over them and they hang from it. */
+  function skydiver(b) {
+    const g = group(), fig = c.person(), k = b.vscale || 1, ch = parachute(THREE), body = group(); fig.scale.setScalar(1.76); body.add(fig); body.add(at(rbox(0.2, 0.42, 0.34, 0.06, matt(0x2c4a7c)), -0.17, 1.2, 0)); ch.o.position.y = 1.42; g.add(body, ch.o); g.scale.setScalar(k); c.add(g);
+    const open = b.segs.find((q) => q.kind === 'drive')?.t0 ?? Infinity, down = b.tEnd;
+    c.live((t, done, now) => {
+      const p = b.pos(t), u = smooth(0, 0.7, t - open + (open < 1e-6 ? 1 : 0)), landed = t >= down - 1e-6 && p.y < 1; g.position.set(p.x, p.y, p.z);
+      ch.o.visible = u > 0.02; ch.o.scale.set(0.12 + 0.88 * u, 0.55 + 0.45 * u, 0.12 + 0.88 * u); ch.o.rotation.z = 0.05 * Math.sin((now || 0) / 900);
+      const flat = open === Infinity || t < open ? smooth(0, 1.1, t - b.t0) : 1 - u; body.rotation.z = -1.25 * flat * (landed ? 0 : 1); body.position.y = 0.5 * flat;   // (falling free: face down, arms and legs out)
+      fig.userData.animate?.({ act: 'stand', now, pose: { lean: 0.02, head: 0.1 + 0.5 * flat, sN: lerp(2.75, 1.9, flat), sF: lerp(2.75, 2.2, flat), eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: lerp(0.22, -0.35, flat), hF: lerp(0.05, -0.2, flat), kN: lerp(0.35, 0.7, flat), kF: lerp(0.3, 0.7, flat) } });
     });
   }
 
@@ -2403,17 +2609,37 @@ export function buildCourse(c, plan) {
     });
   }
 
+  /** a helicopter's rotor, turning on its mast */
+  function rotorOn(body) {
+    const [x, y, r] = objectOf('helicopter').rotor, rot = group(...[0, 60, 120].map((d) => { const q = rbox(r * 2, 0.04, 0.34, 0.01, black); q.rotation.y = (d * Math.PI) / 180; return q; }), mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.18, 14), black)); rot.position.set(x, y, 0); body.add(rot);
+    c.live((t, done, now) => { rot.rotation.y = (now || 0) / 28 + t * 9; });
+  }
+
   function objectMover(b) {
     if (/magnet/.test(b.noun || '') && things.length > 1 && b.pos(0).y - groundAt(b.pos(0).x) > 3) return liftMagnet(b);
     const O = (homes ??= makeHomes(THREE, { std, mesh, at, tex: c.tex, TEX: c.TEX, tiled: c.tiled })).objects;
     const H = b.obj.size[1], g = group(), spin = group(), body = O.build(b.obj);
+    if (/helicopter|chopper/.test(b.noun || '')) rotorOn(body);
     body.position.y = -H / 2; spin.position.y = H / 2; spin.add(body); g.add(spin); c.add(g);
+    // (what rolls: a barrel on its side, a wheel on its rim, turned by how far it has gone)
+    const wheel = /\b(tyre|wheel|hoop|hula)s?\b/.test(b.noun || ''), drum = /\b(barrel|drum|keg|tin|tin can|can|cask|cylinder)s?$/.test(b.noun || '');
+    if ((wheel || drum) && b.segs.length && b.segs.every((q) => q.kind !== 'fly' && q.kind !== 'swing') && Math.abs(b.pos(b.tEnd).x - b.pos(b.t0).x) > 0.3 && !(drum && /\b(slid(?:es|ing)|pushed|dragged|pulled|towed)\b/.test(plan.words || ''))) {
+      const R = drum ? b.obj.size[0] / 2 : H / 2, k0 = b.vscale || 1, x0 = b.pos(b.t0); if (drum) body.rotation.x = Math.PI / 2, body.position.set(0, 0, -H / 2); spin.position.y = R; g.scale.setScalar(k0);
+      c.live((t) => { const p = b.pos(t), f = b.face(t), k = b.vscaleAt ? b.vscaleAt(t) : k0; g.scale.setScalar(k); g.position.set(p.x, p.y, p.z); turn(g, { dir: 1, rz: f.dir * (f.rz || 0) }); spin.rotation.z = -Math.sign(p.x - x0.x || 1) * Math.hypot(p.x - x0.x, p.y - x0.y) / (R * k); }); return;
+    }
     if (b.rider) mount(b, g);
+    if (b.riderWho) astride(b.riderWho, body, 0, clamp(b.obj.size[2] * 0.6, 0.3, 1), b.vscale || 1);
     const k = b.vscale || 1; g.scale.setScalar(k);
+    if (/pancake|omelette|crepe/.test(b.noun || '') && /\bpan\b/.test(plan.words || '')) {
+      // the pan it is tossed from, held out in front, flicked up as it leaves
+      const pan = O.build(objectOf('pan')), p = b.pos(b.t0), hold = group(); pan.rotation.y = Math.PI; hold.add(pan); hold.scale.setScalar(b.vscale || 1); hold.position.set(p.x, p.y - 0.012 * (b.vscale || 1), p.z); c.add(hold); c.live((t) => { hold.rotation.z = 0.22 * Math.sin(Math.PI * clamp((t - b.t0) / 0.3, 0, 1)); });
+    }
     const [f0, f1] = b.flight || [0, 0], v0 = b.flight ? b.vel(f0 + 1e-3) : { x: 0 }, way = v0.x < 0 ? -1 : 1, fast = Math.min(1, Math.hypot(v0.x, v0.y || 0) / 3 + 0.25), T = f1 - f0;
     const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
     if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }
-    const nose = /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    const driven = /\b(truck|lorry|car|van|campervan|limousine|limo|hearse|tractor|bus|ambulance|fire engine|tank|bulldozer|kart|buggy|dodgem|chariot|cart|sleigh|jet ?ski|snowplough|steamroller|tuk-tuk|milk float|hovercraft|caravan)$/.test(b.noun || '');
+    const ahead = driven || /paper|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    const thin = b.obj.size[1] < 0.22 * Math.max(b.obj.size[0], b.obj.size[2]) ? 0.65 : 0;   // (a flat thing banks as it flies: edge on, it is a line)
     let t0 = null;   // (when, by the clock on the wall, it struck at the very end of the run)
     c.live((t, done, now) => {
       const p = b.pos(t), u = T > 0 ? clamp((t - f0) / T, 0, 1) : 0;
@@ -2421,13 +2647,16 @@ export function buildCourse(c, plan) {
         const over = t >= hit.t - 1e-6 && (t > hit.t + 1e-6 || done); if (!over) t0 = null; else if (t0 == null) t0 = (now ?? 0) - Math.max(0, t - hit.t) * 1000;
         g.visible = !over; broken.o.visible = over; if (over) { broken.at(clamp(Math.max(t - hit.t, ((now ?? 0) - t0) / 1000) / 0.9, 0, 1)); return; }
       }
+      if (b.inside) g.visible = t > b.t0 + 0.02;   // (in the barrel until it goes)
       g.position.set(p.x, p.y - (b.swims ? H * 0.45 * (b.vscaleAt ? b.vscaleAt(t) : k) : 0), p.z);   // (what swims is half in the water)
       if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t));
       if (!b.flight && b.face) turn(g, b.face(t));   // (on a slope it lies along it, and goes the way it faces)
-      if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = Math.atan2(v.y, v.x) - Math.PI / 2; return; }
+      if (/helicopter|chopper/.test(b.noun || '')) { spin.rotation.z = -clamp(Math.abs(b.vel(t).x) * 0.004, 0, 0.12); return; }   // (level, its nose a little down as it goes)
+      if (/paper/.test(b.noun || '')) spin.rotation.x = 0.7;   // (banked towards the camera: flat on, it is a line)
+      if (nose) { const v = b.vel(t); if (Math.hypot(v.x, v.y) > 0.3) spin.rotation.z = driven ? (b.flight ? Math.atan2(v.y, Math.abs(v.x) + 1) * 0.6 : 0) : ahead ? Math.atan2(v.y, v.x) : Math.atan2(v.y, v.x) - Math.PI / 2; return; }
       // (breaking, it is still turning as it strikes; otherwise it is upright again by the time it is down)
       const a = u > 0 && u < 1 ? (broken ? -way * (0.5 + turns * TAU * 0.45) * u * u * fast * 1.4 : -way * turns * TAU * smooth(0, 1, u)) : 0;
-      spin.rotation.z = a; spin.rotation.x = u > 0 && u < 1 ? 0.18 * Math.sin(u * Math.PI) : 0;
+      spin.rotation.z = a; spin.rotation.x = u > 0 && u < 1 ? (0.18 + thin) * Math.sin(u * Math.PI) : 0;
     });
   }
 
@@ -2467,7 +2696,7 @@ export function buildCourse(c, plan) {
     c.live((t) => {
       const p = b.pos(t), v = b.vel(t), u = f1 > f0 ? clamp((t - f0) / (f1 - f0), 0, 1) : 0, f = b.face(t);
       g.position.set(p.x, p.y + q.T / 2, p.z);
-      if (b.vscale) g.scale.setScalar(1 + (b.vscale - 1) * smooth(f0, f0 + 0.6, t));
+      if (b.vscaleAt) g.scale.setScalar(b.vscaleAt(t)); else if (b.vscale) g.scale.setScalar(1 + (b.vscale - 1) * smooth(f0, f0 + 0.6, t));
       if (q.point) { const sp = Math.hypot(v.x, v.y); g.rotation.set(0, 0, sp > 0.3 ? Math.atan2(v.y, v.x) : f.dir < 0 ? Math.PI : 0); spin.rotation.x = (t - f0) * 6 * (u > 0 && u < 1 ? 1 : 0); return; }
       turn(g, f);
       // (end over end, slowly, a whole number of half turns so it comes down flat)

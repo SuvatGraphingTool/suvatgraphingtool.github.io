@@ -108,9 +108,10 @@ ${setLines()}
  Anything not in the list: {"kind":"assembly","name":"goalpost","parts":[{"shape":"box|cylinder|sphere|cone|wedge|torus|capsule|plane","size":[length,height,width],"at":[along,up,across],"colour":"#rrggbb"}]} at real sizes in metres.
  Pick the kind the words mean, with common sense: a car or truck goes on a "road" (a "highway" for a motorway or dual carriageway), a plane on a "runway", a train on a "railway"; never a park for a car.
 
-ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance|lead|average speed", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
+ASKS: {"q": "time|distance|range|height|max height|drop|speed|angle|acceleration|force|tension|driving force|thrust|braking force|compression|heard|clearance|lead|average speed|time above|kinetic energy|potential energy|momentum|power|work", "thing", "at"?: "lands|top|release|bottom|end|compressed|stops|collision|turn|meet|lifts off" or {"distance": metres} or {"time": seconds} ("after 2 s") or {"height": metres}, "n"?: 2, "with"?: thing id, "from"?: thing id or "start", "along"?: "ground", "afterBounce"?: n, "over"?: piece id}
  — "when/where do they meet / catch up / overtake / pass / collide in mid-air" = at "meet" with the other thing.
  — "does it clear the wall / get over the net": a box piece for the wall, and q "clearance" over it (positive = clears). "how high is it when it is 40 m away" = q "height", at {"distance": 40}. "by how many seconds does it win the 50 m race" = q "lead", "with" the other, at {"distance": 50} (from the start line).
+ — "how far apart are they after 20 s" = q "distance", "with" the other, at {"time": 20}. A given "both hit the ground together" = {"thing": "b", "at": "lands", "same": "a"}.
  — "when it is 1.8 m above the ground" = at {"height": 1.8} (on the way down; add "dir":"up" for the way up).
  — "how far has the boat gone when the stone lands" = thing "boat", at "lands", "of": "stone".
  — "at the end" of a story (the angle a swing reaches, the distance a drive covers) = at "end": the last thing that happens to it.
@@ -380,6 +381,31 @@ function tidy(r) {
   return r;
 }
 
+/** "for how long is it more than 10 m up?" is a length of time, not the first moment it is there */
+function said(text, reply) {
+  const asks = Array.isArray(reply?.scene?.asks) ? reply.scene.asks.filter((a) => a && typeof a === 'object') : [], question = text.slice(Math.max(0, text.search(/\b(?:how|what|find|calculate|work out|determine)\b/i)));
+  // (let go by a crane, read as pushed off a cliff nobody mentioned: it hangs from the crane)
+  const C = reply?.scene?.course; if (/\bcrane\b/i.test(text) && !/\b(cliff|roof|tower|building|bridge|ledge|platform|quay|edge)\b/i.test(text) && Array.isArray(C) && ['cliff', 'drop'].includes(C[0]?.piece) && fin(C[0].height) && C.length === 2 && !C[0].is) {
+    const id = C[0].id || C[0].piece, on = (reply.scene.things || []).filter((t) => String(t?.start?.at || '').split('.')[0] === id); if (on.length && on.every((t) => !t.launch && !t.moves)) { for (const t of on) t.start = { air: C[0].height + (fin(t.start.height) ? t.start.height : 0) }; reply.scene.course = C.slice(1); }
+  }
+  // (a net is a net: no thicker than one, whatever length the reading made up for it)
+  if (Array.isArray(C)) for (const p of C) if (p?.piece === 'box' && /\bnet\b/i.test(String(p.is || p.id || '')) && fin(p.length) && p.length > 0.1 && !new RegExp(`(?<![\\d.])${String(p.length).replace('.', '\\.')}(?![\\d.])`).test(text)) p.length = 0.02;
+  // (hit from a height on a court, read as off a table: whoever hits it stands on the court)
+  if (/\b(tennis|badminton|shuttlecock|volleyball|squash)\b/i.test(text) && !/\b(cliff|roof|tower|building|bridge|ledge|platform|table|wall|balcony|window)\b/i.test(text) && Array.isArray(C) && ['cliff', 'drop'].includes(C[0]?.piece) && fin(C[0].height)) {
+    const id = C[0].id || C[0].piece, h = C[0].height, on = (reply.scene.things || []).filter((t) => String(t?.start?.at || '').split('.')[0] === id), next = C[1]?.piece === 'box' && fin(C[1].gap) ? C[1] : null;
+    if (on.length && !asks.some((a) => String(a.from || a.at || '').startsWith(`${id}.`))) { const gid = C.some((p, i) => i && (p.id || p.piece) === 'ground') ? 'court' : 'ground'; reply.scene.course = [{ piece: 'ground', ...(gid === 'court' ? { id: gid } : {}), is: 'court', ...(next ? { length: next.gap } : {}) }, ...(next ? [{ ...next, gap: 0 }, ...C.slice(2)] : C.slice(2))]; for (const t of on) t.start = { at: `${gid}.start`, height: h }; }
+  }
+  // (let go from so high above its lowest point: the angle that is, on whatever length of string it hangs by)
+  const up = /(?:from rest|let go|released?|pulled (?:back|aside|to one side)|starts?)\b[^.?]{0,60}?(\d+\.?\d*)\s*(c?m)\s+(?:higher than|above)\s+(?:its|the|his|her|their)\s+(?:lowest|bottom)/i.exec(text);
+  if (up) for (const l of Array.isArray(reply?.scene?.links) ? reply.scene.links : []) if (l && l.is !== 'spring' && !(fin(l.angle) && new RegExp(`(?<![\\d.])${String(l.angle).replace('.', '\\.')}\\s*(?:°|deg)`).test(text))) { const h = +up[1] * (up[2] === 'cm' ? 0.01 : 1), L = fin(l.length) ? l.length : (l.length = Math.max(2.5, 1.5 * h)); if (h > 0 && h < 2 * L) l.angle = (Math.acos(1 - h / L) * 180) / Math.PI; }
+  // (its kinetic energy, answered with a speed: the energy asked for)
+  for (const [re, q] of [[/kinetic energy/i, 'kinetic energy'], [/momentum/i, 'momentum']]) if (re.test(question) && !/change in|lost|loss|gain|\bspeed\b|velocity|how fast/i.test(question)) for (const a of asks) if (a.q === 'speed') a.q = q;
+  // ("how far along the ground does it go", down a slope first)
+  if (/how far (?:does it (?:go|slide|travel|move) )?(?:along|across|over) the (?:\w+ )?(?:ground|floor|table|surface|track|road|ice|carpet|horizontal)|distance (?:it )?(?:\w+ ){0,2}(?:along|across|on) the (?:horizontal|rough|level|ground|floor)/i.test(question)) for (const a of asks) if (a.q === 'distance' && !a.from && !a.along && ['stops', 'end'].includes(a.at)) a.along = 'ground';
+  if (!/\b(?:for how long|how long is (?:it|the)|(?:length of|total|the) time (?:for which|during which|that)|how (?:much|long) .{0,30}time)\b[^.?]{0,70}\b(?:above|more than|higher than|at least|over|exceed\w*)\b/i.test(text)) return;
+  for (const a of Array.isArray(reply?.scene?.asks) ? reply.scene.asks : []) if (a?.q === 'time' && a.at && typeof a.at === 'object' && fin(a.at.height)) { a.q = 'time above'; if (/above (?:its|the) (?:starting|start|point of projection|point it)/i.test(text)) a.from = 'start'; }
+}
+
 /**
  * Read a question into a solved scene.
  * @param {string} text
@@ -425,6 +451,7 @@ export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
     return { ok: false, errors: [...lost.map((x) => ({ code: 'forgotten', path: '', hint: `The question says “${x.near}” and nothing in your reply uses it. Give it its place: how long a stage lasts ("until": {"time": …}), how far, how fast, a distance given. If this cannot be a scene, reply with a sketch whose laws use it. If it truly changes nothing, send the same reply again.` })), ...nil.map((a) => ({ code: 'comes-to-nothing', path: `asks ${JSON.stringify(a.ask)}`, hint: `This came out as 0, so what makes it is missing: the force, the launch, the thing it is joined to, or the moment it is asked at. If a scene cannot hold it, reply with a sketch and its laws.` }))] };
   };
   for (let round = 0; ; round++) {
+    said(text, reply);
     if (!reply) return kept || drawable || { ok: false, errors: [{ code: 'no-json', hint: 'The reply was not JSON.' }], rounds: round, log };
     if (typeof reply.chat === 'string' && !reply.scene && !reply.sketch) return { ok: false, chat: reply.chat.slice(0, 400), reply, rounds: round, log };
     let result;

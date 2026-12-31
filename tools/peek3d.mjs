@@ -74,6 +74,13 @@ async function loadAssets(names) {
   for (const n of Object.keys(got)) got[n].atlas = atlases[got[n].kit] || null;
   return got;
 }
+// (a sketch the app hands to one of its kits is looked at in that kit, as the page shows it: js/ai/drawn.js, js/scene/tokit.js)
+async function kitted(res, title) {
+  const [{ kitFor }, { KITS }, { byId }, { kitLike }, { setCast }] = await Promise.all(['scene/tokit.js', 'kits/index.js', 'scenarios.js', 'render/kits3d.js', 'scene/cast.js'].map((f) => import(`${ROOT}/js/${f}`)));
+  const run = (id, boxes) => { const K = KITS[byId(id)?.kit]; try { const r = K?.solve(K.read({ g: 9.8, ...boxes })); return r?.ok ? { K, r } : null; } catch { return null; } };
+  const k = kitFor(res, { text: title, runs: (id, b) => !!run(id, b) }); if (!k) return null; const { K, r } = run(k.library, k.boxes); setCast(k.masses ? await (await import(`${ROOT}/js/render/castart.js`)).castArt(title, k.masses) : null);
+  return kitLike(K, r.f);
+}
 const { filmOf } = await import(`${ROOT}/js/render/shots.js`);
 const { overlay3 } = await import(`${ROOT}/js/render/lab.js`);
 const { palette, labels } = await import(`${ROOT}/js/render/util.js`);
@@ -125,7 +132,7 @@ function raster(scene, cam, w, h) {
   const sunK = Math.min(1.1, 0.35 + sunI * 0.18);
   const fog = scene.fog, camP = cam.position;
   const VP = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-  const near = 1e-4;
+  const near = 0.05;   // (nearer, and a plane three kilometres wide is cut at a point so far off the picture that its edge is lost)
 
   const visible = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
   const meshes = [];
@@ -173,15 +180,10 @@ function raster(scene, cam, w, h) {
           if (emiss) out.add(emiss);
         }
         // fog, by the middle of the face
-        if (fog) {
-          const cx = (wp[0].x + wp[1].x + wp[2].x) / 3 - camP.x, cy = (wp[0].y + wp[1].y + wp[2].y) / 3 - camP.y, cz = (wp[0].z + wp[1].z + wp[2].z) / 3 - camP.z, dist = Math.hypot(cx, cy, cz);
-          const f = fog.isFogExp2 ? 1 - Math.exp(-((fog.density * dist) ** 2)) : Math.max(0, Math.min(1, (dist - fog.near) / (fog.far - fog.near)));
-          out.lerp(fog.color, f);
-        }
         // clip against the near plane, then fill
         if (mask) for (let j = 0; j < 3; j++) { v[j].u = UV.getX(ia[j]); v[j].v = UV.getY(ia[j]); }
         const poly = clip(v, near);
-        for (let j = 1; j + 1 < poly.length; j++) fill(poly[0], poly[j], poly[j + 1], out, alpha, mask);
+        for (let j = 1; j + 1 < poly.length; j++) fill(poly[0], poly[j], poly[j + 1], out, alpha, mask, fog && mat.fog !== false ? fog : null);
       }
     }
   }
@@ -200,7 +202,7 @@ function raster(scene, cam, w, h) {
     }
     return res;
   }
-  function fill(a, b, c, color, alpha0, mask) {
+  function fill(a, b, c, color, alpha0, mask, air) {
     const S = [a, b, c].map((p) => [(p.x / p.w * 0.5 + 0.5) * w, (-p.y / p.w * 0.5 + 0.5) * h, p.z / p.w]);
     const minX = Math.max(0, Math.floor(Math.min(S[0][0], S[1][0], S[2][0]))), maxX = Math.min(w - 1, Math.ceil(Math.max(S[0][0], S[1][0], S[2][0])));
     const minY = Math.max(0, Math.floor(Math.min(S[0][1], S[1][1], S[2][1]))), maxY = Math.min(h - 1, Math.ceil(Math.max(S[0][1], S[1][1], S[2][1])));
@@ -212,7 +214,7 @@ function raster(scene, cam, w, h) {
       const w0 = ((S[1][0] - px) * (S[2][1] - py) - (S[2][0] - px) * (S[1][1] - py)) / area;
       const w1 = ((S[2][0] - px) * (S[0][1] - py) - (S[0][0] - px) * (S[2][1] - py)) / area;
       const w2 = 1 - w0 - w1;
-      if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
+      if (w0 < -1e-10 || w1 < -1e-10 || w2 < -1e-10) continue;
       const z = w0 * S[0][2] + w1 * S[1][2] + w2 * S[2][2];
       if (z < -1 || z > 1) continue;
       const i = y * w + x;
@@ -224,8 +226,11 @@ function raster(scene, cam, w, h) {
         if (k <= 0) continue; alpha = alpha0 * k;
       }
       if (alpha >= 0.6) dep[i] = z;
+      // (the air's haze, by each pixel's own distance: a triangle of the ground reaches from the camera to the horizon)
+      let { r: cr, g: cg, b: cb } = color;
+      if (air) { const d = 1 / (w0 / a.w + w1 / b.w + w2 / c.w), f = air.isFogExp2 ? 1 - Math.exp(-((air.density * d) ** 2)) : Math.max(0, Math.min(1, (d - air.near) / (air.far - air.near))); cr += (air.color.r - cr) * f; cg += (air.color.g - cg) * f; cb += (air.color.b - cb) * f; }
       const j = i * 3;
-      col[j] = col[j] * (1 - alpha) + color.r * alpha; col[j + 1] = col[j + 1] * (1 - alpha) + color.g * alpha; col[j + 2] = col[j + 2] * (1 - alpha) + color.b * alpha;
+      col[j] = col[j] * (1 - alpha) + cr * alpha; col[j + 1] = col[j + 1] * (1 - alpha) + cg * alpha; col[j + 2] = col[j + 2] * (1 - alpha) + cb * alpha;
     }
   }
 }
@@ -252,7 +257,7 @@ function png(col, w, h) {
 export async function peek(key, at = '0', o = {}) {
   const d = DEMOS[key]; if (!d) throw new Error(`no demo ${key}`);
   const res = (d.sketch ? solveSketch(d.sketch) : solve(d.scene)); if (!res.ok) throw new Error(`${key}: ${JSON.stringify(res.errors)}`);
-  const like = d.sketch ? sketchLike(res, { title: d.title, text: d.title }) : sceneLike(res, { title: d.title });
+  const like = d.sketch ? (await kitted(res, d.title)) || sketchLike(res, { title: d.title, text: d.title }) : sceneLike(res, { title: d.title });
   DARK = like?.scene?.mood === 'moon';
   if (like.scene.assets && !o.bare) like.scene.plan.got = await loadAssets(like.scene.assets);
   like.film = filmOf({ tMax: like.tMax, moments: like.moments || [], still: like.still });
@@ -263,15 +268,16 @@ export async function peek(key, at = '0', o = {}) {
   seen.length = 0;
   const cam = { yaw: o.yaw || 0, pitch: o.pitch || 0, zoom: o.zoom || 1 };
 if (after) { world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + t * 1000, cam, wide: null }); seen.length = 0; }
-    const D = world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + (t + after) * 1000, cam, wide: o.wide ? true : null });
-  const shot = seen[seen.length - 1];
+    const D = world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + (t + after) * 1000, cam, wide: o.wide ? true : null, side: o.flat ? { w, h } : null });
+  // (--flat: the same stage side on, as the 2D panel beside a sketch has it)
+  const shot = o.flat ? seen[0] : seen[seen.length - 1], DD = o.flat ? D.side : D; if (o.flat) shot.scene.fog = null;
   shot.cam.updateMatrixWorld(true); shot.scene.updateMatrixWorld(true);
   const col = raster(shot.scene, shot.cam, w * SS, h * SS);
   const bg = png(col, w * SS, h * SS);
   // the stage's own overlay, as the page lays it over the picture
   const cv = makeCanvas(w, h), g = cv.getContext('2d');
   const P = palette(), L = labels();
-  try { overlay3(g, like, t, D, P, L, { flown: t > 0, done }); L.draw(g, w, h); } catch (e) { console.error('overlay', e); }
+  try { overlay3(g, like, t, DD, P, L, { flown: t > 0, done }); L.draw(g, w, h); } catch (e) { console.error('overlay', e); }
   const svg = cv.svg().replace('</defs>', `</defs><image href="data:image/png;base64,${bg.toString('base64')}" x="0" y="0" width="${w}" height="${h}"/>`);
   const name = `${key}-${String(at).replace('%', 'pc')}${after ? '-after' : ''}`;
   const sp = path.join(OUT, `${name}.svg`), pp = path.join(OUT, `${name}.png`);
@@ -285,7 +291,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const which = process.argv[2] || 'all', keys = which === 'all' ? Object.keys(DEMOS) : which.split(',');
   const ats = String(arg('at', '0,50%,end')).split(',');
   for (const k of keys) for (const a of ats) {
-    const r = await peek(k, a, { yaw: +arg('yaw', 0), pitch: +arg('pitch', 0), zoom: +arg('zoom', 1), wide: process.argv.includes('--wide') });
+    const r = await peek(k, a, { yaw: +arg('yaw', 0), pitch: +arg('pitch', 0), zoom: +arg('zoom', 1), wide: process.argv.includes('--wide'), flat: process.argv.includes('--flat') });
     console.log(r.file);
   }
   process.exit(0);

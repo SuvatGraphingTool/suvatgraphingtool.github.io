@@ -1,0 +1,71 @@
+// plainly.js — WORDS AS A STUDENT TYPES THEM, said again as a book would. Misspellings and shorthand are put right before
+// anything reads the question (`spelt`); "if I throw a ball", "0 to 60", "thrown up", "at 30 degrees" with nothing it is
+// measured from are only said the long way when the question was not read as it stood (`plainly`). No number is ever made.
+
+const SPELL = [
+  // (how long a runway is, is a distance: never a time)
+  [/\bhow long (?:must|should|does|do|would|will|is|was|are) (?:the |a |its |their |this )?(runway|track|road|slope|ramp|hill|piste|slide|skid marks?|skid|take-?off run|run-?up|braking distance|stopping distance)(?: (?:need|have|needs|has) to)?(?: be)?\b/gi, 'what distance is the $1'], [/\bwhat (?:is|should be|must be) the (?:least|shortest|minimum|smallest) (?:length|distance) of (?:the )?(runway|track|road)(?: (?:it|he|she|they) needs?| needed| required)?/gi, 'what distance is the $1'],
+  [/\bw(?:hat'?s|hats|ats|ot is)\b/gi, 'what is'], [/\bhow(?:'s| is it) fast\b/gi, 'how fast'], [/\bcoeff?(?:icient)?\.?(?: of)? friction\b/gi, 'coefficient of friction'], [/\bcoeff?icient\b|\bcoefficent\b|\bcoeficient\b|\bcoeff\b\.?/gi, 'coefficient'],
+  [/\bpull(?:y|ie|ey)s\b/gi, 'pulleys'], [/\bpull(?:y|ie)\b/gi, 'pulley'], [/\bdec+el+[ae]r+ation\b/gi, 'deceleration'], [/\ba(?:c|cc|cs|x)el+[ae]r+ation\b|\bac+eleraton\b/gi, 'acceleration'], [/\bac+el+[ae]r+ates\b/gi, 'accelerates'], [/\bac+el+[ae]r+ating\b/gi, 'accelerating'], [/\bac+el+[ae]r+ate\b/gi, 'accelerate'], [/\bdec+el+[ae]r+ates\b/gi, 'decelerates'],
+  [/\bh(?:ight|eigth|iegth|ieght|eighth|igth)\b/gi, 'height'], [/\bvelo(?:sity|cty|citty|ctiy)\b/gi, 'velocity'], [/\bspead\b/gi, 'speed'], [/\bfri(?:citon|cton|ctoin|tion|xion|ccion)\b/gi, 'friction'], [/\bte(?:ntion|nshun|nsoin|nison)\b/gi, 'tension'], [/\bresist(?:ence|ense|anse)\b/gi, 'resistance'],
+  [/\bhor(?:izont(?:ial|le|ol)|azontal|isontal|izonal)(ly)?\b/gi, 'horizontal$1'], [/\bhorizontaly\b/gi, 'horizontally'], [/\bvert(?:icaly|icly|ically up)\b/gi, (m) => (/up$/.test(m) ? m : 'vertically')], [/\bvertic(?:le|el)\b/gi, 'vertical'], [/\bprojectil\b/gi, 'projectile'], [/\bdistence\b|\bdistanse\b/gi, 'distance'], [/\bwieght\b|\bwheight\b/gi, 'weight'],
+  [/\bmaximun\b|\bmaxium\b|\bmax\b\.?(?= (?:height|speed|velocity|distance|range|force|tension|acceleration|power))/gi, 'maximum'], [/\bmin\b\.?(?= (?:height|speed|velocity|force|tension|acceleration|value|power|angle))/gi, 'minimum'], [/\binital\b|\binitail\b|\bintial\b/gi, 'initial'], [/\bcalulate\b|\bcalcualte\b|\bcaculate\b|\bcalc\b/gi, 'calculate'], [/\bwork out\b/gi, 'work out'],
+  [/\bvel\b/gi, 'velocity'], [/\bacc\b\.?/gi, 'acceleration'], [/\bdist\b\.?/gi, 'distance'], [/\bgrd\b/gi, 'ground'], [/\bskateing\b/gi, 'skating'], [/\bmoveing\b/gi, 'moving'], [/\btraveling\b/gi, 'travelling'], [/\bfeild\b/gi, 'field'], [/\bstoping\b/gi, 'stopping'], [/\bslideing\b/gi, 'sliding'], [/\bbicycl\b/gi, 'bicycle'], [/\bcatchs\b/gi, 'catches'],
+  [/\b(\d+(?:\.\d+)?)\s*(?:°|degrees?)\s+(slope|ramp|hill|incline|plane|roof|bank)\b/gi, '$1° $2'],
+];
+export const spelt = (s) => SPELL.reduce((t, [re, to]) => t.replace(re, to), String(s));
+
+const DONE = { throw: 'thrown', kick: 'kicked', drop: 'dropped', fire: 'fired', shoot: 'fired', launch: 'launched', hit: 'hit', push: 'pushed', pull: 'pulled', release: 'released', toss: 'tossed', roll: 'rolled', slide: 'slid' };
+const SENT = /\b(?:thrown|kicked|fired|launched|projected|hit|tossed|shot|struck|catapulted|comes out|leaves|squirts?|sprayed)\b/i;
+export function plainly(s0) {
+  let s = String(s0);
+  // "turns 33 times a minute": so many turns a minute
+  s = s.replace(/\b(turns|spins|rotates|revolves|spinning|turning|rotating)(?: round)?(?: at)? ([\d.]+) (?:times|turns|revolutions) (?:a|per|each|every|in one|in a) (minute|second)\b/gi, (m, w, n, p) => `${w} at ${p.toLowerCase() === 'second' ? +n * 60 : n} rev/min`);
+  // "what speed did it leave the gun at?", "how fast was it fired?": the speed it starts with
+  s = s.replace(/\b(?:at )?(?:what|with what) speed did (?:it|the [a-z]+) leave (?:the |her |his )?[a-z]+(?: at| with)?\?/i, 'Find its initial speed.').replace(/\bhow fast was (?:it|the [a-z]+(?: ball)?) (?:fired|thrown|launched|hit|kicked|shot|struck|projected)(?: up| upwards)?\?/i, 'Find its initial speed.');
+  s = s.replace(/\b(fired|shot|launched) from (?:an? |the )?[a-z]+(?: gun| cannon| launcher)? (straight up|vertically|upwards)\b/i, '$1 $2');
+  // "is towed by two tugs. The resultant force on it is 400 kN": all that pulls is in the resultant
+  s = s.replace(/ (?:is|are) (?:being )?(?:towed|pulled|pushed|dragged|hauled)(?: along)?(?: (?:by|with) [a-z ]+)?\. (?:The|If the) (?:resultant|net|total|overall|unbalanced) force (?:on (?:it|the [a-z]+) )?is ([\d.,]+ ?k?N)\b/, ' has a resultant force of $1 on it');
+  // "stays in it": they go on as one
+  s = s.replace(/\b(?:stays|remains|lodges|gets stuck|ends up|comes to rest) (?:stuck |lodged |embedded )?(?:in|inside) (it|the (?!air|water)[a-z]+)\b/gi, 'sticks in $1').replace(/([\d.]+ ?k?N) of (thrust|lift|drag|friction|resistance|tension)\b/gi, 'a $2 of $1');
+  // "at 28 m/s at 35°", and nothing to say from what: above the horizontal
+  if (SENT.test(s) && !/slope|plane|incline|horizontal|vertical|below|bearing|bend|bank/i.test(s)) s = s.replace(/\b(at (?:an angle of )?[\d.]+ ?(?:°|degrees))(?! ?(?:to|above|with|north|south|east|west|of)\b)/i, '$1 above the horizontal');
+  // "if I throw a ball at …" → "A ball is thrown at …"
+  s = s.replace(/\b(?:if |when |suppose |say )?(?:i|we|you|he|she|they|someone|somebody|(?:an?|the) (?:man|woman|boy|girl|person|child|student|player|footballer|golfer|kid|goalkeeper|keeper|striker|farmer|teacher|knight|giant)|(?:an? |the )?(?!and |it |that |the |an? )[a-z]+(?=['’a-z]* (?:throw|kick|drop|fire|shoot|launch|toss|roll))) (throw|kick|drop|fire|shoot|launch|hit|push|pull|release|toss|roll|slide)s? (an?|the|my|his|her|your) ((?:[\d.]+ ?k?g )?(?:[a-z-]+ ){0,2}?[a-z-]+)(?= (?:at|from|off|up|down|straight|vertically|horizontally|with|along|over|out|into)\b)/i, (m, v, a, noun) => `${/^an?$/i.test(a) ? a : 'a'} ${noun} is ${DONE[v.toLowerCase()]}`);
+  // "a dropped phone to fall 1.5 m" → "a phone is dropped from a height of 1.5 m"
+  s = s.replace(/^how long (?:does it take|would it take|will it take|is it before|for) (?:for )?(an?|the) (?:dropped |falling )?([a-z-]+(?: [a-z-]+)?) (?:dropped )?to (?:fall|drop|hit the ground from|reach the ground from)(?: a height of| from)? ([\d.]+ ?(?:m|cm|metres)\b)\??/i, 'A $2 is dropped from a height of $3. How long does it take to reach the ground?');
+  // "from 0 to 60 mph", "does 0 to 60mph": from rest to it
+  s = s.replace(/\b(?:does|goes|accelerates|gets|go|going)(?: from)? (?:0|zero|nought) ?(?:to|-) ?([\d.]+ ?(?:mph|km\/h|m\/s))/i, 'accelerates from rest to $1').replace(/\bfrom (?:0|zero|nought)(?: m\/s| km\/h| mph)? ?(?:to|-) ?([\d.]+ ?(?:mph|km\/h|m\/s))/i, 'from rest to $1');
+  s = s.replace(/\b(?:travels|runs|goes|moves) between two (?:stations|stops|sets of (?:traffic )?lights|points) ([\d.]+ ?k?m) apart\b/i, 'travels from rest at one place to rest at the next, a distance of $1').replace(/\btravels at (?:that|this) speed\b/i, 'travels at this constant speed');
+  s = s.replace(/\b(?:for )?how long is (?:it|the [a-z]+|he|she) (more than|higher than|above|over|at least) ([\d.]+ ?m)\b(?: above the ground| high| up)?/i, 'find the time for which it is above $2');
+  // "when does it reach the surface?": a time
+  s = s.replace(/\bwhen (does|will|do) ((?:it|he|she|they|the [a-z]+)\b)(?= (?:reach|hit|land|arrive|stop|get|come|touch|fall|catch|meet|return|pass))/i, 'After what time $1 $2').replace(/\b(accelerat\w*|ris\w*|climb\w*|goes|moves|flies) (?:straight|directly) up\b(?! (?:the|a|an)\b)/i, '$1 vertically upwards');
+  s = ended(s);
+  s = s.replace(/\bskids? to (rest|a halt|a stop)\b/i, 'brakes to rest');
+  // (it slides down, and how fast it set off is not said: from rest, and said to be taken so)
+  if (/\b(?:slides?|rolls?|skis?|slips?|toboggans?|sledges?) down (?:an?|the)\b/i.test(s) && !/\brest\b|released|m\/s|speed of|initial|pushed|constant|steady|stationary|lets? go|\btime\b|how long/i.test(s)) s = s.replace(/\b(slides?|rolls?|skis?|slips?|toboggans?|sledges?) down (?=an?\b|the\b)/i, '$1 from rest down ');
+  s = s.replace(/\bslows?(?: down)? from\b/i, 'decelerates from').replace(/\b(accelerat\w*|mov\w*|ris\w*|travel\w*) (up|down)(?= (?:at|with|from)\b)/i, '$1 $2wards');
+  // "work done lifting 20 kg by 3 m"
+  s = s.replace(/^(?:what is the |find the |calculate the )?(work done|energy needed|work needed|power needed)(?: (?:in|by|to|when))? (?:lift(?:ing)?|rais(?:e|ing)) (?:an? )?([\d.]+ ?kg)(?: (?:mass|load|box|weight|crate))? (?:by|through|up)? ?(?:a height of )?([\d.]+ ?m)\b/i, 'A load of mass $2 is lifted through a height of $3. Find the $1');
+  if (SENT.test(s)) {
+    s = s.replace(/\b(thrown|kicked|fired|launched|projected|tossed|shot|hit)( straight| directly)? up(?!wards? (?:the|a|an)\b| (?:the|a|an)\b)(?:wards?)?(?! at [\d.]+ ?°)\b/i, (m, v) => (/vertically|straight up/i.test(s.slice(0, s.indexOf(m) + m.length)) && !/straight/i.test(m) ? m : `${v} vertically upwards`)).replace(/\bvertically upwards vertically\b/i, 'vertically upwards');
+    // (an angle with nothing said of what it is measured from is the angle to the horizontal)
+    if (!/horizontal|vertical|slope|incline|ramp|plane|hill|wall/i.test(s)) s = s.replace(/(at |an angle of )([\d.]+ ?(?:°|degrees))(?! (?:to|above|below|from|north|south|east|west))/i, '$1$2 to the horizontal');
+  }
+  s = s.replace(/^(?:an? )?(?:jet of )?water (?:comes out|leaves|squirts(?: out)?|is sprayed)(?: of| from)? (?:a|the) (?:garden |fire )?(?:hose|hosepipe|pipe|fountain|nozzle)/i, 'A jet of water is thrown').replace(/\bhow (high|far) does (?:it|the water) reach\b/i, (m, w) => (w === 'high' ? 'how high does it go' : 'how far does it go'));
+  s = s.replace(/\bpushes off (?:the |a )?(?:wall|side|blocks?|floor|edge)(?: of the pool)? with a force of\b/i, 'is pushed forwards by a force of');
+  if (/parachut|skydiv/i.test(s) && !/\bfall|\bdescend/i.test(s)) s = s.replace(/\b(?:has|feels|experiences) (?:a |an )?(?:drag|air resistance|resistance|drag force)(?: force)? of\b/i, 'falls against an air resistance of');
+  s = s.replace(/\b(icy|frozen|ice) (slope|hill|ramp)\b/i, (m) => (/smooth|rough|friction/i.test(s) ? m : `smooth ${m}`));
+  s = s.replace(/^(ball|stone|rock|car|bike|block|box|crate|bullet|arrow|golf ball|football|cricket ball|skier|train|lift|rocket|coin|book|egg|cat|dog|particle)(?= )/i, (m) => `A ${m.toLowerCase()}`).replace(/^(?=[\d.]+ ?kg [a-z])/i, 'A ');
+  // the question said on the end of what is told: a sentence of its own
+  s = s.replace(/([^.?!,;])[,;]? (?=(?:find|calculate|work out|determine|how (?:far|fast|high|long|much|deep)|what (?:is|was|are|will|speed|force|height))\b(?! (?:it|he|she) (?:is|was|had)\b))/gi, (m, a, i, all) => (i < 12 || /\b(?:to|and|or|from|of|out|know|says?|in|by|at|for|with|on)$/i.test(all.slice(0, i + 1)) ? m : `${a}. `));
+  s = s.replace(/(^|[.?!] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); return /[.?!]$/.test(s) ? s : `${s}.`;
+}
+
+/** a shelf on a bracket at each end: a beam AB on supports at A and B, and the left end is A */
+const BOARD = /\b(shelf|plank|beam|bridge|bench|scaffold(?:ing)?(?: board)?|board|bar|rod|pole)\b/i;
+function ended(s) {
+  if (!BOARD.test(s) || /\b[A-Z][A-Z]\b|slope|wall at|angle|°|hinge|tilt/.test(s) || !/\b(?:held|supported|rests?|resting|sits?|lies|carried|hung)\b(?:[^.]|[.](?=[0-9]))*\b(?:at (?:each|either) end|at (?:its|both|the two)(?: two)? ends|(?:each|either) end\b)/i.test(s)) return s;
+  const stop = s.search(/[.] /); if (stop < 0) return s; const first = s.slice(0, stop + 1), rest = s.slice(stop + 2), L = /([\d.]+ ?m)\b(?: |-)?long|length (?:of )?([\d.]+ ?m)\b/i.exec(first), m = /(?:mass|weighs|weighing) (?:of )?([\d.]+ ?kg)|([\d.]+ ?kg)\b/i.exec(first); if (!L || !m || (first.match(/\d[\d.]*/g) || []).length !== 2) return s;
+  return `A uniform beam AB of length ${L[1] || L[2]} and mass ${m[1] || m[2]} rests on supports at A and B. ${rest.replace(/\b(?:the |its )?(?:left(?:[- ]hand)?(?: end)?|one end)\b/gi, 'A').replace(/\b(?:the |its )?(?:right(?:[- ]hand)?(?: end)?|other end)\b/gi, 'B').replace(/\b(?:force|push|load) (?:on|from|at|in) each (?:bracket|support|end|rope|chain|trestle)\b/i, 'reaction at each support')}`;
+}

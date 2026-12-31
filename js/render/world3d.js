@@ -21,6 +21,7 @@
 
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { shotAt } from './shots.js';
+import { dressOf } from '../scene/people.js';
 import { makeParts } from './parts3d.js';
 import { makeHomes } from './homes3d.js';
 
@@ -87,7 +88,7 @@ const LOAD = {
 
 /* The things themselves, modelled with more care (js/render/models3d): the ship, the truck and its cannon, the people,
    the keep. Each is fetched on its own and is optional: where one is missing, or fails, the plain one below stands in. */
-const MODELS = { monkey: () => import('./models3d/monkey.js'), ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), tower: () => import('./models3d/tower.js') };
+const MODELS = { monkey: () => import('./models3d/monkey.js'), ship: () => import('./models3d/ship.js'), truck: () => import('./models3d/truck.js'), figure: () => import('./models3d/figure.js'), dress: () => import('./models3d/dress.js'), tower: () => import('./models3d/tower.js') };
 let KIT = {};
 /* How hard the picture works, by what the machine can do: 'high' (sharp, big soft shadows), 'mid' (a school laptop's
    integrated graphics), 'low' (software rendering, or a machine that cannot keep up). Chosen from the GPU's name when
@@ -121,7 +122,12 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mat;
 }
 const fine = (fn, ok) => { try { const v = fn(); return v && ok(v) ? v : null; } catch (e) { console.error('models3d', e); return null; } };
-const person = (suit) => fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit);
+// (who: what the question calls them — a zombie, a chef — and so what they wear, js/scene/people.js; anyone it only calls
+// a person is the plain figure, the second of them in another shirt)
+const person = (suit, who, second) => {
+  const f = fine(() => KIT.figure?.figure(THREE, suit), (v) => v.isObject3D) || figure(suit); if (suit || !(who || second)) return f;
+  const W = dressOf(who).wears || (second ? { top: 0x2f7f9a, leg: 0x4a4036, hair: 0x6b4626 } : null); return (W && fine(() => KIT.dress?.dress(THREE, f, W), (v) => v?.isObject3D)) || f;
+};
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const gloss = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.18, ...o });
@@ -275,7 +281,7 @@ function mover(b) {
   if (BALL[s]) {
     const m = mesh(SHAPE[s] ? SHAPE[s]() : new THREE.SphereGeometry(1, 40, 28), BALL[s]());
     if (s === 'apple') { const st = mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.5, 6), std({ color: 0x4a3520, roughness: 0.9 })); st.position.y = 1.05; m.add(st); }
-    return { o: m, place(p) { const R = b.size?.r || SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
+    return { o: m, place(p, t = 0) { const R = b.sizeAt?.(t) || b.size?.r || SIZE.ball[s]; m.scale.setScalar(R); m.position.set(p.x, p.y + R, 0); m.rotation.z = -p.x * 0.6; } };
   }
   if (s === 'truck' || s === 'bus') {
     const t = fine(() => KIT.truck?.lorry(THREE, tex), (v) => v.g?.isObject3D && Array.isArray(v.wheels) && v.r > 0) || lorry();
@@ -351,13 +357,16 @@ function mover(b) {
     g.add(at(mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 20), std({ color: 0x3a3d44, roughness: 0.4, metalness: 0.9 })), 0, 1.06, 0));
     return { o: g, size: () => (s === 'mass' ? 0.36 * Math.cbrt(b.kg || 1) : 0.4), place(p) { g.scale.setScalar(this.size()); g.position.set(p.x, p.y, 0); } };
   }
-  const fig = person(s === 'astronaut'), H = s === 'astronaut' ? 1.85 : 1.75, x0 = b.pos(0).x;
+  const fig = person(s === 'astronaut', b.who || b.noun, b.second), H = (s === 'astronaut' ? 1.85 : 1.75) * (s === 'astronaut' ? 1 : dressOf(b.who || b.noun).tall), x0 = b.pos(0).x; let way = b.pos(b.tEnd ?? 0).x < x0 - 0.05 ? -1 : 1;
   return { o: fig, place(p, t = 0, now = 0) {
-    fig.scale.setScalar(H); fig.position.set(p.x, p.y, 0);
+    const vx = b.vel(t).x; if (Math.abs(vx) > 0.02) way = vx < 0 ? -1 : 1;
+    fig.scale.setScalar(H * (b.vscaleAt ? b.vscaleAt(t) : 1)); fig.position.set(p.x, p.y, p.z || 0); fig.rotation.set(0, way < 0 ? Math.PI : 0, 0);
     const v = b.vel(t), act = fig.userData.animate; if (!act) return;
     // what the engine says it is doing is what it does: going up and down is a jump, along is a run
+    if (b.towed) { act({ act: 'stand', now, pose: { lean: 0.22, chest: 0.05, head: -0.1, hN: 0.42, hF: 0.34, kN: 0.62, kF: 0.5, sN: 1.45, sF: 1.45, eN: 0.08, eF: 0.08, aN: 0.05, aF: 0.05, gN: 1.1, gF: 1.1 } }); return; }
+    if (b.sits && !b.flight) { const u = b.sits; act({ act: 'sit', now }); fig.rotation.z = -u; fig.position.x += way * H * 0.2 * Math.cos(u); fig.position.y -= H * (0.2 * Math.sin(u) + 0.012); return; }
     if (b.ay) act({ act: 'jump', u: t - (b.t0 || 0), vy: v.y, land: isFinite(b.tEnd) && t >= b.tEnd ? t - b.tEnd : undefined, now, slow: Math.sqrt(9.81 / Math.max(Math.abs(b.ay), 0.5)) ** 0.5 });
-    else if (Math.abs(v.x) > 0.3) act({ act: 'run', dist: (p.x - x0) / H, now });
+    else if (Math.abs(v.x) > 0.05) act({ act: Math.abs(v.x) / H < 1.15 ? 'walk' : 'run', dist: Math.abs(p.x - x0) / H / (b.vscaleAt ? b.vscaleAt(t) : 1), now });
     else act({ act: 'stand', now });
   } };
 }
@@ -479,14 +488,14 @@ function build(o, envFor, sets) {
   } else {
     const dry = mood === 'desert';
     const bare = mood === 'moon' || mood === 'mars' || !!f.scene.ground;   // (the Moon, Mars, sand, snow: no grass, no trees)
-    lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : f.scene.meadow ? tiled(TEX.meadow(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz);
+    const turfAt = lie(new THREE.PlaneGeometry(GW, GD), macro(std({ color: mood === 'dusk' && !bare ? far.clone().lerp(new THREE.Color('#6f9f5f'), 0.8) : far, map: mood === 'moon' ? tiled(TEX.moon(), GW / 34, GD / 34) : dry || bare ? tiled(TEX.sand(), GW / 9, GD / 9) : f.scene.meadow ? tiled(TEX.meadow(), GW / 9, GD / 9) : tiled(TEX.grass(), GW / Math.max(8, Math.round(wide / 5)), GD / 7), roughness: 1, envMapIntensity: 0.25 })), camX, 0, gz); if (!bare && !dry && turfAt?.material) turfAt.material.userData.peekTint = [0.42, 0.55, 0.3];   // (tools/peek3d.mjs has no painted grass)
     if (kind === 'road') {
       lie(new THREE.PlaneGeometry(GW, 7.4), std({ map: tiled(TEX.tarmac(), GW / 4, 2), roughness: 0.88 }), camX, 0.012, 0);
       const paint = std({ color: 0xf1efe4, roughness: 0.7 });
       for (const s of [-1, 1]) lie(new THREE.PlaneGeometry(GW, 0.15), paint, camX, 0.02, s * 3.3);
     }
     const M = new THREE.Matrix4(), I = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
-    if (mood === 'moon' || mood === 'mars') {
+    if ((mood === 'moon' || mood === 'mars') && !f.scene.void) {
       // an airless (or nearly) plain: boulders lying where they fell, a rim of low hills, and the Earth up in the black
       const moon = mood === 'moon', n = 60, stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), std({ color: 0xffffff, roughness: 1, bumpMap: TEX.moon(), bumpScale: 2 }), n);
       for (let i = 0; i < n; i++) { const near = i < 12, s = near ? 0.1 + r() * 0.25 : 0.3 + r() * r() * 2.6; stones.setMatrixAt(i, M.compose(V.set(camX + (r() - 0.5) * wide * 3.6, s * 0.2, near ? 4 + r() * wide * 0.25 : -(5 + r() * wide * 2.8)), I.setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), S.set(s * (1 + r() * 0.6), s * (0.45 + r() * 0.3), s * (1 + r() * 0.6)))); stones.setColorAt(i, tint.copy(far).multiplyScalar(0.7 + r() * 0.4)); }
@@ -778,7 +787,7 @@ function build(o, envFor, sets) {
     const P = parts();
     // (the grass the course lays is grass, by the sea as well: the sea's own blue is its water's, never its turf's)
     const turf = kind === 'sea' && !o.ground && !f.scene.ground ? new THREE.Color('#6f9a55') : far;
-    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: (suit) => person(!!suit), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
+    try { f.scene.build({ THREE, P, add: (...m) => scene.add(...m), live: (fn) => live.push(fn), person: (suit, who, second) => person(!!suit, who, second), grass: (rx, ry) => macro(std({ color: turf, map: tiled(f.scene.meadow ? TEX.meadow() : TEX.grass(), rx, ry), roughness: 1, envMapIntensity: 0.25 })), K, tex, TEX, tiled, macro, far, mood, models: KIT }); } catch (e) { console.error('kits3d build', f.id, e); }
   }
   // Light that is added (a lamp's glow, the sun on the water) must add to the painted sky behind this picture too, and not
   // leave its square on it: so it adds its colour and leaves the picture's transparency as it was.
@@ -843,6 +852,18 @@ export async function make(opts = {}) {
   let doneAt = null;   // when the motion last ended, for the swing to the side view
   const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), ray = new THREE.Raycaster();
 
+  /** The same stage flat: the whole of it square on through a very long lens, or from straight above where it is a map
+      (the main camera looks steeply down on it). Nothing nearer than a few metres in front of the motion is in the way. */
+  const flatCam = new THREE.PerspectiveCamera(7, 1, 0.2, 6000);
+  function flatOn(f, vw, vh) {
+    const b = f.scene.box, S = { ...(CAM[f.id] || {}), ...(f.scene.cam || {}) }, map = (S.pitch || 0) >= 38, bw = b.xHi - b.xLo, bh = b.yHi - b.yLo, tan = Math.tan((7 * RAD) / 2), a = vw / vh;
+    const d = (Math.max(map ? S.deep || bw * 0.62 : bh, bw / a) * 1.06) / (2 * tan), x = (b.xLo + b.xHi) / 2, vis = 2 * d * tan, y = b.yLo - 0.35 * (vis - bh) + vis / 2;   // (room to spare: a third of it under the ground line, the rest sky)
+    // (indoors the wall behind the camera is cut away; in the open the ground runs on towards us, to the foot of the picture)
+    flatCam.aspect = a; flatCam.near = Math.max(0.2, map ? d - 12 : W.kind === 'room' || W.kind === 'lab' ? d - 3.6 : d * 0.12); flatCam.far = d + 6000;
+    if (map) { flatCam.position.set(x, d, 0); flatCam.up.set(0, 0, -1); flatCam.lookAt(x, 0, 0); } else { flatCam.position.set(x, y + d * 0.05, d); flatCam.up.set(0, 1, 0); flatCam.lookAt(x, y, 0); }
+    flatCam.updateProjectionMatrix(); flatCam.updateMatrixWorld(true); return d;
+  }
+
   /** One view's camera for this instant: close on its movers and going with them, or back on the whole scene.
       A pure function of the time, so the bar can take it anywhere. */
   function aim(view, o, t, vw, vh, F = null) {
@@ -892,7 +913,7 @@ export async function make(opts = {}) {
     // (a rig on a bench is framed whole, always: the follow shot is only a little closer, and leans towards what moves)
     if (S.frame) { const tanH = Math.tan((S.fov * RAD) / 2), fitD = Math.max(bh / (2 * tanH), (bw * Math.cos(yaw * 0.6)) / (2 * tanH * (vw / vh))) * S.frame + 0.25; farFit = fitD; nearFit = fitD * 0.88; }
     const cx = view.side || view.each ? mx : (box.xLo + box.xHi) / 2, cy = box.yLo + bh * (S.lookY ?? 0.5);
-    const Fx = S.frame ? lerp(lerp(cx, mx, 0.35), cx, w) : lerp(mx, cx, w), Fy = S.frame ? lerp(lerp(cy, my, 0.35), cy, w) : S.fit ? lerp(my, cy, w) : lerp(my + 0.5, Math.max(bh * (S.lookY || 0.36), 1), w), d = lerp(nearFit, farFit, w) / zoom;
+    const Fx = S.frame ? lerp(lerp(cx, mx, S.lean ?? 0.35), cx, w) : lerp(mx, cx, w), Fy = S.frame ? lerp(lerp(cy, my, S.lean ?? 0.35), cy, w) : S.fit ? lerp(my, cy, w) : lerp(my + 0.5, Math.max(bh * (S.lookY || 0.36), 1), w), d = lerp(nearFit, farFit, w) / zoom;
     const cam = view.cam, lvl = W.level || 0;
     let px = Fx - d * Math.sin(yaw) * Math.cos(pitch), py = Math.max(Fy + d * Math.sin(pitch), lvl + 0.5), pz = d * Math.cos(yaw) * Math.cos(pitch);
     if (W.cliff && px < W.cliff.x + 1.5) py = Math.max(py, W.cliff.h + 1.4);        // (never inside the rock)
@@ -989,6 +1010,19 @@ export async function make(opts = {}) {
       const F = o.f.film ? shotAt(o.f.film, t, o.done ? Math.max(0, (o.now - doneAt) / 1000) : null) : null;
       const S0 = CAM[o.f.id] || {}, wide0 = o.wide == null ? !!S0.wide : !!o.wide, V = W.each && !wide0 ? W.each : W.views;
       const n = V.length, vw = w / n; let dist = 0;
+      // the flat view beside it (o.side: { w, h, put(canvas, x, y, w, h) }): the same instant of the same place, drawn first
+      // in a corner of this canvas and copied from there, so that one renderer does for both
+      let side = null;
+      if (o.side && o.side.w > 20 && o.side.h > 20) {
+        const q = Math.min(1, w / o.side.w, h / o.side.h), sw = Math.floor(o.side.w * q), sh = Math.floor(o.side.h * q), d = flatOn(o.f, sw, sh), fog = W.scene.fog; W.scene.fog = null;
+        for (const dm of W.domes) { dm.position.copy(flatCam.position); dm.scale.setScalar(flatCam.far * 0.5); }
+        renderer.setScissorTest(true); renderer.setViewport(0, 0, sw, sh); renderer.setScissor(0, 0, sw, sh); renderer.render(W.scene, flatCam); W.scene.fog = fog;
+        const r = renderer.domElement.height / h; o.side.put?.(renderer.domElement, 0, (h - sh) * r, sw * r, sh * r);
+        side = { canvas: renderer.domElement, reach: d, w: o.side.w, h: o.side.h, split: 0, wide: true, shot: null, sizeOf, fireAt: () => null, toPlane: () => null, visible: () => true, project(x, y, z = 0) {
+          const depth = -v4.set(x, y, z).applyMatrix4(flatCam.matrixWorldInverse).z; v3.set(x, y, z).project(flatCam);
+          return { v: 0, x: (v3.x * 0.5 + 0.5) * o.side.w, y: (-v3.y * 0.5 + 0.5) * o.side.h, s: o.side.h / (2 * Math.tan((7 * RAD) / 2) * depth), seen: Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15 };
+        } };
+      }
       renderer.setScissorTest(n > 1);
       V.forEach((view, i) => {
         dist = aim(view, o, t, vw, h, F);
@@ -998,7 +1032,7 @@ export async function make(opts = {}) {
       });
       last = { n, vw, w, h, dist };
       return {
-        canvas: renderer.domElement, reach: dist, w, h, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
+        side, canvas: renderer.domElement, reach: dist, w, h, split: n > 1 ? vw : 0, wide: wideNow, shot: F && !(o.cam?.yaw || o.cam?.pitch || (o.cam?.zoom && o.cam.zoom !== 1) || o.wide != null) ? F : null,
         /** Where a point of the motion's plane is in the picture: { x, y, s (pixels to a metre there), seen }. */
         project(x, y, z = 0) {
           let i = n > 1 && x >= 0 ? 1 : 0;
