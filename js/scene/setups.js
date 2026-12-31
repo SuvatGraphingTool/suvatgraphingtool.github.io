@@ -227,6 +227,9 @@ const LAST = (t) => { const s = t.split(/(?<=[.?!])\s+/).filter((x) => /\b(?:fin
  * The sketch of a question that is plainly one of these, or null. Every number must have found its place.
  * @returns {{ sketch, setup } | null}
  */
+/** a fall or a throw, its mass said and not needed: said without it */
+const massless = (t) => (/\b(?:force|weigh\w*|energy|work|power|momentum|impulse|tension|friction|coefficient|resist\w*|drag|newtons?|joules?|N|kN|J|mass (?:is|of the))\b/.test(t) || (t.match(/\d ?(?:kg|g|tonnes?)\b/g) || []).length !== 1 ? t : t.replace(/,? (?:of|has a|with a|whose) (?:total )?mass (?:of |is )?[\d.,]+ ?(?:kg|g|tonnes?)\b,?/i, '').replace(/\b[\d.,]+ ?(?:kg|g|tonnes?) /i, ''));
+
 export function setupFrom(words) {
   const text = inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' ')).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
@@ -237,7 +240,7 @@ export function setupFrom(words) {
   // (as it stands; then with its ways of saying things loosened; then said over as a book would say it)
   // (what lets it go has to be in the picture: a crane's sack is the reader's, with its crane)
   const bar = /\b(?:crane|helicopter|balloon|drone)\b/i.test(plain) ? ['lands_with', 'falls_by', 'falls_for'] : [], said = inPlain(plain), one = fromPlain(said, g, bar); if (one && !one.bad) return one;
-  const tried = new Set([said]), again = (t) => { if (tried.has(t)) return null; tried.add(t); const s = fromPlain(t, g, bar); return s?.bad ? null : s; }; const loose = looser(relaxed(said)), long = plainly(said); let two = again(loose) || again(long) || again(looser(relaxed(long))) || one;
+  const tried = new Set([said]), again = (t) => { if (tried.has(t)) return null; tried.add(t); const s = fromPlain(t, g, bar); return s?.bad ? null : s; }; const loose = looser(relaxed(said)), long = plainly(said); let two = again(loose) || again(long) || again(looser(relaxed(long))) || again(massless(said)) || again(massless(long)) || one;
   // (held by ropes and not by trestles: what they pull with is a tension)
   if (two?.setup === 'beam' && isRoped(said)) for (const q of two.sketch?.quantities || []) if (/^R[12]$/.test(q.sym)) q.say = `tension in the ${q.sym === 'R1' ? 'first' : 'second'} rope`;
   if (two?.sketch && /\bfrom rest\b/i.test(long) && !/\brest\b|\b(?:0|zero|nought) ?(?:to|-)/i.test(said)) for (const q of two.sketch.quantities) if (q.sym === 'u' && q.value === 0) q.assumed = 'it is taken to start from rest';

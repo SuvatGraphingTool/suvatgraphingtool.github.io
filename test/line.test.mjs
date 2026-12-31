@@ -411,13 +411,28 @@ const ASKED = [
   ["A rocket of mass 5000 kg has engines giving 80000 N of thrust. What is its acceleration at lift-off?", 'upward', 6.2],
   ["A roundabout in a playground has radius 2 m. A child on the edge moves at 3 m/s. How many times does it turn each minute?", 'turned_by', 14.3239],
   ["A golf ball is hit at 40 m/s at 30° to the horizontal. A tree 10 m tall stands 60 m away. By how much does the ball clear the tree?", 'clears_it', 9.94102],
+  ["A ship of mass 20000 tonnes is towed by two tugs. The resultant force on it is 400 kN. Find its acceleration.", 'level', 0.02],
+  ["A window cleaner drops a sponge from 20 m up. How fast is it going when it passes a window 8 m above the ground?", 'passes', 15.33623],
+  ["A tightrope walker of mass 60 kg stands in the middle of a rope 20 m long, which sags 0.5 m. Find the tension in the rope.", 'sags', 5887.345],
+  ["A bungee jumper of mass 70 kg falls 20 m before the cord starts to stretch. How fast is she moving then?", 'falls_by', 19.79899],
+  ["A pair of scissors has a handle 8 cm from the pivot and a blade cutting 4 cm from the pivot. A force of 15 N is applied to the handle. What force cuts the paper?", 'two_arms', 30],
+  ["A toy car of mass 0.2 kg goes round a vertical loop of radius 0.3 m. What is the least speed at the top for it to stay on the track?", 'least_loop', 1.714643],
+  ["A boat's engine gives 3000 N and drag is 1200 N. The boat accelerates at 1.5 m/s². What is the mass of the boat?", 'level', 1200],
+  ["A tractor pulls a log of mass 800 kg along rough ground at constant speed with a force of 3200 N. Find the coefficient of friction between the log and the ground.", 'level', 0.408163],
+  ["A nutcracker has a nut 3 cm from the hinge. A force of 40 N is applied to the handles 15 cm from the hinge. Find the force on the nut.", 'two_arms', 200],
+  ["A crowbar is used to lift a lid. The lid is 5 cm from the pivot. A force of 60 N is applied to the crowbar 50 cm from the pivot. Find the force on the lid.", 'two_arms', 600],
+  ["A horse pulls a cart of mass 600 kg along a level road with a force of 900 N against a resistance of 300 N. Find the acceleration.", 'level', 1],
+  ["A stone is dropped from the top of a cliff 80 m high. How long does it take to reach a point 35 m above the ground?", 'passes', 3.030458],
+  ["A washing line 6 m long sags 0.2 m in the middle when a wet coat of mass 2 kg hangs from its centre. Find the tension in the line.", 'sags', 147.3263],
+  ["A baseball of mass 145 g is hit from rest to 40 m/s in 0.002 s. Find the average force.", 'struck_off', 2900],
+  ["A roller coaster car goes round a loop of radius 10 m. What is the minimum speed at the bottom for it to complete the loop?", 'least_loop', 22.13594],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b/.test(q) || ['weight_on_spring', 'rests_on', 'collide'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum bob/.test(q) || ['lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum bob/.test(q) || ['lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // not one body on a line, or a number said in words: somebody else's
 for (const q of [
