@@ -2132,6 +2132,20 @@ const ASKED = [
   ["A parcel slides down a smooth chute 3 m long inclined at 30° to the horizontal and then along a rough horizontal floor with coefficient of friction 0.4. How far along the floor does it travel before it stops?", 'slope_then_rough', [3.75, 5.422177]],
   ["Three forces of 8 N due north, 5 N due east and 3 N due south act on a particle. Find the magnitude and bearing of the resultant.", 'compass_three', [7.071068, 45]],
   ["if i kick a football at 20 m/s and 30 degrees how far does it go before it bounces", 'kicked', 35.34798],
+  ["A haggis is thrown at 18 m/s at 50° to the horizontal. Find how high it goes and how long it is in the air.", 'kicked', [9.700561, 2.814041]],
+  ["A cow of mass 600 kg stands on a trampoline. Find the upward force of the trampoline on the cow when she is at rest.", 'level', 5880],
+  ["A coin is dropped down a wishing well and hits the water after 1.8 s. How deep is the well and how fast is the coin moving when it hits the water?", 'dropped', [15.876, 17.64]],
+  ["A ball is kicked from the ground at 22 m/s at 40°. Find its height above the ground when it has travelled 20 m horizontally.", 'flight_at', 9.88114],
+  ["A 2 kg brick and a 3 kg brick hang on either side of a smooth pulley. They are released from rest. How far does the 3 kg brick fall in 1.5 s?", 'pulley_time', 2.205],
+  ["A car goes round a bend of radius 50 m at 12 m/s. Find the acceleration of the car towards the centre of the bend.", 'turning', 2.88],
+  ["A cyclist freewheels down a hill of length 200 m and height 12 m, starting from rest. The total mass is 80 kg and she reaches 10 m/s at the bottom. Find the work done against resistance.", 'drops_against', 5408],
+  ["Rain falls vertically at 8 m/s. A cyclist rides at 6 m/s. At what speed does the rain seem to hit the cyclist, and at what angle to the vertical?", 'rain_slant', [10, 36.8699]],
+  ["A cyclist freewheels down a hill 200 m long and 12 m high from rest. The total mass is 80 kg and she is doing 10 m/s at the bottom. Find the work done against friction.", 'drops_against', 5408],
+  ["Rain is falling vertically at 5 m/s. A man walks at 2 m/s. At what angle to the vertical should he hold his umbrella?", 'rain_slant', 21.80141],
+  ["Snow falls vertically at 3 m/s and a car drives at 12 m/s. At what angle to the vertical does the snow appear to fall to the driver?", 'rain_slant', 75.96376],
+  ["How deep is a wishing well if a coin takes 1.8 s to reach the water?", 'dropped', 15.876],
+  ["A tennis ball is hit horizontally at 50 m/s, 2.5 m above the ground. How high above the 0.9 m net does it pass if the net is 12 m away?", 'clears_it', 1.31776],
+  ["A ball kicked at 22 m/s at 40° has travelled 20 m horizontally. How high is it?", 'flight_at', 9.88114],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
