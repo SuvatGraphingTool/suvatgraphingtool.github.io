@@ -14,7 +14,7 @@ import { objectOf } from '../scene/objects.js';
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2, RAD = Math.PI / 180;
 const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u);
 const INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
-const VEHICLE = /\b(car|van|lorry|truck|bus|coach|taxi|motorbike|motorcycle|cyclist|bicycle|tractor|ambulance|scooter|vehicle|dragster|go-?kart|dodgem|rocket (?:sledge|sled)|jet car)\b/, RAIL = /\b(train|tram|locomotive|railway)\b/, AFLOAT = /\b(\w*boat|ship|submarine|ferry|yacht|barge|canoe|kayak|dinghy|raft|jet ?ski|swimmer)\b/;
+const VEHICLE = /\b(car|van|lorry|truck|bus|coach|taxi|motorbike|motorcycle|cyclist|bicycle|tractor|ambulance|scooter|vehicle|dragster|go-?kart|dodgem|rocket (?:sledge|sled)|jet car|milk float|steamroller|limousine|fire engine|hearse|campervan|jeep|pick-?up)\b/, RAIL = /\b(train|tram|locomotive|railway)\b/, AFLOAT = /\b(\w*boat|ship|submarine|ferry|yacht|barge|canoe|kayak|dinghy|raft|jet ?ski|swimmer|windsurf(?:er| board)|paddle ?board|surfboard|hovercraft|pedalo)\b/;
 
 /** a pull up a slope (js/scene/setups.js names its letters another way), as the one body going up it that it is */
 export function asLine(res, words, name) {
@@ -67,7 +67,7 @@ export function asLine(res, words, name) {
 
 /** the course a sketch's one body runs along, on the sketch's own numbers: { scene, bare: true when its speeds were chosen here } or null */
 export function lineCourse(res, words) {
-  const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, is0 = res.things?.[0]?.is || 'block', is = is0 === 'ship' ? 'cargo ship' : is0, g = v('g') || 9.8, m = v('m'), given = (s) => (res.values || []).some((q) => q.sym === s && fin(q.value) && !q.assumed && (s !== 'm' || q.given !== false)), thing = { id: is, is, ...(given('m') ? { mass: m } : {}) };
+  const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, is0 = res.things?.[0]?.is || 'block', is = is0 === 'ship' ? 'cargo ship' : is0 === 'windsurfer' ? 'windsurf board' : is0, g = v('g') || 9.8, m = v('m'), given = (s) => (res.values || []).some((q) => q.sym === s && fin(q.value) && !q.assumed && (s !== 'm' || q.given !== false)), thing = { id: is, is, ...(given('m') ? { mass: m } : {}) };
   if (res.setup === 'hill_run') return lineCourse({ ...res, setup: 'steady_run' }, words);
   // (a kayaker is in a kayak, a rower in a boat)
   { const hull = { kayaker: 'kayak', canoeist: 'canoe', rower: 'canoe', paddler: 'canoe' }[is]; if (hull) return lineCourse({ ...res, things: [{ ...res.things[0], is: hull }] }, words); }
