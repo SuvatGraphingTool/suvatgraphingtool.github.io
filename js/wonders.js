@@ -1,6 +1,7 @@
 // wonders.js — the experiments beyond SUVAT, as data. The engine is js/core/wonders.js, the stage js/render/wonder.js,
 // the kit js/kits/wonder.js. Each is something you do by hand and one surprise; what each is about is in `about`.
-export const WONDERS = [
+// (one marked `held` is not ready: it is on the dev machine and in the tests, and nowhere else)
+const ALL = [
   { id: 'nose-pendulum', wonder: 'nose', about: 'Energy', name: 'The ball that can’t hit you', sub: 'a bowling ball, let go from your nose', you: 'Let the ball go',
     claim: 'It can’t come back higher than it started.',
     note: 'A bowling ball hangs from the roof of a hall. You hold it to your nose, let go, and stand still while it swings away and comes back at your face. It stops at your nose. Its energy is all height where you let it go, all speed at the bottom, and all height again when it returns, so it cannot climb any higher than it began. Give it a push, though, and it has more to spend.',
@@ -73,7 +74,7 @@ export const WONDERS = [
       ['The drum', 'is taken as a solid cylinder. A real one, with heavy ends, would set off a little more slowly, but the same way.'],
     ],
     caveat: 'The engine takes moments about the point where the drum touches the floor, where the floor’s own forces have none.' },
-  { id: 'bucket-overhead', wonder: 'pail', about: 'Circular motion', name: 'A bucket over your head', sub: 'full of water, swung right round', you: 'Swing the bucket',
+  { id: 'bucket-overhead', wonder: 'pail', held: true, about: 'Circular motion', name: 'A bucket over your head', sub: 'full of water, swung right round', you: 'Swing the bucket',
     claim: 'Upside down, and the water stays in.',
     note: 'You swing an open bucket of water in a circle, right over your own head. At the top it is upside down, and nothing comes out. Gravity is pulling the water down as hard as ever, but going round this fast takes an even bigger pull towards the middle, so the bucket has to push it down as well. Swing too slowly and you find out what gravity can do alone.',
     place: 'A farmyard, a bucket of water, and a brave arm',
@@ -158,3 +159,6 @@ export const WONDERS = [
     ],
     caveat: 'The engine stops each slug at once, leaves out the air, and slows the film five times. The gun can only be used by a teacher behind a screen: do not try this one.' },
 ];
+
+const here = typeof location === 'undefined' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export const WONDERS = ALL.filter((x) => here || !x.held);

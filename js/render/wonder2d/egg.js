@@ -38,11 +38,11 @@ export function over(g, f, t, S) {
   }
   // how it ended, both ways, close up: the egg in the pocket, and the same egg against the wall
   if (go > f.t2 + 0.62) {
-    const q = f.sheet ? at(...(S.flat ? [1.60, 0.86] : POCKET), 0) : at(X0, f.at, 0), r = phone ? 44 : clamp(S.h * 0.125, 56, 84), k = smooth(go, f.t2 + 0.62, f.t2 + 1.1), y = S.h - r - (phone ? 118 : 74), x1 = phone ? w * 0.29 : w * 0.35, x2 = x1 + r * 2 + (phone ? 26 : 56);
+    const q = f.sheet ? at(...(S.flat ? [1.60, 0.86] : POCKET), 0) : at(X0, f.at, 0), small = phone && S.h < 300, r = small ? 27 : phone ? 44 : clamp(S.h * 0.125, 56, 84), k = smooth(go, f.t2 + 0.62, f.t2 + 1.1), y = S.h - r - (small ? 26 : phone ? 118 : 74), x1 = small ? w * 0.42 : phone ? w * 0.29 : w * 0.35, x2 = x1 + r * 2 + (phone ? 26 : 56);
     if (q.seen) { S.noteMover(g, q.x, q.y, Math.max(13, 0.07 * q.s), { strong: true }); g.save(); g.globalAlpha = 0.8 * k; g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.setLineDash([4, 5]); const cx = f.sheet ? x1 : x2, a = Math.atan2(q.y - y, q.x - cx); g.beginPath(); g.moveTo(cx + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(q.x - Math.cos(a) * 16, q.y - Math.sin(a) * 16); g.stroke(); g.restore(); }
     lens(g, x1, y, r, k * (f.sheet ? 1 : 0.62), true); lens(g, x2, y, r, k * (f.sheet ? 0.72 : 1), false);
     const FS = f.sheet ? f.F : f.Fo, FW = f.sheet ? f.Fo : f.F, sz = phone ? 13 : 15; for (const [x, a, F, c, on] of [[x1, 'sheet', FS, '#ffe08a', f.sheet], [x2, 'wall', FW, '#ffab94', !f.sheet]]) L.add(`${a} ${T`${num(F, 0)} [N]`}`, x, y + r + 15, { color: c, size: sz, weight: on ? 800 : 700, align: 'center', pri: 10, maxPush: 8 });
-    L.add(f.sheet ? 'still whole' : 'smashed', f.sheet ? x1 : x2, y - r - 13, { color: '#ffffff', size: phone ? 14 : 17, weight: 800, align: 'center', pri: 10, maxPush: 8 });
+    if (!small) L.add(f.sheet ? 'still whole' : 'smashed', f.sheet ? x1 : x2, y - r - 13, { color: '#ffffff', size: phone ? 14 : 17, weight: 800, align: 'center', pri: 10, maxPush: 8 });
   }
   if (f.force(go) > 0) { const p = f.pos(go), a = at(p.x - 0.06, p.y, 0), l = clamp(20 + 34 * Math.log10(f.F), 30, 150); S.arrow(g, a.x, a.y, a.x - l, a.y - l * 0.04, { color: S.FORCE, width: f.whole ? 3 : 6, head: f.whole ? 11 : 18 }); L.add(T`${num(f.F, 0)} [N]`, a.x - l - 8, a.y - 18, { color: S.FORCE, size: phone ? 16 : 21, weight: 800, align: 'right', pri: 9, maxPush: 30 }); }
   const sl = f.slow(go); if (!armed && sl > 1.5 && go < f.t2) { const n = sl > 100 ? Math.round(sl / 10) * 10 : Math.round(sl); L.add(`slowed ${n} times`, w / 2, phone ? 150 : 92, { color: '#e6e6ea', size: 14, weight: 700, align: 'center', pri: 7, maxPush: 40 }); }
