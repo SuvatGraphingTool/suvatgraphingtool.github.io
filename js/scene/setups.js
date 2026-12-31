@@ -180,8 +180,11 @@ const RECIPES = [
   ['seesaw', /\b(?:see-?saw|pivot|balance[sd]?)\b/, /uniform|\bmark\b|\bplank\b.*mass|\bbeam\b.*mass|third|accelerat|heavy (?:plank|beam)/, (q, t) => {
     const w = q.count('force') === 2 ? 'force' : q.count('mass') === 2 ? 'mass' : null; if (!w || q.count('length') !== 1) return null;
     // (whose distance is given: the one it comes after)
-    const at = t.search(/\d[\d.]*\s*(?:m|cm|metres?|meters?)\b(?!\s*\/)/), ws = [...t.matchAll(/\d[\d.]*\s*(?:n\b|newtons?|kg)/g)].map((m) => m.index), second = ws[1] < at && ws.length === 2;
-    const a = q.take(w), b = q.take(w), d = q.take('length'); return second ? { F1: b, F2: a, d1: d, masses: w === 'mass' } : { F1: a, F2: b, d1: d, masses: w === 'mass' }; }, () => ({ things: [['A', 'child', 'floor'], ['B', 'child', 'floor']], ask: ['d2'] })],
+    const at = t.search(/\d[\d.]*\s*(?:m|cm|metres?|meters?)\b(?!\s*\/)/), ws = [...t.matchAll(/\d[\d.]*\s*(?:n\b|newtons?|kg)/g)].map((m) => m.index);
+    // (the length of the seesaw itself, and one of them at its end: half of it from the pivot in the middle; the length alone places nobody)
+    const whole = /(?:see-?saw|plank|beam|board)\b(?: which| that| is| has| with| a| an| of)* (?:total )?(?:length|\d[\d.]*\s*(?:m|cm|metres?|meters?) long)|\d[\d.]*[ -]?(?:m|cm|metres?|meters?)(?:[- ]long)? (?:see-?saw|plank|beam|board)|length of the (?:see-?saw|plank|beam|board)/.test(t), end = t.search(/\b(?:at|on) (?:one|the|an|its|the (?:left|right|other)) end\b/); if (whole && (end < 0 || (!/see-?saw/.test(t) && !/centre|center|middle|midpoint/.test(t)))) return null;
+    const second = whole ? ws[1] < end && ws.length === 2 : ws[1] < at && ws.length === 2;
+    const a = q.take(w), b = q.take(w), d0 = q.take('length'), d = whole ? d0 / 2 : d0; return second ? { F1: b, F2: a, d1: d, masses: w === 'mass' } : { F1: a, F2: b, d1: d, masses: w === 'mass' }; }, () => ({ things: [['A', 'child', 'floor'], ['B', 'child', 'floor']], ask: ['d2'] })],
   ['climb', /\bpower\b/, /slope|incline|resist|driving|friction|efficien|speed|m\/s\b|horizontal/, (q, t) => { if (!/stairs|climb|lift|raise|steps|hoist|ladder|rope/.test(t)) return null; return { m: q.take('mass'), h: q.take('length'), t: q.take('time') }; }, () => ({ things: [['A', 'person', 'air']], ask: ['P', 'W'] })],
   ['slope_pull', /(?:slope|incline|inclined|plane|ramp|hill)\b/, /pulley|horizontal force|horizontally|speed of|m\/s\b(?!²)|\bpower\b|\bkw\b|released|slides|thrown|projected|above the (?:slope|plane)|(?<!parallel )to the (?:slope|plane)|down the|comes to|aeroplane|airplane|collid|just (?:about|starts)|equilibrium|on the point/, (q, t) => {
     if (!/\b(?:rope|string|cable|chain|pulled|pushed|hauled|dragged|winch\w*|force parallel)\b/.test(t) || !/\bup\b/.test(t)) return null;
@@ -253,7 +256,7 @@ function madeFrom(words) {
   // (g said in the question is g, and no one else's number)
   let g = 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
   // (6.4 × 10²³ is one number, not two)
-  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'; const plain = rest.replace(/(\d+(?:\.\d+)?)\s*(?:×|x|\*)\s*10\s*(?:\^?\s*\(?([-−]?\d{1,2})\)?(?!\d)|(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,2}))/g, (m, a, n, s) => { const k = n != null ? +n.replace('−', '-') : +[...s].map((c) => (c === '⁻' ? '-' : SUP.indexOf(c))).join(''), x = +a * 10 ** k; return Math.abs(k) > 30 ? m : k < 0 ? x.toFixed(Math.min(20, -k + 6)).replace(/0+$/, '') : BigInt(Math.round(x)).toString(); });
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'; const plain = rest.replace(/(\d(?:\.\d+)?)e([+-]?\d{1,2})(?![\w.])/gi, '$1 × 10^$2').replace(/(\d+(?:\.\d+)?)\s*(?:×|x|\*)\s*10\s*(?:\^?\s*\(?([-−]?\d{1,2})\)?(?!\d)|(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,2}))/g, (m, a, n, s) => { const k = n != null ? +n.replace('−', '-') : +[...s].map((c) => (c === '⁻' ? '-' : SUP.indexOf(c))).join(''), x = +a * 10 ** k; return Math.abs(k) > 30 ? m : k < 0 ? x.toFixed(Math.min(20, -k + 6)).replace(/0+$/, '') : BigInt(Math.round(x)).toString(); });
   // (as it stands; then with its ways of saying things loosened; then said over as a book would say it)
   // (what lets it go has to be in the picture: a crane's sack is the reader's, with its crane)
   const bar = /\b(?:crane|helicopter|balloon|drone)\b/i.test(plain) ? ['lands_with', 'falls_by', 'falls_for'] : [], said = inPlain(plain), one = fromPlain(said, g, bar); if (one && !one.bad) return one;
