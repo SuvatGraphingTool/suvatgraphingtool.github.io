@@ -6,6 +6,8 @@
 // Each is whole: its equations, the words it must and must not have, how its numbers are read, and what is drawn. Every
 // number must find its place, or the question is somebody else's and goes to the reader as before.
 
+import { THIRD } from './setups-third.js';
+
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
 const E = (says, vars, f, what, roots) => ({ says, vars, f, what, ...(roots ? { roots } : {}) });
@@ -200,6 +202,7 @@ export const MORE = {
 
   seesaw_extra: { what: 'F1 at d1 against F2 at d2 on the other side and an extra push F beside it, in balance', letters: { F1: ['N', 'weight of the first'], d1: ['m', 'its distance from the pivot'], F2: ['N', 'weight of the second'], d2: ['m', 'its distance'], F: ['N', 'extra force'] }, eqs: [E('F_1 d_1 = (F_2 + F)d_2', ['F1', 'd1', 'F2', 'F', 'd2'], (q) => q.F1 * q.d1 - (q.F2 + q.F) * q.d2, 'the moments balance')],
   has: /see-?saw|pivot/, not: /uniform|mass\b|\bkg\b|third/, read: ({ q, t }) => { if (!/extra|additional|more/.test(t) || !/force|push|weight/.test(t) || q.count('force') !== 2 || q.count('length') !== 2) return null; const F1 = q.take('force'), d1 = q.take('length'), F2 = q.take('force'), d2 = q.take('length'); const near = F1 * d1 > F2 * d2; return { given: near ? { F1, d1, F2, d2 } : { F1: F2, d1: d2, F2: F1, d2: d1 }, asks: ['F'], things: [['A', 'child', 'floor'], ['B', 'child', 'floor']], arrows: [F('A', 'F1', 'down'), F('B', 'F2', 'down'), F('B', 'F', 'down')] }; } },
+  ...THIRD,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */

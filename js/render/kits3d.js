@@ -17,6 +17,7 @@
 
 import { layout } from './pulley.js';
 import { outline } from './com.js';
+import { castNow } from '../scene/cast.js';
 import { T, num } from '../notation.js';
 
 const fin = (x) => typeof x === 'number' && isFinite(x);
@@ -36,12 +37,16 @@ function boxOf(pts, pad = 0.3) {
   return { xLo: xLo - pad, xHi: xHi + pad, yLo: Math.max(0, yLo - pad), yHi: yHi + pad };
 }
 const sample = (tMax, n, fn) => { const out = []; for (let i = 0; i <= n; i++) out.push(fn((tMax * i) / n)); return out; };
-const like = (id, tMax, bodies, scene) => ({ kind: 'lab', any3: true, kit3: id, id: `kit:${id}`, tMax, bodies, units: ['m'], title: '', scene: { props: [], ...scene } });
+/** words over a kit: dark on a pale halo, readable over grass, a bench or a sky in either theme */
+const INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
+const like = (id, tMax, bodies, scene) => ({ kind: 'lab', any3: true, kit3: id, id: `kit:${id}`, tMax, bodies, units: ['m'], title: '', scene: { props: [], ink: INK, ...scene } });
 /** A force drawn where it acts: from (x, y, z), `len` metres long along (dx, dy), labelled. */
 const force = (x, y, dx, dy, len, label, z = 0) => ({ x, y, z, dx: dx * len, dy: dy * len, label });
 
 /* ── a pulley: a lab bench, the pulley clamped at its edge, the particles on the bench, a wedge, or hanging ── */
 function pulley(f) {
+  // (the question names what is joined — a monkey, a piano: at their own size, not weights on a bench)
+  const who = castNow(); if (who?.names?.A || who?.names?.B) return who.hoist(f, who, { like, mover, force, N });
   const L0 = layout(f), tMax = f.tMax, hangs = L0.lines.A.p.hang || L0.lines.B.p.hang, flat = L0.lines.A.p.flat || L0.lines.B.p.flat;
   // A RIG ON A BENCH, AS THE 2D HAS IT. Where a particle hangs or lies on a table, a long run (no floor given: the engine
   // runs it for its own time, and A may go ten metres) is drawn as the flat stage draws it, a model on a lab bench: the
@@ -343,6 +348,8 @@ const varforce = (f) => (f.alpha > 0.5
 
 /* ── two meet on a line: railway trucks on their line, or two gliders on an air track ── */
 function collision(f) {
+  // (two things the question names: on their own ground, at their own size)
+  const who = castNow(); if (who?.meet && !who.onRails(who)) return who.meet(f, who, { like, mover });
   const tMax = f.tMax, heavy = Math.max(f.mA, f.mB) >= 50;
   const xs0 = [...sample(tMax, 80, f.xA), ...sample(tMax, 80, f.xB)];
   // (gliders on an air track: a run longer than a bench is a model of it, as the flat stage draws it — every distance

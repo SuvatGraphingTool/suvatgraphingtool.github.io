@@ -37,11 +37,17 @@ function pulley(res) {
   if (fin(aB)) boxes.alphaB = aB;
   const mu = valueOf(res, 'mu');
   if (fin(mu)) boxes.mu = mu;
-  return { library: 'over-a-pulley', boxes };
+  return { library: 'over-a-pulley', boxes, masses: { A: boxes.mA, B: boxes.mB } };
 }
 
 /** two bodies on one line meeting: their masses, their velocities before, e */
 function collision(res) {
+  // (the two read straight from the words, js/scene/setups.js: they stick, or they part)
+  if (res.setup === 'combine' || res.setup === 'collide') {
+    const v = (s) => valueOf(res, s), m = (n) => valueOf(res, 'm', n), boxes = { mA: m('A'), mB: m('B'), uA: v('u1'), uB: v('u2') ?? 0 };
+    if (res.setup === 'combine') boxes.coalesce = 'yes'; else if (fin(givenOf(res, 'e'))) boxes.e = v('e'); else if (fin(givenOf(res, 'v1'))) boxes.vA = v('v1'); else boxes.vB = v('v2');
+    return { library: 'a-direct-collision', boxes, masses: { A: boxes.mA, B: boxes.mB } };
+  }
   const ids = [...new Set((res.values || []).filter((v) => v.sym === 'm' && v.of).map((v) => v.of))];
   if (ids.length !== 2) return null;
   const [A, B] = ids;
@@ -54,7 +60,7 @@ function collision(res) {
     const vA = valueOf(res, 'v', A), vB = valueOf(res, 'v', B);
     if (fin(vA)) boxes.vA = vA; else if (fin(vB)) boxes.vB = vB; else return null;
   }
-  return { library: 'a-direct-collision', boxes };
+  return { library: 'a-direct-collision', boxes, masses: { A: boxes.mA, B: boxes.mB } };
 }
 
 /** a vehicle driven at a power against a resistance */
@@ -161,6 +167,7 @@ const TRY = [pulley, collision, power, vcircle, conical, bungee, ladder, strings
 /**
  * The library scenario and its boxes for a solved sketch, or null. `runs(id, boxes)` says whether
  * that kit's engine runs them (the app's KITS; left out in the tests, where any reading is taken).
+ * `masses` is each body's mass by its letter, for js/scene/cast.js to give it its name back.
  */
 export function kitFor(res, { text = '', runs = null } = {}) {
   if (!res?.ok || !res.sketch) return null;

@@ -1,0 +1,79 @@
+// cast.js — who is who in a joined or a colliding pair, read from the question's own words.
+//
+// "A monkey of mass 12 kg and a bunch of bananas of mass 9 kg hang from the two ends of a rope": the laws only need two
+// masses, and so did the picture, which drew two grey weights. Here each mass is given back its name, so that both views
+// draw a monkey and a bunch of bananas (js/render/castart.js does the drawing, js/render/hoist3d.js the place).
+//
+// castOf(words, can) → [{ kg, noun }] in the order said. can(noun): whether there is a picture of it; the longest part of
+// the phrase that has one is taken. castFor(words, { A: 12, B: 9 }, can) → { A: 'monkey', B: 'bunch of bananas' }, or null.
+//
+// It names; it works nothing out. The state at the foot (setCast, castNow) is what the open kit is drawn with.
+
+const UNIT = { kg: 1, kilogram: 1, kilograms: 1, g: 0.001, gram: 0.001, grams: 0.001, tonne: 1000, tonnes: 1000, t: 1000 };
+const NUM = '(\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)\\s*(kg|kilograms?|grams?|g|tonnes?|t)\\b';
+/** words that name no particular thing: it stays a weight or a block */
+const PLAIN = /^(?:particles?|mass(?:es)?|body|bodies|objects?|loads?|weights?|blocks?|things?|items?|systems?|one|other|it|they|each|both|first|second|third|total|combined|uniform|light|end|string|rope|pulley|thing|which|that|and)$/;
+const DROP = /^(?:a|an|the|another|one|two|its|his|her|their|this|that|some|both|each|of|small|large|big|heavy|light|little|smooth|rough|uniform|identical|moving|stationary|empty|full|loaded|running|sleeping|hungry|angry|fat|tiny|huge|giant|old|young|hanging|freely|suspended|smaller|larger|heavier|lighter|second|wooden|metal|steel|toy(?= [a-z]))\s+/;
+
+/** the longest part of a phrase there is a picture of: "large wooden crate of apples" → "crate of apples", "crate" */
+export function pictured(phrase, can) {
+  let p = String(phrase || '').toLowerCase().replace(/[^a-z\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 6 && !PLAIN.test(p) && !can(p) && DROP.test(p); i++) p = p.replace(DROP, '');
+  if (!p || PLAIN.test(p)) return null;
+  const [head, ...of] = p.split(/ (?:of|full of|containing|carrying|with) /), hs = head.split(' ');
+  while (hs.length > 1 && /^[a-z]$/.test(hs.at(-1))) hs.pop();   // (particle P)
+  if (PLAIN.test(hs.at(-1))) return null;
+  for (let i = 0; i < hs.length; i++) {
+    const h = hs.slice(i).join(' '); if (PLAIN.test(h)) return null;
+    for (const q of [of.length ? `${h} of ${of.join(' of ')}` : null, h, h.replace(/s$/, '')]) if (q && q.length > 1 && can(q)) return q;
+  }
+  return null;
+}
+
+/** every mass the words give, with what it is the mass of */
+export function castOf(words, can) {
+  const t = String(words || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' '), out = [];
+  const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|running|runs?|climbs?|sliding|slides?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
+  const nameBefore = (i) => {
+    // "… a monkey of mass", "the safe has a mass of", "the monkey's mass is", "a monkey, mass": what is left once the mass is taken off the end
+    const s = t.slice(Math.max(0, i - 110), i), m = /^(.*?)[\s,(:]*(?:'s)?\s*(?:\b(?:of|with|has|have|had|having|is of|and its|whose|weighs?|weighing)\s+)*(?:(?:a|the|total|combined|its)\s+)*(?:\b(?:mass(?:es)?|weigh(?:s|ing)?)\b)?\s*(?:of|is|are|=|:)?\s*$/.exec(s);
+    if (!m) return null; const body = m[1].replace(/\b(?:freely )?(?:hanging|suspended|stationary) (?=[a-z])/g, '').replace(/(?:,|\s(?:which|who|that))\s*$/, '').replace(/\s[a-z]$/, '').split(/[.;:]\s/).at(-1);
+    const said = [...body.matchAll(/\b(?:a|an|the|another|two|his|her|their)\s+((?:(?!(?:a|an|the|another|two|his|her|their)\b)[a-z][a-z'-]*\s*)+)/g)].map((q) => q[1].trim());
+    const last = said.at(-1); if (!last) { const w = cut(body.trim().split(' ').slice(-2).join(' ')); return w ? [w] : null; }
+    // (only a phrase that runs right up to the mass is what the mass is of)
+    const names = said.slice(0, -1).map(cut).filter(Boolean); return [...names, ...last.split(/ and /).map(cut)].filter(Boolean);
+  };
+  let lastNames = null, lastEnd = -1;
+  for (const m of t.matchAll(new RegExp(NUM, 'g'))) {
+    const kg = +m[1].replace(/,/g, '') * (UNIT[m[2]] || 1), i = m.index, end = i + m[0].length;
+    let noun = null;
+    // "a 200 kg piano"
+    const post = /^\s+((?:[a-z][a-z'-]*\s?){1,3})/.exec(t.slice(end)); if (post && !/^(?:and|is|are|hangs?|rests?|sits?|stands?|slides?|moves?|moving|travel\w*|on|in|at|to|by|with|from|which|that|who|connected|joined|attached|lies|has|have|each|respectively|tows?|pulls?|per|over|when|runs?|climbs?)\b/.test(post[1])) noun = pictured(cut(post[1]), can);
+    if (!noun) {
+      const names = nameBefore(i);
+      // "of masses 200 kg and 250 kg": the second takes the first's name, or the second of two names
+      if (/^\s*(?:and|,|, and)\s*$/.test(t.slice(lastEnd, i)) && lastNames) noun = pictured(lastNames[1] ?? lastNames[0], can);
+      else if (names) { const two = /masses/.test(t.slice(Math.max(0, i - 20), i)) ? names.slice(-2) : names.slice(-1); noun = pictured(two[0], can); lastNames = two; }
+      // "Its mass is 0.3 kg": what the sentence before was about
+      if (!noun && /\b(?:its|his|her|their)\s+(?:total |combined )?mass (?:is|of|=)?\s*$/.test(t.slice(0, i))) for (const q of t.slice(0, i).matchAll(/\b(?:a|an|the)\s+((?:[a-z-]+\s+){0,2}[a-z-]+)/g)) { const p = pictured(cut(q[1]), can); if (p) { noun = p; break; } }
+    }
+    out.push({ kg, noun }); lastEnd = end;
+  }
+  return out;
+}
+
+/** a name for each body, by its mass; null when none of them has one */
+export function castFor(words, masses, can) {
+  const list = castOf(words, can), used = new Set(), out = {};
+  for (const [id, kg] of Object.entries(masses)) {
+    const i = list.findIndex((q, j) => !used.has(j) && Math.abs(q.kg - kg) <= 1e-6 * Math.max(1, kg)); if (i < 0) continue;
+    used.add(i); if (list[i].noun) out[id] = list[i].noun;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/* ── what the open kit is drawn with ── */
+let now = null;
+/** names by body, and the art that draws them: { names, figure(c, noun, o), flat(g, noun, x, y, w, o) }; null puts the kit's own back */
+export function setCast(c) { now = c || null; }
+export const castNow = () => now;
