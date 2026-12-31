@@ -119,3 +119,83 @@ export function hatchHeld({ v, like, mover, arrowAt, figureOf, makeObjects }) {
     marks: () => [{ x: 0, y: y - 0.05, z: 0.42, label: 'hinge', small: true }, ...(L0 > 0 ? [{ x: L * 0.55, y: y + 0.12, z: 0.42, label: only(L0, 'm'), small: true, bare: true }] : [])],
   });
 }
+
+/* ── a pole held level at its two ends, by two people or on two trestles, a load hung from it nearer one of them ── */
+export function poleBetween({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [L0, d0, W, F1, F2] = ['L', 'd', 'W', 'F1', 'F2'].map((q) => v(q)), w = v('w') || 0; if (![L0, d0, W, F1, F2].every((q) => fin(q) && q > 0)) return null;
+  const by = /\b(?:child(?:ren)?|kids?|boys?|girls?|pupils?|students?|scouts?)\b/i.test(words) ? 'child' : /\b(?:man|men|woman|women|people|person|workers?|builders?|porters?|hikers?|friends?|removal|soldiers?|farmers?|hunters?|brothers?|sisters?|he|she|carry|carried)\b/i.test(words) ? 'person' : null, roped = !by && /\b(?:ropes?|strings?|cords?)\b/i.test(words);
+  const L = Math.min(3.4, Math.max(1.5, L0)), k = L / L0, X = (x) => x * k - L / 2, xd = X(d0), H = by === 'child' ? 0.72 : by ? 0.98 : 1.15, tMax = 5, big = Math.max(W, F1, F2, w), len = (f) => 0.2 + (0.5 * f) / big, noun = things[0]?.is || 'load', wood = /\b(?:plank|beam)\b/i.test(words), sway = (t) => 0.05 * Math.sin(2.2 * t) * Math.exp(-0.5 * t);
+  return like('pole-between', tMax, [mover('A', '', tMax, () => ({ x: xd, y: H - 0.4 }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0, r: 0.15, top: 0.2 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -L / 2 - 0.75, xHi: L / 2 + 0.75, yLo: 0, yHi: Math.max(H + 1.15, by === 'child' ? 1.75 : 2.15) }, cam: { fit: true, frame: 1.06, yaw: 14, pitch: 6, fov: 38, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 22, { back: 14, trees: 26, seed: 19 }));
+      const pole = wood ? K.plank(L + 0.16, 0.05, 0.2) : K.mesh(new THREE.CylinderGeometry(0.018, 0.018, L + 0.16, 18).rotateZ(Math.PI / 2), K.M.oak); pole.position.set(0, H, 0); c.add(pole);
+      const f = figureOf(c, O, noun, { kg: v('M') || W / 9.8 }), s = Math.min(1.6, Math.max(Math.min(1, (H - 0.3) / f.h), 0.2 / f.h)), g = new THREE.Group(), drop = Math.max(0.1, Math.min(0.24, H - f.h * s - 0.12)), cd = K.cord(0.007); f.o.scale.multiplyScalar(s); f.o.position.y = -drop - f.h * s; g.add(f.o); g.position.set(xd, H, 0); c.add(g, cd.o);
+      c.live((t) => { const a = sway(t); g.rotation.z = a; cd.set({ x: xd, y: H + 0.01, z: 0 }, { x: xd + Math.sin(a) * drop, y: H - Math.cos(a) * drop, z: 0 }); });
+      for (const i of [-1, 1]) {
+        if (by) { const p = figureOf(c, O, by, { second: i > 0 }); p.o.position.set(i * (L / 2 + 0.3), 0, 0); if (i > 0) p.o.rotation.y = Math.PI; c.add(p.o); c.live((t, q, now) => p.live({ act: 'stand', now, pose: { sN: 0.24, sF: 0.2, eN: 0.95, eF: 1.0, aN: 0.05, aF: 0.05, hN: 0.08, hF: -0.08, kN: 0.1, kF: 0.06, lean: 0.03, head: 0.05 } })); }
+        else if (roped) { const q = K.cord(0.01), b = K.rounded(L + 1.3, 0.1, 0.14, 0.02, K.M.darkWood); q.set({ x: (i * L) / 2, y: H + 1.0, z: 0 }, { x: (i * L) / 2, y: H, z: 0 }); c.add(q.o); if (i > 0) { b.position.set(0, H + 1.05, 0); c.add(b); } const post = K.rounded(0.1, H + 1.05, 0.12, 0.02, K.M.darkWood); post.position.set(i * (L / 2 + 0.55), (H + 1.05) / 2, 0); c.add(post); }
+        else { const top = K.rounded(0.1, 0.1, 0.6, 0.015, K.M.darkWood); top.position.set((i * L) / 2, H - 0.08, 0); c.add(top); for (const a of [-1, 1]) for (const b of [-1, 1]) { const l = K.rounded(0.05, H * 0.98, 0.05, 0.01, K.M.oak); l.position.set((i * L) / 2 + a * 0.13, H * 0.47, b * 0.26); l.rotation.set(-b * 0.07, 0, a * 0.24); c.add(l); } }
+      }
+    },
+    forces: () => [arrowAt(X(0), H + 0.05, 0, 1, len(F1), only(F1, 'N'), { z: 0.25 }), arrowAt(X(L0), H + 0.05, 0, 1, len(F2), only(F2, 'N'), { z: 0.25 }), arrowAt(xd, H - 0.32, 0, -1, len(W) * 0.8, only(W, 'N'), { z: 0.3 }), ...(w > 0 ? [arrowAt(0, H - 0.03, 0, -1, len(w) * 0.8, only(w, 'N'), { z: 0.25 })] : [])],
+    marks: () => [{ x: (X(0) + xd) / 2, y: H + 0.12, z: 0.1, label: only(d0, 'm'), small: true, bare: true }],
+  });
+}
+
+/* ── two who push against each other, hand to shoulder, each with a force of their own ── */
+export function shoveOff({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const P = v('F1'), Q = v('F2'); if (![P, Q].every(fin)) return null; const sumo = /\bsumo\b/.test(words), tMax = 5, big = Math.max(P, Q), x = (t) => 0.55 * (Math.min(1, t / tMax) ** 2) - 0.2, y = 1.2;
+  return like('shove', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0, r: 0.1, top: 0.1 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -2.1, xHi: 2.1, yLo: 0, yHi: 2.45 }, cam: { fit: true, frame: 1.04, yaw: 12, pitch: 9, fov: 38, lookY: 0.48, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.country(0, 28, { back: 13, trees: 32, seed: 83 }));
+      // (the ring: a raised floor of clay, a rope of straw round it)
+      const clay = K.mesh(new THREE.CylinderGeometry(2.5, 2.6, 0.06, 72), K.matt(sumo ? 0xcfa873 : 0xc9b48c, { roughness: 1 })), straw = K.mesh(new THREE.TorusGeometry(2.1, 0.06, 12, 90).rotateX(Math.PI / 2), K.matt(0xe6cf94, { roughness: 1 })); clay.position.y = -0.02; straw.position.y = 0.03; c.add(clay); if (sumo) c.add(straw);
+      const two = [-1, 1].map((s) => { const p = figureOf(c, O, sumo ? 'sumo wrestler' : 'person', { second: s > 0 }), g = new THREE.Group(); g.add(p.o); if (s > 0) g.rotation.y = Math.PI; c.add(g); return { p, g, s }; });
+      c.live((t, d, now) => { for (const { p, g, s } of two) { const st = 0.1 * Math.sin(7 * x(t) + s); g.position.set(x(t) + s * (sumo ? 0.72 : 0.66), 0.01, s * 0.05); p.live({ act: 'stand', now, pose: { lean: -0.42, sN: 1.75, sF: 1.6, eN: 0.35, eF: 0.45, aN: 0.12, aF: 0.12, hN: 0.95 + st, hF: -0.15 - st, kN: 1.0, kF: 0.35, head: 0.35 } }); } });
+    },
+    forces: (t) => [arrowAt(x(t) - 0.1, y + 0.72, 1, 0, 0.45 + (0.75 * P) / big, only(P, 'N'), { z: 0.3 }), arrowAt(x(t) + 0.1, y + 0.95, -1, 0, 0.45 + (0.75 * Q) / big, only(Q, 'N'), { z: 0.3 })], marks: () => [],
+  });
+}
+
+/* ── a wheel of a space station, turning: those who stand inside its rim, heads to the middle ── */
+export function spinStation({ v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const r = v('r'), sp = v('v'), a = v('a'); if (![r, sp, a].every((q) => fin(q) && q > 0)) return null; const R = 1.62, C = { x: 0, y: 2.1 }, tMax = 9, w = 0.5, th = (t) => -1.15 + w * Math.min(t, tMax), at = (q, k = R) => ({ x: C.x + k * Math.cos(q), y: C.y + k * Math.sin(q) });
+  return like('spin-station', tMax, [mover('A', '', tMax, (t) => at(th(t)), (t) => ({ x: -sp * Math.sin(th(t)), y: sp * Math.cos(th(t)) }), { noPath: true, size: { lift: 0, r: 0.2, top: 0.2 } })], {
+    backdrop: 'hill', mood: 'moon', ruler: false, ink: { text: '#f3efe6', halo: 'rgba(8,11,20,0.85)' }, box: { xLo: -2.3, xHi: 2.3, yLo: -0.1, yHi: 4.3 }, cam: { fit: true, frame: 1.04, yaw: 20, pitch: 8, fov: 38, lookY: 0.5, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), white = K.matt(0xe6e9ec, { roughness: 0.5 }), grey = K.matt(0x9aa3ab, { roughness: 0.6 }), dark = K.matt(0x2a3a55, { roughness: 0.3 });
+      { const q = K.rng(31), st = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), 420), M4 = new THREE.Matrix4(); for (let i = 0; i < 420; i++) { const k = 0.012 + 0.03 * q() ** 3; M4.makeScale(k, k, k).setPosition((q() - 0.5) * 34, (q() - 0.42) * 20, -7 - q() * 7); st.setMatrixAt(i, M4); } st.castShadow = false; c.add(st); }
+      const g = new THREE.Group(); g.position.set(C.x, C.y, 0); c.add(g);
+      // (the rim: a floor to stand on, its near side open so that whoever is in it is seen; ribs, a window band behind)
+      const back = K.mesh(new THREE.RingGeometry(R - 0.44, R + 0.06, 96), new THREE.MeshStandardMaterial({ color: 0x44536a, roughness: 0.7, side: THREE.DoubleSide })), floor = K.mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.5, 96, 1, true).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe6e9ec, roughness: 0.5, side: THREE.DoubleSide })), roof = K.mesh(new THREE.CylinderGeometry(R - 0.44, R - 0.44, 0.5, 96, 1, true).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc3cad0, roughness: 0.5, side: THREE.DoubleSide })); back.position.z = -0.25; g.add(back, floor, roof);
+      for (const [k, z] of [[R + 0.06, 0.25], [R + 0.06, -0.25], [R - 0.44, 0.25], [R - 0.44, -0.25]]) { const t = K.mesh(new THREE.TorusGeometry(k, 0.028, 10, 110), white); t.position.z = z; g.add(t); }
+      for (let i = 0; i < 24; i++) { const q = ((i + 0.5) / 24) * Math.PI * 2, l = K.rounded(0.16, 0.1, 0.02, 0.02, new THREE.MeshBasicMaterial({ color: 0xffe6a8 })); l.position.set((R - 0.18) * Math.cos(q), (R - 0.18) * Math.sin(q), -0.235); l.rotation.z = q - Math.PI / 2; g.add(l); }
+      const hub = K.mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.8, 40).rotateX(Math.PI / 2), white), cap = K.mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.2, 40).rotateX(Math.PI / 2), grey); cap.position.z = 0.48; g.add(hub, cap); for (let i = 0; i < 4; i++) { const q = (i * Math.PI) / 2 + 0.4, s = K.mesh(new THREE.CylinderGeometry(0.055, 0.055, R - 0.7, 18), grey); s.position.set(((R - 0.18) / 2) * Math.cos(q), ((R - 0.18) / 2) * Math.sin(q), 0); s.rotation.z = q - Math.PI / 2; g.add(s); }
+      for (const s of [-1, 1]) { const pan = K.rounded(0.9, 0.34, 0.02, 0.01, dark); pan.position.set(s * 0.62, 0, -0.62); g.add(pan); }
+      // (the one the arrows are on, and two more round the rim)
+      const folk = [0, 2.1, 4.2].map((d, i) => { const p = figureOf(c, O, 'person', { second: i === 1 }), h = new THREE.Group(); p.o.scale.multiplyScalar(0.34 / 1.76); h.add(p.o); h.position.set((R + 0.045) * Math.cos(d), (R + 0.045) * Math.sin(d), 0.05); h.rotation.z = d + Math.PI / 2; g.add(h); return p; });
+      c.live((t, d, now) => { g.rotation.z = th(t); for (const p of folk) p.live({ act: 'stand', now }); });
+    },
+    forces: (t) => { const q = th(t), p = at(q), i = at(q, R - 0.5); return [{ ...arrowAt(p.x - 0.12 * Math.sin(q), p.y + 0.12 * Math.cos(q), -Math.sin(q), Math.cos(q), 0.85, said('v', sp, 'm s^-1'), { z: 0.4 }), hue: 'vel' }, { ...arrowAt(i.x, i.y, -Math.cos(q), -Math.sin(q), 0.62, only(a, 'm s^-2'), { z: 0.4 }), hue: 'acc' }]; },
+    marks: (t) => { const q = th(t) + Math.PI * 0.75, p = at(q, R * 0.55); return [{ x: C.x, y: C.y, z: 0.6, label: 'centre', small: true }, { x: p.x, y: p.y, z: 0.4, label: `radius ${only(r, 'm')}`, small: true, bare: true }]; },
+  });
+}
+
+/* ── something sinking through a tall jar of liquid on a bench ── */
+export function inLiquid({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const W = v('W'), P = v('P') || 0, D = v('R') || 0, a = v('a'); if (!fin(W) || !(P > 0 || D > 0) || /\b(?:diver|submarine|person|man|woman|swimmer|ship|boat|sea|lake|pool|ocean|river)\b/.test(words)) return null;
+  const thick = /oil/.test(words) ? 0xd9a62c : /syrup|treacle|honey/.test(words) ? 0xc47a1c : /glycer|gel/.test(words) ? 0xd8e6ea : 0x5fa9cb, noun = things[0]?.is || 'ball', bench = 0.92, H = 1.3, Rr = 0.24, tMax = 5, y0 = bench + H * 0.86, y1 = bench + H * 0.3, big = Math.max(W, P, D), len = (f) => 0.12 + (0.24 * f) / big, y = (t) => { const u = Math.min(1, t / tMax); return y0 + (y1 - y0) * (a > 1e-6 ? u * u : u); };
+  return like('in-liquid', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0, r: 0.07, top: 0.07 } })], {
+    backdrop: 'room', mood: 'day', ruler: false, room: { x0: -2.2, x1: 2.2 }, box: { xLo: -0.95, xHi: 0.95, yLo: bench - 0.08, yHi: bench + H + 0.12 }, cam: { fit: true, frame: 1.08, yaw: 12, pitch: 5, fov: 34, lookY: 0.5, lim: 55 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX); c.add(K.bench(-1.6, 1.6, bench, 0.8));
+      const gl = new THREE.MeshPhysicalMaterial({ color: 0xdcebf0, transparent: true, opacity: 0.2, roughness: 0.04, side: THREE.DoubleSide, depthWrite: false }), li = new THREE.MeshPhysicalMaterial({ color: thick, transparent: true, opacity: thick === 0xd8e6ea ? 0.42 : 0.6, roughness: 0.08, depthWrite: false }), jar = K.mesh(new THREE.CylinderGeometry(Rr, Rr, H, 56, 1, true), gl, false), wt = K.mesh(new THREE.CylinderGeometry(Rr - 0.008, Rr - 0.008, H * 0.92, 56), li, false), rim = K.mesh(new THREE.TorusGeometry(Rr, 0.007, 8, 60).rotateX(Math.PI / 2), K.matt(0xeef6f8)), ft = K.mesh(new THREE.CylinderGeometry(Rr + 0.09, Rr + 0.11, 0.035, 56), gl);
+      jar.position.y = bench + H / 2; wt.position.y = bench + 0.03 + H * 0.46; rim.position.y = bench + H; ft.position.y = bench + 0.018; c.add(ft, wt, jar, rim); for (let i = 1; i < 12; i++) { const m = K.mesh(new THREE.BoxGeometry(i % 5 ? 0.05 : 0.09, 0.004, 0.002), new THREE.MeshBasicMaterial({ color: 0xf6fafc }), false); m.position.set(0.1, bench + i * H * 0.077, Rr + 0.002); c.add(m); }
+      const f = figureOf(c, O, noun, { kg: v('m') || W / 9.8 }), s = 0.13 / Math.max(f.h, f.L), g = new THREE.Group(); f.o.scale.multiplyScalar(s); f.o.position.y = (-f.h * s) / 2; g.add(f.o); c.add(g); c.live((t) => g.position.set(0, y(t), 0));
+    },
+    forces: (t) => { const p = y(t); return [arrowAt(0, p - 0.07, 0, -1, len(W), only(W, 'N'), { z: 0.26 }), ...(D > 0 ? [arrowAt(P > 0 ? -0.05 : 0, p + 0.07, 0, 1, len(D), `drag ${only(D, 'N')}`, { z: 0.26 })] : []), ...(P > 0 ? [arrowAt(D > 0 ? 0.05 : 0, p + 0.07, 0, 1, len(P), `upthrust ${only(P, 'N')}`, { z: 0.26 })] : []), ...(a > 1e-6 ? [{ ...arrowAt(-0.42, p + 0.1, 0, -1, 0.25, said('a', a, 'm s^-2'), { z: 0.2 }), hue: 'acc' }] : [])]; },
+    marks: () => [],
+  });
+}

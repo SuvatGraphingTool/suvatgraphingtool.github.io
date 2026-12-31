@@ -2562,12 +2562,12 @@ export function buildCourse(c, plan) {
 
   /** Someone under a parachute: flat out in the free fall, then the canopy breaks out over them and they hang from it. */
   function skydiver(b) {
-    const g = group(), fig = c.person(), k = b.vscale || 1, ch = parachute(THREE), body = group(); fig.scale.setScalar(1.76); body.add(fig); body.add(at(rbox(0.2, 0.42, 0.34, 0.06, matt(0x2c4a7c)), -0.17, 1.2, 0)); ch.o.position.y = 1.42; g.add(body, ch.o); g.scale.setScalar(k); c.add(g);
-    const open = b.segs.find((q) => q.kind === 'drive')?.t0 ?? Infinity, down = b.tEnd;
+    const g = group(), fig = c.person(), k = b.vscale || 1, ch = parachute(THREE), body = group(); fig.scale.setScalar(1.76); body.add(fig); { const pk = rbox(0.2, 0.42, 0.34, 0.06, matt(0x2c4a7c)), ch0 = fig.userData.parts?.chest; if (ch0) { pk.scale.setScalar(1 / 1.76); ch0.add(at(pk, -0.105, 0.1, 0)); } else body.add(at(pk, -0.17, 1.2, 0)); } ch.o.position.y = 1.42; g.add(body, ch.o); g.scale.setScalar(k); c.add(g);
+    const open = b.bare ? Infinity : b.segs.find((q) => q.kind === 'drive')?.t0 ?? Infinity, down = b.tEnd;
     c.live((t, done, now) => {
       const p = b.pos(t), u = smooth(0, 0.7, t - open + (open < 1e-6 ? 1 : 0)), landed = t >= down - 1e-6 && p.y < 1; g.position.set(p.x, p.y, p.z);
       ch.o.visible = u > 0.02; ch.o.scale.set(0.12 + 0.88 * u, 0.55 + 0.45 * u, 0.12 + 0.88 * u); ch.o.rotation.z = 0.05 * Math.sin((now || 0) / 900);
-      const flat = open === Infinity || t < open ? smooth(0, 1.1, t - b.t0) : 1 - u; body.rotation.z = -1.25 * flat * (landed ? 0 : 1); body.position.y = 0.5 * flat;   // (falling free: face down, arms and legs out)
+      const flat = open === Infinity || t < open ? smooth(0, 1.1, t - b.t0) : 1 - u; body.rotation.z = -1.25 * flat * (landed ? 0 : 1); body.position.y = 0.5 * flat; body.position.x = b.bare ? -0.85 * flat : 0;   // (falling free: face down, arms and legs out)
       fig.userData.animate?.({ act: 'stand', now, pose: { lean: 0.02, head: 0.1 + 0.5 * flat, sN: lerp(2.75, 1.9, flat), sF: lerp(2.75, 2.2, flat), eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: lerp(0.22, -0.35, flat), hF: lerp(0.05, -0.2, flat), kN: lerp(0.35, 0.7, flat), kF: lerp(0.3, 0.7, flat) } });
     });
   }
