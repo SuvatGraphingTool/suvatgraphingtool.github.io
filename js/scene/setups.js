@@ -282,7 +282,7 @@ function setupOf(words) {
 }
 function madeFrom(words, g0 = null) {
   const text = otherwise(untrapped(words)).trim();
-  if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
+  if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b(?! g\b)|\bshow that\b/i.test(text) || (/\bin terms of g\b/i.test(text) && !/\d ?m ?(?:\/ ?s|s⁻¹|s\^-1)/.test(text))) return null;
   // (g said in the question is g, and no one else's number)
   let g = g0 || 9.8; const rest = text.replace(/\bg\s*(?:=|is|as|to be)\s*(\d+(?:\.\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?2|²)|m\s*s\s*(?:\^?[-−]2|⁻²)|N\s*\/\s*kg)?/i, (m, v) => { g = +v; return ' '; });
   // (6.4 × 10²³ is one number, not two)
