@@ -24,7 +24,7 @@ export const PLACES = {
   stores: side('a', 0, [-6.6, 7.9, 7.4]), quay: side('b', (-120 * Math.PI) / 180, [-6.6, 7.9, 7.4]), farm: side('c', (120 * Math.PI) / 180, [6.6, 7.9, 7.4]),
 };
 /** The pictures a place's materials are made of. (Those the hall has are in its folder; the yard's own are in its.) */
-export const pictures = (P) => { const inHall = new Set(Object.values(HALL).flatMap((l) => [l[0], l[4]])); return [...new Set(Object.values(P.look).flatMap((l) => [l[0], l[4]]).filter(Boolean))].map((n) => [n, `${inHall.has(n) ? 'hall' : 'yard'}/${n}.jpg`]); };
+export const pictures = (P) => { const inHall = new Set(Object.values(HALL).flatMap((l) => [l[0], l[4]])); return [...new Set(Object.values(P.look).flatMap((l) => [l[0], l[4]]).filter(Boolean))].map((n) => [n, `${inHall.has(n) ? 'hall' : 'yard'}/${n}.webp`]); };
 
 /** Turn a standard material into one lit by the kept light alone. */
 function kept(mat, lm, range, mirror) {

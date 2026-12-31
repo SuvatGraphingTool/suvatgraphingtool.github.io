@@ -27,7 +27,10 @@ function stage3() {
 /** Give the stage its 3D (tools/wonder-shot.mjs, which draws it with no browser). */
 export function useStage(s) { three = s; asked = true; }
 /** Is the place still on its way? (The veil an experiment opens behind says so.) */
-export const coming = () => rig.view === '3d' && !failed && asked && (!three || (!!rig.now && !three.has(rig.now)));
+const onWay = () => rig.view === '3d' && !failed && asked && (!three || (!!rig.now && !three.has(rig.now)));
+/* On a slow line nobody is kept at the door: after five seconds the experiment opens flat, and its 3D takes over once it is here. */
+const PATIENCE = 5000; let waitingFor = null, waitingSince = 0;
+export const coming = () => { if (!onWay()) { waitingFor = null; return false; } const id = rig.now || 'stage'; if (waitingFor !== id) { waitingFor = id; waitingSince = now(); } return now() - waitingSince < PATIENCE; };
 export const pending = () => rig.phase === 'armed' || rig.phase === 'auto';
 const busy = () => rig.phase === 'running' || rig.phase === 'auto';
 const inRect = (r, x, y) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -47,7 +50,7 @@ export const hand = {
     rig.last = { x, y }; if (rig.rest && kind !== 'up' && Math.hypot(x - rig.rest.x, y - rig.rest.y) > 14) rig.rest = null;
     const f = ctx.solved?.f; if (!f) return false; const C = f.control;
     if (kind === 'down') {
-      if (inRect(rig.hits.view, x, y)) { rig.view = rig.view === '3d' ? '2d' : '3d'; return 'pointer'; }
+      if (inRect(rig.hits.view, x, y)) { if (rig.flat && three?.has(f.wonder)) { rig.flat = false; return 'pointer'; } rig.view = rig.view === '3d' ? '2d' : '3d'; return 'pointer'; }
       if (inRect(rig.hits.wide, x, y)) { rig.wide = rig.wide === true ? null : true; return 'pointer'; }
       if (inRect(rig.hits.nums, x, y)) { rig.card = !rig.card; return 'pointer'; }
       const c = !busy() && rig.hits.chips.find((q) => inRect(q, x, y));
@@ -105,7 +108,9 @@ export function render(canvas, cam, o) {
   let D = null;
   if (typeof window !== 'undefined' && window.__cam3d) { Object.assign(rig.cam, window.__cam3d.cam || {}); if ('wide' in window.__cam3d) rig.wide = window.__cam3d.wide; }
   rig.now = f.wonder; if (rig.view === '3d' && stage3() && !three.has(f.wonder)) three.ready(f.wonder).then(() => window.dispatchEvent(new Event('resize'))).catch((e) => { failed = true; console.error('wonder3d', e); });
-  if (rig.view === '3d' && three?.has(f.wonder)) { try { D = three.draw({ f, t, now: now(), w: Math.round(w), h: Math.round(h), armed, held: !!rig.drag, done, since, cam: rig.cam, wide: rig.wide, sink: phone && h > 300 ? Math.round(h * 0.09) : 0 }); } catch (e) { console.error('wonder3d', e); three = null; failed = true; } }
+  // (one that set off flat is seen through flat, its ending too: the 3D comes in at the next go, or when it is asked for)
+  const here = !!three?.has(f.wonder); if (pending()) rig.flat = false; else if (rig.phase === 'running' && rig.view === '3d' && !here) rig.flat = true;
+  if (rig.view === '3d' && here && !rig.flat) { try { D = three.draw({ f, t, now: now(), w: Math.round(w), h: Math.round(h), armed, held: !!rig.drag, done, since, cam: rig.cam, wide: rig.wide, sink: phone && h > 300 ? Math.round(h * 0.09) : 0 }); } catch (e) { console.error('wonder3d', e); three = null; failed = true; } }
   let at, inv, dark = true;
   if (D) {
     g.drawImage(D.canvas, 0, 0, w, h);
@@ -148,7 +153,7 @@ export function render(canvas, cam, o) {
     for (const c of rig.hits.chips) { L.reserve(c); lowest = Math.max(lowest, c.y + c.h); }
   }
   // ── 2D or 3D; the whole scene or where the camera likes
-  const cy = phone ? h - 26 : h - 40; rig.hits.view = failed ? null : chip(g, 14, cy, rig.view === '3d' ? '2D' : '3D', false);
+  const cy = phone ? h - 26 : h - 40; rig.hits.view = failed ? null : chip(g, 14, cy, D ? '2D' : rig.view === '3d' && !here ? '3D is loading' : '3D', false);
   rig.hits.wide = D && !phone ? chip(g, rig.hits.view.x + rig.hits.view.w + 8, cy, rig.wide === true ? 'Follow' : 'Wide view', false) : null;
   rig.hits.nums = phone && !telling && rig.hits.view ? chip(g, rig.hits.view.x + rig.hits.view.w + 8, cy, 'Numbers', rig.card) : null;
   for (const r of [rig.hits.view, rig.hits.wide, rig.hits.nums]) if (r) L.reserve(r);

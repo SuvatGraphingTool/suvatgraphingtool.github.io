@@ -11300,6 +11300,7 @@ export default {
   "aimed straight at the monkey": "مصوّبة نحو القرد مباشرة",
   "tap a branch, or drag the monkey · Space throws": "انقر غصنًا، أو اسحب القرد · المسافة ترمي",
   "Setting up…": "نجهّز…",
+  "3D is loading": "العرض ثلاثي الأبعاد قيد التحميل",
   "click to let go · drag to look round": "انقر لتُفلتهما · اسحب لتنظر حولك",
   "tap to let go · drag to look round": "المس لتُفلتهما · اسحب لتنظر حولك",
   "drag the aim up the wall · click to shoot": "اسحب التصويب على الجدار · انقر لترمي",

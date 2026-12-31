@@ -28,7 +28,7 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
   const open = async (p) => readPack(THREE, await unzip(await io.bytes(DIR + p)));
   const aniso = Math.min(8, R.capabilities.getMaxAnisotropy?.() || 1), shots = {};
   const shot = (p, plain = false) => (shots[p] ||= io.picture(DIR + p).then((t) => { t.colorSpace = plain ? THREE.NoColorSpace : THREE.SRGBColorSpace; if (!/outside|sky|chalk|sign|lm\./.test(p)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = plain && /lm\./.test(p) ? 1 : aniso; t.needsUpdate = true; return t; }));
-  const [personPack, oak] = await Promise.all([open('person.pack'), shot('hall/oak.jpg')]);
+  const [personPack, oak] = await Promise.all([open('person.pack'), shot('hall/oak.webp')]);
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a1a10);
   // the light on what moves: the sun, or the skylight overhead (it throws the shadow), a light from behind, a little back from the floor
@@ -71,7 +71,7 @@ export async function make({ renderer: given = null, io = pageIO, half = true, p
   const chalks = {}; K.chalk = (name, x, z, yaw = 0) => { const b = K.prop('board'), g = new THREE.PlaneGeometry(3.0, 1.25), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); const m = new THREE.Mesh(g, std({ map: chalks[name], roughness: 0.92 })); m.receiveShadow = true; m.position.set(0, 1.62, 0.0315); b.add(m); b.position.set(x, 0, z); b.rotation.y = yaw; return b; };
   const wants = (id) => PROPS[id] || [], placeOf = (id) => PLACE[id] || 'hall';
   const has = (id) => wants(id).every((n) => packs[n]) && !!places[placeOf(id)] && (!wants(id).includes('board') || !!chalks[id]);
-  const ready = (id) => (opening[id] ||= Promise.all([goTo(placeOf(id)), ...(wants(id).includes('board') ? [shot(`hall/chalk_${id}.jpg`).then((t) => { chalks[id] = t; })] : []), ...wants(id).filter((n) => !packs[n]).map(async (n) => { packs[n] = await open(`props/${n}.pack`); })]));
+  const ready = (id) => (opening[id] ||= Promise.all([goTo(placeOf(id)), ...(wants(id).includes('board') ? [shot(`hall/chalk_${id}.webp`).then((t) => { chalks[id] = t; })] : []), ...wants(id).filter((n) => !packs[n]).map(async (n) => { packs[n] = await open(`props/${n}.pack`); })]));
   const made = {}; let size = '', last = null;
   const get = (id) => { if (!made[id]) { const s = SCENES[id](K); scene.add(s.group); made[id] = s; } for (const [k, s] of Object.entries(made)) s.group.visible = k === id; return made[id]; };
 
