@@ -470,7 +470,18 @@ function fireButton(g, f, t, D, L) {
   }
 }
 
+/* the whole of a long level run as one line along the foot of the flat view, which itself goes along with what moves:
+   how far it has come (across, so dashed), where each one is now, and the two ends */
+function wholeRun(g, f, t, D, P, ink) {
+  const B = f.bodies.filter((b) => b.pos), xs = B.flatMap((b) => [b.pos(b.t0 || 0).x, b.pos(Math.min(b.tEnd ?? f.tMax, f.tMax)).x, b.pos(f.tMax / 2).x]), lo = Math.min(...xs), hi = Math.max(...xs); if (!(hi > lo)) return;
+  const a = 22, z = D.w - 22, X = (x) => a + ((x - lo) / (hi - lo)) * (z - a), y0 = D.h - 16 - 9 * (B.length - 1);
+  g.save(); g.lineCap = 'round'; B.forEach((b, i) => { const y = y0 + 9 * i, from = X(b.pos(b.t0 || 0).x), now = X(b.pos(clamp(t, 0, f.tMax)).x), end = X(b.pos(Math.min(b.tEnd ?? f.tMax, f.tMax)).x), c = b.second ? P.second : P.disp;
+    g.strokeStyle = withAlpha(ink, 0.32); g.lineWidth = 2; g.beginPath(); g.moveTo(from, y); g.lineTo(end, y); for (const q of [from, end]) { g.moveTo(q, y - 4); g.lineTo(q, y + 4); } g.stroke();
+    g.strokeStyle = c; g.lineWidth = 3; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(from, y); g.lineTo(now, y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = c; g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath(); g.arc(now, y, 5, 0, TAU); g.fill(); g.stroke(); }); g.restore();
+}
 function overlay3(g, f, t, D, P, L, o) {
+  if (D.along) wholeRun(g, f, t, D, P, f.scene.ink?.text || '#ffffff');
   const { flown, done } = o, box = f.scene.box, at = (x, y, z = 0) => D.project(x, y, z), ink = f.scene.ink?.text || '#ffffff', mid = (box.xLo + box.xHi) / 2;
   // (a scene in daylight sets its words dark on a pale halo: white on a golden sky does not read)
   if (f.scene.ink) { const L0 = L; L = { ...L0, add: (text, x, y, q = {}) => L0.add(text, x, y, { halo: f.scene.ink.halo, ...q }) }; }

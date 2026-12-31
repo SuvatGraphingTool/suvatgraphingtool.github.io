@@ -71,7 +71,8 @@ function pulley(f) {
   const box = boxOf(pts, 0.25);
   return like('pulley', tMax, bodies, {
     backdrop: big ? 'field' : 'room', mood: 'evening', room: { x0: box.xLo - 2.5, x1: box.xHi + 2.5 }, box: { ...box, yLo: 0 }, ...(k < 1 ? { ruler: false } : {}),
-    cam: { fit: true, frame: big ? 1.1 : k < 1 ? 1.35 : 1.2, yaw: big ? 10 : 24, pitch: big ? 12 : ['A', 'B'].some((n) => Lo.lines[n].p.flat) ? 15 : 10, fov: 40, lookY: 0.55, lim: 60 },
+    cam: { fit: true, frame: big ? 1.1 : k < 1 ? 1.35 : 1.2, // (one hangs past the end of a wedge or a table: seen from the side it hangs on, or what holds the pulley is in front of it)
+    yaw: (big ? 10 : 24) * (hangs ? Math.sign(['A', 'B'].reduce((x, n) => x + (Lo.lines[n].p.hang ? Lo.lines[n].attach.x : 0), 0)) * -1 || 1 : 1), pitch: big ? 12 : ['A', 'B'].some((n) => Lo.lines[n].p.flat) ? 15 : 10, fov: 40, lookY: 0.55, lim: 60 },
     build(c) {
       const { P: K, THREE } = c, py = oy, R = Lo.r;
       const wheel = K.pulley(R); wheel.o.position.set(0, py, 0); c.add(wheel.o);

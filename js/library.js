@@ -686,7 +686,7 @@ export const LIBRARY = [
     sub: 'two particles, 0.4 kg and 0.2 kg, hang over a smooth pulley, both 0.5 m up — how high does the lighter one go?',
     note: 'A (0.4 kg) and B (0.2 kg) hang on the ends of a light string over a smooth pulley, both 0.5 m above the ground, and are let go. Newton’s second law for each, added: 0.6a = 0.4g − 0.2g, so a = 3.33 m s⁻² (g = 10) and the tension is 2.67 N. A falls 0.5 m to the ground and stops; B, now 1 m up and moving at 1.83 m s⁻¹, rises freely under g another 0.167 m: its greatest height is 1.17 m.',
     params: { mA: 0.4, mB: 0.2, h: 0.5, hUp: 0.5, g: 10 },
-    place: 'Side on: a laboratory, a pulley on a beam, two slotted masses on their hangers',
+    place: 'Side on: a laboratory, a smooth pulley, two masses joined by a string',
     example: { mA: 0.4, mB: 0.2, h: 0.5, hUp: 0.5, g: 10 },
     reader: 'mA and mB are the masses; alphaA, alphaB each particle\'s plane angle in degrees (leave out for one hanging freely, 0 for a horizontal table). mu the coefficient of friction if rough. h is how far the falling particle is above the floor, or tFloor the time it takes to reach it; hUp the rising one\'s starting height above the floor; s a distance moved, for the speed then.',
     parts: [
