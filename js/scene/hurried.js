@@ -56,6 +56,16 @@ const jumps = (s) => s.replace(re(`\\b(jumps|leaps|springs|hops) (${LEN}) (?:hig
   .replace(re(`\\b(hits|strikes) (an?|the) (?:stationary )?(${KG}) ([a-z]+)(?=[ ,.])`), '$1 $2 $4 of mass $3')
   .replace(re(`\\b(hits|strikes) an? (?:stationary )?([a-z]+) of mass (${KG}) (?:which|that|and it) moves off at (${V})`), '$1 a stationary $2 of mass $3. The $2 moves off at $4').replace(/\b(going|moving|travelling) after(?=\s*(?:[?.!]|$))/gi, '$1 afterwards').replace(/(\d)(rpm)\b/gi, '$1 $2');
 
+/** "when t = 0 its velocity is 2 m/s and 5 seconds later it is 12 m/s in the same direction": from the one to the other in the time */
+const atTimes = (s) => { if (/opposite|perpendicular|[ij] ?[+-]|[+-] ?\d*[ij]\b|kg.*kg/i.test(s)) return s; const HAS = '(?:has (?:a )?(?:velocity|speed)(?: of)?|(?:its|the) (?:velocity|speed) is|is (?:moving|travelling)(?: at| with (?:velocity|speed))?(?: of)?|(?:velocity|speed) (?:is|of))', S1 = '(\\d[\\d.]*) ?(?:s\\b|seconds?|secs?)?';
+  return s.replace(re(`\\b(?:when|at) (?:time )?t ?= ?0(?: ?s\\b)?,? (?:[a-z]+ ){0,2}?${HAS} (${V}),? and (?:(?:when|at) (?:time )?t ?= ?${S1}|${S1} (?:later|afterwards)),? (?:[a-z]+ ){0,2}?(?:${HAS}|it is|this is|is) (${V})(?: in the same direction)?`), (m, a, t1, t2, b) => `It speeds up from ${a} to ${b} in ${t1 || t2} seconds`); };
+
+/** something swung down through a height, and what it is like where it hits */
+const swungInto = (s) => (/\b(?:swings?|swung)\b/i.test(s) ? s.replace(re(`\\bswings (?:down )?from rest through (?:a )?(?:vertical )?(?:drop|height|distance) of (${LEN})(?: (?:and|before it|to) (?:hits?|strikes?|hitting) an? [a-z]+)?`), 'swings from rest and falls through a vertical height of $1').replace(/\b(?:when|as|just before|just as) it (?:hits|strikes) (?:the|a) (?:wall|building|house|tower|car|ground|target)\b/gi, 'at the lowest point') : s);
+
+/** what stands high enough to drop from, with its height said after it; a wall said by its height; sideways is horizontally */
+const heights = (s) => s.replace(re(`\\b(drops|dropped|falls|lets go of|knocks|knocked)((?: [a-z]+){0,4}) (?:from|off) (?:the top of )?(an?|the) ((?:[a-z]+ ){0,2}[a-z]+),? (${LEN}) (high|tall)\\b`), (m, does, what, d, w, h, hi) => `${/^knock/i.test(does) && !/m ?\/ ?s/.test(s) ? (/s$/i.test(does) ? 'drops' : 'dropped') : does}${what} ${/m ?\/ ?s/.test(s) ? `from the top of ${d} ${w} ${h} ${hi}` : `from a height of ${h} off ${d} ${w}`}`).replace(re(`\\b(an?|the) (${LEN})[- ]high (wall|table|cliff|desk|shelf|building|roof|bridge|tower|ledge|fence|bench|counter)\\b`), (m, d, h, w) => `${/^an$/i.test(d) ? 'a' : d} ${w} ${h} high`).replace(/\bsideways\b/gi, 'horizontally').replace(re(`\\bgoing (${V}) horizontally`), 'at $1 horizontally').replace(re(`\\bleaves (an?|the) ((?:[a-z]+ )?[a-z]+ ${LEN} high),? horizontally(?= at)`), 'jumps horizontally off $1 $2').replace(/(^|[.?!] |, )what speed does it (hit|land|strike)/gi, '$1at what speed does it $2');
+
 const swings = (s) => s.replace(/\bswing ([\d.]+ ?m) long\b/gi, 'swing of length $1').replace(/\b(?:gets|is) let go(?: of)? from\b/gi, 'is released from').replace(/\bis let go(?: of)? (?=at|when)/gi, 'is released ')
   .replace(re(`\\b((?:swing|rope|pendulum|string)\\b[^]*?\\breleased (?:from|at) (?:an angle of )?${DEG})(?! (?:to|from|with))`), '$1 to the vertical');
 
@@ -88,4 +98,4 @@ const splat = (s) => s.replace(/\b(when|until|till|before|as) (it|he|she|they) (
   .replace(re(`\\b(?:falls|drops|slips|tumbles|rolls|is dropped|is knocked|gets knocked) (?:off|from)(?: the top of)? (an?|the) ([a-z]+(?: [a-z]+)?) (?:(?:that is |which is |at |of )?(?:a )?(?:height (?:of )?)?(${LEN}) ?(?:high|tall|(?:above|off) the (?:ground|floor))?)`), 'falls from a height of $3 off $1 $2')
   .replace(/\bhow fast (?:does|will|did) (it|he|she|the [a-z]+) (?:land|hit(?: the (?:ground|floor))?)\b/gi, 'how fast is $1 going when it hits the ground');
 
-export const hurried = (s) => { const l = lettersAlone(s); return l !== s ? l : [spellRight, shorthand, words, listed, slopes, letSlide, splat, together, stuck, levelOff, toRest, jumps, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s)); };
+export const hurried = (s) => { const l = lettersAlone(s); return l !== s ? l : [spellRight, shorthand, words, listed, slopes, letSlide, splat, together, stuck, levelOff, toRest, jumps, atTimes, swungInto, heights, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s)); };
