@@ -287,7 +287,7 @@ export function compile(S0) {
       const host = byId[s.in], hp = pos[host.id], spot = s.spot || 'window';
       const floor = REAL_SIZE.floor[host.is] ?? REAL_SIZE.floor.default;
       // (carried by something already in the air — a drone 50 m up — it starts where that is; a height near the craft's own is taken as above the ground, a small one as above the craft)
-      const aloft = hp && hp[1] > 1e-9 && ABOARD(host.is) && ((spot !== 'hand' && spot !== 'floor') || hp[1] > 5);   // (dropped by a witch 50 m up, it falls 50 m)
+      const flown = fin(host.start?.air) && host.start.air > 5 && host.moves && !/\b(?:car|bus|coach|train|tram|lorry|truck|van|taxi|bike|bicycle|cyclist|motorbike)\b/i.test(host.is || ''), aloft = hp && hp[1] > 1e-9 && (ABOARD(host.is) || flown) && ((spot !== 'hand' && spot !== 'floor') || hp[1] > 5);   // (dropped by a witch 50 m up, it falls 50 m)
       const h = aloft ? (fin(s.height) ? (s.height >= hp[1] * 0.5 ? s.height - hp[1] : s.height) : 0)
         : spot === 'roof' ? (fin(s.height) ? s.height : REAL_SIZE[host.is]?.height ?? 1.5) : spot === 'hand' || spot === 'floor' ? floor + (fin(s.height) ? s.height : spot === 'hand' ? REAL_SIZE.hand : 0)
         : fin(s.height) ? s.height : (REAL_SIZE.window[host.is] ?? REAL_SIZE.window.default);

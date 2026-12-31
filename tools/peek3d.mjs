@@ -270,7 +270,7 @@ export async function peek(key, at = '0', o = {}) {
 if (after) { world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + t * 1000, cam, wide: null }); seen.length = 0; }
     const D = world.draw({ f: like, t, done, k: w / Math.max(like.scene.box.xHi - like.scene.box.xLo, 1), w, h, now: 1000 + (t + after) * 1000, cam, wide: o.wide ? true : null, side: o.flat ? { w, h } : null });
   // (--flat: the same stage side on, as the 2D panel beside a sketch has it)
-  const shot = o.flat ? seen[0] : seen[seen.length - 1], DD = o.flat ? D.side : D; if (o.flat) shot.scene.fog = null;
+  const shot = o.flat ? seen[0] : seen[seen.length - 1], DD = o.flat ? D.side : D; if (o.flat) { shot.scene.fog = null; shot.scene.traverse((q) => { if (q.userData.flatOnly) q.visible = true; }); }
   shot.cam.updateMatrixWorld(true); shot.scene.updateMatrixWorld(true);
   const col = raster(shot.scene, shot.cam, w * SS, h * SS);
   const bg = png(col, w * SS, h * SS);

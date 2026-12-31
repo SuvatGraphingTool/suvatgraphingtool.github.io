@@ -339,7 +339,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (/broom/i.test(title) && /^(?:witch|wizard|warlock|sorcerer|sorceress)$/i.test(String(noun)) && objectOf('witch')) Object.assign(fam, { family: 'object', sprite: 'none', obj: cleanSpec(objectOf('witch')) });
     // (a bird up in the air has its wings out; a witch up there is on her broom)
     if (up0 && (up0[1] > 2.5 || up1?.[1] > 2.5) && segs[0]?.kind !== 'swing') {
-      const w = String(noun).toLowerCase(), kind = /\b(?:eagle|hawk|falcon|buzzard|vulture|kestrel|osprey|condor|kite bird|owl)$/.test(w) ? 'flying eagle' : /\b(?:sea ?gull|gull|albatross|goose|swan|stork|heron|pelican|dove)$/.test(w) ? 'flying gull' : /\b(?:crow|raven|magpie|rook|blackbird|jackdaw)$/.test(w) ? 'flying crow' : /\b(?:bird|pigeon|robin|sparrow|swallow|parrot|starling)$/.test(w) && !/clay/.test(w) ? 'flying bird' : /\bwitch$/.test(w) ? 'witch' : null;
+      const w = String(noun).toLowerCase(), kind = /\b(?:eagle|hawk|falcon|buzzard|vulture|kestrel|osprey|condor|kite bird|owl|pterodactyl|pterosaur|griffin)$/.test(w) ? 'flying eagle' : /\b(?:sea ?gull|gull|albatross|goose|swan|stork|heron|pelican|dove)$/.test(w) ? 'flying gull' : /\b(?:crow|raven|magpie|rook|blackbird|jackdaw)$/.test(w) ? 'flying crow' : /\b(?:bird|pigeon|robin|sparrow|swallow|parrot|starling)$/.test(w) && !/clay/.test(w) ? 'flying bird' : /\bwitch$/.test(w) ? 'witch' : carriers.has(id) && /^(?:super\w+)$/.test(w) ? 'flying hero' : carriers.has(id) && /^(?:santa|father christmas|santa claus)$/.test(w) ? 'sleigh' : null;
       const o = kind && (carriers.has(id) || segs.some((q) => q.kind === 'drive') || kind !== 'witch') && cleanSpec(objectOf(kind)); if (o) Object.assign(fam, { family: 'object', sprite: 'none', obj: o, bird: kind });
     }
     const read = (t) => at(clamp(t, 0, run.end > 1e-6 ? run.end : tMax)) || at(segs[0]?.t0 ?? 0);
@@ -445,7 +445,8 @@ export function sceneLike(result, { title = '' } = {}) {
   // a plane on the ground for some of it (landing, taking off, taxiing): it is followed along the runway, at its own size;
   // one that stays high (a drop from it) is seen from below, its whole drop in the picture
   const grounded = bodies.find((b) => b.family === 'plane' && b.segs.length && Math.min(...[0, 0.25, 0.5, 0.75, 1].map((u) => b.pos(b.t0 + (b.tEnd - b.t0) * u).y)) < 1.5) || null;
-  const air = !grounded && bodies.some((b) => b.family === 'plane');
+  // (one that goes up hundreds of metres, a rocket or a shell, is seen over the same wide country a plane is)
+  const soars = !grounded && g > 5 && bodies.length === 1 && shapes.every((q) => ['ground', 'water'].includes(q.piece)) && Math.max(...[0.25, 0.5, 0.75, 1].map((u) => bodies[0].pos(run.end * u).y)) > 90, air = !grounded && bodies.some((b) => b.family === 'plane') || soars;
 
   // ── the camera's box: every path, and every piece near them
   const pts = [];
@@ -867,7 +868,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
   // (an ordinary thing out in the open, seen from far off, is drawn larger than life as far as it must be to be seen; in a room it is its own size, near enough)
-  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? (bodies.length === 1 && !b.flight && big < 0.3 && bw > 4 ? 0.13 : 0.075) : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? (/^flying/.test(String(b.bird || '')) ? 0.2 : 0.14) : onSlope(b) ? 0.13 : b.flight ? 0.09 : bodies.length === 1 && (big < 0.7 || spot === 'space') ? 0.15 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : bodies.length === 1 && !b.flight && big < 0.3 && bw > 4 ? 7 : big < 0.12 ? 3.2 : big < 0.23 ? 2.4 : 1.7) : big < 0.02 || (bodies.length === 1 && !b.flight && !onSlope(b) && big < 0.12) ? 40 : b.flight && big < 0.6 && frameH > 45 && shapes.every((q) => ['ground', 'water'].includes(q.piece)) ? 30 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
+  for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? (bodies.length === 1 && !b.flight && big < 0.3 && bw > 4 ? 0.13 : 0.075) : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? (/^flying (?!hero)/.test(String(b.bird || '')) ? 0.2 : 0.14) : onSlope(b) ? 0.13 : b.flight ? 0.09 : bodies.length === 1 && (big < 0.7 || spot === 'space') ? 0.15 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : bodies.length === 1 && !b.flight && big < 0.3 && bw > 4 ? 7 : big < 0.12 ? 3.2 : big < 0.23 ? 2.4 : 1.7) : big < 0.02 || (bodies.length === 1 && !b.flight && !onSlope(b) && big < 0.12) ? 40 : b.flight && big < 0.6 && frameH > 45 && shapes.every((q) => ['ground', 'water'].includes(q.piece)) ? 30 : soars ? 120 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
   // (a block on its own: never under a sixteenth of the picture's height)
   if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * (onSlope(sub) ? 0.065 : 0.05)) / sub.side, 1, onSlope(sub) ? (indoor ? 1.5 : 3) : 1.8);   /* (big enough to read, never a crate wider than the slope's own track) */ sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
@@ -1011,7 +1012,7 @@ export function sceneLike(result, { title = '' } = {}) {
       // (from the air the fields melt into the haze well before their edge: height is read by how far off the land fades)
       // (and along a runway the air is clear: from the approach, 50 m up, the threshold, its lights and the PAPI are plain,
       // and the far end is still there)
-      fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: farthest * 1.6 + 40, far: Math.max(farthest * 14, 900) },
+      fog: soars ? { near: farthest * 1.15, far: Math.max(farthest * 5, 900) } : air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: farthest * 1.6 + 40, far: Math.max(farthest * 14, 900) },
       arrows: { max: 0.16, label: true }, ...(forces ? { forces } : {}),
       ink: spot === 'space' ? { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } : { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
       follow: [subject],
