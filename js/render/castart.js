@@ -16,6 +16,7 @@ import { palette } from './util.js';
 import { objectOf } from '../scene/objects.js';
 import { WHO } from '../scene/sizes.js';
 import { castFor } from '../scene/cast.js';
+import { hungByTwo } from './stages-more3d.js';
 
 const VEHICLE = { car: [4.4, 1.45], taxi: [4.4, 1.45], jeep: [4.4, 1.6], van: [4.9, 2.3], ambulance: [4.9, 2.3], minibus: [4.9, 2.3], lorry: [7, 3.2], truck: [7, 3.2], bus: [7, 3.2], coach: [7, 3.2], motorbike: [2.1, 1.2], motorcycle: [2.1, 1.2], scooter: [2.1, 1.2], monkey: [0.6, 0.9], boat: [8, 2.2], trailer: [3.2, 1.35] };
 /** the ones the flat road figures draw */
@@ -52,9 +53,15 @@ export function flat(g, n, x, y, w, h, { flip = false, spin = 0, kg = null, hung
 }
 /** the same for a stage that is already a solid one (js/render/sketch3d.js): named or not */
 export const castPlain = (words, masses) => ({ names: castFor(words, masses, can) || {}, words: String(words || '').toLowerCase(), sizeOf, figure, meet, turned });
+/** a named thing on two strings, for the kit that balances them: the sketch's own stage (js/render/stages-more3d.js),
+ *  given the kit's numbers; its angles are to the horizontal, the stage's to the vertical */
+const hung = (f, who, { like, mover }) => {
+  const Q = { theta1: 90 - f.a1, theta2: 90 - f.a2, T1: f.T1, T2: f.T2, W: f.W, g: f.g || 9.8, m: f.W / (f.g || 9.8) }, arrowAt = (x, y, dx, dy, len, label, o = {}) => ({ x, y, z: o.z || 0, dx: dx * len, dy: dy * len, dz: 0, label, hue: o.hue });
+  return hungByTwo({ words: who.words, things: [], v: (s) => Q[s], like, mover, arrowAt, castPlain: () => who, figureOf, makeObjects });
+};
 /** the cast of a question for a kit: names by body with the art to draw them, or null when it names nothing it could draw */
 export async function castArt(words, masses) {
   const names = castFor(words, masses, can); if (!names) return null;
   if (Object.values(names).some((n) => creatureOf(n))) await prepare();
-  return { names, words: String(words || '').toLowerCase(), sizeOf, figure, flat, hoist, meet, onRails, turned };
+  return { names, words: String(words || '').toLowerCase(), sizeOf, figure, flat, hoist, meet, hung, onRails, turned };
 }

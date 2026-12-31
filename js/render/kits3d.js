@@ -478,6 +478,8 @@ function statics(f) {
       },
     });
   }
+  // (a chandelier from its ceiling, boots off a wire: drawn as what they are)
+  const who = castNow(); if (who?.names?.A && who.hung && !f.pulleys) { const L = who.hung(f, who, { like, mover }); if (L) return L; }
   // strings: a beam overhead, two strings down to a knot, the weight hanging from it
   const tMax = f.tMax, K0 = { x: 0, y: 1.55 }, top = 2.25, a1 = f.a1 * RAD, a2 = f.a2 * RAD;
   const end = (a, side) => (a < 1e-3 ? { x: side * 0.95, y: K0.y } : { x: K0.x + side * Math.cos(a) * ((top - K0.y) / Math.sin(a)), y: top });
