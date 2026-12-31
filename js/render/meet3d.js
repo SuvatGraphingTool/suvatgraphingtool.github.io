@@ -23,7 +23,7 @@ export function meet(f, who, { like, mover, space: space0 = false }) {
   const other = (n) => q[n === 'A' ? 'B' : 'A'], thrown = !f.apart && !f.shot ? ids.find((n) => WHO.test(other(n).noun || '') && m[n] < m[n === 'A' ? 'B' : 'A'] / 4 && (!q[n].noun ? /\bball\b/.test(W) : /\bball$/.test(q[n].noun))) : null, kept = !!thrown && /\bcatch\w*|\bcaught\b|holds?\b/.test(W); if (thrown && !q[thrown].noun) { q[thrown].noun = 'ball'; q[thrown].L = q[thrown].h = 0.26; }
   // (which is behind: the one that catches the other up)
   const side = !f.apart && !f.shot && v.B(0) > v.A(0) + 1e-9 ? -1 : 1;
-  const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|(?<!roller ?)skat(?!eboard|e ?park)\w*(?![^.]*\broller)|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), small = big < 0.62;
+  const big = Math.max(...ids.flatMap((n) => [q[n].L, q[n].h])), ice = /\b(ice|icy|frozen|(?<!roller ?)skat(?!eboard|e ?park)\w*(?![^.]*\broller)|curling|puck|penguin|polar bear|snow\w*)\b/.test(W), road = !ice && ids.some((n) => ROAD.test(q[n].noun || '')), lane = !space && !ice && ids.some((n) => /\b(?:bowling (?:ball|pin)|skittle)\b/.test(q[n].noun || '')), small = big < 0.62 && !lane;
   // (a run is as long as the engine's own numbers make it; shown whole where that is a few of their lengths, else shortened)
   const T = Array.from({ length: 81 }, (_, i) => (tMax * i) / 80), all = ids.flatMap((n) => T.map((t) => x0[n](t))), D = Math.max(...all) - Math.min(...all), k = Math.min(1, (small ? 7 : road ? 5.5 : 6.5) * Math.max(big, 0.12) / Math.max(f.shot ? 6 * Math.max(...T.map((t) => Math.abs(f.xA(t)))) : D, 1e-6)), top = small ? 0.92 : 0;
   // (what is fired starts inside what fires it, and is soon out of the picture)
@@ -35,12 +35,17 @@ export function meet(f, who, { like, mover, space: space0 = false }) {
   const say = (n, w, t) => { const s = Math.sign(w), len = long * (0.25 + (0.75 * Math.abs(w)) / fast); return { x: f.shot ? Math.min(x[n](t), far * 0.55) : x[n](t), y: top + yOf(n) + q[n].h * (yOf(n) ? 1.6 : 0.5), z: Math.min(0.6, q[n].h * 0.3), dx: s * len, dy: 0, label: T_`${num(Number(Math.abs(w).toPrecision(3)), 6, { trim: true })} [m s^-1]`, hue: 'vel' }; };
   const box = { xLo: lo - pad, xHi: hi + pad, yLo: top ? top - 0.1 : 0, yHi: top + Math.max(q.A.h, q.B.h) * 1.3 + (small ? 0.12 : 0.5) };
   return like('collision', tMax, bodies, {
-    backdrop: space ? 'hill' : small ? 'room' : 'field', mood: space ? 'moon' : 'day', ruler: false, ink: space ? { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } : { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' }, box, ...(small && !space ? { room: { x0: lo - 2.2, x1: hi + 2.2 } } : {}),
+    backdrop: space ? 'hill' : small || lane ? 'room' : 'field', mood: space ? 'moon' : 'day', ruler: false, ink: space ? { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } : { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' }, box, ...((small || lane) && !space ? { room: { x0: lo - 2.2, x1: hi + 2.2 } } : {}),
     cam: { fit: true, frame: 1.16, yaw: 18, pitch: 9, fov: 40, lookY: 0.5, lim: 70 },
     build(c) {
       const { P: K, THREE } = c, mid = (lo + hi) / 2, wide = hi - lo;
       if (space) { const st = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), 380), M0 = new THREE.Matrix4(), rn = K.rng(23); for (let i = 0; i < 380; i++) { const s = 0.03 + 0.05 * rn(); M0.makeScale(s, s, s); M0.setPosition(mid + (rn() - 0.5) * 110, (rn() - 0.4) * 64, -34 - rn() * 14); st.setMatrixAt(i, M0); } const e = K.mesh(new THREE.SphereGeometry(11, 64, 44), K.matt(0x4a90c4, { roughness: 0.9 }), false); e.position.set(mid + 20, -14, -46); c.add(st, e); }
-      else if (small) c.add(K.bench(lo - 0.7, hi + 0.7, top, 0.8));
+      else if (lane) {
+        // a bowling lane: maple boards the length of it, a gutter each side, the arrows, the pins still standing at the end
+        const x0 = lo - 1.6, x1 = hi + 1.9, w = x1 - x0, cx = (x0 + x1) / 2, maple = K.matt(0xd9a764, { roughness: 0.25 }), dark = K.matt(0xb98548, { roughness: 0.3 }), gut = K.matt(0x3a3f46, { roughness: 0.5 }); const bed = K.mesh(new THREE.PlaneGeometry(w, 1.06).rotateX(-Math.PI / 2), maple, false); bed.position.set(cx, 0.012, 0); bed.receiveShadow = true; c.add(bed);
+        for (let i = 1; i < 14; i++) { const l = K.mesh(new THREE.PlaneGeometry(w, 0.006).rotateX(-Math.PI / 2), dark, false); l.position.set(cx, 0.014, -0.53 + i * 0.0757); c.add(l); } for (const s of [-1, 1]) { const g = K.mesh(new THREE.PlaneGeometry(w, 0.22).rotateX(-Math.PI / 2), gut, false), e = K.rounded(w, 0.05, 0.05, 0.015, dark); g.position.set(cx, 0.011, s * 0.64); e.position.set(cx, 0.025, s * 0.775); c.add(g, e); }
+        for (let i = -3; i <= 3; i++) { const a = K.mesh(new THREE.ConeGeometry(0.03, 0.12, 3), dark, false); a.rotation.z = -Math.PI / 2; a.scale.z = 0.05; a.rotation.order = 'ZXY'; a.position.set(x0 + 0.5 + 0.1 * (3 - Math.abs(i)), 0.016, i * 0.15); c.add(a); }
+      } else if (small) c.add(K.bench(lo - 0.7, hi + 0.7, top, 0.8));
       else {
         c.add(K.country(mid, Math.max(24, wide * 1.6), { back: ice ? 18 + big * 2 : 15, trees: 30, seed: 9 }));
         if (road) c.add(K.road(mid - 200, mid + 200, 10));
