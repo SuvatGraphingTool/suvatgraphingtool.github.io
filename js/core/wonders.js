@@ -433,7 +433,7 @@ function flip(k) {
    Four things let go together at the top of a slope, rolling without slipping. Each one's energy is shared between
    going along and going round, in a proportion that its shape settles alone: mass and size both cancel. */
 const RACE = { L: 3.6, run: 0.75, lanes: [
-  { key: 'marble', name: 'Marble', R: 0.03, kg: 0.28, k: 0.4 }, { key: 'ball', name: 'Bowling ball', R: 0.108, kg: 5.4, k: 0.4 },
+  { key: 'marble', name: 'Marble', R: 0.04, kg: 0.67, k: 0.4 }, { key: 'ball', name: 'Bowling ball', R: 0.108, kg: 5.4, k: 0.4 },
   { key: 'log', name: 'Solid roller', R: 0.09, kg: 3, k: 0.5 }, { key: 'hoop', name: 'Steel hoop', R: 0.16, kg: 1.6, k: 1 }] };
 function race(k) {
   const g = have(k.g) ? k.g : 9.81, th = pick(k.th, 10), { L, run } = RACE;
@@ -453,7 +453,7 @@ function race(k) {
       { t: tMax, h: 'A dead heat', say: `The marble and the bowling ball cross the line together, after ${M`${num(ball.T, 2)} [s]`}. Twice the mass is pulled twice as hard and is twice as hard to move, and the size cancels in the same way.`, eq: M`a = (g sin theta)/(1 + 2/5) = ${num(ball.a, 2)} [m s^-2]` },
     ],
     work: [{ f: M`mgh = 1/2 mv^2 + 1/2 I omega^2`, s: M`I = kmr^2, omega = v/r`, r: M`a = (g sin theta)/(1 + k)` }, { f: M`T = sqrt(2L/a)`, s: M`sqrt(2 × ${n(L, 1)}/${num(ball.a, 2)})`, r: M`${num(ball.T, 2)} [s]` }] });
-  Object.assign(res.f, { wonder: 'race', L, run, lanes, wait, clock, gate: (t) => clamp((t - 0.12) / (wait - 0.12), 0, 1),
+  Object.assign(res.f, { wonder: 'race', L, run, lanes, wait, clock, gate: (t) => clamp(t / wait, 0, 1),
     graph: { s: [{ label: 'Bowling ball', fn: ball.s }, { label: 'Hoop', fn: hoop.s }], v: [{ label: 'Bowling ball', fn: ball.u }, { label: 'Hoop', fn: hoop.u }], a: [{ label: 'Bowling ball', fn: (t) => (t > wait && t < wait + ball.T ? ball.a : 0) }, { label: 'Hoop', fn: (t) => (t > wait && t < wait + hoop.T ? hoop.a : 0) }] }, graphNames: ['Distance–time', 'Speed–time', 'Acceleration–time'],
     control: { key: 'th', letGo: true, r: 0.10, hint: 'tilt the ramp', at: () => ({ x: -L * Math.cos(th * RAD), y: 0.12 + L * Math.sin(th * RAD), z: 0 }), drag: (x, q) => clamp(Math.round(Math.asin(clamp((q - 0.12) / L, 0.02, 0.9)) / RAD * 2) / 2, 4, 20), say: (z) => `Tilted ${num(z.th, 1)}°` } });
   return res;
@@ -463,7 +463,7 @@ function race(k) {
    Two pine blocks lie over two air guns. Each gun puts the same slug into its block, and the slug stays in. The push upwards is
    the same whether or not it is in line with the middle, so they rise alike; off the middle it also has a moment, so that
    block turns. (Past BLOCK.off the far end would go down into the shelf as it lifted: the engine stops short of that.) */
-const BLOCK = { M: 1.2, m: 0.04, u: 130, w: 0.24, h: 0.12, off: 5, shelf: 0.90, X: [-0.62, 0.22], fire: 0.6, slow: 5 };
+const BLOCK = { M: 1.2, m: 0.04, u: 130, w: 0.24, h: 0.12, off: 5, shelf: 0.90, X: [-0.62, 0.22], fire: 0.3, slow: 5 };
 function block(k) {
   const g = have(k.g) ? k.g : 9.81, cm = pick(k.d, 5), { M: Mb, m: mu, u, w, h, off, shelf, X, fire, slow } = BLOCK, d = cm / 100;
   if (!(g > 0)) return fail('With no gravity they never stop rising: give a value for g.');

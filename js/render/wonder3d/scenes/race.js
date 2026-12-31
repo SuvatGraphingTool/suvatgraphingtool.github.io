@@ -22,7 +22,7 @@ export function race(K) {
     tilt.rotation.z = -th; for (const L of legs) { const [x, y] = [L.s * c, LIFT - L.s * s - 0.085 * c]; for (const [q, z, k] of L.L) span(q, [x + k * 0.20 * Math.max(0.5, y), 0, z * 1.05], [x, y, z]); L.bar.position.set(x + 0.10, y * 0.45, 0); L.bar.visible = y > 0.25; }
     for (const b of f.lanes) { const g = set[b.key], d = b.s(go), p = on(d, b.R); g.position.set(p[0], p[1], lane[b.key]); g.scale.setScalar(b.R); g.rotation.z = -d / b.R - (d <= f.L ? th : th * 0); }
     // the gate stands just below the biggest of them, and swings up out of the way
-    const open = f.gate(go), G = f.L + 0.02 - 0.19; void G; gate.position.set(-(f.L - 0.185), 0.255, 0); gate.rotation.z = 1.9 * smooth(open);
+    const open = f.gate(go), G = f.L + 0.02 - 0.19; void G; gate.position.set(-(f.L - 0.185), 0.255, 0); gate.rotation.z = 2.75 * smooth(open);
     const bar = new THREE.Vector3(-0.0, 0, 0); void bar; const top2 = on(0.185), hold = [top2[0] + 0.255 * s, top2[1] + 0.255 * c]; top = { x: on(-0.10)[0], y: on(-0.10)[1] + 0.02, z: 0.78 }, top.x += 0.12;
     // whoever lifts it stands behind the top of the ramp, both hands on its bar; then looks down after them
     const away = smooth(go, f.wait + 1.25, f.wait + 1.95), lead = f.lanes[1], q = on(Math.min(lead.s(go), f.L + 0.6), 0.1), px = hold[0] - 0.02, crouch = Math.max(0, 0.86 - hold[1]) * 0.55;

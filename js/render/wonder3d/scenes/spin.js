@@ -50,7 +50,7 @@ export function spin(K) {
     });
     who.pose({ at: [0, TOP, 0], yaw: a, now: o.now, hand, look: w3(0, 1.60, 3), hips: { y: -0.012 - 0.02 * inn }, lean: 0.02 * inn, feet: { L: [0.10, 0, 0, 0.16], R: [-0.10, 0, 0, -0.16] } });
   }
-  const camera = (f, t, o) => (o.wide === true ? { pos: [2.9, 2.1, 6.4], at: [0, 1.35, 0], fov: 38, reach: 2.4 } : { pos: [1.35, 1.80, 4.45], at: [0.10, 1.13, 0], fov: 35, reach: 2.0 });
+  const camera = (f, t, o) => (o.wide === true ? { pos: [2.9, 2.1, 6.4], at: [0, 1.35, 0], fov: 38, reach: 2.4 } : { pos: [1.05, 2.32, 4.40], at: [0.10, 1.13, 0], fov: 35, reach: 2.0 });
   /** Where a hand is now, for the ring the student takes hold of: whichever is nearer the camera. */
   const grip = () => { const q = bells.L.position, p = bells.R.position; return q.x * 0.5 + q.z > p.x * 0.5 + p.z ? q : p; };
   // (a hand is dragged on the level plane it goes round in)

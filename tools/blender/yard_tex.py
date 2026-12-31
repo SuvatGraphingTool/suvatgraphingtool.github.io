@@ -75,7 +75,7 @@ def c_spin(d):
         ring(d, cx, 300, r, w=4, c=150); ring(d, cx, 300, 26); line(d, cx - r, 300, cx + r, 300)
         for s in (-1, 1): ring(d, cx + s * r, 300, 20)
         for i in range(n): d.arc(P(cx - r - 40 - 20 * i, 300 - r - 40 - 20 * i, cx + r + 40 + 20 * i, 300 + r + 40 + 20 * i), 200, 330, fill=225, width=10)
-    d.text(P(900, 120), 'I ω  =  I ω', font=f(104), fill=240); d.text(P(900, 300), 'in: small I, big ω', font=f(66), fill=210)
+    d.text(P(900, 120), 'I₁ω₁  =  I₂ω₂', font=f(100), fill=240); d.text(P(900, 300), 'in: small I, big ω', font=f(66), fill=210)
 def c_egg(d):
     line(d, 90, 70, 90, 520); line(d, 90, 520, 760, 520); d.text(P(40, 60), 'F', font=f(60), fill=220); d.text(P(720, 535), 't', font=f(60), fill=220); line(d, 130, 520, 142, 90, 166, 90, 178, 520, w=6); d.rectangle(P(260, 430, 700, 518), outline=230, width=11); d.text(P(200, 180), 'same area', font=f(58), fill=190); d.text(P(870, 150), 'F t  =  m v', font=f(104), fill=240); d.text(P(870, 330), 'longer t, smaller F', font=f(64), fill=210)
 def c_walk(d):
