@@ -21,6 +21,7 @@ import { TRAPS } from './setups-traps.js';
 import { PASSING } from './setups-passing.js';
 import { CLASSIC } from './setups-classic.js';
 import { refuses } from './traps.js';
+import { ASKED, ontoHead, levelHeight, widestGap, dropMeetsThrow } from './setups-asked.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
@@ -89,7 +90,7 @@ export const MORE = {
     E('u + At_1 + (1/2)B t_1^2 = 0', ['u', 'A', 'B', 't1'], (q) => q.u + q.A * q.t1 + (q.B * q.t1 ** 2) / 2, 'at rest', { t1: (q) => cubic(q.u, q.A, q.B / 2, 0).slice(0, 1) }), E('u + At_2 + (1/2)B t_2^2 = 0', ['u', 'A', 'B', 't2'], (q) => q.u + q.A * q.t2 + (q.B * q.t2 ** 2) / 2, 'at rest again', { t2: (q) => cubic(q.u, q.A, q.B / 2, 0).slice(-1) })],
   has: /\bt\b|\dt/, not: /\bmass\b|\bforce\b|\bkg\b|\bi\b|\bj\b|\btwo particles\b|\bshow\b/, read: ({ raw, take }) => {
     const p = polyOf(raw); if (!p || !/[vxsr]/.test(p.sym)) return null; const c = p.c, k = p.sym === 'v' ? (c[3] || c[4] ? null : { u: c[0], A: c[1], B: 2 * c[2] }) : c[4] ? null : { u: c[1], A: 2 * c[2], B: 6 * c[3] }, t = p.rest.toLowerCase(), ask = t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|when|how|determine|work out)\b/)));
-    const then = /\baccelerat\w+[^.]*?(?:\bt\s*=\s*([\d.]+)|\bafter ([\d.]+) ?s\b)/.exec(ask), tA = then && +(then[1] || then[2]).replace(/\.$/, ''); if (!k || !/\bat rest\b|stationary|changes direction/.test(ask) || (/accelerat/.test(ask) && !fin(tA)) || /first|distance|displacement|total/.test(ask)) return null; const at = cubic(k.u, k.A, k.B / 2, 0).filter((x) => x > 1e-9); if (at.length !== 2) return null;
+    const then = /\baccelerat\w+[^.]*?(?:\bt\s*=\s*([\d.]+)|\bafter ([\d.]+) ?s\b)/.exec(ask), tA = then && +(then[1] || then[2]).replace(/\.$/, ''); if (!k || !/\bat rest\b|stationary|changes direction/.test(ask) || (/accelerat/.test(ask) && !fin(tA)) || /first|distance|displacement|total/.test(ask)) return null; const all = cubic(k.u, k.A, k.B / 2, 0), at = /\btimes\b|\bvalues\b/.test(ask) && !/again|next/.test(ask) ? all.filter((x) => x > -1e-9) : all.filter((x) => x > 1e-9); if (at.length !== 2) return null;
     return { q: take(p.rest.replace(/\bt\s*=\s*0\b/g, ' at the start ').replace(fin(tA) ? /(\baccelerat\w+[^.]*?)(?:\bt\s*=\s*[\d.]+\d|\bt\s*=\s*\d|\bafter [\d.]+ ?s\b)/i : /$^/, '$1then')), given: fin(tA) ? { ...k, t: tA } : k, asks: ['t1', 't2', ...(fin(tA) ? ['a'] : [])], things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity')], motion: [] }; } },
 
   varying: { what: 'motion in a line with an acceleration that changes with time, a = A + B t + C t²: velocity v and displacement s at time t, from u at t = 0', letters: { A: ['m s^-2', 'acceleration at the start'], B: ['m s^-3', 'how the acceleration changes each second'], C: ['m s^-4', 'its change in t²'], u: ['m s^-1', 'velocity at the start'], t: ['s', 'time'], a: ['m s^-2', 'acceleration'], v: ['m s^-1', 'velocity'], s: ['m', 'displacement'] }, eqs: [
@@ -235,7 +236,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT, ...TRAPS, ...PASSING, ...CLASSIC,
+  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT, ...TRAPS, ...PASSING, ...CLASSIC, ...ASKED,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -277,7 +278,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [ontoHead, levelHeight, (r0, tk) => widestGap(r0, tk, g), dropMeetsThrow, raceFrom, legsFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, overGap, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || refuses(S.not, t)) continue;

@@ -426,8 +426,8 @@ export function compile(S0) {
       // (off the lip of a ramp, with no angle of its own: the way the ramp points)
       const [base, point] = String(t.start?.at || '').split('.'), lip = point === 'lip' && launch.angle == null && !launch.dir && !launch.by && !launch.thrown && !fin(t.start?.air) && !(t.start?.height > 0) ? shapes.find((q) => q.id === base) : null;
       vel[t.id] = throwVector(launch.speed ?? 0, lip && fin(lip.angle) ? lip.angle : launch.angle, launch.dir || 'forward', 1);
-    } else if ((pos[t.id]?.[1] ?? 0) > 1e-9 && !(STANDS.test(String(t.is || t.id)) && restsOn(pos[t.id]))) steps = [{ kind: 'fly' }];
-    // (a car parked on a cliff top, a crane, a person standing there — given no motion — stays where it is: steps none, at rest)
+    } else if ((pos[t.id]?.[1] ?? 0) > 1e-9 && !(STANDS.test(String(t.is || t.id)) && restsOn(pos[t.id]) && !(S.asks || []).concat(S.given || []).some((a) => a && a.at === 'lands' && (a.thing === t.id || (a.thing == null && S.things.length === 1))))) steps = [{ kind: 'fly' }];
+    // (a car parked on a cliff top, a crane, a person standing there — given no motion — stays where it is: steps none, at rest; one asked about as it lands has stepped off)
     // bounces: off whatever it lands on, e from the thing or the course, as many times as asked (3 if only e is given)
     const eB = fin(t.e) ? t.e : S.course.map((p) => p.e).find(fin);
     const nB = eB === 0 ? 0 : fin(t.bounces) ? t.bounces : fin(eB) && steps.at(-1)?.kind === 'fly' ? 3 : 0;   // (e = 0: it lands, and that is that)
@@ -493,6 +493,11 @@ function eventFor(run, thing, at, n = 1) {
   const kinds = { lands: ['lands'], land: ['lands'], landing: ['lands'], hits: ['lands', 'collides'], top: ['top', 'turn', 'stops'], highest: ['top', 'turn', 'stops'], release: ['released'], bottom: ['bottom', 'end'], end: ['end'], compressed: ['compressed'], stops: ['stops'], collision: ['collides', 'bounces', 'lands'], collides: ['collides', 'bounces'], hit: ['collides', 'bounces', 'lands'], impact: ['collides', 'bounces', 'lands'], turn: ['turn'], bounce: ['bounces'], bounces: ['bounces'], rebound: ['bounces', 'leaves'], leaves: ['leaves', 'released'], rest: ['stops'], 'comes to rest': ['stops'], stop: ['stops'], 'lifts off': ['lifts off'], 'lift off': ['lifts off'], liftoff: ['lifts off'], 'take off': ['lifts off'], takeoff: ['lifts off'], 'takes off': ['lifts off'], 'leaves the ground': ['lifts off'], touchdown: ['lands'], 'touches down': ['lands'] };
   const want = kinds[at] || [at];
   return evs.filter((e) => want.includes(e.kind) || want.includes(e.was))[Math.max(0, (fin(n) ? n : 1) - 1)] || null;
+}
+
+/** the top of a flight that nothing marks: where it stops rising (its speed there is what it goes along at) */
+function topOf(run, thing, start) {
+  const b = run.bodies[thing]; if (!(start?.v?.[1] > 1e-9)) return null; const t = firstCross((x) => b.at(x)?.v?.[1] ?? null, start.t, horizon(run)); if (t == null) return null; const q = b.at(t); return { t, p: q.p, v: [q.v[0], 0, ...q.v.slice(2)], kind: 'top' };
 }
 
 /** a point of the course named as the moment ("at the ramp's lip", "ramp.top", "the cliff edge"): when it first passes over it */
@@ -646,7 +651,7 @@ export function answer(S, run, compiled) {
       : at && typeof at === 'object' && fin(at.height) ? atHeight(run, thing, at.height < 0 || at.from === 'start' ? start.p[1] + at.height : at.height, at.dir, start.t)
       : at === 'driven' ? run.events.find((e) => e.body === thing) || null   // (as the engine's own stage ends, before it is let go)
       : at === 'end' ? run.events.filter((e) => e.body === thing).at(-1) || null
-      : eventFor(run, thing, at, a.n) || passes(run, thing, at, compiled, start.t);
+      : eventFor(run, thing, at, a.n) || passes(run, thing, at, compiled, start.t) || (/^(?:top|highest)$/.test(at) ? topOf(run, thing, start) : null);
     if (E?.kind === 'meets' && fin(E.t) && E.t > (run.end || 0) && E.t < 1e7) run.end = E.t;   // (played as far as the moment asked about)
     if (E?.miss != null) { out.push({ ask: a, ok: true, value: null, why: `they never meet: when level they are ${num3(E.miss)} m apart`, miss: E.miss, t: E.t }); continue; }
     // (a height asked at a moment that never comes is not the greatest height)
@@ -1191,5 +1196,8 @@ export function solve(S0) {
   // "what speed does it need", when its launch speed was the unknown: the speed it is launched at, not the one it lands with
   const unknownOf = (id, k) => qs.some((p) => p === `things.${S.things.findIndex((t) => t.id === id)}.launch.${k}`);
   const T2 = { ...T, asks: (T.asks || []).map((a) => (!a.at && (a.q === 'speed' || a.q === 'angle') && unknownOf(a.thing || S.things?.[0]?.id, a.q) ? { ...a, at: 'start' } : a)) };
-  return { ok: true, answers: [...answer(T2, r.run, r.compiled), ...found], run: r.run, compiled: r.compiled, assumed: r.compiled.assumed, fills: r.compiled.fills || [], solved, scene: T };
+  const said = answer(T2, r.run, r.compiled);
+  // (asked about a moment part way, and nothing after it: played as far as that moment)
+  if (S.playTo === 'asked' && said.length && said.every((a) => a.ok && fin(a.t) && a.t > 1e-6)) r.run.end = Math.max(...said.map((a) => a.t));
+  return { ok: true, answers: [...said, ...found], run: r.run, compiled: r.compiled, assumed: r.compiled.assumed, fills: r.compiled.fills || [], solved, scene: T };
 }
