@@ -142,6 +142,10 @@ export const SIXTH = {
     box(0.14, 0.34, 2.3, 2.47, 1.04, 0, 'paint', '#b8322c', { mirror: 'x' }), ...[1, -1].flatMap((d) => [cyl(0.07, 0.22, d * 2.62, 1.04, 0.86, 'iron', undefined, { ...ALONG, ...Z }), cyl(0.2, 0.05, d * 2.76, 1.04, 0.86, 'steel', undefined, { ...ALONG, ...Z })]),
   ] },
   // a lump of rock you could throw; a narrow boat for a canal, in metres
+  van: { size: [4.9, 2.3, 1.95], parts: [
+  { s: 'slab', p: [[-2.4, 0.42], [2.35, 0.42], [2.42, 0.95], [1.95, 1.2], [1.35, 2.12], [1.1, 2.26], [-2.3, 2.26], [-2.42, 2.1]], w: 1.9, m: 'paint', c: '#e9e6dd' }, { s: 'slab', p: [[1.02, 1.25], [1.78, 1.25], [1.3, 2.0], [1.02, 2.06]], w: 1.93, m: 'screen', c: '#1f2b36' }, { s: 'box', d: [0.03, 0.98, 1.62], b: 0.01, at: [1.68, 1.66, 0], rot: [0, 0, 32.5], m: 'screen', c: '#1f2b36' },
+  { s: 'box', d: [0.02, 1.5, 1.93], b: 0.005, at: [0.55, 1.3, 0], m: 'iron' }, { s: 'box', d: [0.14, 0.2, 1.94], b: 0.04, at: [2.42, 0.55, 0], m: 'black' }, { s: 'box', d: [0.12, 0.2, 1.94], b: 0.04, at: [-2.42, 0.55, 0], m: 'black' }, { s: 'ball', d: [0.12, 0.2, 0.32], at: [2.38, 0.9, 0.7], m: 'china', mirror: 'z' }, { s: 'box', d: [0.04, 0.4, 0.12], b: 0.01, at: [-2.42, 1.1, 0.85], m: 'gloss', c: '#c8202c', mirror: 'z' }, { s: 'box', d: [0.16, 0.03, 0.04], at: [0.75, 1.15, 0.97], m: 'steel', mirror: 'z' },
+  ...[1.5, -1.5].flatMap((x) => [{ s: 'cyl', r: 0.34, h: 0.24, at: [x, 0.34, 0.86], rot: [90, 0, 0], m: 'rubber', mirror: 'z' }, { s: 'cyl', r: 0.19, h: 0.26, at: [x, 0.34, 0.86], rot: [90, 0, 0], m: 'steel', mirror: 'z' }])] },
   rock: up([ball(0.3, 0.2, 0.24, 0, 0.1, 0, 'stone', '#8a857c'), ball(0.2, 0.18, 0.2, 0.07, 0.13, 0.03, 'stone', '#98938a'), ball(0.18, 0.14, 0.2, -0.08, 0.09, -0.03, 'stone', '#7d7870')]),
   barge: { size: [7.6, 1.7, 1.9], parts: [
     slab([[-3.7, 0.1], [3.1, 0.1], [3.8, 0.75], [3.8, 0.86], [-3.8, 0.8], [-3.8, 0.5]], 1.9, 0, 0, 0, 'paint', '#1f3d5c'), box(7.5, 0.07, 1.96, 0, 0.8, 0, 'paint', '#c8322c'), box(4.4, 0.75, 1.5, -0.9, 1.18, 0, 'paint', '#2f6b4a'), box(4.6, 0.07, 1.62, -0.9, 1.58, 0, 'paint', '#e8dfc6'),
@@ -150,6 +154,8 @@ export const SIXTH = {
 
 /* other names for these */
 export const SIXTH_ALIAS = {
+  'space probe': 'satellite', probe: 'satellite', spacecraft: 'satellite',
+  'delivery van': 'van', 'transit van': 'van', 'post van': 'van', 'white van': 'van', 'removal van': 'van',
   galvanometer: 'ammeter', microammeter: 'ammeter', 'power pack': 'power supply', 'lab pack': 'power supply', cro: 'oscilloscope', coil: 'solenoid', dynamo: 'electric motor', motor: 'electric motor', alternator: 'electric motor', 'van de graaff': 'van de graaff generator', 'light emitting diode': 'led', ldr: 'thermistor', speaker: 'loudspeaker',
   'clamp stand': 'retort stand', 'lab stand': 'retort stand', 'photogate': 'light gate', clamp: 'g-clamp', dropper: 'pipette', 'geiger-muller tube': 'geiger counter', 'radioactive sample': 'radioactive source', 'lead-lined box': 'radioactive source', pliers: 'tongs',
   sharpener: 'pencil sharpener', photocopier: 'printer', joystick: 'games controller', gamepad: 'games controller', 'lunch tray': 'tray', 'tray of drinks': 'tray', 'serving tray': 'tray', 'wire rack': 'cooling rack', straw: 'drinking straw', serviette: 'napkin', 'cake mixer': 'food mixer', 'coffee maker': 'coffee machine', 'thermos flask': 'thermos', 'vacuum flask': 'thermos', 'cutlet': 'lamb chop', 'potato chip': 'crisp',

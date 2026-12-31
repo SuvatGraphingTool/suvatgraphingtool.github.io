@@ -20,6 +20,7 @@ import { quantityText } from './sketch2d.js';
 import { T } from '../notation.js';
 import { hingedRod, elasticDrop, chain, underSea, onChart, toAndFro, alongLine, onAirTable, liftShaft, cornerWalk, steadyFall, onRiver, turningWheel, leaningLadder, caught, goesInto, courseOf } from './stages3d.js';
 import { drumRound, sprungUp, climbsUp, smoothRun, windFlight, overBoard, hauled, dragged, hungByTwo, forkLift } from './stages-more3d.js';
+import { asLine, lineCourse, withForces, onCable, roundLevel, roundEarth, hosing, springPair, onPivot, overHump, bentKnees } from './stages-line3d.js';
 import { castPlain, sizeOf } from './castart.js';
 import { solve } from '../scene/ir.js';
 import { sceneLike } from '../scene/like3d.js';
@@ -76,10 +77,12 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
   const called = [...words.matchAll(/\b(?:a|an|the|her|his|one)\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\b/g)].map((m) => m[1].split(/\s+/).at(-1)).filter((w) => !NOT.test(w) && (objectOf(w) || beastOf(w) || PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w)));
   if (things.length === 1 && PLAIN.test(String(things[0].is || 'particle')) && called.length && !/\bparticle\b/.test(words)) things[0] = { ...things[0], is: called[0] };
   const X = { res, words, things, v, say, nounAt, unitFor: unitOf, like, mover, arrowAt, figureOf, makeObjects, castPlain, sizeOf };
-  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl, sticks_energy: combine, seesaw_extra: seesaw, efficiency: climb, hinged_rod: hingedRod, elastic_drop: elasticDrop, chain, depth_pressure: underSea, vector_path: onChart, shm: toAndFro, varying: alongLine, vector_forces: onAirTable, lift: liftShaft, lift_man: liftShaft, river_across: onRiver, river_steer: onRiver, corner_walk: cornerWalk, steady_fall: steadyFall, rim_speed: turningWheel, ladder: leaningLadder, average_force: caught, penetrates: goesInto, lift_stood: liftShaft, round_bend: bend, drum: drumRound, big_wheel: drumRound, spring_up: sprungUp, climb_steady: climbsUp, smooth_run: smoothRun, wind: windFlight, overhang: overBoard, recoil, pull: dragged, two_ropes: hungByTwo }[res.setup];
+  const make = { seesaw, climb, tow, bend, banked: bend, beam, combine, floor_grip: grip, vertical_circle: whirl, sticks_energy: combine, seesaw_extra: seesaw, efficiency: climb, hinged_rod: hingedRod, elastic_drop: elasticDrop, chain, depth_pressure: underSea, vector_path: onChart, shm: toAndFro, varying: alongLine, vector_forces: onAirTable, lift: liftShaft, lift_man: liftShaft, river_across: onRiver, river_steer: onRiver, corner_walk: cornerWalk, steady_fall: steadyFall, rim_speed: turningWheel, ladder: leaningLadder, average_force: caught, penetrates: goesInto, lift_stood: liftShaft, round_bend: bend, drum: drumRound, big_wheel: drumRound, spring_up: sprungUp, climb_steady: climbsUp, smooth_run: smoothRun, wind: windFlight, overhang: overBoard, recoil, pull: dragged, two_ropes: hungByTwo, upward: (x) => onCable(x, climb), downward: (x) => onCable(x, climb), turning: (x) => roundLevel({ ...x, turntable, bend }), turntable_slip: turntable, orbit: roundEarth, jet: hosing, spring_length: springPair, rod_balance: onPivot, sign_pole: hingedRod, hump: overHump, soft_landing: bentKnees }[res.setup];
   try {
     // (a motion along a course after all: the course engine's own stage, run on the numbers found)
     const course = courseOf(res, words); if (course) { const r = solve(course), out = r.ok && sceneLike(r, { title }); if (out) return out; }
+    // (one body along a line: the course engine's stage too, with the forces the laws found laid over it)
+    const one = asLine(res, words, res.setup === 'slope_pull' ? castPlain(words, { A: v('m') }).names.A : null), way = lineCourse(one, words); if (way) { const r = solve(way.scene); if (r.ok) { for (const s of r.compiled?.shapes || []) if (!fin(way.told)) delete s.mu; else if (fin(s.mu)) s.mu = way.told; if (!way.long) for (const s of r.compiled?.shapes || []) s.unsaid = true; const out = sceneLike(r, { title }); if (out) return withForces(out, one, way, arrowAt, { words, figureOf, makeObjects }); } else console.warn('line', res.setup, r.errors?.[0]); }
     const out = make?.(X) || general(X);
     if (out) { out.title = title; out.moments = []; }
     return out;
@@ -297,8 +300,8 @@ function bend({ res, words, v, say }) {
   });
 }
 /* ── something riding a turntable or a roundabout ── */
-function turntable({ words, v }) {
-  const r = v('r'), sp = v('v'), w = sp / r, big = r > 0.8, R = r * 1.25 + 0.05, top = big ? 0.32 : 1.02, tMax = clamp(TAU / w * 2, 3, 12), noun = (words.match(/\b(coin|penny|child|girl|boy|person|block|toy|mug|cup|box)\b/) || [big ? 'child' : 'coin'])[0];
+function turntable({ words, v, things = [], F: Fc = null }) {
+  const r = v('r'), sp = v('v'), w = sp / r, big = r > 0.8, R = r * 1.25 + 0.05, top = big ? 0.32 : 1.02, tMax = clamp(TAU / w * 2, 3, 12), noun = (words.match(/\b(coin|penny|child|girl|boy|person|block|toy|mug|cup|box)\b/) || [things[0]?.is && !/^(car|particle|object|body|mass)$/.test(things[0].is) ? things[0].is : big ? 'child' : 'coin'])[0];
   const P = (t) => { const p = 1.2 - w * clamp(t, 0, tMax); return { x: r * Math.cos(p), y: top, z: r * Math.sin(p), p }; };
   return like('bend', tMax, [mover('p', '', tMax, (t) => { const q = P(t); return { x: q.x, y: q.y }; }, (t) => { const q = P(t); return { x: sp * Math.sin(q.p), y: 0, z: -sp * Math.cos(q.p) }; }, { zAt: (t) => P(t).z, size: { lift: 0.05, r: 0.1, top: big ? 1.4 : 0.1 } })], {
     backdrop: big ? 'field' : 'room', mood: 'evening', ruler: false, ...(big ? {} : { room: { x0: -2.4, x1: 2.4 } }), box: { xLo: -R - 0.2, xHi: R + 0.2, yLo: big ? 0 : 0.85, yHi: top + (big ? 1.7 : 0.35) }, cam: { fit: true, frame: 1.15, yaw: 14, pitch: 26, fov: 40, lookY: 0.5, lim: 70 },
@@ -310,7 +313,7 @@ function turntable({ words, v }) {
       const foot = K.mesh(new THREE.CylinderGeometry(R * 0.2, R * 0.3, top - (big ? 0 : 0.92), 32), K.M.satin); foot.position.y = (top + (big ? 0 : 0.92)) / 2 - 0.02; c.add(foot);
       const f = figureOf(c, O, noun); c.add(f.o); c.live((t, done, now) => { const q = P(t); g.rotation.y = w * clamp(t, 0, tMax); f.o.position.set(q.x, top, q.z); f.o.rotation.y = w * clamp(t, 0, tMax); f.live?.({ act: 'stand', now }); });
     },
-    forces: (t) => { const q = P(t), y = top + (big ? 0.5 : 0.02); return [arrowAt(q.x, y, -Math.cos(q.p), 0, r * 0.75, 'Friction', { z: q.z, dz: -Math.sin(q.p) }), arrowAt(q.x, y, Math.sin(q.p), 0, r * 0.6, quantityText('v', sp, 'm s^-1'), { z: q.z, dz: -Math.cos(q.p), hue: 'vel' })]; },
+    forces: (t) => { const q = P(t), y = top + (big ? 0.5 : 0.02); return [arrowAt(q.x, y, -Math.cos(q.p), 0, r * 0.75, Fc > 0 ? quantityText('F', Fc, 'N') : 'Friction', { z: q.z, dz: -Math.sin(q.p) }), arrowAt(q.x, y, Math.sin(q.p), 0, r * 0.6, quantityText('v', sp, 'm s^-1'), { z: q.z, dz: -Math.cos(q.p), hue: 'vel' })]; },
     marks: () => [{ x: 0, y: top, label: 'centre', small: true }],
   });
 }
