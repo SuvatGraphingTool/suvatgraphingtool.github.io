@@ -168,16 +168,16 @@ const e0 = (q) => q;
 
 /* ── under an open parachute, coming down at a steady speed: what the air pushes up is what it weighs ── */
 export function steadyFall({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  if (!/parachut/.test(words) || /unopened|before .{0,30}opens|free ?fall/.test(words)) return null; const W = v('W'), D = v('D'); if (!(W > 0) || !(D > 0)) return null; const big = Math.max(W, D), a = v('a') || 0;
+  const bare = /sky-?diver/.test(words) && !/parachut|canopy/.test(words); if (!(bare || /parachut/.test(words)) || /unopened|before .{0,30}opens|free ?fall/.test(words)) return null; const W = v('W'), D = v('D'); if (!(W > 0) || !(D > 0)) return null; const big = Math.max(W, D), a = v('a') || 0;
   const y0 = 30, rate = 0.55, tMax = 6, y = (t) => y0 - rate * clamp(t, 0, tMax), sway = (t) => 0.05 * Math.sin(t * 1.1);
   return like('steady_fall', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: -1 }), { size: { lift: 0.9, r: 1, top: 8.6 } })], {
-    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.6, xHi: 4.6, yLo: y0 - rate * tMax - 2.6, yHi: y0 + 10.2 }, cam: { fit: true, frame: 1.04, yaw: 24, pitch: 5, fov: 40, lookY: 0.5, lim: 70 },
+    backdrop: 'field', mood: 'day', ruler: false, box: bare ? { xLo: -2.4, xHi: 2.6, yLo: y0 - rate * tMax - 2.2, yHi: y0 + 2.3 } : { xLo: -4.6, xHi: 4.6, yLo: y0 - rate * tMax - 2.6, yHi: y0 + 10.2 }, cam: { fit: true, frame: 1.04, yaw: 24, pitch: 5, fov: 40, lookY: 0.5, lim: 70 },
     build(c) {
-      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), g = new THREE.Group(), f = figureOf(c, O, 'person', { scale: 1 }), ch = parachute(THREE); ch.o.position.y = 1.42; g.add(f.o, ch.o); c.add(g);
-      const pack = K.rounded(0.2, 0.46, 0.34, 0.05, K.matt(0x2b3037)); pack.position.set(-0.17, 1.2, 0); g.add(pack);
-      c.live((t, done, now) => { g.position.set(0, y(t), 0); g.rotation.z = sway(t); f.live?.({ act: 'stand', now, pose: { lean: 0.02, sN: 2.75, sF: 2.75, eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: 0.18, hF: -0.05, kN: 0.35, kF: 0.25, fN: 0.4, fF: 0.4, head: 0 } }); });
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), g = new THREE.Group(), f = figureOf(c, O, 'person', { scale: 1 }), ch = parachute(THREE); ch.o.position.y = 1.42; g.add(f.o); if (!bare) g.add(ch.o); c.add(g);
+      const pack = K.rounded(0.2, 0.46, 0.34, 0.05, K.matt(0x2b3037)); pack.position.set(bare ? 0.03 : -0.17, bare ? 1.12 : 1.2, 0); g.add(pack);
+      c.live((t, done, now) => { g.position.set(0, y(t), 0); g.rotation.z = sway(t); if (bare) { g.rotation.z = -1.3 + sway(t); g.position.set(-0.95, y(t) - 0.25, 0); f.live?.({ act: 'stand', now, pose: { lean: -0.08, head: 0.6, sN: 2.1, sF: 2.45, eN: 0.7, eF: 0.7, aN: 0.5, aF: 0.5, hN: -0.3, hF: -0.15, kN: 0.75, kF: 0.75 } }); return; } f.live?.({ act: 'stand', now, pose: { lean: 0.02, sN: 2.75, sF: 2.75, eN: 0.35, eF: 0.35, aN: 0.12, aF: 0.12, hN: 0.18, hF: -0.05, kN: 0.35, kF: 0.25, fN: 0.4, fF: 0.4, head: 0 } }); });
     },
-    forces: (t) => [arrowAt(0, y(t) + 8.5, 0, 1, (1.5 * D) / big, quantityText('D', D, 'N'), { z: 0 }), arrowAt(0, y(t) - 0.1, 0, -1, (1.5 * W) / big, quantityText('W', W, 'N'), { z: 0 }), ...(Math.abs(a) > 1e-9 ? [arrowAt(1.6, y(t) + 0.7, 0, -Math.sign(a), 1.1, quantityText('a', Math.abs(a), 'm s^-2'), { z: 0, hue: 'acc' })] : [])],
+    forces: (t) => bare ? [arrowAt(0, y(t) + 0.35, 0, 1, (1.5 * D) / big, quantityText('D', D, 'N'), { z: 0 }), arrowAt(0, y(t) - 0.35, 0, -1, (1.5 * W) / big, quantityText('W', W, 'N'), { z: 0 }), ...(v('v') > 0 ? [arrowAt(1.35, y(t), 0, -1, 1.1, quantityText('v', v('v'), 'm s^-1'), { z: 0, hue: 'vel' })] : [])] : [arrowAt(0, y(t) + 8.5, 0, 1, (1.5 * D) / big, quantityText('D', D, 'N'), { z: 0 }), arrowAt(0, y(t) - 0.1, 0, -1, (1.5 * W) / big, quantityText('W', W, 'N'), { z: 0 }), ...(Math.abs(a) > 1e-9 ? [arrowAt(1.6, y(t) + 0.7, 0, -Math.sign(a), 1.1, quantityText('a', Math.abs(a), 'm s^-2'), { z: 0, hue: 'acc' })] : [])],
     marks: (t) => (v('m') > 0 ? [{ x: 0.7, y: y(t) + 0.9, z: 0, label: T`${n3(v('m'))} [kg]`, small: true }] : []),
   });
 }
@@ -312,7 +312,7 @@ export function onRiver({ res, things, words, v, like, mover, arrowAt, figureOf,
 
 /* ── a wheel turning on its axle, a mark on its rim: its speed along the tangent, its acceleration to the middle ── */
 export function turningWheel({ words, v, like, mover, arrowAt }) {
-  const [N, om, r, sp] = ['N', 'omega', 'r', 'v'].map((q) => v(q)); if (![N, om, r, sp].every((q) => q > 0)) return null;
+  const [N0, om, r, sp] = ['N', 'omega', 'r', 'v'].map((q) => v(q)), N = N0 ?? (om * 60) / TAU; if (![N, om, r, sp].every((q) => q > 0)) return null;
   // (at its true rate it would be a blur: it is shown at a turn every few seconds, and the numbers are its own)
   const rr = clamp(r, 0.32, 0.62), rate = 0.35, tMax = 6, A = (t) => -TAU * rate * clamp(t, 0, tMax) + 2.2, cy = 1.35, at = (t) => ({ x: rr * Math.cos(A(t)), y: cy + rr * Math.sin(A(t)) }), acc = v('a');
   return like('wheel', tMax, [mover('A', '', tMax, at, () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.05, top: 0.05 } })], {
@@ -327,7 +327,7 @@ export function turningWheel({ words, v, like, mover, arrowAt }) {
       c.live((t) => { wheel.rotation.z = A(t); });
     },
     forces: (t) => { const p = at(t), a = A(t); return [arrowAt(p.x, p.y, Math.sin(a), -Math.cos(a), 0.55, quantityText('v', sp, 'm s^-1'), { z: 0.12, hue: 'vel' }), ...(acc > 0 && /accelerat/.test(words) ? [arrowAt(p.x, p.y, -Math.cos(a), -Math.sin(a), Math.min(0.42, rr * 0.75), quantityText('a', acc, 'm s^-2'), { z: 0.14, hue: 'acc' })] : [])]; },
-    marks: () => [{ x: 0, y: cy, z: 0.14, label: T`${n3(N)} [rev min^-1]`, small: true }],
+    marks: () => [{ x: 0, y: cy, z: 0.14, label: fin(N0) ? T`${n3(N)} [rev min^-1]` : quantityText('omega', om, 'rad s^-1'), small: true }, ...(fin(N0) ? [] : [{ x: 0.12, y: cy - rr * 0.55, z: 0.14, label: quantityText('r', r, 'm'), small: true }])],
   });
 }
 

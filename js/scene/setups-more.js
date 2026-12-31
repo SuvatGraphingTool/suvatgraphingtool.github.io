@@ -13,7 +13,7 @@ import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
 import { BOOK, chaseFrom, letGoFrom } from './setups-book.js';
-import { SEVENTH, meetsFrom } from './setups-seventh.js';
+import { SEVENTH, meetsFrom, hitsFace, throughHoop } from './setups-seventh.js';
 import { COMMON, clearsFrom, landsBack, levelFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
@@ -184,11 +184,11 @@ export const MORE = {
     const down = /down|descend|lower/.test(t), up = /upward|\bup\b|ascend|rais|rising/.test(t), slow = /decelerat|retard|slow/.test(t), still = /constant (?:speed|velocity)|steady speed|at rest|stationary/.test(t); if (!still && down === up) return null; const s = (down ? -1 : 1) * (slow ? -1 : 1), a = still && !fin(a0) ? 0 : fin(a0) ? s * a0 : undefined;
     const asks = [/tension|cable/.test(t) && !fin(T0) && 'T', /force (?:between|exerted|on)|reaction|push|floor/.test(t) && 'R', fin(T0) && /accelerat/.test(t) && 'a'].filter(Boolean); return { given: { M, m, a, ...(fin(T0) ? { T: T0 } : {}) }, asks, things: [['A', 'lift', 'string'], ['B', (/\b(?:an?|the)\s+((?!(?:goods )?(?:lift|elevator))[a-z]+(?: (?!of|has|with|stands?|is|in)[a-z]+)?)\s+(?:of|with|has)(?: an?)? mass/.exec(t) || [])[1] || thing(t, ['man', 'woman', 'boy', 'girl', 'child', 'student', 'crate', 'box', 'parcel'], 'person'), 'air']], arrows: [F('A', 'T', 'up'), F('B', 'R', 'up')] }; } },
 
-  steady_fall: { what: 'falling at a steady speed: the air resistance D equals the weight W = mg', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], W: ['N', 'weight'], D: ['N', 'air resistance'] }, eqs: [
-    E('W = mg', ['W', 'm', 'g'], (q) => q.W - q.m * q.g, 'its weight'), E('D = W', ['D', 'W'], (q) => q.D - q.W, 'a steady speed: no resultant force')],
+  steady_fall: { what: 'falling at a steady speed: the air resistance D equals the weight W = mg', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], W: ['N', 'weight'], D: ['N', 'air resistance'], v: ['m s^-1', 'steady speed'], E: ['J', 'kinetic energy'] }, eqs: [
+    E('W = mg', ['W', 'm', 'g'], (q) => q.W - q.m * q.g, 'its weight'), E('D = W', ['D', 'W'], (q) => q.D - q.W, 'a steady speed: no resultant force'), E('E = (1/2)m v^2', ['E', 'm', 'v'], (q) => q.E - (q.m * q.v * q.v) / 2, 'the energy of its motion', { v: (q) => root((2 * q.E) / q.m) })],
   has: /parachut|skydiv|sky-div|\bfall(?:s|ing)?\b|raindrop|terminal/, not: /accelerat|\btension\b|slope|incline|plane\b|string|rope|cable|opens|before|water resist|upthrust|seconds?\b|how far|how fast|how long/, read: ({ q, t, ask }) => {
-    if (!/(?:steady|constant|terminal|uniform)\s+(?:speed|velocity|rate)|steadily/.test(t)) return null; q.take('speed'); const m = q.take('mass'), W = q.take('force', /weigh|weight/), D = fin(m) || fin(W) ? undefined : q.take('force'), given = { m, W, D }; if (Object.values(given).filter(fin).length !== 1) return null;
-    const asks = [!fin(D) && /resistance|drag|upward force|friction/.test(ask) && 'D', !fin(m) && /\bmass\b/.test(ask) && 'm', !fin(W) && /weight/.test(ask) && 'W'].filter(Boolean); return { given, asks, things: [['A', thing(t, ['parachutist', 'skydiver', 'raindrop'], /parachut/.test(t) ? 'parachutist' : 'object'), 'air']], arrows: [F('A', 'W', 'down'), F('A', 'D', 'up')] }; } },
+    if (!/(?:steady|constant|terminal|uniform)\s+(?:speed|velocity|rate)|steadily/.test(t)) return null; const sp = q.take('speed'), m = q.take('mass'), W = q.take('force', /weigh|weight/), D = fin(m) || fin(W) ? undefined : q.take('force'), given = { m, W, D }; if (Object.values(given).filter(fin).length !== 1) return null; if (/kinetic/.test(ask)) { if (!fin(sp)) return null; given.v = sp; }
+    const asks = [!fin(D) && /resistance|drag|upward force|friction/.test(ask) && 'D', !fin(m) && /\bmass\b/.test(ask) && 'm', !fin(W) && /weight/.test(ask) && 'W', /kinetic/.test(ask) && 'E'].filter(Boolean); return { given, asks, things: [['A', thing(t, ['parachutist', 'skydiver', 'raindrop', 'hailstone', 'snowflake', 'feather', 'leaf'], /parachut/.test(t) ? 'parachutist' : 'object'), 'air']], arrows: [F('A', 'W', 'down'), F('A', 'D', 'up')] }; } },
 
   power_hill: { what: 'an engine of power P driving a mass m up a hill at theta against a resistance R: driving force D at speed v, acceleration a (0 at a steady speed)', letters: { P: ['W', 'power'], D: ['N', 'driving force'], v: ['m s^-1', 'speed'], R: ['N', 'resistance'], m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], theta: ['°', 'angle of the hill'], a: ['m s^-2', 'acceleration'] }, eqs: [
     E('P = Dv', ['P', 'D', 'v'], (q) => q.P - q.D * q.v, 'power is force times speed'), E('D - R - mg sin(theta) = ma', ['D', 'R', 'm', 'g', 'theta', 'a'], (q) => q.D - q.R - q.m * q.g * sin(q.theta) - q.m * q.a, 'along the hill', { theta: (q) => { const s = (q.D - q.R - q.m * q.a) / (q.m * q.g); return Math.abs(s) <= 1 ? [Math.asin(s) / RAD] : []; } })],
@@ -277,7 +277,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, clearsFrom, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, throughHoop, clearsFrom, hitsFace, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;

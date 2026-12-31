@@ -8,7 +8,7 @@ const PER = `${S}(?:/|\\bper\\b)${S}`, SEC = '(?:seconds?|secs?|s)', HOUR = '(?:
 const TWO = `(?:${S}(?:\\^|\\*\\*)?${S}[({]?2[)}]?(?![\\d.]*\\d)|${S}²)`, END = '(?![A-Za-z\\d])';
 const rule = (body, to, flags = 'gi') => [new RegExp(NUM + body, flags), (m, n) => `${n} ${to}`];
 // (and a rate with no number of its own: "in ms-1", "(2i - 3j) m s–2")
-const rate = (body, to) => [new RegExp(`(${N0}|\\)|\\bin(?= ))[ \u00a0]*${body}`, 'gi'), (m, n) => `${n} ${to}`];
+const rate = (body, to) => [new RegExp(`(${N0}|\\)|\\bin(?= )|\\bt(?= )|[²³⁴])[ \u00a0]*${body}`, 'gi'), (m, n) => `${n} ${to}`];
 // a length for each second, once or twice: m, km, cm, mm
 const each = (L, l) => [
   rate(`${L}(?:${PER}${SEC}${PER}${SEC}|${PER}${SEC}${TWO}|${PER}${SEC}${S}squared|${DOT}s${neg('2', '²')}|${S}ps${TWO})${END}`, `${l}/s²`),

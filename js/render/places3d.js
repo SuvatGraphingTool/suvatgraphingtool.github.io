@@ -15,7 +15,7 @@ export const PLACE = {
 /** which place the words name, or null; g: the question's own gravity */
 /** on: what the ground itself is said to be — a football on a beach is on a beach, whatever its own game is played on */
 export function placeOf(words, { g = 9.8, small = false, on = '' } = {}) {
-  if (on) { const p = placeOf(on, { g }); if (p) return p; if (/\b(?:road|street|lawn|grass|field|park|playground|meadow|snow\w*)\b/.test(on.toLowerCase()) && !/\b(?:playing|games?|football|rugby|hockey) (?:field|pitch|ground)/.test(on.toLowerCase())) { const q = placeOf(words, { g, small }); return ['moon', 'mars', 'garden', 'golf'].includes(q) ? q : null; } }
+  if (on) { const p = placeOf(on, { g }); if (p) return p; if (/\b(?:road|street|lawn|grass|field|park|playground|meadow|snow\w*)\b/.test(on.toLowerCase()) && !/\b(?:playing|games?|football|rugby|hockey) (?:field|pitch|ground)/.test(on.toLowerCase())) { const q = placeOf(words, { g, small }); return ['moon', 'mars', 'garden', 'golf', ...(/lily ?pad/i.test(words) ? ['pond'] : [])].includes(q) ? q : null; } }
   const w = String(words || '').toLowerCase();
   if (/\b(?:asteroids?|satellites?|space ?(?:ship|craft|probe|station|walk|debris)|(?:deep|outer|in) space|meteoroids?|comets?)\b/.test(w) && !/dish|\btv\b|television|the ground|earth|falls?|lands?|crater|moon|lunar|mars|launch|field/.test(w)) return 'space';
   if (/\bmoon\b|\blunar\b/.test(w) || Math.abs(g - 1.62) < 0.07) return 'moon';
@@ -77,6 +77,18 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
       const step = std({ color: 0x55575c, roughness: 1 }), a = []; for (let i = 0; i < 26; i++) a.push(i / 26); many(new THREE.CylinderGeometry(0.15, 0.15, 0.006, 14), step, a, (q, u, i) => { set(q, i, x - 2 + (cx - x + 1) * u + (i % 2 ? 0.13 : -0.13), 0.004, z + 3 + (-1.8 - z - 3) * u + Math.sin(u * 5) * 0.5, 0.7, 1, 1.25, 0.5); q.castShadow = false; }); }
     return;
   }
+  if (name === 'ice' && /\b(?:lake|pond|loch|river|penguin|polar|arctic|antarctic\w*|dragon|seal|walrus|iceberg|tundra|mammoth)\b/.test(String(plan.words || '').toLowerCase()) && !/\b(?:rink|hockey|puck|curling|skat\w*)\b/.test(String(plan.words || '').toLowerCase())) {
+    // a frozen lake or a sheet of polar ice, not a rink: the ice with its cracks, banks of snow behind, bergs or firs beyond
+    const polar = /penguin|polar|arctic|walrus|seal|iceberg/.test(String(plan.words).toLowerCase()), W = Math.max(fw * 3, 160), k = clamp(dist / 14, 0.7, 5), front = dist + 6, back = -clamp(dist * 0.95, 10, 60);
+    lie(W * 2, front - back * 6, std({ color: 0xf2f6f9, roughness: 1 }), cx, 0.003, (front + back * 6) / 2); lie(W * 2, front - back, new THREE.MeshPhysicalMaterial({ color: 0x9fcbe0, roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1 }), cx, 0.006, (front + back) / 2);
+    const crack = new THREE.MeshBasicMaterial({ color: 0xf8fcfe, transparent: true, opacity: 0.75 }), cr = []; for (let i = 0; i < 34; i++) { let x = cx + R(-1, 1) * (fw + 8 * k), z = R(back * 0.9, dist * 0.45), a = R(0, TAU); for (let j = 0; j < 4; j++) { const l = R(0.5, 1.9) * k; cr.push([x + (Math.cos(a) * l) / 2, z - (Math.sin(a) * l) / 2, l, a]); x += Math.cos(a) * l; z -= Math.sin(a) * l; a += R(-0.6, 0.6); } }
+    many(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), crack, cr, (q, [x, z, l, a], i) => { set(q, i, x, 0.011, z, l, 1, 0.022 * k, a); q.castShadow = false; });
+    const snow = std({ color: 0xffffff, roughness: 1 }), banks = []; for (let i = 0; i < 40; i++) banks.push([cx + R(-1, 1) * W * 0.7, back - R(0, 5) * k, R(2.5, 6) * k, R(0.35, 0.9) * k]);
+    many(new THREE.SphereGeometry(1, 20, 12), snow, banks, (q, [x, z, r, h], i) => set(q, i, x, -0.05, z, r, h, r * 0.6, R(-0.3, 0.3)));
+    if (polar) { const berg = std({ color: 0xdcebf3, roughness: 0.55, flatShading: true }), b = []; for (let i = 0; i < 12; i++) b.push([cx + R(-1, 1) * W * 0.75, back - R(12, 60) * k, R(3, 9) * k, R(2.5, 8) * k]); many(new THREE.IcosahedronGeometry(1, 1), berg, b, (q, [x, z, r, h], i) => set(q, i, x, h * 0.15, z, r, h, r * 0.7, R(0, TAU))); }
+    else { const fir = std({ color: 0x2f5a4c, roughness: 1, flatShading: true }), trunk = std({ color: 0x5a4330, roughness: 1 }), f = []; for (let i = 0; i < 46; i++) f.push([cx + R(-1, 1) * W * 0.7, back - R(5, 26) * k, R(3.2, 6.5) * Math.sqrt(k)]); many(new THREE.CylinderGeometry(0.1, 0.14, 1, 8).translate(0, 0.5, 0), trunk, f, (q, [x, z, h], i) => set(q, i, x, 0, z, h * 0.3, h * 0.3, h * 0.3)); for (let j = 0; j < 3; j++) many(new THREE.ConeGeometry(1, 1, 9).translate(0, 0.5, 0), j === 2 ? snow : fir, f, (q, [x, z, h], i) => set(q, i, x, h * (0.18 + 0.25 * j), z, h * (0.26 - 0.065 * j), h * 0.4, h * (0.26 - 0.065 * j), i)); }
+    return;
+  }
   if (name === 'ice') {
     const curl = plan.things.find((b) => /curling/.test(b.noun || '')), x0 = Math.min(plan.box.xLo, cx - fw / 2) - 22, x1 = Math.max(plan.box.xHi, cx + fw / 2) + 22, W = x1 - x0, mid = (x0 + x1) / 2, back = -clamp(dist * 0.55, 6.5, 13), depth = -back + Math.max(9, dist);
     lie(W, depth, new THREE.MeshPhysicalMaterial({ color: 0xeaf3f8, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1 }), mid, 0.006, back + depth / 2);
@@ -96,6 +108,8 @@ export function place(name, { c, SC, std, mesh, plan, cx, fw, cam }) {
     lie(W, front + 14 * k, std({ color: 0x2f5f58, roughness: 0.1, metalness: 0.05, envMapIntensity: 1.1 }), cx, 0.004, (front - 14 * k) / 2);
     const leaf = std({ color: 0x4f8d3f, roughness: 0.5, side: THREE.DoubleSide }), shape = (r) => { const g = new THREE.CircleGeometry(r, 40, 0.22, TAU - 0.44); g.rotateX(-Math.PI / 2); return g; }, own = [];
     for (const s of pads) { const L = s.to[0] - s.from[0]; if (!(L > 0) || L > 4) continue; const r = Math.max(L / 2, 0.11), q = mesh(shape(r), leaf, false); q.position.set((s.from[0] + s.to[0]) / 2, 0.012, 0); q.rotation.y = R(0, TAU); q.receiveShadow = true; own.push([q.position.x, r]); c.add(q); }
+    // (one to jump from and one to land on, where the pads are said and not drawn as pieces)
+    if (!own.length && /lily|\bpads?\b/i.test(plan.words || '')) for (const b of plan.things) for (const x of [b.pos(b.t0 || 0).x, b.pos(Number.isFinite(b.tEnd) ? b.tEnd : plan.tMax).x]) { if (own.some(([a]) => Math.abs(a - x) < 0.25)) continue; const q = mesh(shape(0.13), leaf, false); q.position.set(x, 0.012, 0); q.rotation.y = R(0, TAU); q.receiveShadow = true; own.push([x, 0.13]); c.add(q); }
     const rest = []; for (let i = 0; i < 90; i++) { const x = cx + R(-1, 1) * 9 * k, z = R(-9, 2.2) * k, r = R(0.08, 0.2) * Math.sqrt(k); if (Math.abs(z) < 0.35 * k || own.some(([a, b]) => Math.hypot(a - x, z) < b + r + 0.05) || rest.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + r)) continue; rest.push([x, z, r]); }
     many(shape(1), std({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), rest, (q, [x, z, r], i) => { set(q, i, x, 0.009, z, r, 1, r, R(0, TAU)); q.setColorAt(i, col.setHSL(0.27 + R(-0.03, 0.03), 0.42, 0.36 + R(-0.06, 0.08))); });
     // the flowers: two rings of petals round a yellow heart

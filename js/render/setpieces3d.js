@@ -104,6 +104,11 @@ export function makePieces(X) {
     });
   }
 
+  /** A basketball hoop on its stand, the ring so high and facing whoever throws. */
+  function hoop({ x, h, way }) {
+    const k = h / 3.05, o = group(objects.build(objectOf('basketball hoop'))); o.scale.setScalar(k); o.rotation.y = (-way * Math.PI) / 2; o.position.set(x + way * 0.42 * k, groundAt(x), 0); c.add(o);
+  }
+
   /** The boat that tows whoever is on water skis, its rope to their hands. */
   function tow({ key, gap }) {
     const b = byKey[key]; if (!b) return; const B = riverBoat(THREE, { color: 0xc8302c }), o = group(B.o), line = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 6), rope), bar = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 8).rotateX(Math.PI / 2), matt(0x1b1d22)), foam = std({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }); c.add(o, line, bar);
@@ -124,6 +129,6 @@ export function makePieces(X) {
     return g;
   }
 
-  const make = { trebuchet, net, row, girder, slide, iceTrack, tow, winch, launcher: makeLauncher({ THREE, c, group, byKey, groundAt, objects, plan }) };
+  const make = { trebuchet, net, row, girder, slide, iceTrack, tow, hoop, winch, launcher: makeLauncher({ THREE, c, group, byKey, groundAt, objects, plan }) };
   return { wings, build(list) { for (const q of list || []) make[q.kind]?.(q); } };
 }

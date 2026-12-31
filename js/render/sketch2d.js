@@ -29,7 +29,7 @@ const GREEK = new Set(['mu', 'theta', 'omega', 'lambda', 'rho', 'alpha', 'beta',
 export function symbolSrc(sym) {
   const s = String(sym || '');
   if (/^[A-Za-z]$/.test(s) || GREEK.has(s)) return s;
-  const m = /^([A-Za-z]|mu|theta|omega|lambda)_?(\d|[a-z])$/.exec(s);
+  const m = /^([A-Za-z]|mu|theta|omega|lambda)_?(\d|[a-z])$/.exec(s) || /^([RTFNv])_?([A-E])$/.exec(s);   // (and the reaction at A)
   return m ? `${m[1]}_${m[2]}` : null;
 }
 /** "T = 36.75 N", set as maths; a symbol no student writes is said in words */

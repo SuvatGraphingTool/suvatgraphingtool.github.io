@@ -512,13 +512,15 @@ export function buildCourse(c, plan) {
       // a mountainside: pines on it behind and below, ridges against the sky
       const trees = [];
       const wide = Math.max(fw * 2.2, 120);
+      // (nothing grows in a river the course jumps: its bed is open water from bank to bank)
+      const wet = (x) => (plan.shapes || []).some((s) => s.piece === 'gap' && /river|stream|brook|canal|ditch/.test(s.is || '') && x > s.from[0] - 2.5 && x < s.from[0] + s.length + 2.5);
       for (const [x, z] of clumps(220, { x0: cx - 1.4 * wide, x1: cx + 1.4 * wide, z0: -160, z1: -21, k: 14, spread: 0.06, seed: 41 })) {
         const y = landY(x, z);
-        if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 4 * 1.6) continue;   // (not on a face)
+        if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 4 * 1.6 || wet(x)) continue;   // (not on a face, nor in the river)
         trees.push({ x, y: y - 0.3, z, h: R(7, 16) });
       }
       // pines along the run, just behind its net, in clumps: the run reads against them
-      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -56, z1: -21, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
+      for (const [x, z] of clumps(44, { x0: F.x0 - 30, x1: F.x1 + 30, z0: -56, z1: -21, k: 9, spread: 0.05, seed: 47 })) { const y = landY(x, z); if (Math.abs(along(plan.land.pts, x + 2) - along(plan.land.pts, x - 2)) > 6.4 || wet(x)) continue; trees.push({ x, y: y - 0.3, z, h: R(6, 11) }); }
       c.add(SC.conifers(trees));
       if (plan.snow) fence(F);   // (a net and marker poles are a ski run's; a grassy hill has neither)
       // on the near side of the run, below its line: rocks through the snow, capped with it, and dwarf scrub
@@ -554,7 +556,7 @@ export function buildCourse(c, plan) {
           }
         } }
       // (no young spruce on the near side: on a groomed piste they read as trees in the middle of the run)
-      if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
+      if (!plan.snow) { const yt = []; for (let i = 0; i < 40; i++) { const x = lerp(F.x0 - 20, F.x1 + 20, SC.rnd()), z = R(9, 26), y = landY(x, z); if (y > along(plan.land.pts, x) - 1.2 || wet(x)) continue; yt.push({ x, y: y - 0.2, z, h: R(1.2, 2.6) }); }
         if (yt.length) c.add(SC.conifers(yt)); }
       if (!plan.snow && plan.hillRoad) hillRoad();
       const ref = along(plan.land.pts, cx);
@@ -568,6 +570,7 @@ export function buildCourse(c, plan) {
     const zFront = (F.z1 || 1) + 2.2;
     const cam = plan.cam?.pos || [cx, top + 2, r], look = plan.cam?.look || [cx, top + 1, 0], camZ = cam[2], camY = cam[1], ty = Math.tan(((plan.cam?.fov || 40) * Math.PI) / 360);
     if (plan.place) { place(plan.place, { c, SC, std, mesh, plan, cx, fw, cam }); return; }
+    if (/\b(?:trapeze|circus|big top)\b/.test(plan.words || '') && (plan.links || []).some((l) => l.tree)) return;   // (under the big top: nothing grows there)
     // the place a vehicle is in: a road's kerbs, footway, mown verges and hedge; a railway's cess, fences and poles;
     // a bus in its lay-by. Bands of it are kept clear of the wild undergrowth (it is mown)
     const bare = verges(F);
@@ -1173,13 +1176,26 @@ export function buildCourse(c, plan) {
       grit.rotation.z = dir * a; grit.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.004, 0); c.add(grit);
       for (const sz of [-1, 1]) { const tp = rbox(len * 0.97, 0.008, 0.05, 0.002, matt(0xe0b92a)); tp.rotation.z = dir * a; tp.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.005, sz * (W * 0.35 + 0.025)); c.add(tp); }
     }
+    // on a table: the table drawn, from behind the ramp's top to the edge what slides off it falls from, the ramp's
+    // top propped on a stack of books, not on sawhorses standing through the table to the floor
+    const tab = foot[1] > 0.3 && (plan.shapes || []).find((q) => q.piece === 'ground' && /\b(table|bench|desk|worktop|counter|shelf)\b/.test(q.is || '') && Math.abs(q.from[1] - foot[1]) < 0.02);
+    if (tab) {
+      const yT = foot[1], xs = [foot[0] + dir * run + dir * 0.3, tab.from[0], tab.to[0], foot[0]], x0 = Math.min(...xs), x1 = Math.max(...xs), Wt = W + 0.6, tw = 0.045;
+      const wood = planks(Wt / 0.5, (x1 - x0) / 1.2, 0xc99a6a), legW = planks(0.3, 1, 0x8a5a36);
+      c.add(at(rbox(x1 - x0, tw, Wt, 0.01, wood), (x0 + x1) / 2, yT - tw / 2, 0));
+      c.add(at(rbox(x1 - x0 - 0.12, 0.09, Wt - 0.12, 0.005, legW), (x0 + x1) / 2, yT - tw - 0.045, 0));   // (the apron)
+      for (const lx of [x0 + 0.07, x1 - 0.07]) for (const lz of [-Wt / 2 + 0.07, Wt / 2 - 0.07]) c.add(at(rbox(0.06, yT - tw, 0.06, 0.008, legW), lx, (yT - tw) / 2, lz));
+      // the books under its top: as many as make the height, each its own colour, a little askew
+      const xt = foot[0] + dir * run * 0.94, hb = len * Math.sin(a) * 0.94 - th / Math.cos(a), cols = [0x7a2e2e, 0x2e4a7a, 0x3e6a3a, 0x8a6a2a, 0x5a3a6a, 0x2a6a6a, 0x9a4a2a];
+      let yb = yT, i = 0; while (yb < yT + hb - 0.005 && i < 40) { const h2 = Math.min(0.03 + ((i * 37) % 5) * 0.006, yT + hb - yb), bk = rbox(0.24, h2, Math.min(0.32, W * 0.9), 0.004, matt(cols[i % cols.length])); bk.position.set(xt + ((i * 13) % 5 - 2) * 0.006, yb + h2 / 2, ((i * 7) % 5 - 2) * 0.008); bk.rotation.y = ((i * 11) % 7 - 3) * 0.02; c.add(bk); yb += h2; i++; }
+    }
     const lipM = P.M.darkWood || matt(0x5a3e2a);
     for (const sz of [-1, 1]) { const lp = rbox(len, 0.07, 0.04, 0.008, lipM); lp.rotation.z = dir * a; lp.position.set(foot[0] + (dir * run) / 2, foot[1] + H / 2 + 0.02, sz * (W / 2 + 0.02)); c.add(lp); }
     // the trestles: one near the top, one part way down — joiner's sawhorses: a deep beam under the board, two stout
     // legs splayed each side of it, a stretcher between each pair and a diagonal brace
     const legM = planks(0.3, 1, 0xc7a27c), beamM = planks(0.4, 1, 0xb88e62);
     const stick = (a2, b2, w, m) => { const d = new THREE.Vector3(b2[0] - a2[0], b2[1] - a2[1], b2[2] - a2[2]), L2 = d.length(), q = rbox(w, L2, w, 0.008, m); q.position.set((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, (a2[2] + b2[2]) / 2); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); c.add(q); };
-    for (const u of [0.96, 0.55]) {
+    for (const u of tab ? [] : [0.96, 0.55]) {
       const x = foot[0] + dir * run * u, y = foot[1] + H * u - th / Math.cos(a);
       if (y < 0.25) continue;
       // (the beam's top bevelled to the slope, so the board lies on it along its width, with no daylight between)
@@ -1642,8 +1658,22 @@ export function buildCourse(c, plan) {
     });
   }
 
+  /** A trapeze under the big top: the bar on its two ropes from a rig on tall masts, the ring below, the tent all round. */
+  function trapeze(l) {
+    const [px, py] = l.pivot, gy = groundAt(px), W = l.L * 1.25 + 1.4, zt = -1.5, red = P.paint(0xc8322c), cream = matt(0xf6efdc), gold = P.paint(0xe6b23a), b = byKey[l.holds[0]], add = (m, x, y, z) => { m.position.set(x, y, z); c.add(m); return m; };
+    for (const s of [-1, 1]) { add(mesh(new THREE.CylinderGeometry(0.09, 0.13, py - gy + 1, 20), red), px + s * W, gy + (py - gy + 1) / 2, zt); for (let i = 0; i < 5; i++) add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.28, 20), cream), px + s * W, gy + 0.6 + (i * (py - gy)) / 5, zt); add(mesh(new THREE.SphereGeometry(0.2, 24, 16), gold), px + s * W, py + 1.1, zt); add(P.rounded(0.1, 0.1, -zt + 0.3, 0.02, gold), px + s * 0.0 + s * 0.42, py + 0.05, zt / 2); }
+    add(P.rounded(2 * W + 0.3, 0.14, 0.14, 0.03, gold), px, py + 0.12, zt);
+    // the ring, its kerb, and the tent wall in stripes with a run of bulbs
+    const R0 = W + 1.8, kerb = mesh(new THREE.TorusGeometry(R0, 0.16, 14, 90), red); kerb.rotation.x = Math.PI / 2; add(kerb, px, gy + 0.12, zt); add(mesh(new THREE.CylinderGeometry(R0, R0, 0.05, 80), matt(0xdcb77a)), px, gy + 0.01, zt); add(mesh(new THREE.CylinderGeometry(200, 200, 0.02, 60), matt(0x8a5a3c)), px, gy - 0.005, zt);
+    const Rt = W * 2.4 + 5, n = 56, H = py - gy + 4.5; for (let i = 0; i < n; i++) { const q = mesh(new THREE.CylinderGeometry(Rt, Rt, H, 3, 1, true, (i / n) * TAU, TAU / n), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xd9473c : 0xfaf1dd, roughness: 1, side: THREE.BackSide }), false); if (Math.cos(((i + 0.5) / n) * TAU) < 0.55) add(q, px, gy + H / 2, zt); }
+    const bulb = new THREE.MeshBasicMaterial({ color: 0xffe6a0 }); for (let i = 0; i < 60; i++) { const a = Math.PI * (0.62 + (i / 59) * 0.76), q = mesh(new THREE.SphereGeometry(0.09, 10, 8), bulb, false); add(q, px + (Rt - 0.3) * Math.sin(a), gy + H * 0.72 + 0.28 * Math.cos(i * 0.9), zt + (Rt - 0.3) * Math.cos(a)); }
+    const cd = [-0.32, 0.32].map(() => { const q = P.cord(0.02, P.M.cord); c.add(q.o); return q; }), bar = mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.86, 14).rotateX(Math.PI / 2), P.M.steel); c.add(bar); if (!b) return;
+    const reach = b.family === 'person' ? 2.13 : 0; c.live((t) => { const p = b.pos(t), n = Math.hypot(px - p.x, py - p.y) || 1, X = p.x + ((px - p.x) * reach) / n, Y = p.y + ((py - p.y) * reach) / n; [-0.32, 0.32].forEach((z, i) => cd[i].set({ x: px, y: py, z }, { x: X, y: Y, z })); bar.position.set(X, Y, 0); });
+  }
+
   /** A great tree whose branch comes forward over the swing, and the vine (or the rope) from it to whoever is on it. */
   function vine(l) {
+    if (/\b(?:trapeze|circus|big top)\b/.test(plan.words || '')) return trapeze(l);
     const [px, py] = l.pivot, gy = groundAt(px), bark = std({ color: 0x5d4630, roughness: 0.96, map: texOf('rock', 1, 5) }), zt = -3.4, b = byKey[l.holds[0]], green = !/rope|tyre/.test(plan.words || ''), T3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const limb = (pts, r0, r1, m = bark) => { const cv = new THREE.CatmullRomCurve3(pts), n = 40, geo = new THREE.TubeGeometry(cv, n, 1, 14, false), p = geo.attributes.position, q = T3(0, 0, 0); for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 15) / n, r = lerp(r0, r1, u) * (1 + 0.09 * noise2(u * 14, i % 15)); cv.getPointAt(Math.min(1, u), q); p.setXYZ(i, q.x + (p.getX(i) - q.x) * r, q.y + (p.getY(i) - q.y) * r, q.z + (p.getZ(i) - q.z) * r); } geo.computeVertexNormals(); c.add(mesh(geo, m)); };
     const R0 = clamp(l.L * 0.09, 0.32, 0.85);
@@ -1655,8 +1685,8 @@ export function buildCourse(c, plan) {
     c.add(SC.broadleaf([[0, 0, 7], [-3.2, 0.2, 5.6], [3.1, 0.4, 5.6], [0.4, -1.4, 6]].map(([x, z, h]) => ({ x: px + x, y: py + 0.7, z: zt + z - 0.6, h: h * 0.8 }))));
     if (green) { const rj = P.rng(83), J = []; for (let i = 0; i < 26; i++) J.push({ x: px + (rj() - 0.5) * l.L * 7, y: gy, z: zt - 5 - rj() * 16, h: py + 2 + rj() * 6 }); c.add(SC.broadleaf(J)); const U = []; for (let i = 0; i < 160; i++) U.push({ x: px + (rj() - 0.5) * l.L * 6, y: gy, z: -2.4 - rj() * 9, s: 0.5 + rj() * 0.9 }); c.add(SC.undergrowth(U)); const vm = matt(0x4d6b2c); for (let i = 0; i < 9; i++) { const x = px + (rj() - 0.5) * 9, L = 2 + rj() * l.L * 0.6, z = zt + rj() * 1.4; limb([T3(x, py + 1.2, z), T3(x + 0.15, py + 1.2 - L * 0.5, z), T3(x, py + 1.2 - L, z + 0.1)], 0.035, 0.02, vm); } }
     const cd = P.cord(green ? 0.035 : 0.025, green ? matt(0x5c7a33) : P.M.cord); c.add(cd.o); if (!b) return;
-    const loose = b.segs.find((s) => s.kind === 'fly')?.t0 ?? Infinity, reach = b.family === 'person' ? 1.75 : 0;
-    c.live((t) => { const p = b.pos(t); if (t < loose) cd.set({ x: px, y: py, z: 0 }, { x: p.x, y: p.y + reach * 0.5, z: 0 }); else cd.set({ x: px, y: py, z: 0 }, { x: px + 0.4 * Math.sin((t - loose) * 2), y: py - l.L * 0.98, z: 0 }); });
+    const loose = b.segs.find((s) => s.kind === 'fly')?.t0 ?? Infinity, reach = b.family === 'person' ? 2.0 : 0;
+    c.live((t) => { const p = b.pos(t); const n = Math.hypot(px - p.x, py - p.y) || 1; if (t < loose) cd.set({ x: px, y: py, z: 0 }, { x: p.x + ((px - p.x) * reach) / n, y: p.y + ((py - p.y) * reach) / n, z: 0 }); else cd.set({ x: px, y: py, z: 0 }, { x: px + 0.4 * Math.sin((t - loose) * 2), y: py - l.L * 0.98, z: 0 }); });
   }
 
   /** Strings or rods from a bar held between two retort stands on the floor, a clamp at each pivot. */
@@ -2139,7 +2169,12 @@ export function buildCourse(c, plan) {
     if (HW.centralBarrier) {
       const pr = new THREE.Shape(); pr.moveTo(-0.3, 0); pr.lineTo(-0.24, 0.08); pr.lineTo(-0.12, 0.33); pr.lineTo(-0.1, 0.9); pr.lineTo(0.1, 0.9); pr.lineTo(0.12, 0.33); pr.lineTo(0.24, 0.08); pr.lineTo(0.3, 0); pr.closePath();
       const bg = new THREE.ExtrudeGeometry(pr, { depth: L, bevelEnabled: false }); bg.rotateY(Math.PI / 2); bg.translate(x0, 0, MW.mid);
-      g.add(mesh(bg, tintPeek(std({ map: texOf('sand', L / 6, 0.4), color: 0xc4c0b8, roughness: 0.92 }), [0.74, 0.72, 0.68])));
+      { const wall = mesh(bg, tintPeek(std({ map: texOf('sand', L / 6, 0.4), color: 0xb2aea6, roughness: 0.92 }), [0.66, 0.64, 0.6])); wall.castShadow = wall.receiveShadow = true; g.add(wall); }
+      // (it reads as a wall, not a pale strip: a dark joint between its precast lengths every 4 m, a reflector along its top every 8 m)
+      { const n = Math.ceil(L / 4), jm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.84, 0.66), matt(0x4a4844), n), M4 = new THREE.Matrix4();
+        for (let i = 0; i < n; i++) jm.setMatrixAt(i, M4.makeTranslation(x0 + i * 4, 0.43, MW.mid)); g.add(jm);
+        const m2 = Math.ceil(L / 8), rf = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.05, 0.22), std({ color: 0xffd23a, emissive: 0x6a4a00, emissiveIntensity: 0.6, roughness: 0.3 }), m2);
+        for (let i = 0; i < m2; i++) rf.setMatrixAt(i, M4.makeTranslation(x0 + 2 + i * 8, 0.925, MW.mid)); g.add(rf); }
     } else for (const z of [A0 + 0.75, B0 - 0.75]) g.add(at(rbox(L, 0.12, 0.15, 0.02, matt(0xbdb8ae, { roughness: 0.9 })), xm, 0.06, z));
     // galvanised W-beam crash barriers on posts along both outer edges
     if (HW.crashBarrier) for (const z of [MW.near, MW.far]) {

@@ -572,6 +572,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // ── staging the makers: where a crane's mast stands (on the high ground beside its pivot, back from the motion)
   // (someone on a vine or a rope swing hangs from a tree, not from a crane)
   for (const l of links) if ((l.kind === 'string' || l.kind === 'rod') && l.pivot && (/\b(vine|liana|creeper|tarzan|jungle|tree|branch|rope swing|tyre swing)\b/.test(words.toLowerCase()) || (l.L > 2 && l.holds.some((k) => byKey[k]?.family === 'person')))) l.tree = true;
+  for (const l of links) if (l.tree) for (const k of l.holds) if (byKey[k]?.family === 'person') byKey[k].swings = { x: l.pivot[0], y: l.pivot[1] };
   const cranes = links.filter((l) => (l.kind === 'string' || l.kind === 'rod') && l.L > 5 && !l.tree).map((l) => {
     const P0 = l.pivot, side = groundY(P0[0] - 8) >= groundY(P0[0] + 8) ? -1 : 1;
     // (the mast stands clear of everything the load swings through, on the high side)
@@ -618,6 +619,8 @@ export function sceneLike(result, { title = '' } = {}) {
   { const said = title.toLowerCase(), far = (b) => Math.abs(b.pos(b.tEnd).x - b.pos(b.t0).x), flier = bodies.find((b) => b.flight && far(b) > 2);
     for (const b of bodies) if (b.by && b.by !== 'cannon') { const k = clamp(Math.max(far(b), 20) * 0.05, 1.6, 5), p = b.pos(b.t0); pieces.push({ kind: 'trebuchet', key: b.key, by: b.by }); part(p.x - 2.4 * k, p.x + 0.3 * k, groundY(p.x), groundY(p.x) + 2.7 * k); } else if (b.by) { const p = b.pos(b.t0); part(p.x - 5, p.x, groundY(p.x), p.y + 1.5); }
     if (flier && !shapes.some((s) => s.piece === 'box' && /\bnet\b/i.test(s.is || '')) && /\b(?:in|into|onto|on|by|with) (?:a|an|the) (?:\w+ ){0,2}?net\b/.test(said) && !/tennis|badminton|volleyball|goal|football|basketball|netball|hockey|fish|butterfly/.test(said)) { const p = flier.pos(flier.tEnd); pieces.push({ kind: 'net', x: p.x, y: p.y, r: clamp(far(flier) * 0.09, 1.6, 3.6) }); }
+    // (a basketball hoop, its ring where the ball comes down through that height)
+    if (flier && /\b(?:hoop|basket)\b/.test(said) && /ball/.test(said)) { const h = (S.asks || []).map((a) => a?.at?.height).find((x) => x > 1); if (h) { const [f0, f1] = flier.flight; let x = null; for (let j = 1; j <= 600; j++) { const a = flier.pos(f0 + ((f1 - f0) * (j - 1)) / 600), b = flier.pos(f0 + ((f1 - f0) * j) / 600); if (a.y >= h && b.y < h) x = a.x + ((b.x - a.x) * (a.y - h)) / Math.max(1e-9, a.y - b.y); } if (x !== null) { pieces.push({ kind: 'hoop', x, h, way: Math.sign(x - flier.pos(f0).x) || 1 }); part(x - 1, x + 1.6, groundY(x), h + 1); } } }
     const over = flier && /\b(?:over|across|clears?|clearing)\b[^.?]{0,24}?\b(?:(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve) )?(?:parked |double-decker |stationary )*(bus(?:es)?|coach(?:es)?|cars|lorries|trucks)\b/.exec(said);
     if (over && !shapes.some((s) => s.piece === 'box') && !bodies.some((b) => b !== flier && ['car', 'bus', 'lorry'].includes(b.family))) {
       const of = over[2], [w, h, L] = /bus|coach/.test(of) ? [2.95, 3.15, 10] : /lorr|truck/.test(of) ? [2.9, 3.4, 8] : [2.15, 1.5, 4.6], N = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
@@ -812,6 +815,15 @@ export function sceneLike(result, { title = '' } = {}) {
       // (but on a long jump not so far back that she is a speck: at most 30 m of it, the lip let go out of the picture,
       // the frame going on down the hill with her)
       if (B.x1 - B.x0 > 30) { B.x0 = B.x1 - 30; B.y1 = Math.min(B.y1, Math.max(q.y, q2.y) + 12); }
+      // (and as she comes down to land, out again to the whole jump: the lip and its angles, the arc, where she lands —
+      // the picture the film ends and holds on — when the whole of it is a jump, not a flight)
+      if (fs) {
+        const tl = isFinite(fs.t1) ? fs.t1 : run.end, u = smooth(fs.t0 + (tl - fs.t0) * 0.6, tl, t);
+        if (u > 0) {
+          const L = skiing.pos(tl), W = { x0: lip.x - 5, x1: L.x + 6, y0: Math.min(L.y, lip.y) - 3, y1: Math.max(lip.y, ...[0.25, 0.5].map((k) => skiing.pos(fs.t0 + (tl - fs.t0) * k).y)) + 6 };
+          if (W.x1 - W.x0 <= 50) for (const k of ['x0', 'x1', 'y0', 'y1']) B[k] += (W[k] - B[k]) * u;   // (a ski jumper's 100 m flight stays followed: the whole of it would make her a speck)
+        }
+      }
     }
     if (longRoom) return { ...fitThirds(B, { yaw: 10, fov, aspect, fillW, fillH, z: zMid, horizon: 0.36, foot: 0.72, y0: 0 }), floor, far: 6000 };
     const c = thirds && !treed && (!raised || spot) ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: STAND === 'stand' ? Math.min(groundY((B.x0 + B.x1) / 2), groundY(B.x1)) : groundY((B.x0 + B.x1) / 2) })   // (never the top of what it is thrown from)
@@ -846,7 +858,7 @@ export function sceneLike(result, { title = '' } = {}) {
   // (an ordinary thing out in the open, seen from far off, is drawn larger than life as far as it must be to be seen; in a room it is its own size, near enough)
   for (const b of bodies) if (b.family === 'object' && !b.vscaleAt) { const big = Math.max(...b.obj.size), k = clamp((frameH * (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 0.13 : homely ? 0.075 : OTHER_CRAFT.test(b.noun) ? 0.17 : b.carrier ? (/^flying/.test(String(b.bird || '')) ? 0.2 : 0.14) : onSlope(b) ? 0.13 : 0.06)) / big, 1, homely ? (/paper (?:aero|air)?plane|paper dart/.test(b.noun) ? 3 : big < 0.12 ? 3.2 : big < 0.22 ? 2.4 : 1.7) : big < 0.02 ? 40 : 14); b.vscale = k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; }
   // (a block on its own: never under a sixteenth of the picture's height)
-  if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * (onSlope(sub) ? 0.11 : 0.062)) / sub.side, 1, onSlope(sub) ? 5 : 2.2); sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
+  if (sub.family === 'block' && bodies.length === 1) { const k = clamp((frameH * (onSlope(sub) ? 0.065 : 0.05)) / sub.side, 1, onSlope(sub) ? 3 : 1.8);   /* (big enough to read, never a crate wider than the slope's own track) */ sub.side *= k; sub.size = { lift: sub.size.lift * k, r: sub.size.r * k, top: sub.size.top * k }; }
   // (an animal in a wide picture, bigger than life, as the small things are)
   for (const b of bodies) if (b.family === 'creature' && !b.vscaleAt) { const k = clamp((frameH * (b.size.top < 0.2 ? 0.05 : 0.075)) / b.size.top, 1, b.size.top < 0.2 ? 14 : b.by ? 3.6 : b.flight ? 2.2 : 3.5); if (k > 1.02) { b.vscale = k; b.vscaleAt = () => k; b.size = { lift: b.size.lift * k, r: b.size.r * k, top: b.size.top * k }; } }
   // (and somebody flung a long way: seen from far off, to twice their size)
@@ -1117,6 +1129,8 @@ function overScene(g, t, o, plan, bodies) {
     }
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3) dim([prev.to[0], s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - prev.to[0]), { side: 1, z: 0.62 });
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3 && fin(prev.mu) && prev.mu > 0 && !(s.mu > 0)) { const m = at((prev.to[0] + s.from[0]) / 2, s.from[1], 0.62); if (m.seen) L.add('smooth floor', m.x, m.y + 44, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 30 }); }
+    // (off a table or a bench indoors: how high its edge is, from the floor, beside the edge it falls from)
+    if (s.piece === 'drop' && plan.indoor && fin(s.height) && s.height < 3 && s.edge && s.foot && !plan.untold?.(s.height)) dim([s.edge[0] + 0.06, s.foot[1]], [s.edge[0] + 0.06, s.edge[1]], metres(s.height), { side: 1, z: 0.72 });
     if (s.piece === 'box' && fin(s.height)) {
       if (s.id !== 'face' && !plan.untold?.(s.height)) dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
       const back = prev ? (prev.to ? prev.to[0] : prev.from[0] + (prev.length || prev.width || 0)) : null;
