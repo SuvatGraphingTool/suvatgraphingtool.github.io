@@ -8,6 +8,7 @@
 
 import { THIRD } from './setups-third.js';
 import { FOURTH } from './setups-fourth.js';
+import { LINES, flightFrom } from './setups-line.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
@@ -205,6 +206,7 @@ export const MORE = {
   has: /see-?saw|pivot/, not: /uniform|mass\b|\bkg\b|third/, read: ({ q, t }) => { if (!/extra|additional|more/.test(t) || !/force|push|weight/.test(t) || q.count('force') !== 2 || q.count('length') !== 2) return null; const F1 = q.take('force'), d1 = q.take('length'), F2 = q.take('force'), d2 = q.take('length'); const near = F1 * d1 > F2 * d2; return { given: near ? { F1, d1, F2, d2 } : { F1: F2, d1: d2, F2: F1, d2: d1 }, asks: ['F'], things: [['A', 'child', 'floor'], ['B', 'child', 'floor']], arrows: [F('A', 'F1', 'down'), F('B', 'F2', 'down'), F('B', 'F', 'down')] }; } },
   ...THIRD,
   ...FOURTH,
+  ...LINES,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -252,16 +254,18 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom]) { const r = f(raw, taker); if (r) return r; }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, flightFrom]) { const r = f(raw, taker); if (r) return r; }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (!S.has.test(t) || S.not.test(t)) continue;
     let r = null; const q0 = taker(raw); try { r = S.read({ q: q0, t, raw, take: taker, ask: last(t) }); } catch { r = null; }
     if (!r || !r.asks.length || (r.q || q0).left()) continue;
-    const given = Object.fromEntries(Object.entries(r.given).filter(([, x]) => fin(x))), of = r.of || {}, unit = (k) => r.units?.[k] ?? S.letters[k][0], say = (k) => S.letters[k][1] || k, sym = (k) => (of[k] ? 'm' : k), key = (k) => (of[k] ? `m@${of[k]}` : k);
+    const given = Object.fromEntries(Object.entries(r.given).filter(([, x]) => fin(x))), of = r.of || {}, unit = (k) => r.units?.[k] ?? S.letters[k][0], say = (k) => r.says?.[k] || S.letters[k][1] || k, sym = (k) => (of[k] ? 'm' : k), key = (k) => (of[k] ? `m@${of[k]}` : k);
     const quantities = [...Object.entries(given).map(([k, value]) => ({ sym: sym(k), ...(of[k] ? { of: of[k] } : {}), value, unit: unit(k), say: of[k] ? 'mass' : say(k) })), ...r.asks.map((k) => ({ sym: k, value: '?', unit: unit(k), say: say(k) }))];
+    // (a letter it can do without: 1 kg where the mass divides out, the Earth's own mass; shown as assumed)
+    for (const [k, value] of Object.entries(r.spare || {})) quantities.push({ sym: k, value, unit: unit(k), say: r.spareSay?.[k] || say(k), assumed: r.spareSay?.[k] || 'it does not change the answer' });
     if ('g' in S.letters) quantities.push({ sym: 'g', value: g, unit: 'm s^-2', say: 'gravity' });
-    return { setup: name, sketch: { g, things: r.things.map(([id, is, on, a]) => ({ id, is, on, ...(fin(a) ? { angle: a } : {}) })), quantities, laws: [{ law: name, bind: Object.fromEntries(Object.keys(S.letters).map((k) => [k, key(k)])) }], arrows: r.arrows || [], motion: r.motion || [], asks: r.asks.map((s) => ({ sym: s })) } };
+    return { setup: name, sketch: { g, things: r.things.map(([id, is, on, a]) => ({ id, is, on, ...(fin(a) ? { angle: a } : {}) })), quantities, laws: [{ law: name, bind: Object.fromEntries(Object.keys(S.letters).map((k) => [k, r.zero?.includes(k) ? 0 : key(k)])) }], arrows: r.arrows || [], motion: r.motion || [], asks: r.asks.map((s) => ({ sym: s })) } };
   }
   return null;
 }

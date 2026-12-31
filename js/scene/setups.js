@@ -98,7 +98,9 @@ export const SETUPS = {
 /** a setup named as a law, as its equations; its own unbound letters stay its own */
 export function expandSetup(L) {
   const S = SETUPS[L?.law]; if (!S) return null;
-  return S.eqs.map((def) => ({ ...L, def, law: L.law, bind: Object.fromEntries(def.vars.map((v) => [v, L.bind?.[v]]).filter(([, to]) => to != null)) }));
+  // (a letter bound to 0 is a force that is not there: its term leaves the equation as it is written)
+  const none = Object.entries(L.bind || {}).filter(([, to]) => to === 0).map(([k]) => k), said = (def) => { const gone = none.filter((k) => def.vars.includes(k) && new RegExp(`\\s[-+] ${k}(?![\\w_(^])`).test(def.says)); return gone.length ? { ...def, says: gone.reduce((s, k) => s.replace(new RegExp(`\\s[-+] ${k}(?![\\w_(^])`), ''), def.says) } : def; };
+  return S.eqs.map(said).map((def) => ({ ...L, def, law: L.law, bind: Object.fromEntries(def.vars.map((v) => [v, L.bind?.[v]]).filter(([, to]) => to != null)) }));
 }
 
 /* ── straight from the words ────────────────────────────────────────────── */
@@ -133,7 +135,9 @@ function taker(text) {
     hit.used = true; return hit.v;
   };
   const count = (kind) => all.filter((n) => !n.used && n.kind === kind).length;
-  return { take, count, left: () => all.filter((n) => !n.used).length };
+  /** the next unused number of a kind, with the words either side of it */
+  const next = (kind) => { const n = all.find((x) => !x.used && x.kind === kind); if (n) n.used = true; return n || null; };
+  return { take, next, count, left: () => all.filter((n) => !n.used).length };
 }
 
 const RECIPES = [
@@ -157,7 +161,7 @@ const RECIPES = [
     const L = q.take('length'), m = q.take('mass'), W = m == null ? q.take('force') : undefined, th = q.take('angle'), mu = q.take(null, /friction/); if (th == null && mu == null) return null;
     return { L, ...(m == null ? { W } : { m }), ...(th != null ? { theta: /(?:to|with) the (?:wall|vertical)/.test(t) ? 90 - th : th } : {}), ...(mu != null ? { mu } : {}) }; }, (v) => ({ things: [['A', 'ladder', 'floor', v.theta]], ask: ['F', 'N', 'R', 'mu', 'theta'] })],
   ['banked', /\bbank(?:ed)?\b/, /friction (?:is|of|between|coefficient)|coefficient|slip/, (q) => ({ v: q.take('speed'), r: q.take('length'), theta: q.take('angle'), some: 2, spare: q.take('mass') }), () => ({ things: [['A', 'car', 'track']], ask: ['theta', 'v', 'r'], circle: true })],
-  ['bend', /\b(?:bend|corner|roundabout|round a (?:level |flat |horizontal )?(?:circular|curve)|turntable|roundabout)\b/, /bank|vertical|hill|bridge|string|decelerat|brak/, (q, t) => { if (!/friction|slip|skid|slid/.test(t)) return null; return { v: q.take('speed'), r: q.take('length'), mu: q.take(null, /friction|μ|\bmu\b/), some: 2, spare: q.take('mass') }; }, () => ({ things: [['A', 'car', 'track']], ask: ['mu', 'v', 'r'], circle: true })],
+  ['bend', /\b(?:bend|corner|roundabout|round a (?:level |flat |horizontal )?(?:circular|curve)|turntable|roundabout)\b/, /bank|vertical|hill|bridge|string|decelerat|brak|angular|rad ?\/|revol/, (q, t) => { if (!/friction|slip|skid|slid/.test(t)) return null; return { v: q.take('speed'), r: q.take('length'), mu: q.take(null, /friction|μ|\bmu\b/), some: 2, spare: q.take('mass') }; }, () => ({ things: [['A', 'car', 'track']], ask: ['mu', 'v', 'r'], circle: true })],
   ['conical', /conical|horizontal circle/, /bank|smooth (?:table|horizontal)|on a (?:rough|smooth)|bowl|cone\b|two strings|vertical circle|elastic|turntable|table/, (q, t) => {
     if (!/string|cord|rope|pendulum|cable|chain/.test(t)) return null;
     const m = q.take('mass'), r = q.take('length', /radius/), L = q.take('length'), th = q.take('angle'), v = q.take('speed'), w = q.take('omega');

@@ -37,9 +37,9 @@ const bar = (c, pts, d, m) => { const { THREE, P: K } = c, g = new THREE.Extrude
 const stick = (c, a, q, r, m) => { const { THREE, P: K } = c, A = new THREE.Vector3(...a), d = new THREE.Vector3(...q).sub(A), o = K.mesh(new THREE.CylinderGeometry(r, r, Math.max(1e-4, d.length()), 14), m); o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
 
 /* ── a level rod: a hinge on the wall, a cable from its other end back up to the wall ── */
-export function hingedRod({ words, v, like, mover, arrowAt }) {
-  const th = v('theta'), W = v('W'), F = v('T'), L0 = v('L'); if (![th, W, F].every(fin) || !(th > 2 && th < 80)) return null;
-  const L = Math.min(clamp(L0 || 2.4, 1.3, 2.8), 2.3 / Math.tan(th * RAD)), y = 1.15, H = L * Math.tan(th * RAD), a = th * RAD, big = Math.max(W, F), len = (f) => 0.35 + (0.6 * f) / big, tMax = 4, q = (s, x) => quantityText(s, x, 'N');
+export function hingedRod({ words, things = [], v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const hangs = v('P'), th = v('theta'), W = v('W'), F = v('T'), L0 = v('L'); if (![th, W, F].every(fin) || !(th > 2 && th < 80)) return null;
+  const L = Math.min(clamp(L0 || 2.4, 1.3, 2.8), 2.3 / Math.tan(th * RAD)), y = 1.15, H = L * Math.tan(th * RAD), a = th * RAD, big = Math.max(W, F, hangs || 0), len = (f) => 0.35 + (0.6 * f) / big, tMax = 4, q = (s, x) => quantityText(s, x, 'N');
   return like('hinged_rod', tMax, [mover('rod', '', tMax, () => ({ x: L / 2, y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.3, top: 0.2 } })], {
     backdrop: 'room', mood: 'evening', ruler: false, room: { x0: -2, x1: L + 1.7, h: Math.max(3.2, y + H + 0.7) }, box: { xLo: -0.55, xHi: L + 0.75, yLo: 0.15, yHi: y + Math.max(H, 0.7) + 0.35 }, cam: { fit: true, frame: 1.1, yaw: 16, pitch: 6, fov: 38, lookY: 0.5, lim: 60 },
     build(c) {
@@ -52,8 +52,10 @@ export function hingedRod({ words, v, like, mover, arrowAt }) {
       for (const z of [-0.055, 0.055]) { const lug = K.rounded(0.13, 0.11, 0.018, 0.008, iron); lug.position.set(0.075, y, z); c.add(lug); } c.add(stick(c, [0.1, y, -0.085], [0.1, y, 0.085], 0.018, K.M.steel));
       const rod = K.rounded(L - 0.03, 0.085, 0.085, 0.012, K.M.oak); rod.position.set(L / 2 + 0.035, y, 0); c.add(rod); for (const x of [0.13, L]) { const cap = K.rounded(0.05, 0.1, 0.1, 0.012, iron); cap.position.set(x, y, 0); c.add(cap); }
       c.add(stick(c, [L, y + 0.05, 0], [0.04, y + H, 0], 0.011, K.M.steel)); const ring = K.mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 20), K.M.steel); ring.position.set(L, y + 0.065, 0); c.add(ring); const r2 = ring.clone(); r2.position.set(0.045, y + H, 0); c.add(r2);
+      // what hangs from its far end: a painted board on two chains, or the thing the question names
+      if (fin(hangs)) { const O = makeObjects(THREE, c.TEX), what = things[1]?.is || 'sign', sg = /sign|board/.test(what), g = new THREE.Group(); g.position.set(L - (sg ? 0.3 : 0.05), y - 0.05, 0); for (const x of sg ? [-0.2, 0.2] : [0]) g.add(stick(c, [x, 0, 0], [x, -0.2, 0], 0.008, K.M.steel)); if (sg) { const bd = K.rounded(0.56, 0.42, 0.04, 0.02, K.M.darkWood), fc = K.rounded(0.49, 0.35, 0.046, 0.012, K.paint(0x1f5a46)), rg = K.mesh(new THREE.TorusGeometry(0.1, 0.012, 10, 36), K.M.brass), dt = K.mesh(new THREE.CircleGeometry(0.06, 5), K.M.brass); for (const q of [bd, fc, rg, dt]) q.position.y = -0.41; rg.position.z = 0.026; dt.position.z = 0.027; g.add(bd, fc, rg, dt); } else { const f = figureOf(c, O, what), s = clamp(0.45 / Math.max(f.h, f.L), 0.05, 3); f.o.scale.multiplyScalar(s); f.o.position.y = -0.2 - f.h * s; g.add(f.o); } c.add(g); c.live((t, d, now) => { g.rotation.z = 0.03 * Math.sin((now || 0) / 900); }); }
     },
-    forces: () => [arrowAt(L / 2, y - 0.05, 0, -1, len(W), q('W', W), { z: 0.12 }), arrowAt(L - 0.05 * Math.cos(a), y + 0.06, -Math.cos(a), Math.sin(a), len(F), q('T', F), { z: 0.12 }), ...(fin(v('X')) ? [arrowAt(0.12, y, 1, 0, len(v('X')) * 0.8, q('X', v('X')), { z: 0.14 })] : []), ...(v('Y') > 1e-9 ? [arrowAt(0.1, y + 0.06, 0, 1, len(v('Y')) * 0.8, q('Y', v('Y')), { z: 0.14 })] : [])],
+    forces: () => [arrowAt(L / 2, y - 0.05, 0, -1, len(W), q('W', W), { z: 0.12 }), arrowAt(L - 0.05 * Math.cos(a), y + 0.06, -Math.cos(a), Math.sin(a), len(F), q('T', F), { z: 0.12 }), ...(fin(hangs) ? [arrowAt(L - 0.3, y - 0.62, 0, -1, len(hangs) * 0.8, q('', hangs).replace(/^[^\d]*/, ''), { z: 0.16 })] : []), ...(fin(v('X')) && !fin(hangs) ? [arrowAt(0.12, y, 1, 0, len(v('X')) * 0.8, q('X', v('X')), { z: 0.14 })] : []), ...(v('Y') > 1e-9 && !fin(hangs) ? [arrowAt(0.1, y + 0.06, 0, 1, len(v('Y')) * 0.8, q('Y', v('Y')), { z: 0.14 })] : [])],
     marks: () => [{ x: L - 0.55, y: y + 0.1, z: 0.1, label: `${n3(th)}°`, small: true }, ...(L0 > 0 ? [{ x: L * 0.72, y: y - 0.17, z: 0.1, label: T`${n3(L0)} [m]`, small: true }] : [])],
   });
 }
