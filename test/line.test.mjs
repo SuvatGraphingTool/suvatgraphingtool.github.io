@@ -1973,13 +1973,31 @@ const ASKED = [
   ["A stick floats 45 m down a river in 90 s. Find the speed of the current.", 'steady_pace', 0.5],
   ["A pooh stick takes 30 s to float 12 m downstream. What is the speed of the stream?", 'steady_pace', 0.4],
   ["A ball lands 50 m away after 2.5 s in the air. Find its launch angle.", 'landed_there', 31.48747],
+  ["A bullet of mass 10 g is stopped by 8 cm of wood. It was moving at 400 m/s. Find the resistance force.", 'penetrates', 10000],
+  ["A stone falls down a well and is heard to splash after 2 s. How deep is the well, ignoring the time for sound to travel?", 'dropped', 19.6],
+  ["A particle has velocity v = 6t - 3t^2. Find the distance it travels before it first stops.", 'varying', [2, 4]],
+  ["The speed of a van drops from 30 m/s to 10 m/s over 80 m. How long does this take?", 'steady_run', 4],
+  ["A car travels at 25 m/s. The driver takes 0.7 s to react and then brakes at 6 m/s^2. Find the total stopping distance.", 'stopping', 69.58333],
+  ["A ball is dropped from 3 m and bounces back to 2 m. What percentage of its energy is lost?", 'bounce_lost', 33.33333],
+  ["A frog leaps 1.2 m forward and rises 0.3 m. Find its take-off speed and angle.", 'high_and_far', [3.429286, 45]],
+  ["A hammer of mass 1.2 kg falls 1.5 m onto a nail and drives it 2 cm into wood. Find the average resistance.", 'sinks_in', 893.76],
+  ["A bullet of mass 0.01 kg travelling at 400 m/s enters a block of wood and stops after 8 cm. Find the average resistance.", 'penetrates', 10000],
+  ["A car is travelling at 25 m/s. The driver takes 0.7 s to react and then the car brakes at 6 m/s^2. Find the stopping distance.", 'stopping', 69.58333],
+  ["A ball is dropped from a height of 3 m and rebounds to a height of 2 m. What fraction of its energy is lost?", 'bounce_lost', 0.3333333],
+  ["A long jumper jumps 7 m and rises to a height of 1.1 m. Find the speed and angle of take-off.", 'high_and_far', [8.725147, 32.1523]],
+  ["A ball is kicked from the ground. It reaches a height of 5 m and lands 30 m away. Find the speed and angle of projection.", 'high_and_far', [17.84657, 33.69007]],
+  ["A hammer of mass 1.2 kg is dropped 1.5 m onto a nail and drives it 2 cm into wood. Find the average resistance.", 'sinks_in', 893.76],
+  ["A particle moves with velocity v = 6t - 3t^2. Find the distance it travels before it stops.", 'varying', [2, 4]],
+  ["A particle has velocity v = 12 - 3t. How far does it go before it stops?", 'varying', [4, 24]],
+  ["A ball is dropped from the top of a lift shaft 45 m deep. At the same moment a lift starts from the bottom and rises at a steady 5 m/s. When does the ball hit the lift?", 'drop_meets_riser', 2.562902],
+  ["A stone is dropped from a tower 40 m high. At the same time a drone takes off from the ground and climbs at a steady 4 m/s. How long is it before they meet, and how high are they then?", 'drop_meets_riser', [2.477987, 9.911947]],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'pulley_slope', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'one_stops', 'before_joining', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill', 'high_and_far', 'bounce_lost'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // two entries under one name: the later one would take the other's place without a word said
 {

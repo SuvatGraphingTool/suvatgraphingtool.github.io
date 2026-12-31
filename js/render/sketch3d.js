@@ -15,7 +15,7 @@ import { rodBalanced, onThread, oneOff, swoop, hammered, toHeight, burrows, band
 import { parted, compass, atWork, lightRuns } from './stages-simple3d.js';
 import { upAndDown } from './stages-stream3d.js';
 import { rightThrough } from './stages-rail3d.js';
-import { askedCourse, holdsUp, intoWater, caughtFalling, shotThrough, ijMoves, hatchHeld, poleBetween, shoveOff, spinStation, inLiquid, barrowLift, twoDown, conjured, throughWall, pushAlong, towUp, bothArms, ballastOut, carriedOn, shovedPair, ropesAhead, knockedAside, adrift } from './stages-asked3d.js';
+import { askedCourse, holdsUp, intoWater, caughtFalling, shotThrough, ijMoves, hatchHeld, poleBetween, shoveOff, spinStation, inLiquid, barrowLift, twoDown, conjured, throughWall, pushAlong, towUp, bothArms, ballastOut, carriedOn, shovedPair, ropesAhead, knockedAside, adrift, hammerNail } from './stages-asked3d.js';
 import { classicCourse, classicMarks, overAnEdge, loopFrom, onItsLegs, eitherSide } from './stages-classic3d.js';
 import { passingCourse, passingEnd, passingMarks, onePastAnother, dropsOnto, dripping, metreRule, liftedAllDay } from './stages-passing3d.js';
 import { trapCourse, trapMarks, partWayBack, pushedTwoWays, oneOnAnother } from './stages-traps3d.js';
@@ -126,6 +126,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
     if (res.setup === 'level' && fin(v('m')) && fin(v('P')) && /^(?:tractor|horse|pony|elephant|ox|donkey|husky|camel|reindeer|lorry|truck|car|jeep|bulldozer)$/.test(pullerIn(words) || '') && things[0]?.is !== pullerIn(words) && !(res.values || []).some((q) => ['u', 'v', 's', 't'].includes(q.sym) && q.given && fin(q.value) && q.value !== 0)) { const out = dragged({ ...X, words: `${words}${fin(v('a')) && Math.abs(v('a')) > 1e-9 ? '' : ' steady'}`, v: (s, of) => (s === 'theta' ? 0 : s === 'R' ? undefined : s === 'F' ? v('F') ?? v('R') : v(s, of)) }); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'work_along' && !fin(v('m')) && /^(?:tractor|horse|pony|elephant|ox|donkey|husky|camel|reindeer|lorry|truck|jeep|bulldozer|dog)$/.test(pullerIn(words) || '') && things[0]?.is !== pullerIn(words)) { const out = dragged({ ...X, words: `${words} steady`, v: (s, of) => (s === 'theta' ? 0 : s === 'P' ? v('F') : s === 'F' || s === 'R' ? undefined : v(s, of)) }); if (out) { out.title = title; out.moments = []; return out; } }
     // (a motion along a course after all: the course engine's own stage, run on the numbers found)
+    if (res.setup === 'bounce_lost') res = { ...res, setup: 'rebound' };
     const course = courseOf(res, words) || paperCourse(res, words) || trapCourse(res, words) || passingCourse(res, words) || classicCourse(res) || askedCourse(res); if (course) { const r = solve(course), stop = passingEnd(res); if (res.setup === 'down_a_hill') for (const s of r.compiled?.shapes || []) s.noAngle = true; if (stop > 0 && r.ok && stop < r.run.end) r.run.end = stop; const out = r.ok && sceneLike(r, { title }); if (!r.ok) console.warn('course', res.setup, r.errors?.[0]); if (out) return classicMarks(passingMarks(trapMarks(paperMarks(out, res), res), res), res); }
     // (one body along a line: the course engine's stage too, with the forces the laws found laid over it)
     if (res.setup === 'swing_up') res = { ...res, setup: 'swing_down', rises: v('h') };
@@ -136,6 +137,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
     if (res.setup === 'downward' && /\b(?:catch\w*|caught)\b/.test(words) && v('u') > 0) { const out = caughtFalling(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'downward' && v('R') > 0 && !(v('P') > 0) && /\bslid(?:es?|ing) down\b/.test(words)) { const out = downThePole(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'moving_energy' && /\bthrough (?:an?|the) (?:[a-z]+ )?walls?\b/.test(words)) { const out = throughWall(X); if (out) { out.title = title; out.moments = []; return out; } }
+    if (res.setup === 'penetrates' || res.setup === 'sinks_in') { const out = hammerNail(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'steady_pace') { const out = adrift(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'climb' && /\b(?:levitat\w*|wizards?|witch(?:es)?|magicians?|sorcerers?|sorceress|spell|telekine\w*|jedi)\b/.test(words)) { const out = conjured(X); if (out) { out.title = title; return out; } }
     if (res.setup === 'downward' && /\b(?:oil|glycerine|glycerol|syrup|honey|treacle|liquid|water|gel)\b/.test(words)) { const out = inLiquid(X); if (out) { out.title = title; out.moments = []; return out; } }
