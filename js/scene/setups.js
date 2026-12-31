@@ -201,7 +201,7 @@ const RECIPES = [
     if (q.count('mass') !== 2) return null; const at = (re) => [...t.matchAll(re)].map((m) => m.index), ms = at(/\d[\d.]*\s*(?:kg|g|tonnes?|grams?)\b/g), vs = at(/\d[\d.]*\s*(?:m\s*\/\s*s|km\s*\/\s*h|mph)/g), rest = at(/at rest|stationary|standing still|not moving|\bstill\b/g);
     const m1 = q.take('mass'), m2 = q.take('mass'), n = q.count('speed'), a = q.take('speed'), b = q.take('speed');
     if (n === 1 && rest.length) { const still = stillOne(t, ms, vs[0], rest[0]) === 0; return { m1: still ? m2 : m1, m2: still ? m1 : m2, u1: a, u2: 0 }; }
-    if (n === 2 && vs[0] > ms[0] && (vs[0] < ms[1] || vs[1] > ms[1])) return { m1, m2, u1: a, u2: /opposite|towards (?:each other|one another|it|him|her|the first)|head-?on|other way|coming the other/.test(t) ? -b : /same (?:direction|way|line)|ahead|behind|catches up|in front/.test(t) ? b : undefined };
+    if (n === 2 && vs[0] > ms[0] && (vs[0] < ms[1] || vs[1] > ms[1])) return { m1, m2, u1: a, u2: /opposite|towards (?:each other|one another|it|him|her|the first)|head-?on|other way|coming the other/.test(t) ? -b : /same (?:direction|way|line)|ahead|behind|catches up|in front|the back of|from behind|rear/.test(t) ? b : undefined };
     return null; }, () => ({ things: [['A', 'block', 'floor'], ['B', 'block', 'floor']], ask: ['v'], after: true })],
 ];
 /** a uniform beam on two supports, its points named by letters: where each is, from the left end */

@@ -26,6 +26,12 @@ export function plainly(s0) {
   s = s.replace(/\b(fired|shot|launched) from (?:an? |the )?[a-z]+(?: gun| cannon| launcher)? (straight up|vertically|upwards)\b/i, '$1 $2');
   // "is towed by two tugs. The resultant force on it is 400 kN": all that pulls is in the resultant
   s = s.replace(/ (?:is|are) (?:being )?(?:towed|pulled|pushed|dragged|hauled)(?: along)?(?: (?:by|with) [a-z ]+)?\. (?:The|If the) (?:resultant|net|total|overall|unbalanced) force (?:on (?:it|the [a-z]+) )?is ([\d.,]+ ?k?N)\b/, ' has a resultant force of $1 on it');
+  // a dive that starts at rest is a fall; what is reached at the foot of a hill is the speed it slows from; a level rope's tension is a level force
+  s = s.replace(/\b(?:dives|plunges|swoops|plummets) (?:down )?from ([\d.]+ ?m) (?:above|over) the (sea|water|lake|ground|river)(?: from rest|,? starting from rest)\b/i, 'falls from rest from a height of $1 above the $2');
+  s = s.replace(/\breach(?:es|ed) the (?:bottom|foot|end) of (?:a|the) (?:hill|slope|ramp|run) (?:at|with a speed of) ([\d.]+ ?m\/s) and (?:then )?(?:slides|glides|rolls|coasts|travels|runs)(?: on)?(?: for)? ([\d.]+ ?m) (?:along|across|over|on) (?:the |some )?(?:flat|level|horizontal) [a-z]+ before (?:stopping|coming to rest|it stops)\b/i, 'moving at $1 slows down to rest in a distance of $2');
+  s = s.replace(/\bpulled (?:along )?by a (?:horizontal|level) (?:rope|cable|line|string|chain) (?:with|in which there is|whose|that has) (?:a )?tension (?:of |is )?([\d.]+ ?k?N)\b/i, 'pulled by a horizontal force of $1');
+  s = s.replace(/\b(rocket(?:[^.?]|[.](?=\d))*?) has a thrust of ([\d.,]+ ?k?N)([^.?]*)\. (?=How high|How fast|Find its (?:height|speed)|What (?:height|speed))/i, '$1 takes off vertically from rest with a thrust of $2$3. ');
+  s = s.replace(/\bhangs from (?:a|the) (tree|branch|hook|shelf|roof) ([\d.]+ ?m) (?:up|high|above the ground)\b((?:[^.?]|[.](?=\d))*[.?])/i, (m, w, h, r) => (/fall|drop/i.test(s) ? `falls from a height of ${h}${r}` : m));
   // "stays in it": they go on as one
   s = s.replace(/\b(?:stays|remains|lodges|gets stuck|ends up|comes to rest) (?:stuck |lodged |embedded )?(?:in|inside) (it|the (?!air|water)[a-z]+)\b/gi, 'sticks in $1').replace(/([\d.]+ ?k?N) of (thrust|lift|drag|friction|resistance|tension)\b/gi, 'a $2 of $1');
   // "at 28 m/s at 35°", and nothing to say from what: above the horizontal

@@ -957,6 +957,10 @@ export function sceneLike(result, { title = '' } = {}) {
   // (where a small animal is running to: its hole, the distance the question gives from where it sets off)
   if (/\b(mouse ?hole|hole|burrow|warren|den)\b/.test(words.toLowerCase())) { const a = (S.asks || []).find((q) => fin(q?.at?.distance) && byKey[q.thing]?.family === 'creature'); if (a) { const b = byKey[a.thing], p = b.pos(b.t0), way = Math.sign(b.pos(b.tEnd).x - p.x) || 1; plan.hole = { x: p.x + way * a.at.distance, y: p.y, way, r: Math.max(0.12, b.size.top * 1.1, frameH * 0.035) }; } }
   const ruler = !hasWell && !indoor && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
+  // (a wall whose height nobody gave, only something to throw at, has no size written on it)
+  { const said = [...title.replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/\d+(?:\.\d+)?/g)].map((m) => +m[0]); plan.untold = (h) => said.length > 0 && !(S.asks || []).some((a) => /height|clear/.test(String(a?.q))) && !(S.course || []).some((p) => p.height === '?') && !said.some((n) => [1, 0.01, 0.001, 1000].some((k) => Math.abs(n * k - h) < 1e-6 * Math.max(1, h))); }
+  // (a dartboard on that wall, its bull level with the hand it was thrown from)
+  if (/\bdart/i.test(title) && /\bboard\b|dartboard/i.test(title)) { const s = shapes.find((q) => q.piece === 'box'), b = bodies.find((q) => /\bdart\b/i.test(q.is || q.name || q.key || '')) || bodies[0]; if (s && b) plan.dartboard = { x: s.from[0], y: b.pos(b.t0).y }; }
   const rulerZ = Math.max(1.6, F.z1 + 0.4);
   // (a ruler reads from where the flight begins, so the range is read off it: thrown from a window 27 m along, its 0 is there)
   const flier = bodies.filter((b) => b.flight).sort((p, q) => p.flight[0] - q.flight[0])[0], rulerX0 = flier ? flier.pos(flier.flight[0]).x : 0;
@@ -1113,7 +1117,7 @@ function overScene(g, t, o, plan, bodies) {
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3) dim([prev.to[0], s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - prev.to[0]), { side: 1, z: 0.62 });
     if (s.piece === 'spring' && prev && prev.to && s.from[0] - prev.to[0] > 0.3 && fin(prev.mu) && prev.mu > 0 && !(s.mu > 0)) { const m = at((prev.to[0] + s.from[0]) / 2, s.from[1], 0.62); if (m.seen) L.add('smooth floor', m.x, m.y + 44, { color: ink, size: 13, weight: 800, align: 'center', pri: 5, maxPush: 30 }); }
     if (s.piece === 'box' && fin(s.height)) {
-      dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
+      if (!plan.untold?.(s.height)) dim([s.from[0] - 0.5, s.from[1]], [s.from[0] - 0.5, s.from[1] + s.height], metres(s.height), { side: 1, z: 1.6 });
       const back = prev ? (prev.to ? prev.to[0] : prev.from[0] + (prev.length || prev.width || 0)) : null;
       const sup = (plan.supports || []).find((q) => q.x <= s.from[0]), x0 = sup ? sup.x : back;
       if (fin(x0) && s.from[0] - x0 > 0.5) dim([x0, s.from[1] + 0.02], [s.from[0], s.from[1] + 0.02], metres(s.from[0] - x0), { side: 1, z: 1.6 });

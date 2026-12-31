@@ -338,6 +338,7 @@ export function buildCourse(c, plan) {
   if (plan.room?.home) homeLight(plan.room);
   if (plan.ledge) rockLedge(plan.ledge);
   if (plan.hole) holeIn(plan.hole);
+  if (plan.dartboard) { const q = smalls().build(objectOf('dartboard')); q.rotation.y = -Math.PI / 2; q.position.set(plan.dartboard.x - 0.03, plan.dartboard.y - 0.226, 0); c.add(q); }
   if (plan.bank) bankOf(plan.bank);
   if (plan.saucer) saucer(plan.saucer);
   const pieces = () => (madePieces ??= makePieces({ THREE, c, std, mesh, at, rbox, matt, paint, group, byKey, plan, groundAt, objects: smalls(), tex: texOf, vehicle: (of, color) => (/bus|coach/.test(of) ? coach(THREE, { L: 10, H: 3, color }).o : /lorr|truck/.test(of) ? lorry(8, 3.2, {}).o : sedan(THREE, { color }).o) })); let madePieces = null;
