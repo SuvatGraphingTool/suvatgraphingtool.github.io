@@ -10,7 +10,7 @@
 //
 // The equations are solved by js/scene/laws.js like any others. Nothing here is a worked answer.
 
-import { untrapped, weighed } from './traps.js';
+import { untrapped, weighed, refuses } from './traps.js';
 import { hurried } from './hurried.js';
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
 import { looser, stillOne } from './setups-wide.js';
@@ -154,10 +154,10 @@ const RECIPES = [
     if (!/slope|incline|inclined|plane/.test(t) || !/hang/.test(t) || /horizontal (?:table|plane|surface)/.test(t)) return null;
     const m1 = q.take('mass'), m2 = q.take('mass'), theta = q.take('angle'); return { m1, m2, theta, mu: friction(q, t) }; }, (v) => ({ things: [['A', 'particle', 'slope', v.theta], ['B', 'particle', 'air']], ask: ['a', 'T'] })],
   ['pulley_table', /pulley/, /two pulleys|third|breaks|slope|incline/, (q, t) => {
-    if (!/table|horizontal|bench|surface|desk|shelf/.test(t) || !/hang/.test(t)) return null;
+    if (!/table|horizontal|bench|surface|desk|shelf|\b(?:trolley|glider|cart|level (?:track|surface|ground)|track)\b/.test(t) || !/hang|\bfall/.test(t)) return null;
     // (the one on the table is the one named with it)
-    const a = q.take('mass'), b = q.take('mass'), first = t.search(/table|bench|desk|surface/) < t.search(/hang/); const F = /friction/.test(t) && !/coefficient|μ|\bmu\b/.test(t) && q.count('force') === 1 ? q.take('force') : undefined; if (F != null) return { m1: first ? a : b, m2: first ? b : a, F }; return { m1: first ? a : b, m2: first ? b : a, mu: friction(q, t) }; }, () => ({ things: [['A', 'particle', 'table'], ['B', 'particle', 'air']], ask: ['a', 'T'] })],
-  ['pulley', /pulley/, /two pulleys|third|breaks|slope|incline|table|rough|friction/, (q) => { const a = q.take('mass'), b = q.take('mass'); return { m1: Math.min(a, b), m2: Math.max(a, b) }; }, () => ({ things: [['A', 'particle', 'string'], ['B', 'particle', 'string']], ask: ['a', 'T'] })],
+    const a = q.take('mass'), b = q.take('mass'), first = t.search(/table|bench|desk|surface|trolley|glider|cart\b/) < t.search(/hang|\bfall/); const F = /friction/.test(t) && !/coefficient|μ|\bmu\b/.test(t) && q.count('force') === 1 ? q.take('force') : undefined; if (F != null) return { m1: first ? a : b, m2: first ? b : a, F }; return { m1: first ? a : b, m2: first ? b : a, mu: friction(q, t) }; }, () => ({ things: [['A', 'particle', 'table'], ['B', 'particle', 'air']], ask: ['a', 'T'] })],
+  ['pulley', /pulley/, /two pulleys|third|breaks|slope|incline|table|rough|friction|\b(?:trolley|glider|cart|bench|desk|shelf|track|air track)\b/, (q) => { const a = q.take('mass'), b = q.take('mass'); return { m1: Math.min(a, b), m2: Math.max(a, b) }; }, () => ({ things: [['A', 'particle', 'string'], ['B', 'particle', 'string']], ask: ['a', 'T'] })],
   ['tow', /\b(?:tow\w*|trailer|caravan|tow-?bar|carriage|truck)\b|\b(?:pulls?|pulling|drags?|hauls?)\b(?:[^.]|[.](?=[0-9]))*\b(?:barge|boat|sledge|sled|cart|wagon|plough|log|sleigh)\b/, /slope|incline|hill|breaks|disconnect|decelerat|brak|power|\bkw\b/, (q, t) => {
     const m1 = q.take('mass'), m2 = q.take('mass'), D = q.take('force', /driv\w+ force|engine|thrust|tractive|force (?:of|is)?\s*$/); let R1 = q.take('force'), R2 = q.take('force'); if (!/resist|friction|drag/.test(t) || /\bno (?:other )?(?:resist|friction)|(?:resist\w*|friction) (?:is|are|can be|may be) (?:negligible|ignored|neglected)|ignor\w* (?:any |all )?(?:resist|friction)|without (?:any )?(?:resist|friction)|smooth/.test(t)) { R1 ??= 0; R2 ??= 0; } const a = D == null ? q.take('acc') : null; return { m1, m2, ...(a > 0 ? { a } : { D }), R1, R2 }; }, () => ({ things: [['A', 'car', 'floor'], ['B', 'trailer', 'floor']], ask: ['a', 'T', 'D'] })],
   ['two_ropes', /\b(?:two|2|both|each)\b(?:[^.]|[.](?=[0-9]))*\b(?:ropes?|strings?|cables?|wires?|chains?)\b|\b(?:ropes?|strings?|cables?|wires?|chains?)\b(?:[^.]|[.](?=[0-9]))*\b(?:each|both|two)\b/, /accelerat|circle|swing|elastic|\bbeam\b|\bplank\b|\brod\b|\bpulley|\bbreaks/, (q, t) => {
@@ -280,7 +280,7 @@ function fromPlain(rest, g, bar = []) {
 function pickOne(rest, g, skip) {
   const t = rest.toLowerCase();
   for (const [name, has, not, readIt, show] of RECIPES) {
-    if (skip.has(name) || !has.test(t) || not.test(t)) continue;
+    if (skip.has(name) || !has.test(t) || refuses(not, t)) continue;
     const q = taker(rest); let v = null;
     try { v = readIt(q, t, rest); } catch { v = null; }
     if (!v || q.left()) continue;

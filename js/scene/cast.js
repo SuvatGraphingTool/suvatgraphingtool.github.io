@@ -86,6 +86,8 @@ export function castFor(words, masses, can) {
   const ids = Object.keys(masses), one = ids.find((k) => out[k]), other = ids.find((k) => !out[k]); if (ids.length === 2 && one && other && /\banother (?:one\b|at rest|which|that|just like|identical|the same|stationary(?! [a-z]))|\b(?:an?|the|second) (?:identical|equal|similar) (?:ball|sphere|one|car|truck|trolley|puck|marble|particle|block|disc|coin)\b/i.test(words)) out[other] = out[one];
   // (two light trolleys run into each other in a laboratory, not in a car park)
   const all = Object.values(out); if (all.length === 2 && all.every((n) => n === 'trolley') && Object.values(masses).every((kg) => kg < 9) && !/shopping|supermarket|\bshops?\b|\bstore\b|airport|luggage|\bstation\b|car park|hospital/i.test(words)) for (const id of Object.keys(out)) out[id] = 'dynamics trolley';
+  // (… and one pulled along by a string over a pulley is one of those too)
+  if (/pulley/i.test(words) && !/shopping|supermarket|\bmine\b/i.test(words)) for (const [id, n] of Object.entries(out)) if (n === 'trolley' && masses[id] < 9) out[id] = 'dynamics trolley';
   return all.length ? out : null;
 }
 

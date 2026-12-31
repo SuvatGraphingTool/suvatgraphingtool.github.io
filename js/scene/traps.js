@@ -35,3 +35,13 @@ export const untrapped = (s) => lengths(byHowMuch(byRadius(s)));
 
 /** a weight said where a mass is wanted: what it is the weight of, by its mass (tried only when nothing else has come of it) */
 export const weighed = (s, g = 9.8) => (/\bmass\b|\bkg\b/i.test(s) ? s : s.replace(re(`\\b(?:of weight|weighing|which weighs|that weighs) (${N}) ?(?:N|newtons?)\\b`), (m, w) => `of mass ${tidy(w / g)} kg`));
+
+/** what a rule turns away, by whole words: "propeller" has no rope in it, nor "coefficient" an efficiency, nor "through" anything
+ * rough. A hit that begins inside one of these is no hit, and the next is looked for. (A word that is properly made of the
+ * other, a tightrope or an aeroplane, still counts.) */
+const UNLUCKY = /^(?:coefficients?|propell[eo]rs?|propel\w*|proper\w*|europe\w*|through\w*|brought|thorough\w*|extensions?|produc\w*|erod\w*|trampolin\w*|cramp\w*|chang\w*|exchang\w*|suitable|stable|unstable|notable|portable|adjustable|inflatable|comfortable|struck|reach\w*|beach\w*|teach\w*|returns?|trolleys?|trolls?|strolls?|altogether|brackets?|barrows?|wheelbarrows?|narrow\w*|along|alongside|belong\w*|impulses?|fireworks?|trailers?|brothers?|mothers?)$/, ALL = new WeakMap();
+export function refuses(rule, t) {
+  const m0 = rule.exec(t); if (!m0) return false; if (rule.global) return true; let g = ALL.get(rule); if (!g) ALL.set(rule, (g = new RegExp(rule.source, `${rule.flags}g`))); g.lastIndex = 0;
+  for (let m; (m = g.exec(t));) { if (!m[0]) return true; const i = m.index, inside = i > 0 && /[a-z]/i.test(t[i - 1]) && /[a-z]/i.test(t[i]); if (!inside) return true; let a = i, b = i; while (a > 0 && /[a-z]/i.test(t[a - 1])) a--; while (b < t.length && /[a-z]/i.test(t[b])) b++; if (!UNLUCKY.test(t.slice(a, b).toLowerCase())) return true; g.lastIndex = Math.max(b, i + 1); }
+  return false;
+}

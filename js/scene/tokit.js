@@ -44,6 +44,8 @@ function pulley(res) {
 /** two bodies on one line meeting: their masses, their velocities before, e */
 function collision(res) {
   // (the two read straight from the words, js/scene/setups.js: they stick, or they part)
+  // (head on, and the first stopped dead: the second was coming the other way)
+  if (res.setup === 'one_stops') { const v = (s) => valueOf(res, s), mA = valueOf(res, 'm', 'A') ?? v('m1'), mB = valueOf(res, 'm', 'B') ?? v('m2'); return { library: 'a-direct-collision', boxes: { mA, mB, uA: v('u1'), uB: -v('u2'), vA: 0 }, masses: { A: mA, B: mB } }; }
   if (res.setup === 'combine' || res.setup === 'collide') {
     const v = (s) => valueOf(res, s), m = (n) => valueOf(res, 'm', n), boxes = { mA: m('A'), mB: m('B'), uA: v('u1'), uB: v('u2') ?? 0 };
     if (res.setup === 'combine') boxes.coalesce = 'yes'; else if (fin(givenOf(res, 'e'))) boxes.e = v('e'); else if (fin(givenOf(res, 'v1'))) boxes.vA = v('v1'); else boxes.vB = v('v2');
