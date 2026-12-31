@@ -519,7 +519,7 @@ function overlay3(g, f, t, D, P, L, o) {
   // ── the forces, each drawn where it acts, and what the setting marks (O, the natural length, G)
   for (const F of f.scene.forces?.(t) || []) {
     const a = at(F.x, F.y, F.z || 0), b = at(F.x + F.dx, F.y + F.dy, (F.z || 0) + (F.dz || 0));
-    if (!a.seen || !b.seen || Math.hypot(b.x - a.x, b.y - a.y) < 10) continue;
+    if (!a.seen || !b.seen || Math.hypot(b.x - a.x, b.y - a.y) < Math.max(10, 0.2 * Math.hypot(F.dx, F.dy, F.dz || 0) * (a.s || 0))) continue;   // (one that points at the eye is a stub that says the wrong way)
     const fc = F.hue ? (f.scene.mood === 'moon' ? { vel: '#FEB47B', acc: '#A78BFA' }[F.hue] : F.hue === 'vel' ? P.velVec : F.hue === 'disp' ? P.disp : P.acc) : ink;   // (a velocity or an acceleration among them, in its own hue: rule 2)
     arrow(g, a.x, a.y, b.x, b.y, { color: fc, width: 2.4, head: 9, dash: (F.dash ?? (F.hue && !F.dy)) ? [6, 4] : null });
     const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy) || 1;
@@ -546,7 +546,7 @@ function overlay3(g, f, t, D, P, L, o) {
     g.lineWidth = 3; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.stroke();
     g.restore();
     const m = at(r * 1.32 * Math.cos(rad / 2), r * 1.32 * Math.sin(rad / 2), A.z || 0);
-    if (m.seen) L.add(T`${num(A.a, 0)}°`, m.x + 4, m.y, { color: col, size: 16, weight: 800, align: 'left', pri: 9, maxPush: 26 });
+    if (m.seen) L.add(T`${num(A.a, 1, { trim: true })}°`, m.x + 4, m.y, { color: col, size: 16, weight: 800, align: 'left', pri: 9, maxPush: 26 });
   }
   // the monkey's tree: every branch a place to put it; the aim, from the hand to the monkey; and, in flight, how far
   // each has fallen below where it would be with no gravity (the engine's positions, and the line it was aimed on)

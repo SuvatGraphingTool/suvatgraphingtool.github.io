@@ -147,7 +147,7 @@ export function sketchLike(res, { title = '', text = '' } = {}) {
     if (res.setup === 'steady_pace') { const out = adrift(X); if (out) { out.title = title; out.moments = []; return out; } }
     if (res.setup === 'climb' && /\b(?:levitat\w*|wizards?|witch(?:es)?|magicians?|sorcerers?|sorceress|spell|telekine\w*|jedi)\b/.test(words)) { const out = conjured(X); if (out) { out.title = title; return out; } }
     if (res.setup === 'downward' && /\b(?:oil|glycerine|glycerol|syrup|honey|treacle|liquid|water|gel)\b/.test(words)) { const out = inLiquid(X); if (out) { out.title = title; out.moments = []; return out; } }
-    const one = asLine(res, words, res.setup === 'slope_pull' ? castPlain(words, { A: v('m') }).names.A : null), way = lineCourse(one, words); if (way) { const r = solve(way.scene); if (r.ok) { if (way.noSwing) for (const l of Object.values(r.compiled?.world?.links || {})) l.noAngle = true; for (const s of r.compiled?.shapes || []) if (!fin(way.told)) delete s.mu; else if (fin(s.mu)) s.mu = way.told; if (!way.long) for (const s of r.compiled?.shapes || []) { s.unsaid = true; if (way.noAngle) s.noAngle = true; if (fin(way.tall ?? one.tall)) { s.tall = way.tall ?? one.tall; s.noAngle = true; } } /* the question is about the slope: it ends at the foot of it, not out on the floor */ const foot = one.setup === 'slope_down' && r.answers?.[0]?.ask?.at === 'bottom' ? r.answers[0].t : null; if (foot > 0.05 && foot < r.run.end) r.run.end = foot; const out = sceneLike(r, { title }); if (out) return withForces(out, one, way, arrowAt, { words, figureOf, makeObjects }); } else console.warn('line', res.setup, r.errors?.[0]); }
+    const one = asLine(res, words, res.setup === 'slope_pull' ? castPlain(words, { A: v('m') }).names.A : null), way = lineCourse(one, words); if (way) { const r = solve(way.scene); if (r.ok) { if (way.noSwing) for (const l of Object.values(r.compiled?.world?.links || {})) l.noAngle = true; for (const s of r.compiled?.shapes || []) if (!fin(way.told)) delete s.mu; else if (fin(s.mu)) s.mu = way.told; if (!way.long) for (const s of r.compiled?.shapes || []) { s.unsaid = true; if (way.noAngle) s.noAngle = true; if (fin(way.tall ?? one.tall)) { s.tall = way.tall ?? one.tall; s.noAngle = true; } } /* the question is about the slope: it ends at the foot of it, not out on the floor */ const foot = r.answers?.[0]?.ask?.at === 'bottom' ? r.answers[0].t : null; if (foot > 0.05 && foot < r.run.end) r.run.end = foot; const out = sceneLike(r, { title }); if (out) return withForces(out, one, way, arrowAt, { words, figureOf, makeObjects }); } else console.warn('line', res.setup, r.errors?.[0]); }
     const out = (res.setup === 'two_forces' && sledDogs(X)) || (res.setup === 'combine' && gulped(X)) || make?.(X) || general(X);
     if (out) { out.title = title; out.moments = []; }
     return out;
@@ -370,7 +370,7 @@ function bend({ res, words, v, say }) {
   const ph = (t) => -half + (2 * half * clamp(t, 0, tMax)) / tMax, P = (t, q = 0) => ({ x: (r + q) * Math.sin(ph(t)), y: H0, z: zs * (-r + (r + q) * Math.cos(ph(t))) });
   return like('bend', tMax, [mover('car', '', tMax, (t) => { const p = P(t); return { x: p.x, y: p.y }; }, (t) => ({ x: sp * Math.cos(ph(t)), y: 0, z: -zs * sp * Math.sin(ph(t)) }), { zAt: (t) => P(t).z, size: { lift: 0.7, r: 2.2, top: 1.5 }, line: true })], {
     backdrop: 'hill', mood: 'day', ruler: false, box: { xLo: -r * Math.sin(half) - 3, xHi: r * Math.sin(half) + 3, yLo: 0, yHi: 5 },
-    cam: { fit: true, yaw: 14, pitch: th ? 9 : 19, fov: 42, near: 15, far: 30, lookY: 0.2, lim: 80 },
+    cam: { fit: true, yaw: 14, pitch: th ? 9 : 19, fov: 42, near: 15, far: 30, lookY: 0.2, lim: 80, ...(th || lean ? { flat: 'ahead', above: th ? 0.05 : 0.015, across: bike ? 5.2 : lorryish ? 11 : 8.5 } : { flat: 'above', deep: r < 45 ? r + 12 : r * Math.sin(half) * 1.5, midZ: r < 45 ? -r / 2 + 1 : -r * Math.sin(half) * 0.3 }) },
     build(c) {
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), tar = c.TEX.tarmac ? new THREE.MeshStandardMaterial({ map: c.tiled(c.TEX.tarmac(), r * 1.5, 2), roughness: 0.86, side: THREE.DoubleSide }) : K.matt(0x55585c);
       const ground = K.mesh(new THREE.PlaneGeometry(1400, 1400), c.grass(150, 150), false); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.03, -r); c.add(ground);
@@ -390,11 +390,13 @@ function bend({ res, words, v, say }) {
     },
     forces(t) {
       const p = P(t), a = ph(t), out = [];
-      out.push(arrowAt(p.x, p.y + 0.35, -Math.sin(a), 0, 5, th ? 'towards the centre' : 'Friction', { z: p.z - zs * Math.cos(a), dz: -zs * Math.cos(a) }));
+      out.push(arrowAt(p.x, p.y + (lean ? 0.06 : 0.35), -Math.sin(a), 0, lean ? 1.7 : 5, th ? 'towards the centre' : 'Friction', { z: p.z - (lean ? 0 : zs * Math.cos(a)), dz: -zs * Math.cos(a) }));
+      if (lean) out.push(arrowAt(p.x - Math.sin(a) * Math.sin(lean), p.y + Math.cos(lean), 0, -1, 1.35, 'Weight', { z: p.z - zs * Math.cos(a) * Math.sin(lean) }), arrowAt(p.x, p.y + 0.05, 0, 1, 1.5, 'N', { z: p.z }));   // (the pair that would tip the rider over, and what the lean is for)
+      if (th) out.push(arrowAt(p.x, p.y + 0.6, 0, -1, 2.6, 'Weight', { z: p.z }), arrowAt(p.x - Math.sin(a) * Math.sin(th) * 1.3, p.y + 0.6 + 1.3 * Math.cos(th), -Math.sin(a) * Math.sin(th), Math.cos(th), 2.3, 'N', { z: p.z - zs * Math.cos(a) * Math.sin(th) * 1.3, dz: -zs * Math.cos(a) * Math.sin(th) }));   // (square to the banked road: the part of it that points at the centre is what turns the car)
       out.push(arrowAt(p.x + 2.3 * Math.cos(a), p.y + 0.9, Math.cos(a), 0, 4, quantityText('v', sp, 'm s^-1'), { z: p.z - zs * 2.3 * Math.sin(a), dz: -zs * Math.sin(a), hue: 'vel' }));
       return out;
     },
-    marks: (t) => (th ? [] : [{ x: 0, y: 0.05, z: -r, label: 'centre', small: true }, ...(lean ? [{ x: P(t).x - 0.4, y: 2.7, z: P(t).z, label: `leans in ${Math.round(v('theta') * 10) / 10}°`, bare: true }] : [])]),
+    marks: (t) => (th ? [{ x: P(t).x + 6.5 * Math.cos(ph(t)), y: H0 + 0.1, z: P(t).z - zs * 6.5 * Math.sin(ph(t)) - zs * 2.4, label: `banked at ${Math.round((v('theta') || 0) * 10) / 10}°`, bare: true, small: true }] : [{ x: 0, y: 0.05, z: -r, label: 'centre', small: true }, ...(lean ? [{ x: P(t).x - 0.4, y: 2.2, z: P(t).z, label: `leans in ${Math.round(v('theta') * 10) / 10}°`, bare: true }] : [])]),
   });
 }
 /* ── something riding a turntable or a roundabout ── */

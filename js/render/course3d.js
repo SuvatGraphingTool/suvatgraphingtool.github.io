@@ -651,7 +651,7 @@ export function buildCourse(c, plan) {
     // (round an airfield, beyond the whole of the runway and its terminal)
     const RW = plan.road?.kind === 'runway' ? plan.road : null;
     // (a run longer than the country is wide: the horizon goes along with whoever is running, as a horizon does)
-    const far0 = Math.max(240, r * 3.4), goer = !RW && things.length && things.reduce((a, b) => { const d = (q) => Math.abs(q.pos(q.tEnd ?? plan.tMax).x - q.pos(0).x); return d(b) > d(a) ? b : a; }), roams = goer && [0, 1].some((u) => Math.abs(goer.pos(u * plan.tMax).x - cx) > far0 * 0.5), rim = roams ? new THREE.Group() : c; if (roams) { c.add(rim); c.live((t) => { rim.position.x = goer.pos(clamp(t, 0, plan.tMax)).x - cx; }); }
+    const far0 = Math.max(240, r * 3.4, (plan.backFar || 0) * 2.6), goer = !RW && things.length && things.reduce((a, b) => { const d = (q) => Math.abs(q.pos(q.tEnd ?? plan.tMax).x - q.pos(0).x); return d(b) > d(a) ? b : a; }), roams = goer && [0, 1].some((u) => Math.abs(goer.pos(u * plan.tMax).x - cx) > far0 * 0.5), rim = roams ? new THREE.Group() : c; if (roams) { c.add(rim); c.live((t) => { rim.position.x = goer.pos(clamp(t, 0, plan.tMax)).x - cx; }); }
     if (RW) c.add(SC.treeline({ cx: RW.th + RW.rw.length / 2, cz: 0, r: RW.rw.length * 0.6 + 700, h: 22, color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE, round: true }));
     else if (!plan.waterLow) rim.add(SC.treeline({ cx, cz: 0, r: far0, h: Math.max(18, r * 0.24), color: new THREE.Color(0x2c432c).lerp(HAZE, 0.3), haze: HAZE }));
     const zr = -Math.max(plan.waterLow ? 2600 : 1600, r * 18);
