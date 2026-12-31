@@ -966,6 +966,11 @@ export function normalise(S0) {
     const road = (S.course || []).find((p) => PIECES[p?.piece]?.kind === 'flat' && p.mu === '?');
     if (road && t?.moves && t.moves.accel === '?' && t.moves.until === 'stops') delete t.moves.accel;
   }
+  // dropped from something so many seconds before it lands, and "how high was it?": the height it was let go at, which is what is not known
+  for (const a of S.asks || []) if (a?.q === 'height' && a.from === 'start' && !a.at && (S.given || []).some((g) => g?.thing === a.thing && g.at === 'lands' && (fin(g.time) || (g.q === 'time' && fin(g.value))))) {
+    const t = (S.things || []).find((x) => x?.id === a.thing), h = t?.start?.in ? (S.things || []).find((x) => x?.id === t.start.in) : t, st = h?.start;
+    if (h && !h.start?.in && !['air', 'height', 'at', 'on'].some((k) => st?.[k] != null) && (h.moves?.dir === 'up' || h.moves?.dir === 'down' || !h.moves)) { h.start = { ...(st || {}), air: '?' }; a.at = 'start'; a.from = 'ground'; }
+  }
   // moving along a course that rises, falls or ends, with nothing said to drive it: it rolls along the course itself
   // (up the hill until it stops, off the edge), not on in a straight line through it
   if ((S.course || []).some((p) => ['rise', 'fall', 'drop', 'gap', 'spring'].includes(PIECES[p?.piece]?.kind)))

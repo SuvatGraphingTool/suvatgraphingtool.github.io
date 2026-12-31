@@ -525,7 +525,7 @@ function overlay3(g, f, t, D, P, L, o) {
   }
   for (const m of f.scene.marks?.(t) || []) {
     const a = at(m.x, m.y, m.z || 0); if (!a.seen) continue;
-    g.fillStyle = m.dot ? P.mark : '#ffffff'; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.4; g.beginPath(); g.arc(a.x, a.y, m.dot ? 6 : 4, 0, TAU); g.fill(); g.stroke();
+    if (!m.bare) { g.fillStyle = m.dot ? P.mark : '#ffffff'; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.4; g.beginPath(); g.arc(a.x, a.y, m.dot ? 6 : 4, 0, TAU); g.fill(); g.stroke(); }   // (bare: words of the scene's own, about no one point)
     L.add(m.label, a.x + (m.dot ? 12 : 9), a.y - (m.small ? 12 : 10), { color: ink, size: 13, weight: m.small ? 600 : 800, align: 'left', pri: m.small ? 3 : 6, maxPush: 24 });
   }
   if (f.scene.grow && flown) {

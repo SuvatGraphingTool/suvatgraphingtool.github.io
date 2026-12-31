@@ -2333,7 +2333,9 @@ export function buildCourse(c, plan) {
   }
   function vehicle(b, v) {
     c.add(v.o);
-    c.live((t) => { const p = b.pos(t), f = b.face(t); if (b.vscaleAt) v.o.scale.setScalar(b.vscaleAt(t)); v.o.position.set(p.x, p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
+    // (what comes off its back comes off its tail: the lorry is drawn with its tail where that lets go)
+    const tail = (plan.riders || []).some((r) => r.host === b.key && r.spot === 'back') ? new THREE.Box3().setFromObject(v.o).getSize(new THREE.Vector3()).x / 2 + 0.35 : 0;
+    c.live((t) => { const p = b.pos(t), f = b.face(t); if (b.vscaleAt) v.o.scale.setScalar(b.vscaleAt(t)); v.o.position.set(p.x + tail * (f.dir < 0 ? -1 : 1), p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
   }
 
   /** A train: an open wagon (its floor 1.2 m up, where the one who rides it stands), a locomotive ahead, a wagon behind. */

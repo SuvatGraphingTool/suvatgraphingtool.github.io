@@ -1,0 +1,322 @@
+[
+ {
+  "kind": "weird",
+  "text": "A witch drops her hat from a broomstick flying level at 12 m/s, 25 m above a village pond. How long does the hat take to reach the pond, and how far does it travel horizontally?",
+  "want": [
+   2.25877,
+   27.10524
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A grumpy octopus on a pier 3 m above the sea flings a sardine at 9 m/s at 35° above the horizontal. How far from the pier does the sardine hit the water?",
+  "want": [
+   10.83739
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A yeti rolls a snowball of mass 4 kg at 6 m/s into a stationary snowball of mass 8 kg. They stick together. Find their common speed.",
+  "want": [
+   2
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A time-travelling Viking slides his shield across a frozen lake at 11 m/s. The coefficient of friction between the shield and the ice is 0.06. How far does the shield slide?",
+  "want": [
+   102.89116
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "Two gnomes sit on a seesaw. One of mass 24 kg is 1.5 m from the pivot. How far from the pivot must the other, of mass 36 kg, sit for the seesaw to balance?",
+  "want": [
+   1.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A robot butler lets go of a tray of tea at the top of a stairwell 18 m deep. At the same moment a cat at the bottom throws a ball of wool straight up at 15 m/s. When do the tray and the ball of wool meet?",
+  "want": [
+   1.2
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A giant peach of mass 300 kg hangs in equilibrium from two ropes, each at 40° to the vertical. Find the tension in each rope.",
+  "want": [
+   1918.94872
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A goblin on a skateboard, total mass 45 kg, is pulled along level ground by a rope at 25° above the horizontal with tension 80 N. The resistance is 20 N. Find the acceleration.",
+  "want": [
+   1.16677
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A mermaid leaps vertically out of the sea at 8 m/s. For how long is she more than 2 m above the surface?",
+  "want": [
+   1.01632
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A knight fires a cheese from a catapult at 28 m/s at 50° to the horizontal at a castle wall 45 m away. How high up the wall does the cheese hit?",
+  "want": [
+   22.99729
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A sleepy sloth slides down a smooth branch inclined at 20° to the horizontal. It starts from rest. How fast is it moving after 3 m?",
+  "want": [
+   4.4845
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A ghost train of mass 800 kg enters a loop of radius 6 m at the bottom at 20 m/s. Find its speed at the top of the loop.",
+  "want": [
+   12.83745
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "An alien weighs 90 N on a planet where g is 3.6 m/s^2. What is the mass of the alien, and what would it weigh on Earth?",
+  "want": [
+   25,
+   245.0
+  ]
+ },
+ {
+  "kind": "weird",
+  "text": "A snail and a tortoise are 6 m apart and crawl towards each other. The snail goes at 0.01 m/s and the tortoise at 0.05 m/s. How long is it until they meet?",
+  "want": [
+   100
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A cyclist accelerates from 3 m/s to 11 m/s in 5 s. Calculate the acceleration and the distance travelled.",
+  "want": [
+   1.6,
+   35
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A van of mass 2400 kg brakes from 18 m/s to rest in 6 s. Calculate the braking force.",
+  "want": [
+   7200
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A spring stretches by 0.08 m when a force of 20 N is applied. Calculate the spring constant and the energy stored.",
+  "want": [
+   250,
+   0.8
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A motor lifts a 60 kg load through 12 m in 8 s at a steady speed. Calculate the power of the motor.",
+  "want": [
+   882.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A 0.16 kg cricket ball moving at 25 m/s is caught and brought to rest in 0.1 s. Calculate the average force on the ball.",
+  "want": [
+   40
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A runner covers 400 m in 50 s and then walks 100 m in 75 s. Calculate the average speed for the whole journey.",
+  "want": [
+   4
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A diver of mass 55 kg jumps from a 10 m board. Ignoring air resistance, calculate the speed at which the diver hits the water.",
+  "want": [
+   14.0
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A spanner 0.25 m long is used to turn a nut. A force of 60 N is applied at right angles to the end of the spanner. Calculate the moment about the nut.",
+  "want": [
+   15
+  ]
+ },
+ {
+  "kind": "gcse",
+  "text": "A car travels at 30 m/s. The driver has a reaction time of 0.7 s and the brakes give a deceleration of 6 m/s^2. Calculate the total stopping distance.",
+  "want": [
+   96
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Two particles A and B have masses 3 kg and 5 kg and are joined by a light inextensible string over a smooth fixed pulley. The system is released from rest. Find the acceleration of the particles and the tension in the string.",
+  "want": [
+   2.45,
+   36.75
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A block of mass 2 kg on a rough horizontal table is joined by a light string over a smooth pulley at the edge to a particle of mass 3 kg hanging freely. The coefficient of friction is 0.25. Find the acceleration when the system is released.",
+  "want": [
+   4.9
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle of mass 5 kg rests in limiting equilibrium on a rough plane inclined at 28° to the horizontal. Find the coefficient of friction.",
+  "want": [
+   0.53171
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle is projected up a rough plane inclined at 30° with speed 14 m/s. The coefficient of friction is 0.2. Find how far up the plane it goes.",
+  "want": [
+   14.85431
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A uniform rod AB of length 4 m and mass 10 kg rests horizontally on supports at A and C, where AC = 3 m. Find the reactions at A and at C.",
+  "want": [
+   32.66667,
+   65.33333
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle P moves in a straight line so that its velocity at time t seconds is v = 3t^2 - 12t + 9 m/s. Find the times when P is at rest and the acceleration when t = 4.",
+  "want": [
+   1,
+   3,
+   12
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A stone is thrown from the top of a cliff 60 m high at 15 m/s at 30° below the horizontal. Find the time taken to reach the sea and the speed with which it hits the sea.",
+  "want": [
+   2.81668,
+   37.42993
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Particle A of mass 2 kg moving at 7 m/s collides directly with particle B of mass 3 kg moving at 2 m/s in the opposite direction. After the collision A moves back at 2 m/s. Find the speed of B after the collision.",
+  "want": [
+   4
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A ball falls from rest from a height of 5 m on to a horizontal floor. The coefficient of restitution is 0.6. Find the height to which it rebounds.",
+  "want": [
+   1.8
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 1200 kg moves up a hill inclined at 4° to the horizontal at a constant speed of 15 m/s against a resistance of 500 N. Find the power developed by the engine.",
+  "want": [
+   19805.04197
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A train starts from rest and accelerates at 0.4 m/s^2 for 50 s, travels at constant speed for 200 s, then decelerates at 0.5 m/s^2 to rest. Find the total distance travelled.",
+  "want": [
+   4900
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car of mass 900 kg tows a trailer of mass 300 kg along a level road. The driving force is 2100 N and the resistances on the car and the trailer are 400 N and 200 N. Find the acceleration and the tension in the tow bar.",
+  "want": [
+   1.25,
+   575
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A particle on a string 0.8 m long moves in a horizontal circle as a conical pendulum with the string at 35° to the vertical. Find the speed of the particle.",
+  "want": [
+   1.77446
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "A car goes round a level bend of radius 50 m. The coefficient of friction between the tyres and the road is 0.7. Find the greatest speed at which it can take the bend without slipping.",
+  "want": [
+   18.52026
+  ]
+ },
+ {
+  "kind": "alevel",
+  "text": "Forces of 7 N due north and 24 N due east act on a particle of mass 5 kg. Find the magnitude of the acceleration and its bearing.",
+  "want": [
+   5,
+   73.7398
+  ]
+ },
+ {
+  "kind": "twist",
+  "text": "A football is kicked from the ground and just clears a wall 2.5 m high that is 18 m away. It was kicked at 40° above the horizontal. Find the speed at which it was kicked.",
+  "want": [
+   14.65096
+  ]
+ },
+ {
+  "kind": "twist",
+  "text": "A suitcase falls off the back of a lorry moving at 14 m/s along a level road. The back of the lorry is 1.2 m above the road. How far behind the lorry does the suitcase land?",
+  "want": [
+   0
+  ]
+ },
+ {
+  "kind": "twist",
+  "text": "A parcel is dropped from a helicopter climbing at 6 m/s. It takes 5 s to reach the ground. How high was the helicopter when the parcel was dropped?",
+  "want": [
+   92.5
+  ]
+ },
+ {
+  "kind": "twist",
+  "text": "A police car starts from rest and accelerates at 3 m/s^2 at the moment a speeding van passes it at a steady 24 m/s. How long does it take the police car to catch the van, and how far has it gone?",
+  "want": [
+   16,
+   384
+  ]
+ },
+ {
+  "kind": "twist",
+  "text": "A swimmer who can swim at 1.5 m/s in still water heads straight across a river 60 m wide flowing at 0.8 m/s. How far downstream does the swimmer land?",
+  "want": [
+   32
+  ]
+ },
+ {
+  "kind": "twist",
+  "text": "A boy of mass 40 kg stands in a lift that is slowing down at 1.8 m/s^2 as it moves up. Find the reaction of the floor on the boy.",
+  "want": [
+   320.0
+  ]
+ }
+]
