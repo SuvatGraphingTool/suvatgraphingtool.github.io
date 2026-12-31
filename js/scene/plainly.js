@@ -13,12 +13,26 @@ const SPELL = [
   [/\bvel\b/gi, 'velocity'], [/\bacc\b\.?/gi, 'acceleration'], [/\bdist\b\.?/gi, 'distance'], [/\bgrd\b/gi, 'ground'], [/\bskateing\b/gi, 'skating'], [/\bmoveing\b/gi, 'moving'], [/\btraveling\b/gi, 'travelling'], [/\bfeild\b/gi, 'field'], [/\bstoping\b/gi, 'stopping'], [/\bslideing\b/gi, 'sliding'], [/\bbicycl\b/gi, 'bicycle'], [/\bcatchs\b/gi, 'catches'],
   [/\b(\d+(?:\.\d+)?)\s*(?:°|degrees?)\s+(slope|ramp|hill|incline|plane|roof|bank)\b/gi, '$1° $2'],
 ];
-export const spelt = (s) => SPELL.reduce((t, [re, to]) => t.replace(re, to), String(s));
+const COUNT = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+// ("carries two skiers of mass 70 kg each": what it carries is both of them)
+const ALL_OF = /\b(carr(?:y|ies|ying)|contain(?:s|ing)?|hold(?:s|ing)?|with)\s+(two|three|four|five|six|seven|eight|nine|ten|twelve|\d{1,2})\s+((?:[a-z]+ )?[a-z]+s|men|women|children|people|(?:[a-z]+ )(?:men|women|children|people)),?\s+(?:(?:each |all |both )?(?:of|with|having|has|have)\s+(?:an? )?(?:average )?mass(?:es)?(?: of)?|each weighing|of average mass)\s+([\d.]+) ?kg( each)?(?! and)/gi;
+export const spelt = (s) => SPELL.reduce((t, [re, to]) => t.replace(re, to), String(s)).replace(ALL_OF, (m, v, n, who, kg) => { const k = COUNT[n.toLowerCase()] ?? +n; return k >= 2 && +kg > 0 ? `${v} ${who} of total mass ${+(k * +kg).toPrecision(10)} kg` : m; });
 
 const DONE = { throw: 'thrown', kick: 'kicked', drop: 'dropped', fire: 'fired', shoot: 'fired', launch: 'launched', hit: 'hit', push: 'pushed', pull: 'pulled', release: 'released', toss: 'tossed', roll: 'rolled', slide: 'slid' };
 const SENT = /\b(?:thrown|kicked|fired|launched|projected|hit|tossed|shot|struck|catapulted|comes out|leaves|squirts?|sprayed)\b/i;
 export function plainly(s0) {
   let s = String(s0);
+  // "a lorry of mass 3000 kg carries crates of total mass 1000 kg": what moves is both; so is a girl of 30 kg on a sledge of 5 kg
+  if (!/between|\bon the (?:crates?|load|passengers?|child|girl|boy)\b|jumps?|throws?|falls? off|slips?|empty|unloaded|without/i.test(s)) {
+    const both = (a, b) => +(+a + +b).toPrecision(10);
+    s = s.replace(/^(An?|The) ((?:[a-z]+ )?(?:lorry|van|truck|car|bus|minibus|sledge|sled|raft|trolley|wagon|cart|boat|taxi|pick-?up|tractor|train|coach|basket|bucket|wheelbarrow|box|crate)) (?:of|has|with) (?:an? )?mass (?:of )?([\d.]+) ?kg,?(?: and)? (?:carries|carrying|is carrying|contains|containing|holds|holding|with) ((?:[a-z]+ )?[a-z]+) (?:of|with) (?:an? )?(?:total )?mass (?:of )?([\d.]+) ?kg/i, (m, an, v, M, w, k) => `${an} ${v} of mass ${both(M, k)} kg`);
+    s = s.replace(/^(An?|The) (girl|boy|child|toddler|woman|man) (?:of|with) mass ([\d.]+) ?kg (?:is |who is )?(?:sits|sitting|stands|standing|rides|riding|lies|lying|is) on (?:an?|the|her|his) ((?:[a-z]+ )?(?:sledge|sled|toboggan|trolley|scooter|bicycle|bike|skateboard|surfboard)) (?:of|with) mass ([\d.]+) ?kg/i, (m, an, w, a, v, b) => `${an} ${w} on a ${v}, of total mass ${both(a, b)} kg`);
+  }
+  // "the friction force on the 3 kg block", said after "a 3 kg block …": the same block again, not another 3 kg
+  s = s.replace(/\b(the) ([\d.]+) ?kg (?=(?:block|box|crate|mass|particle|load|ball|parcel|trolley)\b)/gi, (m, the, n, i, all) => (new RegExp(`(?:^|[^\\d.])${n.replace('.', '[.]')} ?kg\\b`).test(all.slice(0, i)) ? `${the} ` : m));
+  // "is towed up a slope by a rope": pulled up it; "tossed vertically and caught": up; "its speed rises from 5 m/s to 17 m/s while it covers 96 m"
+  s = s.replace(/\bis (?:being )?towed up\b/gi, 'is pulled up').replace(/\b(?:tossed|flipped|flicked|thrown|lobbed) vertically(?! (?:up|down))\b/gi, 'thrown vertically upwards');
+  s = s.replace(/^(An?|The) ([a-z]+(?: [a-z]+)?)['’]s speed (?:rises|increases|goes up|grows) (?:steadily |uniformly )?from ([\d.]+ ?(?:m\/s|km\/h|mph)) to ([\d.]+ ?(?:m\/s|km\/h|mph)) (?:while|as|when) it (?:covers|travels|goes|moves|passes over) ([\d.]+ ?k?m)\b/i, '$1 $2 speeds up from $3 to $4 while it travels $5').replace(/^(An?|The) ([a-z]+(?: [a-z]+)?)['’]s speed (?:rises|increases|goes up|grows) (?:steadily |uniformly )?from ([\d.]+ ?(?:m\/s|km\/h|mph)) to ([\d.]+ ?(?:m\/s|km\/h|mph)) (over|in)\b/i, '$1 $2 speeds up from $3 to $4 $5');
   // "turns 33 times a minute": so many turns a minute
   s = s.replace(/\b(turns|spins|rotates|revolves|spinning|turning|rotating)(?: round)?(?: at)? ([\d.]+) (?:times|turns|revolutions) (?:a|per|each|every|in one|in a) (minute|second)\b/gi, (m, w, n, p) => `${w} at ${p.toLowerCase() === 'second' ? +n * 60 : n} rev/min`);
   // round its edge: "a point on its rim" of a wheel turning at so many rad/s goes in a circle
