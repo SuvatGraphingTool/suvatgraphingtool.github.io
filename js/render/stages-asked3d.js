@@ -361,6 +361,23 @@ export function zipWire({ words, things, v, like, mover, arrowAt, figureOf, make
   });
 }
 
+/* ── someone at the end of a board fixed at the other: a diving board over its pool, or a plank ── */
+export function endOfBoard({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const d = v('d'), W = v('W'), M = v('M'); if (![d, W, M].every((q) => fin(q) && q > 0)) return null; const L = clamp(d, 2.2, 5), y = 1.5, who = things[0]?.is || 'person', pool = /\bdiv|spring|pool|swim/.test(words), x0 = -L / 2, tMax = 4, dip = (x, t) => -0.09 * ((x - x0) / L) ** 2 * (1 + 0.25 * Math.sin(t * 3.2));
+  return like('board', tMax, [mover('A', '', tMax, (t) => ({ x: x0 + L - 0.12, y: y + dip(x0 + L - 0.12, t) }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0.9, r: 0.3, top: 1.8 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: x0 - 1.3, xHi: x0 + L + 1.3, yLo: 0, yHi: y + 2.5 }, cam: { fit: true, frame: 1.06, yaw: 18, pitch: 8, fov: 38, lookY: 0.46, lim: 70 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), stone = K.matt(0xdfe3e2, { roughness: 0.9 }), n = 24, bits = []; c.add(K.country(0, 30, { back: 11, trees: 34, seed: 29 }));
+      const block = K.rounded(1.5, y - 0.06, 1.1, 0.04, stone); block.position.set(x0 - 0.55, (y - 0.06) / 2, 0); c.add(block); for (const z of [-0.2, 0.2]) { const q = K.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 6), K.M.steel); q.position.set(x0 - 0.12, y + 0.05, z); c.add(q); } const strap = K.rounded(0.16, 0.035, 0.62, 0.01, K.M.steel); strap.position.set(x0 - 0.12, y + 0.02, 0); c.add(strap);
+      if (pool) { const w = L + 3.4, tile = K.rounded(w + 0.7, 0.16, 5.7, 0.04, stone), wet = K.mesh(new THREE.BoxGeometry(w, 0.05, 5), K.matt(0x4fc3dc, { roughness: 0.12 })); tile.position.set(x0 + 0.35 + w / 2, 0.06, 0); wet.position.set(x0 + 0.35 + w / 2, 0.135, 0); c.add(tile, wet); for (const z of [-1.2, 0, 1.2]) { const l = K.rounded(w - 0.4, 0.012, 0.09, 0.004, K.matt(0x2f8fb0)); l.position.set(x0 + 0.35 + w / 2, 0.164, z); c.add(l); } }
+      const mat = pool ? K.paint(0xf3f1ea) : K.M.oak; for (let i = 0; i < n; i++) { const q = K.rounded((L + 0.4) / n + 0.012, 0.055, 0.5, 0.008, mat); q.userData.x = x0 - 0.4 + ((i + 0.5) * (L + 0.4)) / n; c.add(q); bits.push(q); }
+      const f = figureOf(c, O, who, { kg: v('m') }); c.add(f.o); c.live((t, done, now) => { for (const q of bits) { const x = q.userData.x, on = x > x0; q.position.set(x, y - 0.03 + (on ? dip(x, t) : 0), 0); q.rotation.z = on ? Math.atan2(dip(x + 0.02, t) - dip(x - 0.02, t), 0.04) : 0; } f.o.position.set(x0 + L - 0.12, y + dip(x0 + L - 0.12, t), 0); f.live?.({ act: 'stand', now }); });
+    },
+    forces: (t) => [arrowAt(x0 + L - 0.12, y - 0.1 + dip(x0 + L, t), 0, -1, 1.05, said('W', W, 'N'), { z: 0.35 })],
+    marks: () => [{ x: x0, y: y + 0.05, z: 0.3, label: said('M', M, 'N m') }, { x: x0 + L * 0.45, y: y + 0.32, z: 0.3, label: only(d, 'm'), small: true, bare: true }],
+  });
+}
+
 /* ── carried along by friction alone: on a conveyor belt, or on a flat trolley somebody has pulled away ── */
 export function carriedOn({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
   const F = v('F'), a = v('a'), m = v('m'); if (!(F > 0) || !(a > 0)) return null; const belt = /\bbelt\b/.test(words), tray = /\btray\b/.test(words), tMax = 4, far = 2.2, x = (t) => -far / 2 + far * (clamp(t, 0, tMax) / tMax) ** 2, top = belt ? 0.86 : tray ? 0.94 : 0.34, noun = things[0]?.is || 'crate';

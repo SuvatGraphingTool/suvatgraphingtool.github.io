@@ -55,6 +55,23 @@ export function heldLevel({ words, v, like, mover, arrowAt }) {
   });
 }
 
+/* ── under the sea: one swims up to another and swallows it, and goes on with it, slower ── */
+export function gulped({ words, things, v, like, mover, arrowAt, castPlain, figureOf, makeObjects }) {
+  const m1 = v('m1') ?? v('m', 'A'), m2 = v('m2') ?? v('m', 'B'), u1 = v('u1'), u2 = v('u2') || 0, V = v('v'); if (![m1, m2, u1, V].every(fin) || !(u1 > 0) || !(V > 0) || !/\b(?:fish|shark|whale|dolphin|seal|turtle|squid|octopus|pike|salmon|trout)\b/.test(words)) return null;
+  const { names } = castPlain(words, { A: m1, B: m2 }), big = names.A || things[0]?.is || 'fish', prey = names.B || things[1]?.is || 'fish', Y = 2.5, LA = 2.6, LB = clamp(LA * Math.cbrt(m2 / m1), 0.34, 1.6), k = 2.1 / u1, tc = 1.9, tMax = tc + 2.2, xB = (t) => 0.4 + k * u2 * (Math.min(t, tc) - tc), x0 = 0.4 - LA / 2 - LB * 0.2 - 2.1 * tc, xA = (t) => (t < tc ? x0 + 2.1 * t : 0.4 - LA / 2 - LB * 0.2 + k * V * (t - tc)), n = (m, w) => `${w[0].toUpperCase()}${w.slice(1)} · ${said('', m, 'kg').replace(/^[^\d]*/, '')}`, len = (q) => 0.35 + (0.9 * q) / u1;
+  return like('under_sea', tMax, [mover('A', '', tMax, (t) => ({ x: xA(t), y: Y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: LA / 2, top: 0.7 } }), mover('B', '', tMax, (t) => ({ x: t < tc ? xB(t) : xA(t), y: Y }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: LB / 2, top: 0.3 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -4.6, xHi: 4.6, yLo: 0.4, yHi: 4.8 }, cam: { fit: true, frame: 1.02, yaw: 10, pitch: 4, fov: 38, lookY: 0.5, lim: 26 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), rnd = K.rng(61); seaAround(c, { top: 5, R: (a, b) => a + rnd() * (b - a) });
+      const put = (w, L, i) => { const f = figureOf(c, O, w, { second: i === 1 }), g = new THREE.Group(), s = L / Math.max(f.L, f.h, 1e-4); f.o.scale.multiplyScalar(s); f.o.position.y = (-f.h * s) / 2; g.add(f.o); c.add(g); return g; }, A = put(big, LA, 0), B = put(prey, LB, 1);
+      const bub = Array.from({ length: 9 }, () => { const q = K.mesh(new THREE.SphereGeometry(0.035, 12, 9), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.6 }), false); q.visible = false; c.add(q); return q; });
+      c.live((t) => { A.position.set(xA(t), Y + 0.05 * Math.sin(t * 3), 0); A.rotation.y = 0.07 * Math.sin(t * 7); B.position.set(xB(t), Y + 0.04 * Math.sin(t * 2.4), 0); B.visible = t < tc; bub.forEach((q, i) => { const u = t - tc - i * 0.05; q.visible = u > 0 && u < 1.6; q.position.set(0.4 + 0.12 * Math.sin(i * 2.1), Y + 0.2 + 0.9 * u, 0.12 * Math.cos(i * 1.7)); }); });
+    },
+    forces: (t) => [arrowAt(xA(t) + LA * 0.1, Y + 0.85, 1, 0, len(t < tc ? u1 : V), t < tc ? said('u', u1, 'm s^-1') : said('v', V, 'm s^-1'), { z: 0.3, hue: 'vel' }), ...(t < tc && u2 > 0 ? [arrowAt(xB(t), Y + 0.45, 1, 0, len(u2), said('', u2, 'm s^-1').replace(/^[^\d]*/, ''), { z: 0.3, hue: 'vel' })] : [])],
+    marks: (t) => (t < tc ? [{ x: xA(t), y: Y - 0.95, z: 0.6, label: n(m1, big), bare: true }, { x: xB(t) + 0.5, y: Y - 0.6, z: 0.6, label: `${n(m2, prey)}${u2 ? '' : ', still'}`, bare: true }] : [{ x: xA(t), y: Y - 0.95, z: 0.6, label: `both · ${said('', m1 + m2, 'kg').replace(/^[^\d]*/, '')}`, bare: true }]),
+  });
+}
+
 /* ── under the sea: a submarine lets a torpedo go and is pushed back; a squid and its water ── */
 export function firedUnderSea({ words, things, like, mover, arrowAt, castPlain, figureOf, makeObjects }, { m1, m2, v1, v2 }) {
   if (!(v2 > 0) || !(m1 > 0) || !(m2 > 0)) return null; const { names } = castPlain(words, { A: m1, B: m2 }), big = names.A || things[0]?.is || 'submarine', shot = names.B || things[1]?.is || 'torpedo', tc = 1.3, tMax = tc + 2.6, Y = 2.5, go = (t) => Math.max(0, t - tc);
