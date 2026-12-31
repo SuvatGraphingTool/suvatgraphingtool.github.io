@@ -507,7 +507,7 @@ function overlay3(g, f, t, D, P, L, o) {
     const a = at(F.x, F.y, F.z || 0), b = at(F.x + F.dx, F.y + F.dy, (F.z || 0) + (F.dz || 0));
     if (!a.seen || !b.seen || Math.hypot(b.x - a.x, b.y - a.y) < 10) continue;
     const fc = F.hue ? (f.scene.mood === 'moon' ? { vel: '#FEB47B', acc: '#A78BFA' }[F.hue] : F.hue === 'vel' ? P.velVec : P.acc) : ink;   // (a velocity or an acceleration among them, in its own hue: rule 2)
-    arrow(g, a.x, a.y, b.x, b.y, { color: fc, width: 2.4, head: 9, dash: F.hue && !F.dy ? [6, 4] : null });
+    arrow(g, a.x, a.y, b.x, b.y, { color: fc, width: 2.4, head: 9, dash: (F.dash ?? (F.hue && !F.dy)) ? [6, 4] : null });
     const ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy) || 1;
     L.add(F.label, b.x + (ux / ul) * 10, b.y + (uy / ul) * 12 + (Math.abs(uy) > Math.abs(ux) ? (uy > 0 ? 6 : -2) : 4), { color: fc, size: 13, weight: 700, align: Math.abs(ux) < Math.abs(uy) * 0.4 ? 'center' : ux < 0 ? 'right' : 'left', pri: 7, maxPush: 30 });
   }

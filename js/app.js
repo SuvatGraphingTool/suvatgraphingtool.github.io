@@ -3942,7 +3942,12 @@ function applyLibrary(x, { graph = true, assume = false } = {}) {
     // any other scenario, handed over: the paper's own numbers fill what was not given
     const K = KITS[s.kit];
       if (x.library !== 'from-a-height' && s.example && !K.solve(K.read({ g: 9.81, ...(x.boxes || {}) }))?.ok) {
-      x = { ...x, boxes: { ...s.example, ...(x.boxes || {}) }, summary: [x.summary, 'I’ve filled in what was missing with the paper’s own numbers. Tell me the real ones and I’ll run it again.'].filter(Boolean).join(' ') };
+      // (which were filled is kept, and said beside each: a number of the paper's is not the question's. And nothing said to be
+      //  smooth is given the paper's friction: it is run with none, or not here at all)
+      const own = x.boxes || {}, filled = Object.keys(s.example).filter((k) => own[k] == null), fill = { ...s.example }, slick = /\b(?:smooth|frictionless|no friction|without friction|(?:ignor|neglect)\w* (?:any |the )?friction)\b/i.test(heard || x.summary || '');
+      if (slick) for (const k of filled) if (/^mu\w*$/i.test(k) && fill[k]) fill[k] = 0;
+      if (slick && !K.solve(K.read({ g: 9.81, ...fill, ...own }))?.ok) return { ok: false, error: 'I could not draw that one yet. Say it another way — what moves, and what it does — and I will draw it.' };
+      x = { ...x, filled: filled.filter((k) => fill[k] === s.example[k]), boxes: { ...fill, ...own }, summary: [x.summary, 'I’ve filled in what was missing with the paper’s own numbers. Tell me the real ones and I’ll run it again.'].filter(Boolean).join(' ') };
     }
   }
   chooseScenario(s.id);
@@ -3979,7 +3984,7 @@ function applyLibrary(x, { graph = true, assume = false } = {}) {
   const body = solved?.ok
     ? (state.runs?.some(Boolean) ? replyHTML(state.runs) : `<div class="ro-engine" data-ok="true">${askedHTML(scenario.id, x, solved)}${resultsHTML(solved.derived)}</div>`)
     : `<div class="ro-engine" data-ok="false"><b>Nearly there.</b> ${solved?.reason || ''} Just tell me here, or say “use your own”.</div>`;
-  return { ok: true, runnable: !!traj, need: solved?.ok ? '' : solved?.reason || '', html: head + libraryGiven(fields, gAssumed && !!KITS[s.kit].g, x.summary, x.example === true && !!s.example, !!KITS[s.kit].g) + body };
+  return { ok: true, runnable: !!traj, filled: !!x.filled?.length, need: solved?.ok ? '' : solved?.reason || '', html: head + libraryGiven(fields, gAssumed && !!KITS[s.kit].g, x.summary, x.example === true && !!s.example, !!KITS[s.kit].g, x.filled) + body };
 }
 /**
  * What Ask Suvat read into a library scenario's boxes, listed the way the
@@ -3987,7 +3992,7 @@ function applyLibrary(x, { graph = true, assume = false } = {}) {
  * question, or an assumption (Earth's g; a jump's angle when none was given).
  */
 // gAssumed only where the engine uses g (its kit offers a g): a lift or a road has none to assume
-function libraryGiven(fields, gAssumed, summary = '', example = false, usesG = true) {
+function libraryGiven(fields, gAssumed, summary = '', example = false, usesG = true, filled = null) {
   const plain = (h) => ownWords(String(h)).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   const angleAssumed = /No angle was given/.test(summary || '');
   const atRest = /No speed was given/.test(summary || '');
@@ -4023,6 +4028,7 @@ function libraryGiven(fields, gAssumed, summary = '', example = false, usesG = t
       : f.key === 'h' && heightAssumed ? 'assumed · no height was given'
       // "surprise me": the numbers are the paper's, not anything the student said
       : example ? 'from the paper'
+      : filled?.includes(f.key) ? 'assumed · the paper’s own number'
       : fromWords ? 'read from the wording' : 'in the question';
     rows.push(`<li class="ro-row" data-how="${how.startsWith('assumed') ? 'assumed' : 'given'}">
       <span class="ro-val">${shown}</span><span class="ro-how">${how}</span></li>`);
@@ -4030,7 +4036,7 @@ function libraryGiven(fields, gAssumed, summary = '', example = false, usesG = t
   // g, which no kit lists among its boxes: Earth's, assumed; a paper's rubric's; or read
   const g = state.kit.g;
   if (usesG && !fields.some((f) => f.key === 'g') && (gAssumed || (typeof g === 'number' && g > 0))) {
-    const how = gFrom === 'choice' ? 'your choice' : gFrom ? `assumed · ${esc(gFrom)}’s value` : gAssumed ? 'assumed · on Earth' : example ? 'from the paper' : 'in the question';
+    const how = gFrom === 'choice' ? 'your choice' : gFrom ? `assumed · ${esc(gFrom)}’s value` : gAssumed ? 'assumed · on Earth' : example ? 'from the paper' : filled?.includes('g') ? 'assumed · the paper’s own number' : 'in the question';
     rows.push(`<li class="ro-row" data-how="${gFrom && gFrom !== 'choice' ? 'assumed' : gAssumed && !gFrom ? 'assumed' : 'given'}"><span class="ro-val">${M`g = ${num(gAssumed ? 9.81 : g, 2, { trim: true })} [m s^-2]`}</span><span class="ro-how">${how}</span></li>`);
   }
   return rows.length ? `<ul class="ro-list">${rows.join('')}</ul>` : '';
