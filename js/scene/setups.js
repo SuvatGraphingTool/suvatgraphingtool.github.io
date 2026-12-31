@@ -17,7 +17,7 @@ import { placedOne, inTow, whose } from './whose.js';
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
 import { looser, stillOne } from './setups-wide.js';
 import { inUnits } from './units.js';
-import { tidied, oneUnit } from './tidy.js';
+import { tidied, oneUnit, gravityOn } from './tidy.js';
 import { standIns, named, ownName } from './standin.js';
 import { solveSketch } from './sketch.js';
 import { spelt, plainly } from './plainly.js';
@@ -263,6 +263,11 @@ function placed(s0, words) {
   return s;
 }
 export function setupFrom(words) {
+  // (on the Moon, and not told how hard things fall there: as they do on the Moon, and said to be taken so)
+  const far = gravityOn(words); if (far) { const s = setupOf(`${String(words).trim().replace(/([^.?!])$/, '$1.')} Take g = ${far.g} m/s².`); for (const k of ['scene', 'sketch']) if (s?.[k]) s[k].gOn = far.on; return s; }
+  return setupOf(words);
+}
+function setupOf(words) {
   // (every reading starts from the same plain words: tidy.js)
   const { text: said, g } = tidied(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' '))), one = madeFrom(said, g); if (one && !one.bad) return placed(one, said);
   // (typed in a hurry: "2 cars", "doesnt", "whats". Tried only when the words as they stand come to nothing)

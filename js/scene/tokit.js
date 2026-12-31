@@ -183,6 +183,8 @@ const TRY = [pulley, collision, power, vcircle, conical, bungee, ladder, strings
  */
 export function kitFor(res, { text = '', runs = null } = {}) {
   if (!res?.ok || !res.sketch) return null;
+  // (a kit's own gravity is the Earth's)
+  { const g = res.sketch.g; if (fin(g) && ![9.8, 9.81, 10].includes(g)) return null; }
   const r = { ...res, text: String(text).toLowerCase() };
   for (const fn of TRY) {
     let k = null;

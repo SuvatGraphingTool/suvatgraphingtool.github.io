@@ -9,6 +9,45 @@ import { roomKind } from './homes3d.js';
 const fin = (x) => typeof x === 'number' && Number.isFinite(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (u) => { const q = clamp(u, 0, 1); return q * q * (3 - 2 * q); };
 const n3 = (x) => num(Number(Number(x).toPrecision(4)), 6, { trim: true }), said = (s, x, u) => quantityText(s, x, u), INK = { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' };
 
+/* ── a pendulum in small swings: there and back, timed ── */
+export function pendulumSwing({ res, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const L = v('L'), g = v('gf') ?? v('g') ?? 9.8; if (!(L > 0)) return null; const T0 = 2 * Math.PI * Math.sqrt(L / g), n = v('n'), all = v('t'), l = clamp(L, 0.55, 3.4), k = l / L, noun = String(things[0]?.is || 'bob'), kid = /child|boy|girl|man|woman|person|toddler|tarzan/.test(noun), th0 = kid ? 0.3 : 0.17, tMax = T0 * (T0 > 4 ? 2 : T0 > 1.6 ? 3 : 5), small = !kid && L <= 1.3, base = kid ? 0.42 : small ? 1.06 : 0.5, Y = l + base, at = (t) => { const q = th0 * Math.cos((2 * Math.PI * clamp(t, 0, tMax)) / T0); return { x: l * Math.sin(q), y: Y - l * Math.cos(q), q }; }, half = kid ? 0.95 : small ? 0.42 : clamp(l * 0.3, 0.34, 0.95), world = /\b(moon|mars)\b/.exec(words)?.[1], out = kid || world;
+  return like('pendulum', tMax, [mover('A', '', tMax, at, (t) => { const w = (2 * Math.PI) / T0, q = at(t).q, dq = -th0 * w * Math.sin(w * t); return { x: (l * Math.cos(q) * dq) / k, y: (l * Math.sin(q) * dq) / k }; }, { noPath: true, size: { lift: 0, r: 0.12, top: 0.12 } })], {
+    backdrop: out ? 'field' : 'room', mood: world || 'day', ...(world ? { ground: world === 'moon' ? '#a3a6ac' : '#b5683f' } : {}), ruler: false, ...(world === 'moon' ? { ink: { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } } : { ink: INK }), ...(out ? {} : { room: { home: 'classroom', x0: -3, x1: 3, back: -2.2, front: 4, h: small ? 2.9 : Y + 0.02, stand: null } }), box: { xLo: small ? -0.42 : -half - 0.55, xHi: small ? 0.72 : half + 0.75, yLo: small ? 0.8 : 0, yHi: Y + (small ? 0.12 : 0.05) }, cam: { fit: true, frame: kid ? 1.3 : small ? 1.14 : 1.1, yaw: 16, pitch: small ? 8 : 4, fov: 36, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), wood = K.matt(kid ? 0xc4472f : 0x8a5a34, { roughness: 0.55 }), thin = kid ? 0.012 : 0.006;
+      if (kid) { const D = 0.85, top = Y + 0.02; for (const z of [-D, D]) for (const s of [-1, 1]) { const x = s * half, len = Math.hypot(x, top), leg = K.mesh(new THREE.CylinderGeometry(0.03, 0.036, len, 18), wood); leg.position.set(x / 2, top / 2, z); leg.rotation.z = Math.atan2(x, top); leg.castShadow = true; c.add(leg); } const bar = K.mesh(new THREE.CylinderGeometry(0.032, 0.032, 2 * D + 0.16, 20).rotateX(Math.PI / 2), K.M.steel); bar.position.set(0, Y, 0); c.add(bar); }
+      else if (small) {
+        // a clamp stand on the bench, its arm out over the swing
+        const top = 0.92, zs = -0.26, pole = K.mesh(new THREE.CylinderGeometry(0.011, 0.011, Y - top + 0.12, 18), K.M.steel), foot = K.rounded(0.2, 0.024, 0.3, 0.01, K.M.iron), arm = K.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 14).rotateX(Math.PI / 2), K.M.steel), boss = K.rounded(0.05, 0.05, 0.05, 0.01, K.M.iron), jaw = K.rounded(0.045, 0.035, 0.05, 0.008, K.matt(0xb98454)); c.add(K.bench(-1.5, 1.6, top, 0.9)); pole.position.set(0, (Y + top + 0.12) / 2, zs); foot.position.set(0, top + 0.012, zs + 0.06); arm.position.set(0, Y + 0.012, zs + 0.13); boss.position.set(0, Y + 0.012, zs); jaw.position.set(0, Y + 0.012, 0); c.add(pole, foot, arm, boss, jaw);
+        const clock = K.mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.022, 40), K.M.steel), face = K.mesh(new THREE.CircleGeometry(0.046, 40).rotateX(-Math.PI / 2), K.matt(0xf7f4ea)), hand = K.mesh(new THREE.BoxGeometry(0.004, 0.003, 0.04).translate(0, 0, -0.018), K.matt(0xc8322c), false); for (const q of [clock, face, hand]) { q.position.set(0.36, top + (q === clock ? 0.011 : q === face ? 0.0235 : 0.026), 0.24); c.add(q); } c.live((t) => { hand.rotation.y = -(2 * Math.PI * t) / 60 * 6; });
+      } else { const plate = K.mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 32), K.M.steel), eye = K.mesh(new THREE.TorusGeometry(0.03, 0.008, 12, 24), K.M.steel); plate.position.set(0, Y - 0.01, 0); eye.position.set(0, Y - 0.05, 0); c.add(plate, eye); }
+      const g0 = new THREE.Group(); g0.position.set(0, Y, 0); c.add(g0); const zs = kid ? [-0.24, 0.24] : [0]; for (const z of zs) { const s = K.mesh(new THREE.CylinderGeometry(thin, thin, l, 10), kid ? K.M.steel : K.matt(0x4a4f55)); s.position.set(0, -l / 2, z); g0.add(s); }
+      let f; if (kid) { const seat = K.rounded(0.2, 0.035, 0.54, 0.012, K.matt(0x2f6f8f)); seat.position.y = -l; g0.add(seat); f = figureOf(c, O, noun); const h = f.h || 1.2; f.o.position.set(0.25, -l - 0.42 * h + 0.26, 0); g0.add(f.o); }
+      else if (/^(?:bob|ball|sphere)$/.test(noun)) { const b = K.mesh(new THREE.SphereGeometry(small ? 0.045 : 0.11, 40, 28), K.matt(0xc9a23a, { roughness: 0.25, metalness: 0.75 })); b.position.y = -l; g0.add(b); } else { f = figureOf(c, O, noun); const s = (small ? 0.12 : 0.34) / Math.max(f.h, f.L, 1e-3); f.o.scale.multiplyScalar(s); f.o.position.y = -l - f.h * s; g0.add(f.o); f = null; }
+      // (where it hangs when it is still)
+      for (let i = 0; i < Math.floor(l / 0.12); i++) { const d = K.mesh(new THREE.BoxGeometry(0.006, 0.06, 0.006), K.matt(0x7a8088), false); d.position.set(0, Y - 0.05 - i * 0.12, -0.02); c.add(d); }
+      c.live((t, d, now) => { const q = at(t).q; g0.rotation.z = q; if (kid && f?.live) { const w = Math.sin((2 * Math.PI * t) / T0); f.live({ act: 'sit', now, pose: { hN: 1.5, hF: 1.5, kN: 0.9 - 0.7 * w, kF: 0.9 - 0.7 * w, lean: -0.1 - 0.14 * w, sN: 1.7, sF: 1.7, eN: 0.7, eF: 0.7, aN: 0.12, aF: 0.12, gN: 1, gF: 1 } }); } });
+    },
+    forces: (t) => { const p = at(t), a = kid ? 0.62 : small ? 0.17 : 0.5; return [arrowAt(p.x, p.y, 0, -1, a, 'weight', { z: 0.12 }), arrowAt(p.x - 0.02 * Math.sin(p.q), p.y + (kid ? 0.95 : 0.06) * Math.cos(p.q), -Math.sin(p.q), Math.cos(p.q), a, 'tension', { z: 0.12 })]; },
+    marks: (t) => { const p = at(t), done = Math.floor(t / T0 + 1e-6), low = { x: small ? 0.4 : half + 0.2, y: small ? 0.92 + l * 0.62 : Y * 0.42, z: 0 }, gap = small ? 0.1 : 0.1 * Y; return [{ x: p.x / 2 + 0.06, y: (Y + p.y) / 2, z: 0.05, label: said('L', L, 'm'), bare: true }, { ...low, label: done ? `${said('T', T0, 's')} ${'there and back'}` : 'there and back', bare: true }, ...(t >= tMax - 1e-6 && n > 0 && all > 0 ? [{ ...low, y: low.y - gap, label: `${n3(n)} in ${said('', all, 's').replace(/^[^\d]*/, '')}`, bare: true }] : [])]; },
+  });
+}
+
+/* ── somebody stood on another world, and what they weigh there ── */
+export function weighedOn({ res, words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const m = v('m'), W = v('W'), g = v('g') ?? res?.sketch?.g, on = /\b(moon|mars)\b/.exec(words)?.[1]; if (!on || !(m > 0) || !(W > 0)) return null;
+  const own = String(things[0]?.is || 'person'), who = /^(?:person|man|woman|student|boy|girl|child|adult|scientist|explorer)$/.test(own) ? 'astronaut' : own, tMax = 5, asked = (res.answers || []).some((a) => a.ask?.sym === 'W'), sz = { h: 1.8, w: 0.6 };
+  return like('weighed-on', tMax, [mover('A', '', tMax, () => ({ x: 0, y: 0 }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0.9, r: 0.3, top: 1.8 } })], {
+    backdrop: 'field', mood: on, ground: on === 'moon' ? '#a3a6ac' : '#b5683f', ruler: false, ...(on === 'moon' ? { ink: { text: '#ffffff', halo: 'rgba(8,12,24,0.85)' } } : { ink: INK }), box: { xLo: -1.9, xHi: 1.9, yLo: -0.25, yHi: 2.4 }, cam: { fit: true, frame: 1.1, yaw: 14, pitch: 5, fov: 36, lookY: 0.5, lim: 60 },
+    build(c) {
+      const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, who, { kg: m }), k = f.person || who === 'astronaut' ? 1.8 / Math.max(f.h, 1e-3) : clamp(1.1 / Math.max(f.h, f.L), 0.2, 6); f.o.scale.multiplyScalar(k); sz.h = f.h * k; sz.w = f.L * k; f.o.rotation.y = f.person || who === 'astronaut' ? -0.9 : 0; f.o.position.y = 0.01; c.add(f.o); if (f.live) c.live((t, d, now) => f.live({ act: 'stand', now }));
+    },
+    forces: (t) => [arrowAt(0.12 + sz.w * 0.2, sz.h * 0.55, 0, -1, Math.max(0.9, sz.h * 0.6), !asked || t > 0.9 ? said('W', W, 'N') : 'W', { z: 0.6 })],
+    marks: () => [{ x: 0, y: sz.h + 0.2, z: 0, label: said('', m, 'kg').replace(/^[^\d]*/, ''), bare: true }, ...(g > 0 ? [{ x: -1.25, y: 1.25, z: 0, label: said('g', g, 'N kg^-1'), bare: true }] : [])],
+  });
+}
+
 /** the pose that puts both hands at (x, y) — metres, from between the feet — for somebody H tall: bent at the knees and the
     back for a thing on the floor, upright for one at the chest, reaching for one overhead */
 export function reachFor(x, y, H) {

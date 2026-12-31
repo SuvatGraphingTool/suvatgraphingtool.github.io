@@ -144,7 +144,7 @@ function solveFixed(sk) {
   }
   const nameOf = (id) => { const t = (sk.things || []).find((x) => x.id === id); return t?.is || id; };
   const assumed = qs.filter((q) => q.assumed && fin(q.value)).map((q) => `${q.say || q.sym}${q.of ? ` of the ${nameOf(q.of)}` : ''} = ${q.value}${unitOf(q.sym, q.unit) ? ` ${unitOf(q.sym, q.unit).replace('^-1', '⁻¹').replace('^-2', '⁻²')}` : ''}: ${q.assumed}`);
-  if ((sk.laws || []).some((L) => (LAWS[L.law]?.vars || SETUPS[L.law]?.letters || []).includes('g')) && !fin(sk.g) && !qs.some((q) => q.sym === 'g')) assumed.push('g = 9.8 m s⁻²');
+  if ((sk.laws || []).some((L) => (LAWS[L.law]?.vars || SETUPS[L.law]?.letters || []).includes('g')) && !fin(sk.g) && !qs.some((q) => q.sym === 'g')) assumed.push('g = 9.8 m s⁻²'); if (sk.gOn && fin(sk.g)) assumed.push(`g on ${sk.gOn} = ${sk.g} m s⁻²`);
   // how each thing moves, in numbers: a line from u with a, or a circle of radius r at speed v
   const motion = (Array.isArray(sk.motion) ? sk.motion : []).map((mo) => {
     if (!mo?.of) return null;
