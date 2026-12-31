@@ -41,7 +41,10 @@ export const THIRD = {
         if (l0 && l1 && l0 !== l1 && (tells(l0) >= 0) !== (tells(l1) >= 0)) who = tells(l0) >= 0 ? 0 : 1; else if (/\bsecond\b/.test(said)) who = 1; else if (/\bfirst\b/.test(said)) who = 0; else { const a = last(same ? n0.slice(0, -1) : n0), b = last(same ? n1.slice(0, -1) : n1); if (a >= 0 && b < 0) who = 0; else if (b >= 0 && a < 0) who = 1; else if (/\b(?:rebounds?|bounces? back|recoils?)\b/.test(said)) who = 0; }
         if (who == null) return null; if (one === m2 && two === m1 && m1 !== m2) who = 1 - who;
         const back = /\b(?:rebounds?|bounces? back|(?:moves?|travels?|goes|is moving|is travelling) (?:straight )?back(?:wards)?|recoils?|opposite direction|reversed?)\b/.test(t.slice(cut)); given[who ? 'v2' : 'v1'] = (back && !who ? -1 : 1) * post[0].v;
-      } else if (!fin(e)) return null;
+      } else if (!fin(e)) {
+        // (it stops where it hit, and the other goes on)
+        if (!/\b(?:and|then|which|it|[ap]) (?:immediately |then )?(?:stops|comes to rest|is brought to rest|is stationary|is at rest|stops dead)\b/.test(t.slice(hit)) || u2 !== 0) return null; given.v1 = 0;
+      }
       const asks = [!fin(given.v1) && (fin(e) || !post.length || !fin(given.v1)) && 'v1', !fin(given.v2) && 'v2', !fin(e) && /restitution/.test(t) && 'e', /impulse/.test(t) && 'I'].filter(Boolean);
       return { given, asks, of: { m1: 'A', m2: 'B' }, things: [['A', 'particle', 'floor'], ['B', 'particle', 'floor']], arrows: [F('A', 'u1', 'right', 'velocity'), ...(u2 ? [F('B', 'u2', u2 > 0 ? 'right' : 'left', 'velocity')] : [])] };
     } },

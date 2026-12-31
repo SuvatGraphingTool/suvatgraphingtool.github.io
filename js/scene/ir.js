@@ -703,7 +703,7 @@ export function answer(S, run, compiled) {
         // how far over the top of a wall (a box in the course) it passes: below zero, it hits it
         const sh = compiled.shapes.find((q) => q.id === a.over) || compiled.shapes.find((q) => q.piece === 'box');
         if (!sh) { out.push({ ask: a, ok: false, why: 'there is nothing in the course to clear' }); continue; }
-        const top = sh.from[1] + sh.height, xs = [sh.from[0], sh.from[0] + sh.length];
+        const top = sh.from[1] + sh.height, xs = a.face === 'front' ? [sh.from[0]] : [sh.from[0], sh.from[0] + sh.length];   // (a net so far away is met at that distance, whatever it is thick)
         const b2 = run.bodies[thing], H = horizon(run);
         let low = Infinity;
         for (const X of xs) { const t = firstCross((t) => { const q = b2.at(t); return q ? q.p[0] - X : null; }, start.t, start.t + H); if (t != null) low = Math.min(low, b2.at(t).p[1] - top); }

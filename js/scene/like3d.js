@@ -41,6 +41,9 @@ import { PLACE, placeOf } from '../render/places3d.js';
 import { outside, vantageOf } from './vantage.js';
 import { libraryStand } from './obstacle.js';
 
+/** a speed to one place, or a snail's to two figures: never 0.0 for something that moves */
+const slowly = (x) => (x > 1e-6 && x < 0.095 ? num(+x.toPrecision(2), 5, { trim: true }) : num(x, 1));
+
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const RAD = Math.PI / 180;
@@ -492,7 +495,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const net = shapes.some((q) => q.piece === 'box') && shapes.every((q) => q.piece !== 'box' || /\bnet\b/.test(String(q.is || '').toLowerCase())) && /tennis|badminton|court/.test(words.toLowerCase());   // (a tennis net is the court's own)
   const ledge = STAND === 'ledge' || STAND === 'bank' || net;   // (a shelf of rock on the Moon, on Mars)
   const flatGround = (pads || !raised || machine || ledge) && !hasWell && (!standsUp || machine || ledge) && !waterLow && !strings0 && !shapes.some((q) => ['slope', 'hill', 'ramp', ...(net ? [] : ['box']), ...(machine || ledge ? [] : ['drop', 'cliff'])].includes(q.piece) || (q.piece === 'gap' && !pads));
-  const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
+  const tiny = bw < 4.5 && bodies.every((b) => /snail|slug|\bant\b|worm|\bfleas?\b|beetle|ladybird|caterpillar|tortoise|hedgehog|frog|toad|grasshopper|\bbug\b/.test(b.noun)) && !/lab|bench|table|desk/.test(words);
   // (down a dune: the desert it is in, or the beach)
   const dune = sloped.length > 0 && sloped.every((q) => slopeOf(q.is) === 'dune') && !waterLow && !standsUp ? (/\b(?:beach|sea|coast)\b/i.test(words) ? 'beach' : 'desert') : null;
   const spot = dune || flatGround && !bodies.some((b) => ['train', 'plane', 'bus', 'lorry', 'lift', 'boat'].includes(b.family)) ? (pool ? 'pool' : iced ? null : placeOf(words, { g, small: tiny, on: shapes.filter((q) => q.piece === 'ground').map((q) => q.is || '').join(' ') })) : null;
@@ -1077,8 +1080,8 @@ function overScene(g, t, o, plan, bodies) {
         g.save(); g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); g.arc(c.x, c.y, 9, 0, Math.PI * 2); g.stroke(); g.restore();
       });
       if (!stageDraws) {
-        if (l1 > 24) L.add(T`${num(across, 1)} [m s^-1]`, e1.x + (e1.x >= c.x ? 8 : -8), e1.y - 10, { color: col, size: 13, weight: 700, align: e1.x >= c.x ? 'left' : 'right', pri: 9, maxPush: 20 });
-        if (l2 > 24) L.add(T`${num(Math.abs(v.y), 1)} [m s^-1]`, e2.x + 8, e2.y + (e2.y >= c.y ? 14 : -6), { color: col, size: 13, weight: 700, align: 'left', pri: 9, maxPush: 20 });
+        if (l1 > 24) L.add(T`${slowly(across)} [m s^-1]`, e1.x + (e1.x >= c.x ? 8 : -8), e1.y - 10, { color: col, size: 13, weight: 700, align: e1.x >= c.x ? 'left' : 'right', pri: 9, maxPush: 20 });
+        if (l2 > 24) L.add(T`${slowly(Math.abs(v.y))} [m s^-1]`, e2.x + 8, e2.y + (e2.y >= c.y ? 14 : -6), { color: col, size: 13, weight: 700, align: 'left', pri: 9, maxPush: 20 });
       }
       if (l1 > 8 && l2 > 8) L.add(T`${num(Math.hypot(v.x, v.y, v.z || 0), 1)} [m s^-1]`, ex + (ex >= c.x ? 10 : -10), ey + (ey >= c.y ? 14 : -8), { color: col, size: 13, weight: 800, align: ex >= c.x ? 'left' : 'right', pri: 9, maxPush: 24 });
       L.add(T`t = ${num(tr, 2)} [s]`, c.x - (e1.x >= c.x ? 16 : -16), c.y - 16, { color: ink, size: 13, weight: 800, align: e1.x >= c.x ? 'right' : 'left', pri: 9, maxPush: 30 });

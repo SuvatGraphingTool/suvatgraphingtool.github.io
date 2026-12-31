@@ -36,7 +36,7 @@ const Q = [
   ['combine', 'A bullet of mass 0.02 kg travelling at 400 m/s embeds itself in a 1.98 kg block of wood at rest on a smooth table. Find their speed afterwards.', { v: 4 }],
   ['pulley_lands', 'Two particles of mass 3 kg and 5 kg hang over a smooth pulley, 2 m above the floor. Find the speed at which the heavier hits the floor.', { v: 3.1305 }],
   ['elastic_drop', 'A bungee jumper of mass 70 kg on an elastic rope of natural length 20 m and modulus 1500 N falls. How far does she fall?', { D: 50.349 }],
-  ['rest_to_rest', 'A tram starts from rest and accelerates at 1.5 m/s² to a speed of 12 m/s. It travels at this constant speed and then brakes at 2 m/s² to rest. The stops are 300 m apart. Find the time taken.', { T: 32 }],
+  ['stages', 'A tram starts from rest and accelerates at 1.5 m/s² to a speed of 12 m/s. It travels at this constant speed and then brakes at 2 m/s² to rest. The stops are 300 m apart. Find the time taken.', { T: 32 }],
   ['full_power', 'A car of mass 900 kg has an engine of power 24 kW and meets a constant resistance of 600 N on a level road. Find its acceleration at 10 m/s and its maximum speed.', { a: 2, V: 40 }],
   ['varying', 'A particle moves in a straight line with velocity v = 2t + 3t² m/s. Find its acceleration when t = 2.', { a: 14 }],
   ['varying', 'The displacement of a particle is s = t³ - 2t² + 5t metres. Find its velocity when t = 3.', { v: 20 }],
@@ -63,9 +63,9 @@ const Q = [
   ['two_forces', 'Two tugs pull a barge, each with a force of 5000 N. Their ropes are 20° either side of the way the barge moves. Find the resultant pull.', { R: 9397 }],
 ];
 for (const [name, text, want] of Q) {
-  const s = setupFrom(text), r = s && solveSketch(s.sketch);
+  const s = setupFrom(text), r = s && (s.scene ? solve(s.scene) : solveSketch(s.sketch));
   ok(s?.setup === name && r?.ok, `${name}: read from the words (${s?.setup}) ${JSON.stringify(r?.errors || '')}`);
-  for (const [k, v] of Object.entries(want)) { const a = r?.answers?.find((x) => x.ask.sym === k); ok(a && near(a.value, v), `${name}: ${k} = ${a?.value}, wants ${v}`); }
+  for (const [k, v] of Object.entries(want)) { const a = s?.scene ? r?.answers?.[0] : r?.answers?.find((x) => x.ask.sym === k); ok(a && near(a.value, v), `${name}: ${k} = ${a?.value}, wants ${v}`); }
 }
 // ── left for the reader: a number with no place, a step more than the arrangement has ──
 for (const text of [

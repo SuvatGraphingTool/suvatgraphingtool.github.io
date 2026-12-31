@@ -13,6 +13,7 @@ import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
 import { BOOK, chaseFrom, letGoFrom } from './setups-book.js';
+import { COMMON, clearsFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
@@ -70,17 +71,20 @@ export const MORE = {
     if (!/(?:to|at) rest\b|stops?\b/.test(t.replace(/from rest/, '')) || !/constant (?:speed|velocity)|steady|maintains?|top speed|maximum speed|(?:this|that|the same) speed/.test(t)) return null;
     const n = q.count('length'), d = q.take('length'), V = q.take('speed'), as = q.count('acc'), a1 = q.take('acc'), a2 = q.take('acc'); if (n > 1 || as > 2) return null;
     const nt = q.count('time'), order = []; let T, t1, t2, t3;
-    if (nt) { T = q.take('time', /(?:total|whole|altogether|entire)(?:[^.]|[.](?=[0-9]))*$|journey (?:takes|lasts)(?:[^.]|[.](?=[0-9]))*$/); if (/then|before|finally/.test(t)) { if (fin(a1) && fin(V)) { t2 = q.take('time'); t3 = q.take('time'); } else { t1 = q.take('time'); t2 = q.take('time'); t3 = q.take('time'); } } }
+    if (nt) { T = q.take('time', /(?:total|whole|altogether|entire)(?:[^.]|[.](?=[0-9]))*$|journey (?:takes|lasts)(?:[^.]|[.](?=[0-9]))*$/); if (/then|before|finally/.test(t)) {
+        // (each time goes to the stage its own clause tells of: one left out, usually the steady one, is not filled by the next)
+        const put = {}, left = []; let n; while ((n = q.next('time'))) { const w = [...n.pre.matchAll(/\b(?:(decelerat\w*|brak\w*|slows?|slowing|retard\w*|(?:to|at) rest(?! at)|stops?)|(accelerat\w*|speeds? up)|(constant|steady|this speed|that speed|same speed|maintain\w*))\b/g)].at(-1), key = w && (w[1] ? 't3' : w[2] ? 't1' : 't2'); left.push(n.v); if (key && !(key in put)) put[key] = n.v; }
+        if (Object.keys(put).length === left.length) ({ t1, t2, t3 } = put); else [t1, t2, t3] = fin(a1) && fin(V) ? [undefined, ...left] : left; } }
     void order; const g = { d, V, a1, a2, T, t1, t2, t3 }, k = Object.values(g).filter(fin).length; if (k !== 4) return null; if (as === 1 && !/accelerat(?:[^.]|[.](?=[0-9]))*\d/.test(t)) return null;
     const asks = [!fin(d) && /distance|how far|\bab\b|apart/.test(ask) && 'd', !fin(T) && /(?:total )?time|how long/.test(ask) && 'T', !fin(V) && /speed/.test(ask) && 'V', !fin(a1) && /find(?:[^.]|[.](?=[0-9]))*accelerat|what(?:[^.]|[.](?=[0-9]))*accelerat/.test(t) && 'a1', !fin(a2) && /find(?:[^.]|[.](?=[0-9]))*(?:decel|retard)/.test(t) && 'a2', !fin(t2) && /time(?:[^.]|[.](?=[0-9]))*(?:constant|steady)/.test(t) && 't2'].filter(Boolean);
     return { given: g, asks, things: [['A', thing(t, ['train', 'tram', 'bus', 'lorry', 'cyclist', 'van', 'motorbike', 'motorcycle'], 'car'), 'floor']], arrows: [F('A', 'V', 'right', 'velocity')] }; } },
 
-  stops_twice: { what: 'motion in a line whose velocity v = u + A t + (B/2) t² is zero at two times, t1 and t2', letters: { u: ['m s^-1', 'velocity at the start'], A: ['m s^-2', 'acceleration at the start'], B: ['m s^-3', 'how the acceleration changes each second'], t1: ['s', 'first at rest'], t2: ['s', 'at rest again'] }, eqs: [
+  stops_twice: { what: 'motion in a line whose velocity v = u + A t + (B/2) t² is zero at two times, t1 and t2', letters: { u: ['m s^-1', 'velocity at the start'], A: ['m s^-2', 'acceleration at the start'], B: ['m s^-3', 'how the acceleration changes each second'], t1: ['s', 'first at rest'], t2: ['s', 'at rest again'], t: ['s', 'the time asked about'], a: ['m s^-2', 'acceleration then'] }, eqs: [E('a = A + Bt', ['a', 'A', 'B', 't'], (q) => q.a - q.A - q.B * q.t, 'how the velocity is changing then'),
     E('u + At_1 + (1/2)B t_1^2 = 0', ['u', 'A', 'B', 't1'], (q) => q.u + q.A * q.t1 + (q.B * q.t1 ** 2) / 2, 'at rest', { t1: (q) => cubic(q.u, q.A, q.B / 2, 0).slice(0, 1) }), E('u + At_2 + (1/2)B t_2^2 = 0', ['u', 'A', 'B', 't2'], (q) => q.u + q.A * q.t2 + (q.B * q.t2 ** 2) / 2, 'at rest again', { t2: (q) => cubic(q.u, q.A, q.B / 2, 0).slice(-1) })],
   has: /\bt\b/, not: /\bmass\b|\bforce\b|\bkg\b|\bi\b|\bj\b|\btwo particles\b|\bshow\b/, read: ({ raw, take }) => {
     const p = polyOf(raw); if (!p || !/[vxsr]/.test(p.sym)) return null; const c = p.c, k = p.sym === 'v' ? (c[3] || c[4] ? null : { u: c[0], A: c[1], B: 2 * c[2] }) : c[4] ? null : { u: c[1], A: 2 * c[2], B: 6 * c[3] }, t = p.rest.toLowerCase(), ask = t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|when|how|determine|work out)\b/)));
-    if (!k || !/\bat rest\b|stationary|changes direction/.test(ask) || /first|accelerat|distance|displacement|total/.test(ask)) return null; const at = cubic(k.u, k.A, k.B / 2, 0).filter((x) => x > 1e-9); if (at.length !== 2) return null;
-    return { q: take(p.rest.replace(/\bt\s*=\s*0\b/g, ' at the start ')), given: k, asks: ['t1', 't2'], things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity')], motion: [] }; } },
+    const then = /\baccelerat\w+[^.]*?(?:\bt\s*=\s*([\d.]+)|\bafter ([\d.]+) ?s\b)/.exec(ask), tA = then && +(then[1] || then[2]).replace(/\.$/, ''); if (!k || !/\bat rest\b|stationary|changes direction/.test(ask) || (/accelerat/.test(ask) && !fin(tA)) || /first|distance|displacement|total/.test(ask)) return null; const at = cubic(k.u, k.A, k.B / 2, 0).filter((x) => x > 1e-9); if (at.length !== 2) return null;
+    return { q: take(p.rest.replace(/\bt\s*=\s*0\b/g, ' at the start ').replace(fin(tA) ? /(\baccelerat\w+[^.]*?)(?:\bt\s*=\s*[\d.]+\d|\bt\s*=\s*\d|\bafter [\d.]+ ?s\b)/i : /$^/, '$1then')), given: fin(tA) ? { ...k, t: tA } : k, asks: ['t1', 't2', ...(fin(tA) ? ['a'] : [])], things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity')], motion: [] }; } },
 
   varying: { what: 'motion in a line with an acceleration that changes with time, a = A + B t + C t²: velocity v and displacement s at time t, from u at t = 0', letters: { A: ['m s^-2', 'acceleration at the start'], B: ['m s^-3', 'how the acceleration changes each second'], C: ['m s^-4', 'its change in t²'], u: ['m s^-1', 'velocity at the start'], t: ['s', 'time'], a: ['m s^-2', 'acceleration'], v: ['m s^-1', 'velocity'], s: ['m', 'displacement'] }, eqs: [
     E('a = A + Bt + Ct^2', ['a', 'A', 'B', 'C', 't'], (q) => q.a - q.A - q.B * q.t - q.C * q.t * q.t, 'the acceleration at t'),
@@ -224,7 +228,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK,
+  ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -272,7 +276,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, chaseFrom, letGoFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, chaseFrom, letGoFrom, clearsFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;

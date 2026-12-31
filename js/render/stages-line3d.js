@@ -28,6 +28,7 @@ export function asLine(res, words, name) {
   if (res.setup === 'rises') return { ...res, setup: 'upward' };
   if (res.setup === 'steady_pace' && /\b(?:digs?|digging|burrows?|burrowing|tunnels?)\b/.test(words) && /\b(?:up|upwards|down|downwards|surface|under|below|deep)\b/.test(words)) return { ...res, setup: 'burrows' };
   if (res.setup === 'hovers') return { ...res, setup: 'upward', still: true, as: { P: 'L' }, notes: of('n') > 1 ? [['p', of('p'), 'N']] : [], values: [{ sym: 'm', value: of('m'), given: true }, { sym: 'g', value: of('g') }, { sym: 'W', value: of('W') }, { sym: 'P', value: of('L') }, { sym: 'a', value: 0 }] };
+  if (res.setup === 'carried_energy') return asLine({ ...res, setup: 'moving_energy', values: (res.values || []).filter((q) => !/^m[12]$/.test(q.sym)).map((q) => (q.sym === 'M' ? { ...q, sym: 'm' } : q)) }, words, name);
   if (['moving_energy', 'work_along', 'work_speeds', 'steady_pace', 'wheel_along'].includes(res.setup)) {
     const told = (k) => (res.values || []).some((q) => q.sym === k && q.given) || (res.asks || res.answers || []).some((q) => (q.ask?.sym ?? q.sym) === k), NOTE = { moving_energy: [['Ek', 'E_k', 'J'], ['p', 'p', 'kg m s^-1']], work_along: [['E', 'Work', 'J'], ['P', 'P', 'W']], work_speeds: [['E', 'Work', 'J']], wheel_along: [['r', 'r', 'm']] }[res.setup] || [], notes = NOTE.filter(([k]) => fin(of(k)) && told(k)).map(([k, s, u]) => [s, of(k), u]), val = (o) => Object.entries(o).filter(([, x]) => fin(x)).map(([sym, value]) => ({ sym, value, given: true })), u0 = of('u'), v0 = of('v');
     const wee = /ball|bullet|pellet|puck|dart|arrow|bee|mouse|snail|marble/.test(res.things?.[0]?.is || '') ? 3 : 18;
@@ -61,7 +62,7 @@ export function lineCourse(res, words) {
   const asks = [{ q: 'speed', thing: is, at: 'end' }], drive = { do: 'drive', accel: a, until: stops ? 'stops' : { time: t } };
   if (res.setup === 'level') {
     const icy = /\b(ice|icy|rink|puck|curling|frozen)\b/.test(words), snow = /\b(snow\w*|sledge|sled|sleigh|toboggan|ski\w*)\b/.test(words), table = /\btable\b/.test(words), on = AFLOAT.test(is) ? { piece: 'water' } : { piece: 'ground', ...(/\b(aeroplane|airplane|aircraft|plane|jet|airliner|glider)\b/.test(is) ? { is: 'runway' } : RAIL.test(is) ? { is: 'railway' } : VEHICLE.test(is) ? { is: 'road' } : icy ? { is: 'ice' } : snow ? { is: 'snow' } : table ? { is: 'table' } : /\b(floor|warehouse|corridor|carpet|kitchen|hospital|gym)\b/.test(words) ? { is: 'floor' } : {}) };
-    return { scene: { g, course: [on], things: [{ ...thing, ...(on.is === 'runway' ? { start: { at: 'ground.start' } } : {}), moves: { speed: u }, story: [drive] }], asks }, bare };
+    return { scene: { g, course: [on], things: [{ ...thing, ...(on.is === 'runway' ? { start: { at: 'ground.start' } } : /\b(?:witch|broomstick|bee|wasp|bird|eagle|hawk|falcon|owl|bat|pigeon|gull|seagull|butterfly|dragonfly|drone|helicopter|dragon|superhero|ufo|magic carpet|flying carpet)$/.test(is) ? { start: { air: /helicopter|dragon|ufo/.test(is) ? 6 : 2 } } : {}), moves: { speed: u }, story: [drive] }], asks }, bare };
   }
   if (res.setup === 'upward' || res.setup === 'downward') {
     // (off the ground, or coming down to it: a load on a cable has a stage of its own)

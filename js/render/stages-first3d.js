@@ -132,6 +132,6 @@ export function runsInWheel({ words, things, v, like, mover, arrowAt, figureOf, 
       c.live((t, d, now) => { w.rotation.z = A(t); f.step?.((A(t) * R) / s); if (f.person) f.live({ act: 'run', dist: A(t) * 0.4, now }); else f.live?.({ act: 'run', dist: A(t) * R, now }); });
     },
     forces: (t) => { const a = A(t); return [arrowAt((R + 0.02) * Math.cos(a), cy + (R + 0.02) * Math.sin(a), -Math.sin(a), Math.cos(a), 0.45, said('v', sp, 'm s^-1'), { z: 0.2, hue: 'vel' })]; },
-    marks: () => [{ x: 0.12, y: cy + 0.06, z: 0.1, label: said('r', r, 'm'), small: true }, ...(fin(T1) ? [{ x: -0.75, y: 0.95, z: 0.4, label: `once round ${said('T', T1, 's')}`, small: true }] : [])],
+    marks: () => [{ x: 0.12, y: cy + 0.06, z: 0.1, label: said('r', r, 'm'), small: true }, ...(fin(T1) ? [{ x: -0.75, y: 0.95, z: 0.4, label: `once round ${said('T', T1, 's')}${fin(v('N')) ? `, ${said('N', v('N'), 'rev min^-1')}` : ''}`, small: true }] : [])],
   });
 }

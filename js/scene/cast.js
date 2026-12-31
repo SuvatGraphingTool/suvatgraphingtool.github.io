@@ -20,6 +20,7 @@ export function pictured(phrase, can) {
   let p = String(phrase || '').toLowerCase().replace(/[^a-z\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
   for (let i = 0; i < 6 && !PLAIN.test(p) && !can(p) && DROP.test(p); i++) p = p.replace(DROP, '');
   p = p.replace(/ (?:floating|away|off|forwards?|backwards?|drifting)$/, ''); if (!p || PLAIN.test(p)) return null;
+  if (/^blocks? of (?:wood|ice|stone|metal|steel|concrete)$/.test(p) && can(p)) return p;
   const [head, ...of] = p.split(/ (?:of|full of|containing|carrying|with) /), hs = head.split(' ');
   while (hs.length > 1 && /^[a-z]$/.test(hs.at(-1))) hs.pop();   // (particle P)
   // (a traffic light is not a light one)
@@ -34,7 +35,7 @@ export function pictured(phrase, can) {
 /** every mass the words give, with what it is the mass of */
 export function castOf(words, can) {
   const t = String(words || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' '), out = [];
-  const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|thrown|kicked|rolled|rolling|flying|coming|catches|catching|initially|going|drifting|floating|running|runs?|climbs?|sliding|slides?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
+  const cut = (p) => p.replace(/\b(?:is|are|was|and|on|onto|in|at|to|by|with|from|which|that|who|has|have|hits?|strikes?|collides?|hangs?|hanging|rests?|resting|sits?|sitting|lies|lying|connected|joined|attached|tied|moves?|moving|travel\w*|thrown|kicked|rolled|rolling|flying|coming|catches|catching|initially|going|drifting|floating|running|runs?|climbs?|sliding|slides?|stands?|standing|starts?|falls?|falling|tows?|pulls?|raises?|lifts(?= a)|carries|carrying(?= a)|horizontally|vertically|along|up|down|over|through|towards?|each|respectively)\b.*$/, '').trim();
   const nameBefore = (i) => {
     // "… a monkey of mass", "the safe has a mass of", "the monkey's mass is", "a monkey, mass": what is left once the mass is taken off the end
     const s = t.slice(Math.max(0, i - 110), i), m = /^(.*?)[\s,(:]*(?:'s)?\s*(?:\b(?:of|with|has|have|had|having|is of|and its|whose|weighs?|weighing)\s+)*(?:(?:a|the|total|combined|its)\s+)*(?:\b(?:mass(?:es)?|weigh(?:s|ing)?)\b)?\s*(?:of|is|are|=|:)?\s*$/.exec(s);
@@ -47,12 +48,14 @@ export function castOf(words, can) {
     const names = said.slice(0, -1).map(cut).filter(Boolean); return [...names, ...last.split(/ and /).map(cut)].filter(Boolean);
   };
   let lastNames = null, lastEnd = -1;
+  // ("a 2 kg block of wood": named after its mass, and by a word that is no particular thing: not whatever was named before it)
+  const PLAINLY = /^(?:[a-z]+ ){0,2}?(?:blocks?|particles?|mass(?:es)?|loads?|weights?|body|object)\b/;
   for (const m of t.matchAll(new RegExp(NUM, 'g'))) {
     const kg = +m[1].replace(/,/g, '') * (UNIT[m[2]] || 1), i = m.index, end = i + m[0].length;
-    let noun = null;
+    let noun = null, plain = false;
     // "a 200 kg piano"
-    const post = /^\s+((?:[a-z][a-z'-]*\s?){1,3})/.exec(t.slice(end)); if (post && !/^(?:and|is|are|hangs?|rests?|sits?|stands?|slides?|moves?|moving|travel\w*|on|in|at|to|by|with|from|which|that|who|connected|joined|attached|lies|has|have|each|respectively|tows?|pulls?|per|over|when|runs?|climbs?)\b/.test(post[1])) noun = pictured(cut(post[1]), can);
-    if (!noun) {
+    const post = /^\s+((?:[a-z][a-z'-]*\s?){1,3})/.exec(t.slice(end)); if (post && !/^(?:and|is|are|hangs?|rests?|sits?|stands?|slides?|moves?|moving|travel\w*|on|in|at|to|by|with|from|which|that|who|connected|joined|attached|lies|has|have|each|respectively|tows?|pulls?|per|over|when|runs?|climbs?)\b/.test(post[1])) { const of = /^((?:[a-z]+ )?blocks? of (?:wood|ice|stone|metal|steel|concrete))\b/.exec(post[1])?.[1]; noun = of && can(of) ? of : pictured(cut(post[1]), can); plain = !noun && PLAINLY.test(post[1]); }
+    if (!noun && !plain) {
       const names = nameBefore(i);
       // "of masses 200 kg and 250 kg": the second takes the first's name, or the second of two names
       if (/^\s*(?:and|,|, and)\s*$/.test(t.slice(lastEnd, i)) && lastNames) noun = pictured(lastNames[1] ?? lastNames[0], can);
