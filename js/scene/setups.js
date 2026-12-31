@@ -232,7 +232,16 @@ const LAST = (t) => { const s = t.split(/(?<=[.?!])\s+/).filter((x) => /\b(?:fin
 /** a fall or a throw, its mass said and not needed: said without it */
 const massless = (t) => (/\b(?:force|weigh\w*|energy|work|power|momentum|impulse|tension|friction|coefficient|resist\w*|drag|newtons?|joules?|N|kN|J|mass (?:is|of the))\b/.test(t) || (t.match(/\d ?(?:kg|g|tonnes?)\b/g) || []).length !== 1 ? t : t.replace(/,? (?:of|has a|with a|whose) (?:total )?mass (?:of |is )?[\d.,]+ ?(?:kg|g|tonnes?)\b,?/i, '').replace(/\b[\d.,]+ ?(?:kg|g|tonnes?) /i, ''));
 
-export function setupFrom(words) {
+/* where it happens, when the words say: a dolphin leaps out of the sea and not out of a field; a crane's load hangs from its hook before it falls */
+const SWIMS = /\b(?:dolphin|whale|orca|porpoise|salmon|shark|fish|seal|marlin|manta ray|penguin)s?\b/i;
+function placed(s, words) {
+  const S = s?.scene; if (!S?.course || !S.things?.length) return s; const floor = S.course.length === 1 && S.course[0].piece === 'ground' ? S.course[0] : null;
+  if (floor && SWIMS.test(words) && /\b(?:leaps?|jumps?|breach\w*|shoots?|bursts?|launch\w*)\b/i.test(words) && /\b(?:water|sea|ocean|surface|river|lake|pool)\b/i.test(words)) { S.course[0] = { piece: 'water' }; for (const t of S.things) if (/^ground/.test(t.start?.at || '')) t.start = { ...t.start, at: t.start.at.replace('ground', 'water') }; }
+  for (const t of S.things) if (floor && /\bcrane\b(?:[^.]|[.](?=[0-9]))*\b(?:drops?|releases?|lets?|loses?|slips?)\b|\b(?:slips?|falls?|drops?) (?:off|from) (?:a|the) crane\b/i.test(words) && t.start?.at === 'ground.start' && t.start.height > 0 && !(t.launch?.speed > 0)) { t.start = { air: t.start.height }; delete t.launch; }
+  return s;
+}
+export function setupFrom(words) { return placed(madeFrom(words), String(words || '')); }
+function madeFrom(words) {
   const text = inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' ')).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
   // (g said in the question is g, and no one else's number)

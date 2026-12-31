@@ -2721,7 +2721,7 @@ export function buildCourse(c, plan) {
     const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
     if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }
     const driven = /\b(truck|lorry|car|van|campervan|limousine|limo|hearse|tractor|bus|ambulance|fire engine|tank|bulldozer|kart|buggy|dodgem|chariot|cart|sleigh|jet ?ski|snowplough|steamroller|tuk-tuk|milk float|hovercraft|caravan)$/.test(b.noun || '');
-    const ahead = driven || /paper|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
+    const ahead = driven || /paper|rocket (?:sledge|sled|car)|jet car|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
     const thin = b.obj.size[1] < 0.22 * Math.max(b.obj.size[0], b.obj.size[2]) ? 0.65 : 0;   // (a flat thing banks as it flies: edge on, it is a line)
     let t0 = null;   // (when, by the clock on the wall, it struck at the very end of the run)
     c.live((t, done, now) => {
