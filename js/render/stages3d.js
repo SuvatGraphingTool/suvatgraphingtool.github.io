@@ -181,7 +181,7 @@ const e0 = (q) => q;
 
 /* ── under an open parachute, coming down at a steady speed: what the air pushes up is what it weighs ── */
 export function steadyFall({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const shut = /unopened|before .{0,30}(?:opens|opening|opened)|free ?fall/.test(words), bare = /sky-?diver|parachutist/.test(words) && (shut || /sky-?diver/.test(words) && !/parachut|canopy/.test(words)); if (!(bare || /parachut/.test(words)) || (shut && !bare)) return null; const W = v('W') || 0, D = v('D') || 0; if (!(W > 0 && D > 0) && !(v('v') > 0)) return null; const big = Math.max(W, D), a = v('a') || 0;
+  const shut = /unopened|before .{0,30}(?:opens|opening|opened)|free ?fall/.test(words), bare = /sky[- ]?diver|parachutist/.test(words) && (shut || /sky[- ]?diver/.test(words) && !/parachut|canopy/.test(words)); if (!(bare || /parachut/.test(words)) || (shut && !bare)) return null; const W = v('W') || 0, D = v('D') || 0; if (!(W > 0 && D > 0) && !(v('v') > 0)) return null; const big = Math.max(W, D), a = v('a') || 0;
   const y0 = 30, rate = 0.55, tMax = 6, y = (t) => y0 - rate * (a > 1e-9 ? clamp(t, 0, tMax) ** 2 / tMax : clamp(t, 0, tMax)), sway = (t) => 0.05 * Math.sin(t * 1.1);
   return like('steady_fall', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: -1 }), { size: { lift: 0.9, r: 1, top: 8.6 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: bare ? { xLo: -2.4, xHi: 2.6, yLo: y0 - rate * tMax - 2.2, yHi: y0 + 2.3 } : { xLo: -4.6, xHi: 4.6, yLo: y0 - rate * tMax - 2.6, yHi: y0 + 11.4 }, cam: { fit: true, frame: 1.04, yaw: 24, pitch: 5, fov: 40, lookY: 0.5, lim: 70 },

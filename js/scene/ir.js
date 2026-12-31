@@ -660,7 +660,7 @@ export function answer(S, run, compiled) {
     if (!E && (!['height', 'max height', 'clearance'].includes(a.q) || (a.q === 'height' && atAMoment))) { out.push({ ask: a, ok: false, why: at === 'meet' ? `it never meets ${a.with}` : `it never ${typeof at === 'object' ? (fin(at.distance) ? `goes ${at.distance} m` : fin(at.height) ? `is at a height of ${at.height} m` : 'gets there') : NEVER[at] || at}` }); continue; }
     let value = null, unit = '';
     switch (a.q) {
-      case 'time': value = E.t - (a.from === 'start' ? 0 : start.t); unit = 's'; break;
+      case 'time': value = E.t - (a.from === 'start' ? 0 : a.from === 'top' ? (eventFor(run, thing, 'top', a.n) || topOf(run, thing, start) || start).t : start.t); unit = 's'; break;   // ('top': how long it is coming down for)
       // the whole way there over the whole time, its rests included
       case 'average speed': case 'mean speed': {
         const T = E.t - start.t, N = 2000; let L = 0, q0 = b.at(start.t)?.p;

@@ -258,13 +258,33 @@ const massless = (t) => (/\b(?:force|weigh\w*|energy|work|power|momentum|impulse
 
 /* where it happens, when the words say: a dolphin leaps out of the sea and not out of a field; a crane's load hangs from its hook before it falls */
 const SWIMS = /\b(?:dolphin|whale|orca|porpoise|salmon|shark|fish|seal|marlin|manta ray|penguin)s?\b/i;
+/** one thing in the air, called a ball or a stone for want of its name: the name the words do give it */
+function trueName(s, words) {
+  const T = s?.scene?.things; if (!T || T.length !== 1) return s; const is = T[0].is, w = ` ${words.toLowerCase().replace(/\s+/g, ' ')}`; if (!/^(?:ball|stone)$/.test(is) || new RegExp(`\\b${is}s?\\b`).test(w)) return s;
+  const got = /\b(?:hose|fire engine|water (?:pistol|gun|cannon)|pumps? water|jet of water)\b/.test(w) ? 'jet of water' : (/\bdropped ([a-z]+)(?= (?:to|fall|take))/.exec(w) || /\b([a-z]+) (?:is |was )?dropped\b/.exec(w) || /\b(?:flings|throws|hurls|tosses|lobs|drops|kicks) (?:an?|the|his|her|its) ([a-z]+)\b/.exec(w) || /\b(?:an?|the) ([a-z]+) (?:thrown|skims|jumps|drops|falls|steps|dives|leaps|to fall)\b/.exec(w))?.[1];
+  if (!got || /^(?:it|object|particle|body|thing|something|mass|is|was|then|and|when|which|that|water|trapdoor)$/.test(got)) return s;
+  const from = T[0].id, id = got.replace(/ /g, '_'), re = JSON.stringify(s.scene).replaceAll(`"${from}"`, `"${id}"`).replaceAll(`"is":"${id}"`, `"is":"${got}"`); s.scene = JSON.parse(re); return s;
+}
 function placed(s0, words) {
-  const s = ownName(s0, words), S = s?.scene; if (!S?.course || !S.things?.length) return s; const floor = S.course.length === 1 && S.course[0].piece === 'ground' ? S.course[0] : null;
-  if (floor && SWIMS.test(words) && /\b(?:leaps?|jumps?|breach\w*|shoots?|bursts?|launch\w*)\b/i.test(words) && /\b(?:water|sea|ocean|surface|river|lake|pool)\b/i.test(words)) { S.course[0] = { piece: 'water' }; for (const t of S.things) if (/^ground/.test(t.start?.at || '')) t.start = { ...t.start, at: t.start.at.replace('ground', 'water') }; }
+  const s = trueName(ownName(s0, words), words), S = s?.scene;
+  // (so high above the water: water is what is under it)
+  if (S?.course?.length === 1 && S.course[0].piece === 'ground' && !S.course[0].length && /\b(?:above|into|hits?|reach(?:es)?|enters?|lands? (?:in|on)) the (?:water|sea|lake|river|pond|ocean)\b/i.test(words) && !/\b(?:bridge|bank|beach|shore|sand)\b/i.test(words)) { const T0 = S.things?.[0], h = S.things?.length === 1 && T0.start?.height; if (h > 0 && h < 12) { S.course = [{ piece: 'cliff', height: h, is: 'pier' }, { piece: 'water' }]; const { height: _h, ...st } = T0.start; T0.start = { ...st, at: 'cliff.edge' }; } else S.course = [{ piece: 'water', id: 'ground' }]; }
+  // (somebody diving off a board or a platform is over a pool)
+  if (S?.course && /\b(?:diver|dives?|diving)\b/i.test(words) && !/\b(?:sky|cliff|sea|lake|river|goalkeeper|keeper|hawk|falcon|eagle|gannet|plane)\b/i.test(words) && /\b(?:platform|board)\b/i.test(words)) S.course = S.course.map((p) => (p.piece === 'ground' && !p.length ? { piece: 'water', is: 'pool' } : p)); if (!S?.course || !S.things?.length) return s; const floor = S.course.length === 1 && S.course[0].piece === 'ground' ? S.course[0] : null;
+  if (floor && SWIMS.test(words) && /\b(?:leaves?|leaps?|jumps?|breach\w*|shoots?|bursts?|launch\w*)\b/i.test(words) && /\b(?:water|sea|ocean|surface|river|lake|pool)\b/i.test(words)) { S.course[0] = { piece: 'water' }; for (const t of S.things) if (/^ground/.test(t.start?.at || '')) t.start = { ...t.start, at: t.start.at.replace('ground', 'water') }; }
   for (const t of S.things) if (floor && /\bcrane\b(?:[^.]|[.](?=[0-9]))*\b(?:drops?|releases?|lets?|loses?|slips?)\b|\b(?:slips?|falls?|drops?) (?:off|from) (?:a|the) crane\b/i.test(words) && t.start?.at === 'ground.start' && t.start.height > 0 && !(t.launch?.speed > 0)) { t.start = { air: t.start.height }; delete t.launch; }
   return s;
 }
-export function setupFrom(words) {
+const DOWN_FOR = /\b(?:how long|how much time|time)\b(?:(?! and |in the air)[^.?])*\b(?:(?:coming|going|falling|fall|travelling) (?:back )?down(?: again)?(?: for)?(?=\s*[?.]|\s+from (?:the|its) (?:top|highest|greatest|maximum)\b)|falling(?: for)?(?=\s*[?.])|(?:from|after) (?:the|its) (?:top|highest point|greatest height|maximum height)(?: (?:back )?(?:down )?to (?:the )?(?:ground|floor|water|sea|hand|thrower|bottom))?)\s*[?.]|\b(?:how long|time)\b(?:(?! and |in the air)[^.?])*\b(?:from (?:the|its) (?:top|highest point|greatest height|maximum height)) (?:back )?(?:down )?to\b/i;
+const UP_FOR = /\b(?:how long|how much time|after how (?:long|many seconds)|when|time)\b(?:(?! and |in the air)[^.?])*\b(?:(?:going|go|travelling|moving) (?:up|upwards?)|rising|rises?|climb(?:ing|s)?|on (?:its|the|her|his) way up|(?:starts?|begins?) (?:to )?(?:fall(?:ing)?|com(?:e|ing) (?:back )?down|drop(?:ping)?|descend(?:ing)?)|turns? (?:round|around|back)|reach(?:es)? (?:its|the|his|her) (?:highest point|top|greatest height|maximum height)|(?:momentarily|instantaneously) (?:at rest|stationary|stops?|comes? to rest))(?: for)?\s*[?.]/i;
+/** the part of a flight asked about: how long it is going up for, how long coming down (not the whole time it is in the air) */
+function partOf(s, words) {
+  const asks = s?.scene?.asks; if (!asks) return s; const up = UP_FOR.test(words), down = !up && DOWN_FOR.test(words); if (!up && !down) return s;
+  for (const a of asks) { const L = (s.scene.things || []).find((q) => q.id === a.thing)?.launch; if (a.q === 'time' && a.at === 'lands' && !a.from && L && (L.dir === 'up' || L.angle > 0)) { if (up) a.at = 'top'; else a.from = 'top'; } }
+  return s;
+}
+export function setupFrom(words) { return partOf(readFrom(words), String(words || '')); }
+function readFrom(words) {
   // (on the Moon, and not told how hard things fall there: as they do on the Moon, and said to be taken so)
   const far = gravityOn(words); if (far) { const s = setupOf(`${String(words).trim().replace(/([^.?!])$/, '$1.')} Take g = ${far.g} m/s².`); for (const k of ['scene', 'sketch']) if (s?.[k]) s[k].gOn = far.on; return s; }
   return setupOf(words);
