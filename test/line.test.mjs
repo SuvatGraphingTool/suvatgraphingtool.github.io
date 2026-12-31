@@ -2393,13 +2393,53 @@ const ASKED = [
   ["Superman lifts a car of mass 1200 kg at a steady speed. What force does he need?", 'upward', 11760],
   ["Superman jumps vertically at 30 m/s. How high does he go?", 'thrown_up', 45.91837],
   ["Santa pushes a 20 kg sack along rough ground with a force of 100 N. The friction is 40 N. Find the acceleration.", 'level', 3],
+  ["A ball is dropped from the window of a train moving at 20 m/s. The window is 2 m above the ground. How far does it travel horizontally before it lands?", 'out_of_window', 12.77753],
+  ["A crane moving horizontally at 6 m/s lets go of a car 40 m above the ground. How far does the car travel horizontally before it lands?", 'dropped_flying', 17.14286],
+  ["A boy throws a ball to a girl 15 m away at 14 m/s at 40 degrees. How high does it go?", 'kicked', 4.131759],
+  ["A particle of mass 0.5 kg moves in a horizontal circle of radius 0.4 m on a smooth table, attached to a string. The tension is 20 N. Find its speed.", 'circle_force', 4],
+  ["A car travelling at 25 m/s brakes with a constant deceleration and stops in 50 m. Calculate the braking force if the car has a mass of 1200 kg.", 'level', 7500],
+  ["Two particles P and Q of masses 0.3 kg and 0.5 kg move towards each other with speeds 4 m/s and 2 m/s. After the collision P moves back at 1 m/s. Find the speed of Q.", 'collide', 1],
+  ["A block of mass 4 kg is held at rest on a rough plane inclined at 30 degrees by a horizontal force. The coefficient of friction is 0.2. Find the least force needed.", 'held_by_level', 13.26089],
+  ["An arrow is fired horizontally at 60 m/s at a target 30 m away. How far does it drop?", 'level_at', 1.225],
+  ["A tortoise walks 12 m in 1 minute. What is its speed in m/s?", 'steady_pace', 0.2],
+  ["A skydiver of mass 80 kg falls at terminal velocity. What is the air resistance acting on them?", 'steady_fall', 784],
+  ["A 900 kg car goes over a humpback bridge of radius 30 m at 10 m/s. What is the reaction from the road at the top?", 'hump', 5820],
+  ["A particle moves so that its displacement is s = t^3 - 6t^2 + 9t. When is it at rest?", 'stops_twice', [1, 3]],
+  ["A uniform ladder of length 6 m and weight 200 N rests against a smooth wall at 60 degrees to the rough ground. Find the friction at the ground.", 'ladder', 57.73503],
+  ["A log flume boat of mass 300 kg drops 15 m from rest. If 20% of the energy is lost, how fast is it going at the bottom?", 'share_lost', 15.33623],
+  ["A frog on a lily pad leaps at 3 m/s at 45 degrees. Does it reach the next lily pad 1 m away?", 'kicked', 0.9183673],
+  ["A conveyor belt lifts 50 kg of coal per second through 8 m. What power is needed?", 'pumped', 3920],
+  ["A window cleaner drops a sponge from 25 m. How fast is it going when it passes a window 10 m above the ground?", 'passes', 17.14643],
+  ["A tug of war team pulls with 800 N and the other with 650 N. The rope and teams have a mass of 500 kg. Find the acceleration.", 'tug_of_war', 0.3],
+  ["A snowball of mass 0.2 kg hits a wall at 12 m/s and sticks. It takes 0.05 s to stop. What is the average force on the wall?", 'average_force', 48],
+  ["A trapeze artist swings on a 6 m rope from 50 degrees to the vertical. How fast is she going at the lowest point?", 'swing_down', 6.481372],
+  ["A submarine at a depth of 200 m rises at 2 m/s. How long does it take to reach the surface?", 'steady_pace', 100],
+  ["A motorbike leaves a ramp at 20 m/s at 30 degrees. Will it clear 10 buses each 3 m wide?", 'clears_row', [35.34798, 5.347976]],
+  ["A hovercraft of mass 2000 kg has a thrust of 5000 N and drag of 1000 N. How far does it go in 10 s from rest?", 'level', 100],
+  ["A pebble is dropped down a well and hits the water after 2.5 s. How deep is the well?", 'dropped', 30.625],
+  ["A lift accelerates downwards at 2 m/s^2. A 70 kg person stands on scales. What do the scales read in newtons?", 'lift_stood', 546],
+  ["A child on a sledge slides 20 m down a smooth 15 degree slope from rest. How fast are they going at the bottom?", 'slope_down', 10.07259],
+  ["A cannon of mass 500 kg fires a 5 kg ball at 100 m/s. How fast does the cannon recoil?", 'recoil', 1],
+  ["The velocity of a particle is (3i - 4j) m/s and its acceleration is (i + 2j) m/s^2. Find its speed after 3 s.", 'vector_motion', 6.324555],
+  ["A cyclist leans into a bend of radius 20 m at 8 m/s. What angle to the vertical do they lean?", 'leans_in', 18.08345],
+  ["A plank of length 3 m and mass 10 kg rests on a pivot 1 m from one end. What mass must be placed at that end to balance it?", 'rod_balance', 5],
+  ["A tennis ball is hit horizontally from 2.5 m high at 30 m/s. The net is 12 m away and 0.9 m high. By how much does it clear the net?", 'clears_it', 0.816],
+  ["A UFO hovers 100 m up and lets go of a cow. How long does the cow fall for?", 'dropped', 4.51754],
+  ["A water balloon is thrown upwards at 8 m/s from a balcony 6 m high. When does it hit the ground?", 'off_a_height', 2.191419],
+  ["A bus accelerates from 5 m/s to 15 m/s over 100 m. How long does this take?", 'steady_run', 10],
+  ["A ski jumper leaves the ramp horizontally at 24 m/s and lands on a slope of 35 degrees. How far down the slope do they land?", 'onto_slope', 100.4821],
+  ["A dragon hovering 60 m above a castle drops a knight. How fast is the knight falling when he lands?", 'dropped', 34.29286],
+  ["A kestrel hovering 20 m above a field drops a mouse. How long does it take to land?", 'dropped', 2.020305],
+  ["A witch hovers 30 m above a lake and drops a cauldron. How fast does it hit the water?", 'dropped', 24.24871],
+  ["A cow is dropped from a hovering UFO 100 m above the ground. How long does the cow fall for?", 'dropped', 4.51754],
+  ["A drone hovering 45 m up releases a parcel. How long does the parcel take to land?", 'dropped', 3.030458],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;
   const r = s.scene ? solve(s.scene) : solveSketch(s.sketch), want = [want0].flat(), got = (r.answers || []).filter((a) => a.ask?.q !== 'found').map((a) => a.value);
   check(`right: ${q.slice(0, 60)}`, r.ok && want.length === got.length && want.every((x, i) => Math.abs(got[i] - x) <= 2e-3 * Math.abs(x)), `${got} for ${want}`); if (!r.ok) continue;
   const like = s.scene ? sceneLike(r, { title: q }) : sketchLike(r, { title: q, text: q }); check(`staged: ${q.slice(0, 60)}`, !!like && (like.kit3 !== 'general' || /\btugs\b|N force up\b/.test(q) || ['pulley', 'pulley_slope', 'two_forces', 'weight_on_spring', 'rests_on', 'collide', 'one_stops', 'before_joining', 'conical', 'hanging_spring', 'pulley_table', 'just_moves'].includes(setup)), like?.kit3);
-  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|arms|Mars rover of mass|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill', 'high_and_far', 'bounce_lost', 'weight_elsewhere', 'above_at_angle', 'past_the_top', 'jump_time', 'up_for', 'above_from', 'slower_than', 'between_bounces', 'angle_over', 'up_then_off', 'between_marks', 'work_speeds', 'work_lost'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
+  if (!s.scene && like) { const F = [0.05, 0.5, 0.95].flatMap((u) => like.scene.forces?.(u * like.tMax) || []); check(`its arrows are whole: ${q.slice(0, 60)}`, (F.some((a) => a.label) || /Tarzan|trapeze artist swings|arms|Mars rover of mass|pendulum (?:bob|swings|of length)|on a swing/.test(q) || ['corner_walk', 'so_high_twice', 'within_limit', 'fall_last', 'lowest_point', 'rolls_down', 'carried_energy', 'moving_energy', 'steady_pace', 'wheel_along', 'hung_block', 'rest_to_rest', 'rebound', 'flight_at', 'above_for', 'land_together', 'heard_splash', 'catches_up', 'range_angle', 'onto_higher', 'sent_off', 'spring_gun', 'given_impulse', 'power_time', 'skids', 'lands_with', 'two_arms', 'two_legs', 'three_ways', 'nth_fall', 'nth_second', 'up_and_back', 'part_way_back', 'part_way_down', 'lap_time', 'fall_apart', 'thrown_down', 'pumped', 'landed_there', 'down_a_hill', 'high_and_far', 'bounce_lost', 'weight_elsewhere', 'above_at_angle', 'past_the_top', 'jump_time', 'up_for', 'above_from', 'slower_than', 'between_bounces', 'angle_over', 'up_then_off', 'between_marks', 'work_speeds', 'work_lost'].includes(setup)) && F.every((a) => [a.x, a.y, a.dx, a.dy].every(Number.isFinite) && typeof a.label === 'string' && !/NaN|undefined|null/.test(a.label)), JSON.stringify(F[0])); }
 }
 // two entries under one name: the later one would take the other's place without a word said
 {
