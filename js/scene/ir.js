@@ -615,7 +615,10 @@ export function answer(S, run, compiled) {
     }
     const start = run.events.find((e) => e.body === thing && e.kind === 'released') || { t: 0, ...b.at(0) };
     const DRIVING = ['driving force', 'tension', 'thrust', 'lift', 'engine force', 'braking force', ...(a.q === 'power' && Math.hypot(...(b.at(0)?.v || [0])) > 1e-9 ? ['power'] : [])];
-    const at = a.at || (['angle', 'acceleration', 'force', ...DRIVING].includes(a.q) ? 'start' : /^(?:average|mean) speed$/.test(a.q) ? 'end' : /^(?:power|work)$/.test(a.q) ? 'driven' : 'lands');   // ("at what angle must it be fired": the launch; "its acceleration": as it sets off)
+    // (never seen to land: a plane that takes off is asked about as it lifts off; a thing thrown up and caught on its way down, as it is caught)
+    const unlanded = () => { const es = run.events.filter((e) => e.body === thing); if (es.some((e) => e.kind === 'lands')) return null; if (es.some((e) => e.kind === 'lifts off')) return 'takes off'; const z = es.at(-1); return z?.kind === 'height' && z.v?.[1] < 0 && es.some((e) => e.kind === 'released') ? 'end' : null; };
+    const at = a.at || (['angle', 'acceleration', 'force', ...DRIVING].includes(a.q) ? 'start' : /^(?:average|mean) speed$/.test(a.q) ? 'end' : /^(?:power|work)$/.test(a.q) ? 'driven' : unlanded() || 'lands');
+    // ("at what angle must it be fired": the launch; "its acceleration": as it sets off)
     // by how long one beats another over the same course: when each gets to the place, from the same start
     if (a.q === 'lead') {
       const o = run.bodies[a.with || a.other], d = at && typeof at === 'object' ? at.distance : null; if (!o || !fin(d)) { out.push({ ask: a, ok: false, why: 'say who against, and how long the race is' }); continue; }

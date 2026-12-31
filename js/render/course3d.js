@@ -2304,6 +2304,7 @@ export function buildCourse(c, plan) {
     const reach = (m, a, q) => { dv.set(q[0] - a[0], q[1] - a[1], q[2] - a[2]); const L = dv.length(); m.position.set(...a); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(yA, dv.normalize()); };
     c.live((t) => {
       const p = b.pos(t), f = b.face(t);
+      if (b.vscaleAt && !hung) g.scale.setScalar(b.vscaleAt(t));
       g.position.set(p.x, p.y, p.z); turn(g, hung ? { dir: f.dir, rz: 0 } : f);   // (hung from four slings it stays level, and falls so)
       // (parked side on, its window to where the throw goes: turned about the window, which stays where the engine has it)
       if (b.parked) { g.position.set(b.parked.x, p.y, b.parked.z); g.rotation.set(0, b.parked.turn, 0); }
@@ -2321,7 +2322,7 @@ export function buildCourse(c, plan) {
   }
   function vehicle(b, v) {
     c.add(v.o);
-    c.live((t) => { const p = b.pos(t), f = b.face(t); v.o.position.set(p.x, p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
+    c.live((t) => { const p = b.pos(t), f = b.face(t); if (b.vscaleAt) v.o.scale.setScalar(b.vscaleAt(t)); v.o.position.set(p.x, p.y, p.z); turn(v.o, f); for (const w of v.wheels) w.rotation.z = -p.x / v.r; });
   }
 
   /** A train: an open wagon (its floor 1.2 m up, where the one who rides it stands), a locomotive ahead, a wagon behind. */

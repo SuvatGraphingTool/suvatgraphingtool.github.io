@@ -40,6 +40,7 @@ import { buildingOf } from '../render/buildings3d.js';
 import { PLACE, placeOf } from '../render/places3d.js';
 import { outside, vantageOf } from './vantage.js';
 import { libraryStand } from './obstacle.js';
+import { massGuessed, pulledIn, pullsOn } from './pulls.js';
 
 /** a speed to one place, or a snail's to two figures: never 0.0 for something that moves */
 const slowly = (x) => (x > 1e-6 && x < 0.095 ? num(+x.toPrecision(2), 5, { trim: true }) : num(x, 1));
@@ -354,7 +355,7 @@ export function sceneLike(result, { title = '' } = {}) {
       pos, vel, zAt: (t) => pos(t).z, speed(t) { const v = vel(t); return Math.hypot(v.x, v.y, v.z); },
       face: facer(segs, fam.family),
       flight: fly ? [fly.t0, Math.min(fly.t1, tMax)] : null,
-      drives: segs[0]?.kind === 'drive' && segs.every((s) => s.kind === 'drive' || s.kind === 'wait'),
+      drives: (segs[0]?.kind === 'drive' || segs[0]?.kind === 'wait' && !T.start?.in && !T.start?.hangs && !fin(T.start?.air) && segs.some((s) => s.kind === 'drive')) && segs.every((s) => s.kind === 'drive' || s.kind === 'wait'),   // (one that waits, then sets off, drives too)
       segs,
     };
     const sz = sizeFor(fam.family, o); if (sz) b.size = sz;
@@ -395,7 +396,7 @@ export function sceneLike(result, { title = '' } = {}) {
       b.size = { ...b.size, dx: k * N.dx, lift: N.lift, top: N.top };
     }
     if (fam.family === 'person' && fly) b.ay = -g;
-    if (fin(T.mass)) b.kg = T.mass;
+    if (fin(T.mass) && !massGuessed(result, T.id)) b.kg = T.mass;   // (a mass the scene had to say itself stands beside the picture, not on it)
     // a ball at its own size where the scene is small enough to see it (the stage draws balls larger than life across a field)
     if (fam.family === 'ball' && REAL[fam.sprite]) b.ballR = REAL[fam.sprite];
     return b;
@@ -801,7 +802,7 @@ export function sceneLike(result, { title = '' } = {}) {
     // (a long run along the level — a chase, a car getting up to speed: the camera goes along with whoever is moving, close
     // enough to see them, drawing in as one catches the other; the scale along the ground goes past under them)
     if (running) {
-      const at1 = clamp(t, 0, tMax), xs = bodies.flatMap((b) => { const r = b.size?.r || 0.6; return [at1, Math.min(at1 + 0.3, tMax)].flatMap((q) => { const x = b.pos(q).x; return [x - r, x + r]; }); }), lo1 = Math.min(...xs), hi1 = Math.max(...xs), x0 = bodies[0].pos(at1).x, r0 = running * 0.62, near = 1 - smooth(running * 6, running * 14, hi1 - lo1), lo = near >= 1 ? lo1 : (x0 - r0) * (1 - near) + lo1 * near, hi = near >= 1 ? hi1 : (x0 + r0) * (1 - near) + hi1 * near,   // (two trains kilometres apart: with the first, until the other comes into sight)
+      const at1 = clamp(t, 0, tMax), xs = bodies.flatMap((b) => { const r = b.size?.r || 0.6; return [at1, Math.min(at1 + 0.3, tMax)].flatMap((q) => { const x = b.pos(q).x; return [x - r, x + r]; }); }), lo1 = Math.min(...xs), hi1 = Math.max(...xs), x0 = bodies[0].pos(at1).x, r0 = running * 0.62, near = 1 - smooth(Math.max(running * 6, 170), Math.max(running * 14, 380), hi1 - lo1), lo = near >= 1 ? lo1 : (x0 - r0) * (1 - near) + lo1 * near, hi = near >= 1 ? hi1 : (x0 + r0) * (1 - near) + hi1 * near,   // (two trains kilometres apart: with the first, until the other comes into sight)
         w = Math.max((hi - lo) * 1.12, running), m = (lo + hi) / 2 + w * 0.06, h = Math.max(...bodies.map((b) => b.size?.top || 1.8));
       B = { ...B, x0: m - w / 2, x1: m + w / 2, y0: F.y0, y1: F.y0 + h * 1.15 };
     }
@@ -848,11 +849,13 @@ export function sceneLike(result, { title = '' } = {}) {
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
   // (a plane seen from far enough off to take in its drop is drawn larger than life too, up to a point: a twentieth of the width)
-  for (const b of bodies) if (b.family === 'plane' && b !== grounded) b.drawScale = clamp((frameH * 1.6 * 0.08) / 17, 2.2, 9);
+  for (const b of bodies) if (b.family === 'plane' && b !== grounded) { b.drawScale = clamp((frameH * 1.6 * 0.08) / 17, 2.2, 9); b.size = { ...b.size, top: 4.4 * b.drawScale }; }   // (its name over it as it is drawn, not on its side)
   // (one on the runway is an airliner at its own size, 37.6 m long, its name over its fin)
   if (grounded) { const light = /propell?er|light|cessna|prop\b|small|glider|trainer/.test(grounded.noun.toLowerCase()); grounded.size = light ? { lift: 3.2, r: 5, top: 3 } : { lift: 7, r: 19, top: 12.5 }; grounded.airliner = true; grounded.light = light; }
   // (in a long run what is far off is drawn larger than life, to three times, and comes down to its own size as the frame draws in)
   if (running) for (const b of bodies) if (['object', 'creature', 'person'].includes(b.family) && !b.rider) { const long = b.family === 'creature' ? (creatureOf(b.noun) || creatureOf('goat')).long : 9, wee = long < 0.7, len = wee ? long : Math.max(0.4, b.family === 'person' ? 1.2 : (b.obj ? b.obj.size[0] : (b.size?.r || 0.6) * 1.4)); b.vscale = 1; b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * (long < 0.2 ? 0.06 : 0.075)) / len, 1, wee ? 14 : 3); }; }
+  // (cars a long way apart on one road: larger than life while the frame is wide, their own size once they are close)
+  if (running) for (const b of bodies) if (['car', 'lorry', 'bus', 'motorbike'].includes(b.family) && bodies.length > 1 && !b.rides) { const long = 2 * (b.size?.r || 2.3); b.vscaleAt = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), w = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.12, running); return clamp((w * 0.085) / long, 1, 3); }; }
   const sub = bodies[0];
   // (a skier, as the frame draws back to take in the lip and the landing, drawn larger than life with it — to twice — so she is still seen)
   if (skiing) { const fs = skiing.segs.find((sg) => sg.kind === 'fly'), lip = skiing.pos(fs ? fs.t0 : skiing.t0); skiing.vscaleAt = (t) => { const q = skiing.pos(Math.min(t + 0.4, run.end)); return clamp((q.x + 4 - (lip.x - 3)) / 20, 1, 2); }; }
@@ -979,6 +982,17 @@ export function sceneLike(result, { title = '' } = {}) {
   // (a ruler reads from where the flight begins, so the range is read off it: thrown from a window 27 m along, its 0 is there)
   const flier = bodies.filter((b) => b.flight).sort((p, q) => p.flight[0] - q.flight[0])[0], rulerX0 = flier ? flier.pos(flier.flight[0]).x : 0;
 
+  // asked for a force: every force on it, drawn where it acts, and its acceleration (js/scene/pulls.js)
+  const pulled = byKey[pulledIn(S)], forces = pulled && !(W.name === 'space') && pullsOn(result, pulled.key, pulled.t0 + 1e-3) ? (t) => {
+    const F = pullsOn(result, pulled.key, clamp(t, pulled.t0 + 1e-3, Math.max(pulled.t0 + 1e-3, pulled.tEnd - 1e-3))); if (!F) return [];
+    const p = pulled.pos(t), s = pulled.size, top = s.top || 1, big = Math.max(...F.filter((q) => q.sym !== 'a').map((q) => q.value)), z = (p.z || 0) + (pulled.family === 'lift' ? 1.2 : 0);
+    const up = F.every((q) => !q.dir[0]), side = Math.min(s.r || 1, frameH * 0.12), span = pulled.family === 'lift' ? Math.min(frameH, top * 3.4) : frameH, long = (q) => span * (up ? 0.03 + (0.085 * q.value) / big : 0.07 + (0.13 * q.value) / big), said = (q) => T`${q.sym} = ${num(q.value, q.value < 10 ? 3 : 0, { trim: true })} ${q.sym === 'a' ? '[m s^-2]' : '[N]'}`;
+    return F.map((q) => {
+      const [dx, dy] = q.dir, L = q.sym === 'a' ? span * 0.12 : long(q), at = q.sym === 'a' ? (up ? [side * 1.5, top * 0.5 - (dy * L) / 2] : [-(dx * L) / 2, top + frameH * 0.16]) : up ? (dy > 0 ? [-side * 0.3, top * 0.84] : [-side * 0.3, top * 0.42]) : [dx * (s.r || 1), Math.min(top * 0.3, frameH * 0.2)];
+      return { x: p.x + at[0], y: p.y + at[1], z, dx: dx * L, dy: dy * L, label: said(q), ...(q.sym === 'a' ? { hue: 'acc' } : {}) };
+    });
+  } : null;
+
   return {
     kind: 'lab', any3: true, kit3: 'scene', id: `scene:${title || order.join('+')}`, tMax, bodies, units: ['m'], title, moments,
     scene: {
@@ -991,7 +1005,7 @@ export function sceneLike(result, { title = '' } = {}) {
       // (and along a runway the air is clear: from the approach, 50 m up, the threshold, its lights and the PAPI are plain,
       // and the far end is still there)
       fog: air ? { near: ref.r * 0.9, far: clamp(ref.r * 5, 900, 2300) } : kind === 'runway' ? { near: Math.max(ref.r * 1.6 + 40, 600), far: Math.max(ref.r * 14, 3800) } : { near: ref.r * 1.6 + 40, far: Math.max(ref.r * 14, 900) },
-      arrows: { max: 0.16, label: true },
+      arrows: { max: 0.16, label: true }, ...(forces ? { forces } : {}),
       ink: { text: '#1f1a14', halo: 'rgba(255,251,244,0.94)' },
       follow: [subject],
       ...(indoor ? { room: plan.room } : {}),
