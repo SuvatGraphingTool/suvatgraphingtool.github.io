@@ -22,11 +22,13 @@ function pointed(t) {
 }
 
 export const FOURTH = {
-  lift_stood: { what: 'a load m stood on the floor (or on scales) of a lift going up with acceleration a (negative: downwards): the push R of the floor', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], a: ['m s^-2', 'acceleration upwards'], R: ['N', 'push of the floor'] }, eqs: [
+  lift_stood: { what: 'a load m stood on the floor (or on scales) of a lift going up with acceleration a (negative: downwards): the push R of the floor', letters: { m: ['kg', 'mass'], g: ['m s^-2', 'gravity'], a: ['m s^-2', 'acceleration upwards'], R: ['N', 'push of the floor'], u: ['m s^-1', 'velocity upwards at first'], v: ['m s^-1', 'velocity upwards at the end'], t: ['s', 'time'] }, eqs: [
+    E('v = u + at', ['v', 'u', 'a', 't'], (q) => q.v - q.u - q.a * q.t, 'getting up to speed'),
     E('R - mg = ma', ['R', 'm', 'g', 'a'], (q) => q.R - q.m * (q.g + q.a), 'up and down')],
   has: /\b(?:lift|elevator)\b(?! force)/, not: /helicopter|\brotors?\b|\bwings?\b|drone|aircraft|slope|pulley|counterweight|resistance|friction|crane|balloon|efficien|power|height|metres|tension|cable|rope|\btime\b/, read: ({ q, t }) => {
     if (q.count('mass') !== 1 || !/scales?|\bbalance\b|\bfloor\b|reaction|push|normal|force (?:exerted|on|between|from)|weigh/.test(t)) return null; const m = q.take('mass'), a0 = q.take('acc'), R = !fin(a0) ? q.take('force') : undefined;
     const down = /down|descend|lower/.test(t.replace(/slow(?:s|ing|ed)? down/g, 'slow')), up = /upward|\bup\b|ascend|rising|rises/.test(t.replace(/speed(?:s|ing)? up/g, 'quicken')), slow = /decelerat|retard|slow/.test(t), still = /constant (?:speed|velocity)|steady speed|at rest|stationary/.test(t) && !fin(a0); if (!still && !fin(R) && down === up) return null;
+    if (!still && !fin(a0) && !fin(R) && down !== up && /from rest/.test(t)) { const w = q.take('speed'), T = q.take('time'); if (!(w > 0) || !(T > 0)) return null; return { given: { m, u: 0, v: (down ? -1 : 1) * w, t: T }, asks: ['R'], things: [['A', 'lift', 'air'], ['B', nounOf(t, 'person'), 'floor']], arrows: [F('B', 'R', 'up'), F('B', 'a', down ? 'down' : 'up', 'acceleration')] }; }
     const a = still ? 0 : fin(a0) ? (down ? -1 : 1) * (slow ? -1 : 1) * a0 : undefined; return { given: { m, a, R }, asks: fin(R) ? ['a'] : ['R'], ...(/spring balance|hangs|newton-?meter/.test(t) ? { says: { R: 'reading of the balance' } } : {}), things: [['A', 'lift', 'air'], ['B', nounOf(t, 'person'), 'floor']], arrows: [F('B', 'R', 'up'), F('B', 'a', a < 0 ? 'down' : 'up', 'acceleration')] }; } },
 
   round_bend: { what: 'a mass m going round a level circle of radius r at speed v: the force F towards the centre', letters: { m: ['kg', 'mass'], v: ['m s^-1', 'speed'], r: ['m', 'radius'], F: ['N', 'friction'], a: ['m s^-2', 'acceleration towards the centre'] }, eqs: [
