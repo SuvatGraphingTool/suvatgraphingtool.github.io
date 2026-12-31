@@ -240,7 +240,25 @@ function placed(s, words) {
   for (const t of S.things) if (floor && /\bcrane\b(?:[^.]|[.](?=[0-9]))*\b(?:drops?|releases?|lets?|loses?|slips?)\b|\b(?:slips?|falls?|drops?) (?:off|from) (?:a|the) crane\b/i.test(words) && t.start?.at === 'ground.start' && t.start.height > 0 && !(t.launch?.speed > 0)) { t.start = { air: t.start.height }; delete t.launch; }
   return s;
 }
-export function setupFrom(words) { return placed(madeFrom(words), String(words || '')); }
+export function setupFrom(words) {
+  const said = String(words || ''), one = madeFrom(said); if (one && !one.bad) return placed(one, said);
+  // (typed in a hurry: "2 cars", "doesnt", "whats". Tried only when the words as they stand come to nothing)
+  const neat = hurried(said), two = neat === said ? null : madeFrom(neat); if (!two || two.bad) return placed(one, said);
+  if (two.sketch) restSaid(two, said, neat); return placed(two, neat);
+}
+const COUNTS = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six' }, SHORT = { dont: "don't", doesnt: "doesn't", didnt: "didn't", isnt: "isn't", wasnt: "wasn't", arent: "aren't", wont: "won't", cant: "can't", whats: 'what is', wheres: 'where is', hows: 'how is', thats: 'that is', theres: 'there is', theyre: 'they are', shes: 'she is', hes: 'he is' };
+// (a number before a thing there are several of is a count, unless what follows it is a unit)
+const UNITY = /^(?:secs?|seconds|mins|minutes|hours|hrs|days|years|met(?:re|er)s|km\w*|kilo\w*|centi\w*|milli\w*|cms|mms|miles|feet|inches|yards|grams|gram\w*|tonnes|tons|kgs|newtons|joules|watts|pascals|degrees|radians|revs|revolutions|turns|rotations|times|lots|points|marks|moles|litres|knots|amps|volts|hertz|oscillations|cycles|swings|percent\w*|units|ms)$/i;
+const SLOPE = '(?:slope|hill|ramp|incline|plane|slide|chute|track|piste|roof)';
+/** no friction, said other ways, is a smooth slope; and what "goes down" one slides down it */
+const smoothly = (s) => s.replace(/\bfriction-?less\b/gi, 'smooth')
+  .replace(new RegExp(`\\b(an?|the|its) ((?:[\\d.]+ ?(?:°|degrees?) )?${SLOPE})((?: (?:at|of|inclined at|sloping at) (?:an angle of )?[\\d.]+ ?(?:°|degrees?)(?: to the horizontal)?)?),? (?:with no|without(?: any)?|that has no|which has no|and (?:there is )?no) friction\\b`, 'gi'), (m, d, w, at) => `${/^an$/i.test(d) ? 'a' : d} smooth ${w}${at}`)
+  .replace(new RegExp(`\\b(?:goes|skis|sledges|zooms|whizzes|shoots|travels|moves) down (?=(?:an?|the) (?:smooth |rough )?(?:[\\d.]+ ?(?:°|degrees?) )?${SLOPE})`, 'gi'), 'slides down ')
+  .replace(/^how (fast|far) is (an?|the) ([a-z]+(?: [a-z]+)?) (?:going|moving|travelling) after (?:sliding|going|rolling) ([\d.]+ ?m) (down [^.?]+)[.?]?$/i, (m, f, d, w, x, on) => `${d[0].toUpperCase()}${d.slice(1)} ${w} slides ${on}. How ${f} is it going after ${x}?`)
+  // (how long it takes to slide so far, with no speed said anywhere: from rest)
+  .replace(/^(?=[^]*\b(?:how long|time)\b)(?![^]*(?:\brest\b|released|m\/s|m ?s ?(?:-1|\^|⁻)|speed|push|pull))([^]*?\b(?:slides|rolls|glides)) down\b/i, '$1 from rest down');
+export const hurried = (s) => smoothly(String(s)).replace(/\b([a-z]+)\b(?!['’])/gi, (m) => { const w = SHORT[m.toLowerCase()]; return w ? (/^[A-Z]/.test(m) ? w[0].toUpperCase() + w.slice(1) : w) : m; })
+  .replace(/(^|[^\d.,/^=+×*−-])\b([2-6]) (?=((?:[a-z]+ ){0,2}?)([a-z]{2,}s|people|men|women|children|mice|sheep|geese)\b)/gi, (m, pre, n, mid, noun) => (UNITY.test(noun) || (mid && UNITY.test(mid.trim().split(' ')[0])) || /^(?:m|s|g|n|j|w|kg|km|cm|mm|ms|mph|kmh|kph|of|and|at|in|to|from|or|is|was|which|then)\b/i.test(mid || noun) ? m : `${pre}${COUNTS[n]} `));
 function madeFrom(words) {
   const text = inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' ')).trim();
   if (text.length < 25 || text.length > 700 || /\b(?:part|hence|given that)\b(?:[^.]|[.](?=[0-9]))*\([a-d]\)|\([bcd]\)|\bin terms of\b|\bshow that\b/i.test(text)) return null;
@@ -254,8 +272,12 @@ function madeFrom(words) {
   const tried = new Set([said]), again = (t) => { if (tried.has(t)) return null; tried.add(t); const s = fromPlain(t, g, bar); return s?.bad ? null : s; }; const loose = looser(relaxed(said)), long = plainly(said); let two = again(loose) || again(long) || again(looser(relaxed(long))) || again(massless(said)) || again(massless(long)) || one;
   // (held by ropes and not by trestles: what they pull with is a tension)
   if (two?.setup === 'beam' && isRoped(said)) for (const q of two.sketch?.quantities || []) if (/^R[12]$/.test(q.sym)) q.say = `tension in the ${q.sym === 'R1' ? 'first' : 'second'} rope`;
-  if (two?.sketch && /\bfrom rest\b/i.test(long) && !/\brest\b|\b(?:0|zero|nought) ?(?:to|-)/i.test(said)) for (const q of two.sketch.quantities) if (q.sym === 'u' && q.value === 0) q.assumed = 'it is taken to start from rest';
+  if (two?.sketch) restSaid(two, said, long);
   return two;
+}
+/** a start from rest the question never said is said to be assumed */
+function restSaid(two, said, long) {
+  if (/\bfrom rest\b/i.test(long) && !/\brest\b|\b(?:0|zero|nought) ?(?:to|-)/i.test(said)) for (const q of two.sketch.quantities) if (q.sym === 'u' && q.value === 0) q.assumed = 'it is taken to start from rest';
 }
 /** the first reading that comes out: one whose laws give no answer (a number put on the wrong letter, a letter left out) is passed over and the next one tried */
 function fromPlain(rest, g, bar = []) {

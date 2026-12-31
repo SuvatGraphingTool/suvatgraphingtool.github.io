@@ -30,7 +30,7 @@ export function meet(f, who, { like, mover, space: space0 = false }) {
   const far = 2.4 * big, high = f.shot ? q.A.h * 0.62 : 0, yOf = (n) => (kept && n === thrown ? 1.12 : n === 'B' ? high : 0);
   const reach = (n) => (kept && n === thrown ? 0.24 : 0), x = { A: (t) => f.xA(clamp(t, 0, tMax)) * k - side * (q.A.L / 2 + reach('A')), B: (t) => f.xB(clamp(t, 0, tMax)) * k + (f.shot ? -q.B.L : side * (q.B.L / 2 + reach('B'))) }, ends = ids.flatMap((n) => T.map((t) => x[n](t)).flatMap((p) => [p - q[n].L / 2, p + q[n].L / 2])).map((p) => (f.shot ? Math.min(p, far) : p)), lo = Math.min(...ends), hi = Math.max(...ends), pad = big * 0.35 + (small ? 0.06 : 0.4);
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1), alike = q.A.noun && q.B.noun && q.A.noun.split(' ').at(-1) === q.B.noun.split(' ').at(-1), twin = q.A.noun && q.A.noun === q.B.noun;
-  const bodies = ids.map((n, i) => mover(n, q[n].noun ? cap(q[n].noun) + (twin ? ` ${n}` : '') : n, tMax, (t) => ({ x: f.shot ? Math.min(x[n](t), far) : x[n](t), y: top + yOf(n) }), (t) => ({ x: v[n](t), y: 0 }), { kg: m[n], second: i === 1, noPath: true, size: { lift: q[n].h / 2, r: q[n].L / 2, top: q[n].h } }));
+  const bodies = ids.map((n, i) => mover(n, q[n].noun ? cap(q[n].noun.replace(/^dynamics /, '')) + (twin ? ` ${n}` : '') : n, tMax, (t) => ({ x: f.shot ? Math.min(x[n](t), far) : x[n](t), y: top + yOf(n) }), (t) => ({ x: v[n](t), y: 0 }), { kg: m[n], second: i === 1, noPath: true, size: { lift: q[n].h / 2, r: q[n].L / 2, top: q[n].h } }));
   const fast = Math.max(...[0, tMax].flatMap((t) => ids.map((n) => Math.abs(v[n](t)))), 1e-9), long = Math.max((hi - lo) * 0.2, big * 0.62) + big * 0.3;
   const say = (n, w, t) => { const s = Math.sign(w), len = long * (0.25 + (0.75 * Math.abs(w)) / fast); return { x: f.shot ? Math.min(x[n](t), far * 0.55) : x[n](t), y: top + yOf(n) + q[n].h * (yOf(n) ? 1.6 : 0.5), z: Math.min(0.6, q[n].h * 0.3), dx: s * len, dy: 0, label: T_`${num(Number(Math.abs(w).toPrecision(3)), 6, { trim: true })} [m s^-1]`, hue: 'vel' }; };
   const box = { xLo: lo - pad, xHi: hi + pad, yLo: top ? top - 0.1 : 0, yHi: top + Math.max(q.A.h, q.B.h) * 1.3 + (small ? 0.12 : 0.5) };
@@ -45,7 +45,10 @@ export function meet(f, who, { like, mover, space: space0 = false }) {
         const x0 = lo - 1.6, x1 = hi + 1.9, w = x1 - x0, cx = (x0 + x1) / 2, maple = K.matt(0xd9a764, { roughness: 0.25 }), dark = K.matt(0xb98548, { roughness: 0.3 }), gut = K.matt(0x3a3f46, { roughness: 0.5 }); const bed = K.mesh(new THREE.PlaneGeometry(w, 1.06).rotateX(-Math.PI / 2), maple, false); bed.position.set(cx, 0.012, 0); bed.receiveShadow = true; c.add(bed);
         for (let i = 1; i < 14; i++) { const l = K.mesh(new THREE.PlaneGeometry(w, 0.006).rotateX(-Math.PI / 2), dark, false); l.position.set(cx, 0.014, -0.53 + i * 0.0757); c.add(l); } for (const s of [-1, 1]) { const g = K.mesh(new THREE.PlaneGeometry(w, 0.22).rotateX(-Math.PI / 2), gut, false), e = K.rounded(w, 0.05, 0.05, 0.015, dark); g.position.set(cx, 0.011, s * 0.64); e.position.set(cx, 0.025, s * 0.775); c.add(g, e); }
         for (let i = -3; i <= 3; i++) { const a = K.mesh(new THREE.ConeGeometry(0.03, 0.12, 3), dark, false); a.rotation.z = -Math.PI / 2; a.scale.z = 0.05; a.rotation.order = 'ZXY'; a.position.set(x0 + 0.5 + 0.1 * (3 - Math.abs(i)), 0.016, i * 0.15); c.add(a); }
-      } else if (small) c.add(K.bench(lo - 0.7, hi + 0.7, top, 0.8));
+      } else if (small) {
+        c.add(K.bench(lo - 0.7, hi + 0.7, top, 0.8));
+        if (twin && /^dynamics /.test(q.A.noun)) { const tr = K.rounded(wide + 0.9, 0.012, 0.24, 0.004, K.M.satin); tr.position.set(mid, top - 0.004, 0); c.add(tr); for (const s of [-1, 1]) { const e = K.rounded(0.03, 0.07, 0.24, 0.006, K.matt(0x2b2f36)); e.position.set(mid + s * (wide / 2 + 0.44), top + 0.03, 0); c.add(e); } }
+      }
       else {
         c.add(K.country(mid, Math.max(24, wide * 1.6), { back: ice ? 18 + big * 2 : 15, trees: 30, seed: 9 }));
         if (road) c.add(K.road(mid - 200, mid + 200, 10));

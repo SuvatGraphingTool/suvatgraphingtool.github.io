@@ -39,7 +39,8 @@ const TXT_MAX = 2_000;
  * @param o.gravity(g)  the question read again with that g → the same as apply's answer
  * @param o.drawn   the 3D screen a question read by the scene engine opens on (js/ai/drawn.js)
  */
-export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
+export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready }) {
+  let held = false;                // a question sent while the page is still fetching the kits: kept, then sent
   const form = $('ask-form'), text = $('ask-text'), send = $('ask-send');
   const thread = $('ask-thread'), scroller = $('chat-scroll');
   const composer = $('ask-composer');
@@ -288,8 +289,11 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
 
   async function submit(e) {
     e?.preventDefault();
-    if (busy || (!text.value.trim() && !att)) return;
+    if (busy || held || (!text.value.trim() && !att)) return;
     stopMic();
+    // (sent before everything it may need has arrived — js/kits/held.js: it waits, and stays in the box if that fails)
+    const wait = ready?.();
+    if (wait) { held = true; form.dataset.held = '1'; try { await wait; } catch { return; } finally { held = false; delete form.dataset.held; } }
     const words = text.value.trim(), a = att;
     // from the first screen a question is a new chat, whatever was last on show
     if (!inChat() && thread.childElementCount) clearThread();
@@ -633,6 +637,7 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn }) {
   }
 
   function openKept(id) {
+    const wait = ready?.(); if (wait) { wait.then(() => openKept(id), () => {}); return; }
     const c = getChat(id);
     $('side-scrim')?.click();          // on a phone, the menu it was chosen from closes
     if (!c || c.id === chat?.id) { if (c && !inChat()) openChat({ instant: true }); return; }

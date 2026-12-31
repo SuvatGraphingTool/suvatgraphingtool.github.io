@@ -71,7 +71,7 @@ export function castOf(words, can) {
   for (const o of out) if (!o.noun) o.noun = out.find((q) => q !== o && q.noun && q.kg === o.kg)?.noun || null;
   if (out.length > 1 && out.some((o) => !o.noun)) { const two = /\btwo\s+((?:[a-z-]+\s+){0,2}?[a-z-]+s)\b/.exec(t), n = two && (pictured(two[1], can) || pictured(two[1].split(' ').at(-1).replace(/s$/, ''), can)), n1 = n && n.replace(/(?<!s)s$/, ''); if (n1 && !out.some((o) => o.noun && !n1.endsWith(o.noun) && !o.noun.endsWith(n1) && !new RegExp(`^${n1}s?\\b`).test(o.noun))) for (const o of out) o.noun = n1; }
   // ("two ice skaters of mass 60 kg and 75 kg": each of them is one skater)
-  if (/\btwo\b/.test(t)) for (const o of out) if (/[a-z]{3}(?<!s)s$/.test(o.noun || '') && new RegExp(`\\btwo\\b[^.]*\\b${o.noun}\\b`).test(t)) { const one = pictured(o.noun.slice(0, -1), can); if (one) o.noun = one; }
+  if (/\b(?:two|2)\b/.test(t)) for (const o of out) if (/[a-z]{3}(?<!s)s$/.test(o.noun || '') && new RegExp(`\\b(?:two|2)\\b[^.]*\\b${o.noun}\\b`).test(t)) { const one = pictured(o.noun.slice(0, -1), can); if (one) o.noun = one; }
   return out;
 }
 
@@ -84,7 +84,9 @@ export function castFor(words, masses, can) {
   }
   // ("hits another at rest": another of the same)
   const ids = Object.keys(masses), one = ids.find((k) => out[k]), other = ids.find((k) => !out[k]); if (ids.length === 2 && one && other && /\banother (?:one\b|at rest|which|that|just like|identical|the same|stationary(?! [a-z]))|\b(?:an?|the|second) (?:identical|equal|similar) (?:ball|sphere|one|car|truck|trolley|puck|marble|particle|block|disc|coin)\b/i.test(words)) out[other] = out[one];
-  return Object.keys(out).length ? out : null;
+  // (two light trolleys run into each other in a laboratory, not in a car park)
+  const all = Object.values(out); if (all.length === 2 && all.every((n) => n === 'trolley') && Object.values(masses).every((kg) => kg < 9) && !/shopping|supermarket|\bshops?\b|\bstore\b|airport|luggage|\bstation\b|car park|hospital/i.test(words)) for (const id of Object.keys(out)) out[id] = 'dynamics trolley';
+  return all.length ? out : null;
 }
 
 /* ── what the open kit is drawn with ── */
