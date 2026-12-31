@@ -44,7 +44,7 @@ function wonderKit(spec) {
       const tt = stage.pending() ? 0 : t;
       const phone = typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches;
       return {
-        left: f.vals(tt).slice(0, phone ? 2 : 3).map((x, i) => ({ k: f.cols[i + 1], v: num(x, f.dp?.[i] ?? 1), unit: UNIT[f.units[i]] || f.units[i], hue: /s\^-1/.test(f.units[i]) ? 'vel' : 'disp' })),
+        left: f.tiles ? f.tiles(tt) : f.vals(tt).slice(0, phone ? 2 : 3).map((x, i) => ({ k: f.cols[i + 1], v: num(x, f.dp?.[i] ?? 1), unit: UNIT[f.units[i]] || f.units[i], hue: /s\^-1/.test(f.units[i]) ? 'vel' : 'disp' })),
         right: [{ k: 'Time', v: num(f.clock ? f.clock(tt) : tt, f.clock ? f.clockDp || 2 : 2), unit: 's' }],
       };
     },

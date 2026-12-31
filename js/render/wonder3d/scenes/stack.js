@@ -20,8 +20,8 @@ export function stack(K) {
       feet: { L: [0.15, 0, 0.06, 0.25], R: [-0.15, 0, -0.08, -0.25] } });
   }
   const camera = (f, t, o) => {
-    const a = { pos: [1.35, 1.50, 3.75], at: [-0.02, 1.12, -0.1], fov: 35, reach: 2.3 }, b = { pos: [0.62, 0.40, 1.55], at: [0.03, 0.27, 0], fov: 34, reach: 1.6 }, c = { pos: [2.1, 1.15, 7.0], at: [0.0, 0.62 * f.reach - 0.02, -0.2], fov: 35 + 6.4 * Math.max(0, f.reach - 2.6), reach: 4.2 };
-    c.at[1] = Math.max(c.at[1], 1.35); c.fov = Math.min(c.fov, 64);
+    const a = { pos: [1.35, 1.50, 3.75], at: [-0.02, 1.12, -0.1], fov: 35, reach: 2.3 }, b = { pos: [0.62, 0.40, 1.55], at: [0.03, 0.27, 0], fov: 34, reach: 1.6 }, c = { pos: [2.1, 1.15, 7.0], at: [0.35, 0.66 * f.reach + 0.10, -0.2], fov: 38 + 7.2 * Math.max(0, f.reach - 2.6), reach: 4.2 };
+    c.at[1] = Math.max(c.at[1], 1.35); c.fov = Math.min(c.fov, 70);
     if (o.wide === true) return c; if (o.armed) return a; const u = smooth(t, f.start + 0.1, f.t1), v = smooth(t, f.t2 - 0.1, f.t2 + 0.7), mixC = (p, q, k) => ({ pos: mix(p.pos, q.pos, k), at: mix(p.at, q.at, k), fov: p.fov + (q.fov - p.fov) * k, reach: p.reach + (q.reach - p.reach) * k }); return mixC(mixC(a, b, u), c, v);
   };
   return { group, update, camera, who, plane: () => ({ p: [0, 0, 0], n: [0, 0, 1] }) };
