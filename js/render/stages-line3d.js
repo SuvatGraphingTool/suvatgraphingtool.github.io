@@ -6,6 +6,7 @@
 // Every number shown is the sketch's (rule 4). What the question does not say — how fast a thing was going, how long a
 // slope is — is chosen to be watched, and then no speed and no length is written beside it.
 
+import { brickFace } from './stages-seen3d.js';
 import { quantityText } from './sketch2d.js';
 import { T, num } from '../notation.js';
 import { objectOf } from '../scene/objects.js';
@@ -44,6 +45,7 @@ export function asLine(res, words, name) {
     return { ...res, setup: 'level', notes, ...(res.setup === 'work_along' ? { as: { P: 'F' } } : {}), values: val(res.setup === 'work_along' ? { P: of('F'), s: of('s'), a: 0, ...(fin(of('t')) ? { t: of('t'), u: of('s') / of('t') } : {}) } : res.setup === 'work_speeds' ? { m: of('m'), u: u0, v: v0, t: 4, a: (v0 - u0) / 4 } : { m: of('m'), u: v0, v: v0, a: 0, s: of('s'), t: of('t') ?? (fin(of('s')) ? of('s') / v0 : Math.min(5, wee / v0)) }) };
   }
   if (res.setup === 'up_a_ramp') { const h = of('h'), L = of('L'); return { ...res, setup: 'slope_up', tall: h, values: [...res.values.filter((q) => !['h', 'L', 'E'].includes(q.sym)), { sym: 'theta', value: Math.asin(h / L) / RAD }, { sym: 's', value: L }, { sym: 'a', value: 0 }] }; }
+  if (res.setup === 'next_part') { const s1 = of('s'), d1 = of('d'); return { ...res, setup: 'level', posts: [[0, '0'], [s1, `${n3(s1)} m, ${n3(of('t'))} s`], [s1 + d1, `+${n3(d1)} m`]], values: [{ sym: 'u', value: 0 }, { sym: 'a', value: of('a') }, { sym: 's', value: s1 + d1 }, { sym: 't', value: of('t') + of('T') }] }; }
   if (res.setup === 'three_posts') { const d1 = of('d1'), d2 = of('d2'); return { ...res, setup: 'level', posts: [[0, 'A'], [d1, 'B'], [d1 + d2, 'C']], values: [{ sym: 'u', value: of('u'), given: true }, { sym: 'a', value: of('a') }, { sym: 's', value: d1 + d2 }, { sym: 't', value: of('t1') + of('t2') }] }; }
   if (res.setup === 'last_second') { const T0 = of('T'); return { ...res, setup: 'level', last: of('d'), values: [{ sym: 'u', value: of('u'), given: true }, { sym: 'a', value: -of('a') }, { sym: 't', value: T0 }, { sym: 's', value: of('D') }] }; }
   if (res.setup === 'level_push') return { ...res, setup: 'slope_up', flat: true, still: Math.abs(of('a')) < 1e-9 && /equilibrium|at rest|held|stationary/.test(words) };
@@ -192,20 +194,21 @@ export function roundEarth({ words, things, v, like, mover, arrowAt, figureOf, m
 
 /* ── a hose and whoever holds it: the water one way, its push the other ── */
 export function hosing({ words, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const F1 = v('F'), sp = v('v'), q = v('q'); if (![F1, sp].every(fin)) return null; const tMax = 5, hx = 0.62, hy = 1.12, up = 0.22, V = 9, wallX = 7.2, pt = (s) => ({ x: hx + V * Math.cos(up) * s, y: hy + V * Math.sin(up) * s - 4.9 * s * s }), sEnd = wallX / (V * Math.cos(up)), fire = /\bfire|hose\b/.test(words);
+  const F1 = v('F'), sp = v('v'), q = v('q'); if (![F1, sp].every(fin)) return null; const tMax = 5, hx = 0.62, hy = 1.12, face = /\bwall\b|\bplate\b|\bscreen\b/.test(words), up = 0.22, V = 9, wallX = face ? 4.1 : 7.2, pt = (s) => ({ x: hx + V * Math.cos(up) * s, y: hy + V * Math.sin(up) * s - 4.9 * s * s }), sEnd = wallX / (V * Math.cos(up)), fire = /\bfire|hose\b/.test(words);
   return like('hosing', tMax, [mover('A', '', tMax, () => ({ x: hx, y: hy }), () => ({ x: 0, y: 0 }), { size: { lift: 0, r: 0.2, top: 0.6 } })], {
-    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -2.6, xHi: 6, yLo: 0, yHi: 3.2 }, cam: { fit: true, frame: 1.05, yaw: 16, pitch: 8, fov: 38, lookY: 0.45, lim: 65 },
+    backdrop: 'field', mood: 'day', ruler: false, ink: INK, box: { xLo: -1.6 - (face ? 0 : 1), xHi: 6, yLo: 0, yHi: 3.2 }, cam: { fit: true, frame: 1.05, yaw: 16, pitch: 8, fov: 38, lookY: 0.45, lim: 65 },
     build(c) {
+      if (face) { const w = brickFace(c.P, c.THREE, 3.4, 2.7, 0.36); w.rotation.y = -Math.PI / 2; w.position.set(wallX + 0.19, 0, -0.4); const cop = c.P.rounded(0.5, 0.1, 3.5, 0.02, c.P.matt(0xcfc7b8)); cop.position.set(wallX + 0.19, 2.72, -0.4); c.add(w, cop); }
       const { P: K, THREE } = c, O = makeObjects(THREE, c.TEX), who = figureOf(c, O, fire ? 'firefighter' : 'person'), red = K.paint(0xc0332b), brass = K.M.brass; c.add(who.o, K.country(0, 26, { back: 12, trees: 32, seed: 23 })); const yard = K.rounded(40, 0.04, 7, 0.01, K.M.concrete); yard.position.y = -0.018; c.add(yard);
       const nz = K.mesh(new THREE.CylinderGeometry(0.028, 0.05, 0.42, 20), brass); nz.position.set(hx - 0.2, hy - 0.045, 0.02); nz.rotation.z = -Math.PI / 2 + up; c.add(nz);
       const hose = K.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[hx - 0.4, hy - 0.09, 0.02], [0.02, 0.92, 0.24], [-0.4, 0.4, 0.3], [-0.9, 0.06, 0.25], [-1.6, 0.05, -0.35], [-2.6, 0.05, 0.3], [-4.4, 0.05, -0.8], [-7, 0.05, -1.4]].map((p) => new THREE.Vector3(...p))), 120, 0.045, 12), red); c.add(hose);
       if (fire) { const e = O.build(objectOf('fire engine')); e.position.set(-6.2, 0, -3.4); e.rotation.y = 0.25; c.add(e); }
-      const water = new THREE.MeshStandardMaterial({ color: 0xbfe3f2, roughness: 0.15, transparent: true, opacity: 0.82 }), core = K.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const p = pt((i / 23) * sEnd * 0.8); return new THREE.Vector3(p.x, p.y, 0.02); })), 60, 0.03, 8), water, false); c.add(core);
+      const water = new THREE.MeshStandardMaterial({ color: 0xbfe3f2, roughness: 0.15, transparent: true, opacity: 0.82 }), core = K.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const p = pt((i / 23) * sEnd * (face ? 0.99 : 0.8)); return new THREE.Vector3(p.x, p.y, 0.02); })), 60, 0.03, 8), water, false); c.add(core);
       const n = 260, dr = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), water, n), M = new THREE.Matrix4(), rnd = K.rng(5), sd = Array.from({ length: n }, () => [rnd(), rnd() - 0.5, rnd() - 0.5, 0.5 + rnd()]); c.add(dr);
-      c.live((t, d, now) => { who.live({ act: 'stand', now, pose: { sN: 1.05, sF: 0.75, eN: 0.35, eF: 0.75, lean: 0.16, hN: 0.35, hF: -0.35, kN: 0.35, kF: 0.12, aN: 0.02, aF: 0.02 } }); sd.forEach(([a, b, e, s], i) => { const q1 = (a + t * 1.4) % 1, p = pt(q1 * sEnd * 1.25), w = 0.03 + 0.34 * q1 * q1; if (p.y < 0.03) p.y = 0.03; M.makeScale(s, s, s); M.setPosition(p.x, Math.max(0.03, p.y + b * w), 0.02 + e * w); dr.setMatrixAt(i, M); }); dr.instanceMatrix.needsUpdate = true; });
+      c.live((t, d, now) => { who.live({ act: 'stand', now, pose: { sN: 1.05, sF: 0.75, eN: 0.35, eF: 0.75, lean: 0.16, hN: 0.35, hF: -0.35, kN: 0.35, kF: 0.12, aN: 0.02, aF: 0.02 } }); sd.forEach(([a, b, e, s], i) => { const q1 = (a + t * 1.4) % 1, p = pt(q1 * sEnd * 1.25), w = 0.03 + (face ? 0.1 : 0.34) * q1 * q1; if (p.y < 0.03) p.y = 0.03; if (face && p.x > wallX) { const f = clamp((q1 - 0.8) / 0.2, 0, 1), hit = pt(sEnd).y; p.x = wallX - 0.05 - 0.5 * f * (0.2 + s * 0.5) * (b + 0.6); p.y = Math.max(0.03, hit + 0.55 * f * (b + 0.35) - 1.9 * f * f); M.makeScale(s, s, s); M.setPosition(p.x, p.y, 0.02 + e * (0.1 + 1.5 * f)); dr.setMatrixAt(i, M); return; } M.makeScale(s, s, s); M.setPosition(p.x, Math.max(0.03, p.y + b * w), 0.02 + e * w); dr.setMatrixAt(i, M); }); dr.instanceMatrix.needsUpdate = true; });
     },
-    forces: () => [arrowAt(hx - 0.42, hy + 0.14, -Math.cos(up), -Math.sin(up) * 0.3, 1.3, said('F', F1, 'N'), { z: 0.3 }), { ...arrowAt(hx + 0.35, hy + 0.42, Math.cos(up), 0, 1.6, said('v', sp, 'm s^-1'), { z: 0.2, hue: 'vel' }) }],
-    marks: () => (fin(q) ? [{ x: 3.4, y: 0.35, z: 0.9, label: T`${n3(q)} [kg s^-1]` }] : []),
+    forces: () => [face ? arrowAt(wallX + 0.42, pt(sEnd).y, 1, 0, 1.15, said('F', F1, 'N'), { z: 0.3 }) : arrowAt(hx - 0.42, hy + 0.14, -Math.cos(up), -Math.sin(up) * 0.3, 1.3, said('F', F1, 'N'), { z: 0.3 }), { ...arrowAt(hx + 0.35, hy + 0.42, Math.cos(up), 0, 1.6, said('v', sp, 'm s^-1'), { z: 0.2, hue: 'vel' }) }],
+    marks: () => (fin(q) ? [{ x: face ? 2.3 : 3.4, y: 0.35, z: 0.9, label: T`${n3(q)} [kg s^-1]` }] : []),
   });
 }
 

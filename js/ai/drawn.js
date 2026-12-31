@@ -17,6 +17,7 @@ import { applyEdit } from '../scene/patch.js';
 import { solve } from '../scene/ir.js';
 import { READER } from './capture.js';
 import { esc } from './readout.js';
+import { askedIn } from '../scene/units.js';
 import { kitFor, calculusFrom } from '../scene/tokit.js';
 
 // the app's kits, for a sketch one of them can move (set by createDrawn)
@@ -93,6 +94,8 @@ const timesValue = (v, L, u) => {
   let letter; try { letter = mathHTML(String(L)); } catch { letter = `<i>${esc(L)}</i>`; }
   return `${num(+(+v).toPrecision(4), 3, { trim: true })}${letter}${unit}`;
 };
+// in the unit the question asks for, the engine's own beside it
+const inTheirs = (a, text) => { const w = askedIn(text, a.value, a.unit); return w ? `${value(w.value, w.unit)}</b> (${value(a.value, a.unit)})<b>` : value(a.value, a.unit); };
 // when an answer is taken, in words: "as it leaves the ground", "after 3 s"
 const WHEN = { lands: 'when it lands', top: 'at the top', highest: 'at the top', end: 'at the end', collision: 'when it hits', bounce: 'as it bounces', stops: 'when it stops', 'lifts off': 'as it leaves the ground', release: 'as it is let go', start: 'at the start', meet: 'when they meet' };
 const whenWords = (at) => {
@@ -145,7 +148,7 @@ function present({ restate, scene, result: res, invented = [], edited = false, t
   const say = (a) => { const w = askWords(a); return typeof w === 'string' ? esc(w) : w.html; };
   const found = (res.answers || []).map((a) => (a.value == null
     ? `<li>${say(a)}: ${esc(a.why || 'not reached')}</li>`
-    : `<li>${say(a)}: <b>${a.times ? timesValue(a.value, a.times, a.unit) : value(a.value, a.unit)}</b>${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}</li>`)).join('');
+    : `<li>${say(a)}: <b>${a.times ? timesValue(a.value, a.times, a.unit) : inTheirs(a, text || restate)}</b>${a.also?.length ? ` (or ${a.also.map((v) => value(v, a.unit)).join(', ')})` : ''}</li>`)).join('');
   // a sketch says how it was found: each law, in the order it was used
   const how = res.sketch && res.steps?.length ? `<p class="ro-note">Found with ${[...new Set(res.steps.flatMap((s) => String(s.says).split(';  ')))].map((src) => { try { return mathHTML(src); } catch { return esc(src); } }).join(', ')}.</p>` : '';
   // the values it took: those with a place in the scene as pills to change, the rest said in words
