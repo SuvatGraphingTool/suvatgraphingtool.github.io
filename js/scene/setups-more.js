@@ -8,11 +8,12 @@
 
 import { THIRD } from './setups-third.js';
 import { FOURTH } from './setups-fourth.js';
-import { LINES, flightFrom } from './setups-line.js';
+import { LINES, bodyIn, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
 import { BOOK, chaseFrom, letGoFrom } from './setups-book.js';
+import { SEVENTH, meetsFrom } from './setups-seventh.js';
 import { COMMON, clearsFrom, landsBack, levelFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
@@ -44,7 +45,7 @@ function cubic(c0, c1, c2, c3) {
   for (let i = 1; i <= S * 5; i++) { const b = (i * T) / (S * 5); if (f(a) === 0) out.push(a); else if (f(a) * f(b) < 0) { let l = a, h = b; for (let k = 0; k < 80; k++) { const m = (l + h) / 2; if (f(l) * f(m) <= 0) h = m; else l = m; } out.push((l + h) / 2); } a = b; }
   return [...new Set(out.map((x) => +Math.max(0, x).toPrecision(9)))];
 }
-const FORCES = /\bforces?\b/, thing = (t, list, d) => list.find((w) => new RegExp(`\\b${w}s?\\b`).test(t)) || d;
+const FORCES = /\bforces?\b/, thing = (t, list, d) => list.find((w) => new RegExp(`\\b${w}s?\\b`).test(t)) || (/^(?:block|particle)$/.test(d) ? bodyIn(t, d) : d);
 
 export const MORE = {
   pulley_lands: { what: 'two loads over a smooth pulley, the heavier m2 let go a height h above the ground: speed v as it lands, then the lighter coasts up a further s', letters: { m1: ['kg'], m2: ['kg'], g: ['m s^-2'], a: ['m s^-2', 'acceleration'], T: ['N', 'tension'], h: ['m', 'height it falls'], v: ['m s^-1', 'speed as it lands'], s: ['m', 'further rise'], t: ['s', 'time to land'] }, eqs: [
@@ -228,7 +229,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON,
+  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -276,7 +277,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, chaseFrom, letGoFrom, clearsFrom, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, meetsFrom, chaseFrom, letGoFrom, clearsFrom, passesFrom, rangeFrom, landsBack, levelFrom, stagesFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;

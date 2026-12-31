@@ -66,8 +66,8 @@ export function upWall({ words, v, like, mover, arrowAt, figureOf, makeObjects }
       const line = K.mesh(new THREE.BoxGeometry(0.012, 1.2, 0.012), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); line.position.set(-0.62, y0 + 0.6, 0); c.add(line); for (const Y of [y0, y0 + 1.2]) { const q = K.mesh(new THREE.BoxGeometry(0.6, 0.01, 0.01), new THREE.MeshBasicMaterial({ color: 0x1f1a14 }), false); q.position.set(-0.36, Y, 0); c.add(q); }
       c.live((t, d, now) => { g.position.set(x, y(t) + (t > 0 && t < tMax ? 0.004 * Math.sin(t * 22) : 0), 0); f.step?.(clamp(t, 0, tMax)); f.live?.({ now, act: 'run' }); });
     },
-    forces: (t) => (fin(W) ? [arrowAt(x - 0.16, y(t), 0, -1, 0.36, `Weight${load ? ` of the ${load}` : ''}`)] : []),
-    marks: (t) => [{ x: -0.7, y: y0 + 0.6, z: 0, label: said('h', h, 'm'), small: true, bare: true }, ...(t >= tMax - 1e-6 && fin(P) ? [{ x: -0.5, y: y0 + 1.42, z: 0, label: said('P', P, 'W'), bare: true }] : [])],
+    forces: (t) => (fin(W) ? [arrowAt(x - 0.16, y(t), 0, -1, 0.36, `Weight${load ? ` of the ${load}` : ''}`)] : fin(v('v')) ? [arrowAt(x - 0.2, y(t), 0, 1, 0.34, said('v', v('v'), 'm s^-1'), { hue: 'vel' })] : []),
+    marks: (t) => [{ x: -0.7, y: y0 + 0.6, z: 0, label: said('h', h, 'm'), small: true, bare: true }, ...(t >= tMax - 1e-6 && fin(P) ? [{ x: -0.5, y: y0 + 1.42, z: 0, label: said('P', P, 'W'), bare: true }] : []), ...(t >= tMax - 1e-6 && !fin(P) && fin(v('t')) ? [{ x: -0.5, y: y0 + 1.42, z: 0, label: said('t', v('t'), 's'), bare: true }] : [])],
   });
 }
 

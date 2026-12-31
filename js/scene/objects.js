@@ -192,6 +192,8 @@ export const phraseOf = (noun) => decode(noun, (w) => lookUp(TABLE, w), (w) => T
 
 /** what a thing is built of: the library's by its name, or the reader's own description of it, or null */
 export function objectOf(noun, look = null) {
+  // (a sack is a sack, tied at the neck, not something carried to school)
+  if (/^(?:[a-z]+ )?sack$/i.test(String(noun || '').trim())) noun = 'sack of flour';
   const own = (/\s/.test(String(noun || '').trim()) && phraseOf(noun)) || lookUp(TABLE, noun);
   return own || (look && typeof look === 'object' && Array.isArray(look.parts) ? look : null);
 }
