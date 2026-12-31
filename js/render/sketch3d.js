@@ -27,6 +27,7 @@ import { objectOf } from '../scene/objects.js';
 import { spelt } from '../scene/plainly.js';
 import { WHO as PERSON } from '../scene/sizes.js';
 import { isPerson } from '../scene/people.js';
+import { namedLoads } from '../scene/whose.js';
 import { sedan, motorbike, riverBoat } from './models3d/roadsters.js';
 import { animal } from './models3d/animals.js';
 import { monkey } from './models3d/monkey.js';
@@ -226,12 +227,12 @@ export function figureOf(c, O, noun, { kg = null, scale = 1, look = null, second
 function seesaw({ words, things, v, nounAt, say, who: told }) {
   const d1 = v('d1'), d2 = v('d2'), F1 = v('F1'), F2 = v('F2'); if (!(d1 > 0 && d2 > 0)) return null;
   // (a balance smaller than a playground's is a rule on a bench)
-  const reach = Math.max(d1, d2), small = reach < 0.75, H = small ? 0.12 : 0.62, base = small ? 0.92 : 0, L = 2 * (reach + (small ? 0.08 : 0.35)), kids = !small && !/weight of|\bmasses\b|\bloads?\b/.test(words);
-  const said = byMass(words.replace(/\b(?:plank|beam|see-?saw|board|pole)\b[^?]{0,26}? (?:of|with a|has a) mass (?:of )?[\d.]+ ?kg/, 'plank'), 2, null), who = [0, 1].map((i) => told?.[i] || said[i] || (kids ? nounAt(i, PERSON, 'child') : things[i]?.is || 'mass')), tMax = 5;
+  const reach = Math.max(d1, d2), small = reach < 0.75, H = small ? 0.12 : 0.62, base = small ? 0.92 : 0, L = 2 * (reach + (small ? 0.08 : 0.35)), kids = !small && (!/weight of|\bmasses\b|\bloads?\b/.test(words) || /\b(?:child(?:ren)?|kids?|boys?|girls?|friends)\b/.test(words));
+  const said = byMass(words.replace(/\b(?:plank|beam|see-?saw|board|pole)\b[^?]{0,26}? (?:of|with a|has a) mass (?:of )?[\d.]+ ?kg/, 'plank'), 2, null), /* (the words can come twice over: as the title and as the text) */ all2 = namedLoads(words), loads = all2.length === 4 && [0, 1].every((i) => all2[i].value === all2[i + 2].value) ? all2.slice(0, 2) : all2, mine = [F1, F2].map((f, i, all) => (all[0] === all[1] ? loads[i] : loads.find((q) => [1, 9.8, v('g') || 9.8].some((k) => Math.abs(q.value * k - f) < 1e-6 * f)))?.name || null), AS = { son: 'boy', grandson: 'boy', nephew: 'boy', daughter: 'girl', granddaughter: 'girl', niece: 'girl', kids: 'child' }, whose = loads.length === 2 && mine.some(Boolean), who = [0, 1].map((i) => (whose ? AS[mine[i]] || (mine[i] && (isPerson(mine[i]) || beastOf(mine[i]) || objectOf(mine[i])) ? mine[i] : mine[i] ? 'child' : null) : null) || (/^(?:lighter|heavier|other|one|they)$/.test(told?.[i]) ? 'child' : told?.[i]) || AS[said[i]] || said[i] || (kids ? nounAt(i, PERSON, 'child') : things[i]?.is || 'mass')), tMax = 5;
   // it has just been balanced: a last small rock that dies away to level
   const tilt = (t) => (small ? 0.02 : 0.05) * Math.exp(-1.5 * t) * Math.cos(3.4 * t);
   const at = (x, t, up = 0) => { const a = tilt(t); return { x: x * Math.cos(a) - up * Math.sin(a), y: base + H + x * Math.sin(a) + up * Math.cos(a) }; };
-  const extra = v('F'), side = 1, F = [F1, F2], X = [-d1, d2], big = Math.max(F1 || 1, F2 || 1), len = small ? 0.22 : 0.95, name = (i) => (kids ? who[i].charAt(0).toUpperCase() + who[i].slice(1) : `Load ${i + 1}`);
+  const extra = v('F'), side = 1, F = [F1, F2], X = [-d1, d2], big = Math.max(F1 || 1, F2 || 1), len = small ? 0.22 : 0.95, name = (i) => (kids ? ((q) => q.charAt(0).toUpperCase() + q.slice(1))((whose && mine[i]) || who[i]) : `Load ${i + 1}`);
   const bodies = X.map((x, i) => mover(`p${i}`, '', tMax, (t) => at(x, t), () => ({ x: 0, y: 0 }), { second: i === 1, size: { lift: 0, r: 0.2, top: small ? 0.1 : 1 } }));
   return like('seesaw', tMax, bodies, {
     backdrop: small ? 'room' : 'field', mood: 'evening', ...(small ? { room: { x0: -2.5, x1: 2.5 } } : {}), ruler: false,
@@ -413,8 +414,8 @@ function turntable({ words, v, things = [], F: Fc = null }) {
 
 /** what each thing with a mass is called: the first word after its mass, or before it, that can be drawn */
 function byMass(words, n, dflt) {
-  const can = (w) => !/^(mass|body|object|speed|light|rest|track|table|ground|floor|road|line|string|rope|wood|plank|beam|support|moving|running|standing|sits?|end|point|weight|weights|load|see-?saw|pivot)$/.test(w) && (PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w) || objectOf(w) || beastOf(w) || /^(trolley|truck|wagon|block|ballerina|wrestler|bullet|ball)$/.test(w));
-  const out = [...words.matchAll(/\d[\d.]*\s*(?:kg|g|tonnes?|n|newtons?)\b/g)].slice(0, n).map((m) => { const post = words.slice(m.index + m[0].length, m.index + m[0].length + 45).split(/[^a-z-]+/), pre = words.slice(Math.max(0, m.index - 45), m.index).split(/[^a-z-]+/).reverse(); const a = post.slice(0, 4).find(can) || pre.find(can) || post.find(can); return a || dflt; });
+  const can = (w) => !/^(lighter|heavier|mass|body|object|speed|light|rest|track|table|ground|floor|road|line|string|rope|wood|plank|beam|support|moving|running|standing|sits?|end|point|weight|weights|load|see-?saw|pivot)$/.test(w) && (PERSON.test(w) || CAR.test(w) || LORRY.test(w) || BOAT.test(w) || objectOf(w) || beastOf(w) || /^(trolley|truck|wagon|block|ballerina|wrestler|bullet|ball)$/.test(w));
+  const out = [...words.matchAll(/\d[\d.]*\s*(?:kg|g|tonnes?|n|newtons?)\b/g)].slice(0, n).map((m) => { const post = words.slice(m.index + m[0].length, m.index + m[0].length + 45).split(/[^a-z-]+/), pre = words.slice(Math.max(0, m.index - 45), m.index).split(/[^a-z-]+/).reverse(); const own = /\b(?:mass|weight|weighs|weighing|is|has|\() ?(?:of |is )?$/.test(words.slice(Math.max(0, m.index - 14), m.index)) && pre.find(can), a = own || post.slice(0, 4).find(can) || pre.find(can) || post.find(can); return a || dflt; });
   while (out.length < n) out.push(dflt); return out;
 }
 

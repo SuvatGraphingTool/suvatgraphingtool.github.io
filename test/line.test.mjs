@@ -2187,6 +2187,19 @@ const ASKED = [
 
   ["A lizard clings to a wall 3 m up and lets go. A cat 4 m from the wall runs to catch it as it lands. How fast must the cat run on average?", 'under_it', 5.112077],
   ["Two carriages each of mass 8000 kg are pulled by an engine with a force of 24000 N. There is no resistance. Find the tension in the coupling between them.", 'row_pulled', 12000],
+  ["A 3 kg cat and a 5 kg dog sit on opposite sides of a seesaw. The cat is 1.5 m from the pivot. How far from the pivot must the dog sit for it to balance?", 'seesaw', 0.9],
+  ["A 30 kg girl and a 40 kg boy sit on a seesaw. The boy sits 1.5 m from the pivot. How far from the pivot must the girl sit to balance?", 'seesaw', 2],
+  ["A 40 kg boy sits 1.5 m from the pivot of a seesaw. How far from the pivot must a 30 kg girl sit to balance?", 'seesaw', 2],
+  ["A 30 kg girl and a 40 kg boy sit on a seesaw. The girl sits 2 m from the pivot. Where must the boy sit to balance?", 'seesaw', 1.5],
+  ["Two children of masses 30 kg and 40 kg balance on a seesaw. The lighter child is 2 m from the pivot. How far from the pivot is the heavier child?", 'seesaw', 1.5],
+  ["Two children of masses 30 kg and 40 kg balance on a seesaw. The heavier child is 1.5 m from the pivot. How far from the pivot is the lighter child?", 'seesaw', 2],
+  ["A 24 kg child and a 60 kg adult balance on a plank resting on a log. The adult is 0.8 m from the log. How far from the log is the child?", 'seesaw', 2],
+  ["A girl of mass 30 kg and a boy of mass 40 kg sit on a seesaw. The girl is 2 m from the pivot. How far from the pivot is the boy?", 'seesaw', 1.5],
+  ["A girl of mass 30 kg and a boy of mass 40 kg sit on a seesaw. How far from the pivot must the girl sit if the boy is 1.5 m from it?", 'seesaw', 2],
+  ["A man weighing 800 N sits 1.2 m from the pivot of a seesaw. How far from the pivot must his daughter, who weighs 320 N, sit to balance him?", 'seesaw', 3],
+  ["Anna (35 kg) and Ben (50 kg) balance on a seesaw. Anna sits 2 m from the pivot. How far from the pivot does Ben sit?", 'seesaw', 1.4],
+  ["2 kids on a seesaw one is 30kg 2m from middle other is 40 kg where do they sit to balance", 'seesaw', 1.5],
+  ["A child sits 1.8 m from the pivot of a seesaw and has a weight of 300 N. How far from the pivot must a 400 N child sit to balance it?", 'seesaw', 1.35],
 ];
 for (const [q, setup, want0] of ASKED) {
   const s = setupFrom(q); check(`read: ${q.slice(0, 60)}`, s?.setup === setup, `as ${s?.setup}`); if (!s) continue;

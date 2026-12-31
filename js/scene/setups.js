@@ -13,7 +13,7 @@
 import { otherwise, AFTER, BEFORE } from './setups-asked.js';
 import { untrapped, weighed, refuses } from './traps.js';
 import { hurried } from './hurried.js';
-import { inTow, whose } from './whose.js';
+import { placedOne, inTow, whose } from './whose.js';
 import { inPlain, relaxed, isRoped } from './setups-paper.js';
 import { looser, stillOne } from './setups-wide.js';
 import { inUnits } from './units.js';
@@ -194,7 +194,7 @@ const RECIPES = [
     const at = t.search(/\d[\d.]*\s*(?:m|cm|metres?|meters?)\b(?!\s*\/)/), ws = [...t.matchAll(/\d[\d.]*\s*(?:n\b|newtons?|kg)/g)].map((m) => m.index);
     // (the length of the seesaw itself, and one of them at its end: half of it from the pivot in the middle; the length alone places nobody)
     const whole = /(?:see-?saw|plank|beam|board)\b(?: which| that| is| has| with| a| an| of)* (?:total )?(?:length|\d[\d.]*\s*(?:m|cm|metres?|meters?) long)|\d[\d.]*[ -]?(?:m|cm|metres?|meters?)(?:[- ]long)? (?:see-?saw|plank|beam|board)|length of the (?:see-?saw|plank|beam|board)/.test(t), end = t.search(/\b(?:at|on) (?:one|the|an|its|the (?:left|right|other)) end\b/); if (whole && (end < 0 || (!/see-?saw/.test(t) && !/centre|center|middle|midpoint/.test(t)))) return null;
-    const second = whole ? ws[1] < end && ws.length === 2 : ws[1] < at && ws.length === 2;
+    const said = placedOne(t, ws, whole ? end : at), second = said != null ? said === 1 : whole ? ws[1] < end && ws.length === 2 : ws[1] < at && ws.length === 2;
     const a = q.take(w), b = q.take(w), d0 = q.take('length'), d = whole ? d0 / 2 : d0; return second ? { F1: b, F2: a, d1: d, masses: w === 'mass' } : { F1: a, F2: b, d1: d, masses: w === 'mass' }; }, () => ({ things: [['A', 'child', 'floor'], ['B', 'child', 'floor']], ask: ['d2'] })],
   ['climb', /\bpower\b/, /slope|incline|resist|driving|friction|efficien|speed|m\/s\b|horizontal/, (q, t) => { if (!/stairs|climb|lift|raise|steps|hoist|ladder|rope/.test(t)) return null; return { m: q.take('mass'), h: q.take('length'), t: q.take('time') }; }, () => ({ things: [['A', 'person', 'air']], ask: ['P', 'W'] })],
   ['slope_pull', /(?:slope|incline|inclined|plane|ramp|hill)\b/, /pulley|horizontal force|horizontally|speed of|m\/s\b(?!²)|\bpower\b|\bkw\b|released|slides|thrown|projected|above the (?:slope|plane)|(?<!parallel )to the (?:slope|plane)|down the|comes to|aeroplane|airplane|collid|just (?:about|starts)|equilibrium|on the point/, (q, t) => {
