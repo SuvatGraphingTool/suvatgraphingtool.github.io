@@ -381,10 +381,10 @@ export function caught({ words, things, v, like, mover, arrowAt, figureOf, makeO
 
 /* ── an arrow into a target, a bullet into wood: seen from the side, slowed right down, what it goes into cut open along its path ── */
 export function goesInto({ words, things, v, like, mover, arrowAt, figureOf, makeObjects }) {
-  const [u, w, d, R, m] = ['u', 'v', 'd', 'R', 'm'].map((q) => v(q)); if (![u, w, d].every(fin) || !(u > 0) || !(d > 0) || w < 0 || w >= u) return null;
+  const [u, w, d, R, m, E] = ['u', 'v', 'd', 'R', 'm', 'E'].map((q) => v(q)), deep = fin(d) && d > 0; if (![u, w].every(fin) || !(u > 0) || (!deep && !(w > 0)) || w < 0 || w >= u) return null;   // (how thick it is may not be told: then no depth is written, nor any speed on the way through)
   const is = String(things[0]?.is || 'bullet'), long = /arrow|dart|javelin|spear|bolt/.test(is), out = w > 1e-9, butt = /\b(target|butt|dartboard|straw|hay)\b/.test(words) && !/\b(wood|tree|plank|wall)\b/.test(words), wallM = /\b(wall|brick|concrete)\b/.test(words), soft = /\b(sand|clay|earth|mud|soil|ground|snow|gel|gelatine?|jelly)\b/.exec(words)?.[1];
   // (drawn: the depth always 0.34 m long, what goes in to the same scale as far as it can be)
-  const D = 0.34, k = D / d, Lo = long ? clamp((/dart/.test(is) ? 0.17 : 0.74) * k, 0.5, 1.15) : clamp((/bullet|pellet/.test(is) ? 0.03 : 0.12) * k, 0.12, 0.3), T = out ? D : D + 0.3, y = 1.15, t1 = 1.7, V = 1.05, rate = V / u;
+  const D = 0.34, k = deep ? D / d : 4, Lo = long ? clamp((/dart/.test(is) ? 0.17 : 0.74) * k, 0.5, 1.15) : clamp((/bullet|pellet/.test(is) ? 0.03 : 0.12) * k, 0.12, 0.3), T = out ? D : D + 0.3, y = 1.15, t1 = 1.7, V = 1.05, rate = V / u;
   const t2 = t1 + (2 * D) / (V * (1 + w / u)), tMax = Math.max(4, t2 + 1.3), dec = (V * V * (1 - (w / u) ** 2)) / (2 * D), x = (t) => (t < t1 ? -V * (t1 - t) : t < t2 ? V * (t - t1) - (dec * (t - t1) ** 2) / 2 : D + (out ? w * rate * (t - t2) : 0)), now = (t) => (t < t1 ? u : t < t2 ? u - (dec * (t - t1)) / rate : w);
   return like('goes_into', tMax, [mover('A', '', tMax, (t) => ({ x: x(t), y }), (t) => ({ x: now(t), y: 0 }), { size: { lift: 0, r: 0.04, top: 0.05 } })], {
     backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -1.15, xHi: T + (out ? 0.75 : 0.35), yLo: 0.62, yHi: 1.68 }, cam: { fit: true, frame: 1.06, yaw: 12, pitch: 7, fov: 34, lookY: 0.5, lim: 60 },
@@ -408,8 +408,8 @@ export function goesInto({ words, things, v, like, mover, arrowAt, figureOf, mak
       c.add(K.country(0, 26, { back: 13, trees: 30, seed: 23 }));
       c.live((t) => { const q = x(t), e = clamp(q, 0, T); g.position.set(q, y, 0.004); hole.visible = e > 0.002; hole.scale.x = Math.max(e, 0.001); hole.position.set(e / 2, y, 0.0022); });
     },
-    forces: (t) => { const s = now(t), o = []; if (s > 0.02 * u) o.push(arrowAt(Math.max(x(t), -1) + (t < t1 ? 0.03 : 0.05), y + (t < t1 ? 0 : 0.13), 1, 0, 0.1 + (0.22 * s) / u, quantityText('v', s, 'm s^-1'), { z: 0.1, hue: 'vel' })); if (t >= t1 && t <= t2 + (out ? 0 : 1e9) && fin(R) && (out ? true : t <= t2)) o.push(arrowAt(x(t) - 0.02, y - 0.1, -1, 0, 0.34, quantityText('R', R, 'N'), { z: 0.22 })); return o; },
-    marks: (t) => (t >= t1 ? [{ x: D / 2, y: y - 0.2, z: 0.21, label: T3(d), small: true }] : []),
+    forces: (t) => { const s = now(t), o = []; if (s > 0.02 * u && (deep || t < t1 || t > t2)) o.push(arrowAt(Math.max(x(t), -1) + (t < t1 ? 0.03 : 0.05), y + (t < t1 ? 0 : 0.13), 1, 0, 0.1 + (0.22 * s) / u, quantityText('v', s, 'm s^-1'), { z: 0.1, hue: 'vel' })); if (t >= t1 && t <= t2 + (out ? 0 : 1e9) && fin(R) && (out ? true : t <= t2)) o.push(arrowAt(x(t) - 0.02, y - 0.1, -1, 0, 0.34, quantityText('R', R, 'N'), { z: 0.22 })); return o; },
+    marks: (t) => (t < t1 ? [] : deep ? [{ x: D / 2, y: y - 0.2, z: 0.21, label: T3(d), small: true }] : t >= t2 && fin(E) ? [{ x: D / 2, y: y - 0.2, z: 0.21, label: `${quantityText('', E, 'J').replace(/^[^\d−-]*/, '')} lost` }] : []),
   });
 }
 const T3 = (d) => (d < 0.1 ? T`${n3(d * 100)} [cm]` : T`${n3(d)} [m]`);

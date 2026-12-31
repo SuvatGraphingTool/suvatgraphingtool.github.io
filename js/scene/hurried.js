@@ -66,6 +66,9 @@ const swungInto = (s) => (/\b(?:swings?|swung)\b/i.test(s) ? s.replace(re(`\\bsw
 /** what stands high enough to drop from, with its height said after it; a wall said by its height; sideways is horizontally */
 const heights = (s) => s.replace(re(`\\b(drops|dropped|falls|lets go of|knocks|knocked)((?: [a-z]+){0,4}) (?:from|off) (?:the top of )?(an?|the) ((?:[a-z]+ ){0,2}[a-z]+),? (${LEN}) (high|tall)\\b`), (m, does, what, d, w, h, hi) => `${/^knock/i.test(does) && !/m ?\/ ?s/.test(s) ? (/s$/i.test(does) ? 'drops' : 'dropped') : does}${what} ${/m ?\/ ?s/.test(s) ? `from the top of ${d} ${w} ${h} ${hi}` : `from a height of ${h} off ${d} ${w}`}`).replace(re(`\\b(an?|the) (${LEN})[- ]high (wall|table|cliff|desk|shelf|building|roof|bridge|tower|ledge|fence|bench|counter)\\b`), (m, d, h, w) => `${/^an$/i.test(d) ? 'a' : d} ${w} ${h} high`).replace(/\bsideways\b/gi, 'horizontally').replace(re(`\\bgoing (${V}) horizontally`), 'at $1 horizontally').replace(re(`\\bleaves (an?|the) ((?:[a-z]+ )?[a-z]+ ${LEN} high),? horizontally(?= at)`), 'jumps horizontally off $1 $2').replace(/(^|[.?!] |, )what speed does it (hit|land|strike)/gi, '$1at what speed does it $2');
 
+/** straight at a wall and straight back is what "at right angles" says of it */
+const headOn = (s) => s.replace(/\b((?:hits|strikes) (?:an?|the) (?:[a-z]+ ){0,2}wall) (?:at right[- ]angles|normally|perpendicularly|head[- ]on),?(?= and)/gi, '$1').replace(/\b(bounces|rebounds) straight back\b/gi, '$1 back').replace(/\b(size|magnitude) of the impulse on it\b/gi, 'impulse on it');
+
 const swings = (s) => s.replace(/\bswing ([\d.]+ ?m) long\b/gi, 'swing of length $1').replace(/\b(?:gets|is) let go(?: of)? from\b/gi, 'is released from').replace(/\bis let go(?: of)? (?=at|when)/gi, 'is released ')
   .replace(re(`\\b((?:swing|rope|pendulum|string)\\b[^]*?\\breleased (?:from|at) (?:an angle of )?${DEG})(?! (?:to|from|with))`), '$1 to the vertical');
 
@@ -98,4 +101,4 @@ const splat = (s) => s.replace(/\b(when|until|till|before|as) (it|he|she|they) (
   .replace(re(`\\b(?:falls|drops|slips|tumbles|rolls|is dropped|is knocked|gets knocked) (?:off|from)(?: the top of)? (an?|the) ([a-z]+(?: [a-z]+)?) (?:(?:that is |which is |at |of )?(?:a )?(?:height (?:of )?)?(${LEN}) ?(?:high|tall|(?:above|off) the (?:ground|floor))?)`), 'falls from a height of $3 off $1 $2')
   .replace(/\bhow fast (?:does|will|did) (it|he|she|the [a-z]+) (?:land|hit(?: the (?:ground|floor))?)\b/gi, 'how fast is $1 going when it hits the ground');
 
-export const hurried = (s) => { const l = lettersAlone(s); return l !== s ? l : [spellRight, shorthand, words, listed, slopes, letSlide, splat, together, stuck, levelOff, toRest, jumps, atTimes, swungInto, heights, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s)); };
+export const hurried = (s) => { const l = lettersAlone(s); return l !== s ? l : [spellRight, shorthand, words, listed, slopes, letSlide, splat, together, stuck, levelOff, toRest, headOn, jumps, atTimes, swungInto, heights, swings, journeys, steady, mine].reduce((t, f) => f(t), String(s)); };

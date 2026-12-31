@@ -17,6 +17,7 @@ import { SEVENTH, meetsFrom, hitsFace, throughHoop, overGap } from './setups-sev
 import { COMMON, clearsFrom, landsBack, levelFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { SHORT } from './setups-short.js';
+import { TRAPS } from './setups-traps.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
 
@@ -231,7 +232,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT,
+  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT, ...TRAPS,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
