@@ -17,8 +17,12 @@ import { applyEdit } from '../scene/patch.js';
 import { solve } from '../scene/ir.js';
 import { READER } from './capture.js';
 import { esc } from './readout.js';
+import { hintScene } from '../kits/held.js';
+import * as veil from '../render/veil3d.js';
 import { askedIn } from '../scene/units.js';
 import { kitFor, calculusFrom } from '../scene/tokit.js';
+import { setupFrom } from '../scene/setups.js';
+import { solveSketch } from '../scene/sketch.js';
 
 // the app's kits, for a sketch one of them can move (set by createDrawn)
 let kitRuns = null, kitOpen = null, kitRead = null;
@@ -112,6 +116,16 @@ const askWords = (a) => {
   const q = a.ask?.q === 'found' ? `${a.ask.path} (found from what was given)` : `${a.ask?.q || ''}${a.ask?.thing ? ` of the ${a.ask.thing}` : ''}${whenWords(a.ask?.at)}`;
   return q.charAt(0).toUpperCase() + q.slice(1);
 };
+
+/** can these words be drawn by the scene engine alone: read whole with no model asked, and no kit of the app's to stand on?
+    (js/scene/setups.js reads them, js/scene/tokit.js would hand some to a kit) */
+export function drawsAlone(words) {
+  try {
+    if (calculusFrom(words)) return false;
+    const s = setupFrom(words); if (!s) return false; if (s.scene) return true;
+    const res = solveSketch(s.sketch); return !!res?.ok && !kitFor(res, { text: words, runs: () => true });
+  } catch { return false; }
+}
 
 /**
  * Read a question into a scene and run it.
@@ -228,8 +242,16 @@ export function createDrawn({ go, flight, runs, kit, read: readKit }) {
   $('dr-play').addEventListener('click', () => { on = !on; on ? shown?.play?.() : shown?.pause?.(); setPlay(); });
   $('dr-again').addEventListener('click', () => { shown?.seek?.(0); shown?.play?.(); on = true; setPlay(); });
   $('dr-view').addEventListener('click', () => shown?.resetView?.());
-  /** open a scene read by readScene */
+  /** open a scene read by readScene: the veil goes up at once, and stays up while its files come; one that cannot come says so */
   async function open(d) {
+    hintScene();
+    const work = draw(d), stage = $('dr-stage'); veil.label(d.title || ''); veil.hold(work, stage);
+    try { return await work; } catch (e) {
+      console.error('drawing a scene', e); if (last !== d) return;
+      const p = document.createElement('p'), b = document.createElement('button'); p.className = 'why'; p.textContent = 'That did not load. Check the connection and try again. '; b.type = 'button'; b.className = 'btn'; b.textContent = 'Try again'; b.addEventListener('click', () => open(d)); p.append(b); stage.replaceChildren(p);
+    }
+  }
+  async function draw(d) {
     const my = ++opening;
     shown?.destroy?.(); shown = null; studio?.destroy(); studio = null;
     $('dr-2d-btn').hidden = $('dr-graphs-btn').hidden = true; sideOn(false);

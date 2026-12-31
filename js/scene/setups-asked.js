@@ -18,7 +18,28 @@ export const otherwise = (s) => s
   .replace(/\band (?:the|its|a) splash is (?:seen|heard) (?:after )?([\d.]+ ?(?:s|seconds?))(?: later)?(?=[.,](?:[^]*\b(?:ignor|neglect)\w*[^.]*\bsound\b))/i, 'and hits the water after $1').replace(/\band (?:the|its|a) splash is seen (?:after )?([\d.]+ ?(?:s|seconds?))(?: later)?/i, 'and hits the water after $1').replace(/[,.]? ?\b(?:ignoring|neglecting|ignore|neglect) the time (?:taken )?(?:for|by|it takes) (?:the )?sound[^.?]*?(?=[,.?])/i, (m, i, all) => (/hits the water after/.test(all) ? '' : m))
   .replace(/\bhow far (?:short of|before|from|ahead of) (?:the|its) (?:target|island|village|camp|drop zone) (?:must|should|does|is|will) (?:it|she|he|the [a-z]+(?: [a-z]+)?) (?:be |to be )?(?:released|dropped|let go|drop it|release it)\b/i, 'How far horizontally does it travel before it lands').replace(/\bat what (?:horizontal )?distance (?:from|before) the target (?:must|should) (?:it|the [a-z]+(?: [a-z]+)?) be (?:released|dropped)\b/i, 'How far horizontally does it travel before it lands').replace(/\b((?:plane|aeroplane|aircraft|helicopter|bomber|drone))((?:[^.]|[.](?=[0-9]))*?)\b(?<!horizontally )(at [\d.]+ ?m ?\/ ?s)(?! horizontally)(?=(?:[^.]|[.](?=[0-9]))*\bdrops\b(?:[^.]|[.](?=[0-9]))*\bfrom [\d.]+ ?m\b)(?![^]*(?:climb|div|°))/i, '$1$2$3 horizontally').replace(/\b(drops an? (?:[a-z]+ ){1,3})from ([\d.]+ ?m\b)(?= *[.,])(?=[^]*horizontally does it travel)/i, '$1from a height of $2')
   .replace(/(?=[^]*\bpulley\b)^[^]*$/i, (all) => all.replace(/\bin the first second\b/i, 'in the first 1 s'))
-  .replace(/\babove a height of ([\d.]+ ?m\b)(?=[^]*)/i, (m, d, i, all) => (/\bhow long\b|\btime\b/i.test(all) && /upwards?|straight up/i.test(all) ? `more than ${d} up` : m));
+  .replace(/\babove a height of ([\d.]+ ?m\b)(?=[^]*)/i, (m, d, i, all) => (/\bhow long\b|\btime\b/i.test(all) && /upwards?|straight up/i.test(all) ? `more than ${d} up` : m))
+  // (up is up; a stalk holds what a string holds; what a cable can stand is the most it can pull)
+  .replace(/\b(jumps?|leaps?|hops?|springs?) vertically at\b/gi, '$1 vertically upwards at')
+  .replace(/\b(?:the |a |an |its )?((?:[a-z]+ )?(?:cable|rope|chain|string|wire|cord))(?: of (?:a|the) (?:lift|elevator|crane))? can (?:stand|bear|take|withstand|support|hold)(?: a tension of| a force of| a pull of| up to| at most| a maximum of| a maximum tension of| no more than)? ([\d.]+ ?k?N)\b(?: before (?:it )?(?:breaks|snaps))?/gi, 'The maximum tension in the $1 is $2')
+  // (a rope pulled both ways by two teams is a tug of war, whether or not it says so; one thing pulled left and right goes the stronger way)
+  .replace(/^(?![^]*tug[- ]of[- ]war)(?=[^]*\bteams?\b)(?=[^]*\brope\b)(?=[^]*\bpull)/i, 'In a tug of war: ')
+  .replace(/\b(?:is |are )?(?:pulled|pushed) (?:to the )?(left|right|forwards?|backwards?|east|west)(?:wards)? (?:with|by) (?:a force of )?([\d.]+) ?N and (?:pulled |pushed )?(?:to the )?(left|right|forwards?|backwards?|east|west)(?:wards)? (?:with|by) (?:a force of )?([\d.]+) ?N\b/gi, (m, d1, f1, d2, f2) => (d1.toLowerCase() === d2.toLowerCase() || f1 === f2 ? m : `is pushed with a force of ${Math.max(+f1, +f2)} N against a resistance of ${Math.min(+f1, +f2)} N`))
+  .replace(/^(?:two )?forces of ([\d.]+) ?N and ([\d.]+) ?N act in opposite directions on (an? [^.]*?)\./i, (m, f1, f2, on) => (f1 === f2 ? m : `${on[0].toUpperCase()}${on.slice(1)} is pushed with a force of ${Math.max(+f1, +f2)} N against a resistance of ${Math.min(+f1, +f2)} N.`))
+  // (who pushes, and how heavy they are, is nothing to do with how what they push speeds up)
+  .replace(/^(an? [a-z]+(?: [a-z]+)?) of mass [\d.]+ ?kg (?=(?:pushes|pulls|drags|shoves) an? ([a-z]+)[^.]*\bof mass\b[^]*\bacceleration of the \2\b)/i, '$1 ')
+  .replace(/(?=[^]*\b(?:horizontal|vertical) components? of the (?:tension|pull|force)\b)(?![^]*\b(?:weight|accelerat|friction|reaction|speed)\b)^[^]*$/i, (all) => all.replace(/ of mass [\d.]+ ?kg\b/i, ''))
+  // (off something moving and on to ice: what matters is how fast they are sliding)
+  .replace(/\b(?:jumps?|falls?|steps?|slips?) (?:out of|off|from) an? (?:moving )?[a-z]+(?: [a-z]+)? at ([\d.]+ ?m ?\/ ?s) and lands on (?:the )?ice\b/i, 'slides on ice at $1')
+  .replace(/\bknocks (an?|the) ([\d.]+ ?k?g [a-z]+(?: [a-z]+)?) (?:forwards?|away|off) at ([\d.]+ ?m ?\/ ?s)/gi, 'hits $1 stationary $2 which moves off at $3')
+  .replace(/\bthrown (?:straight |directly )?(?:at|towards) (her|him|them|it) at (?=[\d.]+ ?m ?\/ ?s)/gi, 'moving towards $1 at ')
+  .replace(/\bgoes from ([\d.]+ ?m ?\/ ?s) towards (?:her|him|them|the [a-z]+) to ([\d.]+ ?m ?\/ ?s) (?:away from|in the opposite direction|back)(?: (?:her|him|them|the [a-z]+))?/gi, 'arrives at $1 and rebounds at $2')
+  .replace(/\bpedals\b(?= at )/gi, 'travels').replace(/\b(?:freewheels|coasts|glides) to (?:a stop|rest|a halt)\b/gi, 'slows to a stop')
+  .replace(/\buses ([\d.]+ ?[kM]?J) of energy (to travel|to move|in travelling|travelling|over|in moving|moving)(?=[^]*\bforce\b)(?![^]*\b(?:efficien|heat|wasted)\w*)/i, 'does $1 of work $2')
+  // (the least friction that will hold it is the friction it is about to slip with)
+  .replace(/^([^]*?)\b(?:rests|is at rest|stays at rest|sits|lies|is placed|stands) on an? (?:rough )?(slope|plane|ramp|hill|roof|board)((?:[^.]|[.](?=[0-9]))*)\.([^]*?)\b(?:smallest|least|minimum|lowest) (?:possible )?(?:value of (?:the )?)?coefficient of friction\b[^]*$/i, '$1rests on a rough $2$3 and is on the point of slipping. Find the coefficient of friction.')
+  // (a side by a side is an area)
+  .replace(/^(?=[^]*\bpressure\b)[^]*$/i, (all) => all.replace(/\b(?:measuring|measures|that is|which is|of|is)? ?([\d.]+) ?(cm|m) (?:by|x|×) ([\d.]+) ?\2\b(?! ?(?:by|x|×))/i, (m, a, u, b) => ` of area ${+(+a * +b).toPrecision(6)} ${u}²`));
 
 /** falls on somebody, so tall, stood under it: how long that takes, how fast it is by then */
 export function ontoHead(raw, taker) {
@@ -68,3 +89,12 @@ export const ASKED = {
       const [A, B] = Array.isArray(M) ? M : [M, q.take('mass')]; if (!(A > 0) || !(B > 0) || B >= A) return null;
       return { given: { M: A, m: B }, asks: [/reaction|push|floor|ground/.test(ask) && 'R', /tension/.test(ask) && 'T'].filter(Boolean), things: [['A', who, 'floor'], ['B', (/\b(bucket|sack|crate|box|barrel|basket|load|block|weight|bag|parcel|bale)\b/.exec(t) || [, 'load'])[1], 'string']], arrows: [F('A', 'R', 'up'), F('A', 'T', 'up'), F('B', 'T', 'up')] }; } },
 };
+
+/** down a smooth slope so long and so high: how fast at the bottom, how long it takes */
+export function downSmooth(raw, taker) {
+  const t = raw.toLowerCase().replace(/\s+/g, ' '), ask = asked(t); if (!/\b(?:smooth|frictionless|no friction|without friction|friction (?:is negligible|can be ignored)|ignor\w* friction|neglect\w* friction)\b/.test(t) || !/\b(slope|ramp|slide|incline|hill|plank|board|chute)\b/.test(t) || !/\b(?:slides?|slid|rolls?|released|goes|runs?|sledges?|let go)\b/.test(t) || !/\bdown\b|released|let go|\bfrom the top\b/.test(t) || !/speed|velocity|how fast|how long|\btime\b/.test(ask) || /°|rough|\bup the\b|then|force|curved|rolls? without|string|pulley|spring|resist|energy|leaves|lands|thrown/.test(t)) return null;
+  const q = taker(raw), high = /(?:vertical )?height(?: of)? $|(?:top|end)(?: [a-z]+)* is $|high $|\brise of $|drops? (?:of )?$/, a = q.next('length'), b = q.next('length'); if (!a || !b || q.count('length') > 2) return null;
+  const tall = (x) => high.test(x.pre) || /^\w+ (?:high|above|higher|tall|vertical)/.test(x.post), h = tall(a) ? a.v : tall(b) ? b.v : NaN, L = tall(a) ? b.v : a.v; q.take('mass'); const u = q.take('speed') ?? 0; if (!(h > 0) || !(L > h) || q.left()) return null;
+  const who = bodyIn(t, 'block'), id = who.replace(/ /g, '_'), at = { distance: L }, asks = [/speed|velocity|how fast/.test(ask) && { q: 'speed', thing: id, at }, /how long|\btime\b/.test(ask) && { q: 'time', thing: id, at }].filter(Boolean);
+  return { setup: 'down_smooth', scene: { course: [{ piece: 'slope', length: L, height: h }], things: [{ id, is: who, start: { at: 'slope.top' }, ...(u > 0 ? { launch: { speed: u } } : {}) }], asks } };
+}

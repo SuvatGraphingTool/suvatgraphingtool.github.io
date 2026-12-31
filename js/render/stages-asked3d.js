@@ -47,3 +47,20 @@ export function intoWater({ things, words, v, like, mover, arrowAt, figureOf, ma
     marks: () => [{ x: -2.7, y: top, z: 0.6, label: 'surface', small: true }, { x: -2.7, y: base, z: 0.6, label: only(s, 'm'), small: true }],
   });
 }
+
+/* ── caught out of the air: somebody (or something) falling, and whoever catches them, slower and slower together ── */
+export function caughtFalling({ things, words, v, like, mover, arrowAt, figureOf, makeObjects }) {
+  const [m, u, R] = ['m', 'u', 'R'].map((q) => v(q)); if (![m, u, R].every((q) => fin(q) && q > 0) || Math.abs(v('v') ?? 1) > 1e-9) return null;
+  const is = things[0]?.is || 'person', by = /\b(superman|supergirl|superwoman|batman|spider-?man|superhero|fireman|firefighter|angel|dragon|giant|robot|acrobat)\b(?=(?:[^.]|[.](?=[0-9]))*\bcatch)/.exec(words)?.[1] || (/\bcaught by (?:an? |the )?([a-z]+)/.exec(words)?.[1]) || 'person', hero = /man$|girl$|woman$|hero|angel/.test(by) && !/fireman/.test(by);
+  const W = m * (v('g') || 9.8), d = 4.2, lo = hero ? 3 : 1.55, T1 = 0.9, T2 = 3.2, tMax = T1 + T2 + 0.9, w = (2 * d) / T2, y = (t) => (t < T1 ? lo + d + w * (T1 - t) : lo + d * (1 - Math.min(1, (t - T1) / T2)) ** 2), big = Math.max(R, W), len = (q) => 0.35 + (1.2 * q) / big, grip = hero ? 0.12 : 0;
+  return like('caught-falling', tMax, [mover('A', '', tMax, (t) => ({ x: 0, y: y(t) }), () => ({ x: 0, y: 0 }), { noPath: true, size: { lift: 0, r: 0.6, top: 1 } })], {
+    backdrop: 'field', mood: 'day', ruler: false, box: { xLo: -3, xHi: 3, yLo: hero ? 0 : -0.6, yHi: lo + d + w * T1 * 0.4 }, cam: { fit: true, frame: 0.94, yaw: 14, pitch: 3, fov: 38, lookY: 0.5, lim: 26, lean: 0 },
+    build(c) {
+      const { THREE } = c, O = makeObjects(THREE, c.TEX), f = figureOf(c, O, is, { kg: m }), a = figureOf(c, O, hero ? 'superhero' : by), g = new THREE.Group(), h = new THREE.Group();
+      if (f.person) { f.o.position.set(0, -f.h * 0.5 - 0.2, 0); h.rotation.z = Math.PI / 2; } else if (Math.max(f.h, f.L) < 0.4) f.o.scale.multiplyScalar(0.4 / Math.max(f.h, f.L)); h.add(f.o); g.add(h); c.add(g, a.o);
+      c.live((t, done, now) => { const yy = y(t), held = t >= T1; g.position.set(0, yy, 0.05); if (f.person) f.live({ act: 'stand', now, pose: { sN: 1.9, sF: 1.5, eN: 0.3, eF: 0.3, hN: 0.9, hF: 0.7, kN: 0.7, kF: 0.6, head: 0.2 } }); const base = hero ? yy - grip - a.h * 0.86 : 0; a.o.position.set(-0.48, hero ? (held ? base : base - (T1 - t) * 1.2) : 0, 0); a.live?.({ act: 'stand', now, pose: { sN: 1.3, sF: 1.3, eN: 0.35, eF: 0.35, hN: hero ? 0.1 : 0.2, hF: hero ? -0.1 : -0.1, kN: 0.15, kF: 0.15, head: -0.15 } }); });
+    },
+    forces: (t) => { const yy = y(t), held = t >= T1 && t < T1 + T2, sp = t < T1 ? u : u * Math.max(0, 1 - (t - T1) / T2); return [...(held ? [arrowAt(1.15, yy, 0, 1, len(R), said('R', R, 'N'), { z: 0.4 })] : []), arrowAt(-1.35, yy, 0, -1, len(W), said('W', W, 'N'), { z: 0.4 }), ...(sp > 0.08 * u ? [arrowAt(0.45, yy - 0.35, 0, -1, 0.25 + (0.8 * sp) / u, only(sp, 'm s^-1'), { z: 0.6, hue: 'vel' })] : [])]; },
+    marks: () => [],
+  });
+}

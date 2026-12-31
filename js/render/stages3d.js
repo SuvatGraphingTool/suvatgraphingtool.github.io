@@ -25,8 +25,8 @@ export function courseOf(res, words) {
     return { g: v('g'), course: [{ piece: 'slope', angle: th0, length: d, mu }], things: [{ id: 'it', is, start: { at: 'slope.top' }, ...(u > 0 ? { launch: { speed: u } } : {}) }], asks: [{ q: 'speed', thing: 'it', at: { distance: d } }] };
   }
   if (res.setup === 'average_force') {
-    const u = v('u'), w = v('v'); if (!(u > 0) || !(w <= 0)) return null; const into = /\bparked car\b|\binto a car\b/.test(words) ? { is: 'car', length: 4.5, height: 1.5 } : /\bwall\b/.test(words) ? { is: 'wall', length: 0.4, height: 2.4 } : null; if (!into) return null;
-    return { course: [{ piece: 'ground', length: clamp(u * 1.1, 3, 24), ...(/\b(car|lorry|truck|van|bus|coach|taxi|motorbike|motorcycle)\b/.test(th) ? { is: 'road' } : {}) }, { piece: 'box', gap: 0, ...into }], things: [{ id: 'it', is: th, moves: { speed: u }, story: [{ do: 'hit', thing: into.is, e: -w / u }] }], asks: [{ q: 'speed', thing: 'it', at: 'collision' }] };
+    const u = v('u'), w = v('v'); if (!(u > 0) || !(w <= 0)) return null; const into = /\bparked car\b|\binto a car\b/.test(words) ? { is: 'car', length: 4.5, height: 1.5 } : /\bwall\b/.test(words) ? { is: 'wall', length: 0.4, height: 2.4 } : /\b(?:crash )?barrier\b|\bbollard\b|\bgate\b|\bbuffers?\b|\blamp ?post\b/.test(words) ? { is: /\bgate\b/.test(words) ? 'gate' : 'barrier', length: 0.4, height: 1.1 } : null; if (!into) return null;
+    return { course: [{ piece: 'ground', length: clamp(u * 1.1, 3, 24), ...(/\b(car|lorry|truck|van|bus|coach|taxi|motorbike|motorcycle)\b/.test(th) ? { is: 'road' } : {}) }, { piece: 'box', gap: 0, ...into }], things: [{ id: 'it', is: th, moves: { speed: u }, story: [{ do: 'hit', thing: into.is, e: -w / u }, ...(w > -1e-9 ? [{ do: 'wait', until: { time: 1.2 } }] : [])] }], asks: [{ q: 'speed', thing: 'it', at: 'collision' }] };
   }
   return null;
 }

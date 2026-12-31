@@ -22,7 +22,7 @@ import { gAskHTML, parseG } from './gchoice.js';
 import { loadChats, getChat, saveChat, deleteChat, newChatRecord, titleOf, nameFrom, thumbOf, onChats } from './chats.js';
 import { plainOf } from '../notation.js';
 import { wantsOwn, saysNumber } from '../compose/sense.js';
-import { readScene, rerun, wantsScene, questionFrom, isGreeting, looksLikeEdit } from './drawn.js';
+import { readScene, rerun, wantsScene, questionFrom, isGreeting, looksLikeEdit, drawsAlone } from './drawn.js';
 import { calculusFrom } from '../scene/tokit.js';
 import { setupFrom } from '../scene/setups.js';
 
@@ -291,9 +291,6 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
     e?.preventDefault();
     if (busy || held || (!text.value.trim() && !att)) return;
     stopMic();
-    // (sent before everything it may need has arrived — js/kits/held.js: it waits, and stays in the box if that fails)
-    const wait = ready?.();
-    if (wait) { held = true; form.dataset.held = '1'; try { await wait; } catch { return; } finally { held = false; delete form.dataset.held; } }
     const words = text.value.trim(), a = att;
     // from the first screen a question is a new chat, whatever was last on show
     if (!inChat() && thread.childElementCount) clearThread();
@@ -323,6 +320,14 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
         if (await drawScene(prev.slice(0, 2000), null, my0)) return;
         if (gen !== my0) return;
       }
+    }
+    // (sent before everything it may need has arrived — js/kits/held.js: a question the scene engine draws by itself never
+    // waits; any other does, with its question already in the chat, and goes back in the box if that fails)
+    const wait = !a && !modes.search && drawn && drawsAlone(words) ? null : ready?.();
+    if (wait) {
+      const my0 = gen; held = true; reply(thinkingHTML(false, '<p class="ask-wait">Getting ready to draw it…</p>'), { busy: true });
+      try { await wait; } catch { if (gen === my0) { reply('<p class="ro-bad">That did not load. Check the connection and send it again.</p>'); if (!text.value) text.value = words; } return; } finally { held = false; }
+      if (gen !== my0) return;
     }
     // A CHANGE TO THE SCENE DRAWN NOW ("the road is 3 m wide", "make it night"): that scene, edited — not a new reading
     if (!a && !modes.search && drawn && chat?.drawn?.scene && looksLikeEdit(words)) {

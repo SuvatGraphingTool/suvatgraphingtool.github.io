@@ -9,7 +9,7 @@
 // fails if the file and the graph have drifted apart.
 import fs from 'node:fs';
 import path from 'node:path';
-import { graph, later, block, BEGIN, END } from '../tools/modulepreload.mjs';
+import { graph, later, drawing, SCENE, block, BEGIN, END } from '../tools/modulepreload.mjs';
 
 let pass = 0, fail = 0;
 const ok = (c, label) => c ? (pass++, console.log(`  ok   ${label}`))
@@ -47,6 +47,14 @@ group('The kits are fetched after the page is up, not before it', () => {
   const list = JSON.parse(html.match(/id="kit-modules">([^<]*)</)?.[1] || '[]');
   ok(list.includes('js/kits/index.js') && list.length === later().length, `the ${list.length} files only the kits need are named for later`);
   ok(!mods.some((m) => /^js\/kits\//.test(m) && m !== 'js/kits/held.js'), 'and nothing the page starts with imports a kit');
+  ok(list.every((m) => fs.existsSync(path.join(ROOT, m)) && !mods.includes(m)), 'each exists, and none is fetched twice');
+});
+
+group('What draws a question in 3D is named for when somebody starts to type', () => {
+  const list = JSON.parse(html.match(/id="scene-modules">([^<]*)</)?.[1] || '[]');
+  ok(SCENE.every((m) => list.includes(m) || mods.includes(m)) && list.length === drawing().length, `the ${list.length} files it needs are named`);
+  ok(list.some((m) => /three\.module/.test(m)), 'three.js among them');
+  ok(!list.some((m) => m === 'js/kits/index.js'), 'and the kits are not: a drawn question does not wait for them');
   ok(list.every((m) => fs.existsSync(path.join(ROOT, m)) && !mods.includes(m)), 'each exists, and none is fetched twice');
 });
 

@@ -22,9 +22,16 @@ export function withKits() {
 
 /** Every file of theirs named to the browser at once (the list is in index.html, written by
     tools/modulepreload.mjs), so they arrive together and not wave after wave. */
-export function hintKits(doc = document) {
-  let list = []; try { list = JSON.parse(doc.getElementById('kit-modules')?.textContent || '[]'); } catch { /* no list: they are found by reading */ }
+export function hintKits(doc = document) { hint(doc, 'kit-modules'); }
+
+/** The same for what a question drawn in 3D needs (three.js, the stage, the places): asked for once, as soon as somebody
+    starts to type, so that it is here by the time they send. */
+let hinted = false;
+export function hintScene(doc = document) { if (hinted) return; hinted = true; hint(doc, 'scene-modules'); }
+
+function hint(doc, id) {
+  let list = []; try { list = JSON.parse(doc.getElementById(id)?.textContent || '[]'); } catch { /* no list: they are found by reading */ }
   const f = doc.createDocumentFragment();
-  for (const m of list) { const l = doc.createElement('link'); l.rel = 'modulepreload'; l.href = `./${m}`; f.append(l); }
+  for (const m of list) { const l = doc.createElement('link'); l.rel = 'modulepreload'; l.href = `./${m}`; l.fetchPriority = id === 'kit-modules' ? 'low' : 'high'; f.append(l); }
   doc.head.append(f);
 }

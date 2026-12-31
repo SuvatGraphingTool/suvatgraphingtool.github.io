@@ -294,7 +294,7 @@ function pickOne(rest, g, skip) {
     if (/^pulley_/.test(name) && !(given.m2 > given.m1 * ((given.mu || 0) * (given.theta ? cos(given.theta) : 1) + (given.theta ? sin(given.theta) : 0)))) continue;
     let asks = look.ask.filter((k) => !(k in given) && (!ASKS[k] || (name === 'pull' && k === 'P' ? /force|tension|\bpull/ : ASKS[k]).test(asked)));
     if (name === 'two_ropes') asks = ['T1', 'T2']; if (name === 'seesaw') asks = ['d2']; if (name === 'beam') asks = ['R1', 'R2']; if (name === 'combine') asks = ['v']; if (name === 'floor_grip') asks = [given.a == null ? 'a' : 'mu'];
-    if (name === 'vertical_circle') asks = /bottom|lowest/.test(asked) ? ['u'] : ['v']; if (name === 'two_forces') asks = /direction|\bangle\b/.test(asked) ? ['R', 'alpha'] : ['R'];
+    if (name === 'vertical_circle') asks = /\bbottom\b|\blowest\b/.test(asked) ? ['u'] : ['v']; if (name === 'two_forces') asks = /direction|\bangle\b/.test(asked) ? ['R', 'alpha'] : ['R'];
     if (name === 'slope_pull' && 'a' in given) asks = ['T'];
     if (!asks.length) continue;
     const word = (k) => (name === 'pull' && k === 'P' ? 'pull' : name === 'pull' || name === 'slope_pull' ? { R: 'normal reaction', T: 'pull up the slope', F: 'friction' }[k] || SAY[k] : name === 'beam' && k === 'W' ? 'weight' : name === 'two_forces' && k === 'R' ? 'resultant' : name === 'combine' && k === 'v' ? 'speed together' : name === 'vertical_circle' && k === 'v' ? 'speed at the top' : SAY[k]);

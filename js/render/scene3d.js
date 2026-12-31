@@ -24,7 +24,7 @@
 // down: rule 2) and the forces are laid over it as on the main stage.
 
 import { compose, composeKindly } from '../compose/recipe.js';
-import { KITS } from '../kits/index.js';
+import { KITS, withKits } from '../kits/held.js';
 import { byId } from '../scenarios.js';
 import { buildLike } from './stage3.js';
 import { filmOf, shotAt } from './shots.js';
@@ -93,6 +93,8 @@ export async function openScene(input, container, opts = {}) {
     const { learnLooks } = await import('../scene/looks.js'), asked = learnLooks(input.sketch);
     if (asked) { veil.label(String(input.title || '').slice(0, 120)); veil.hold(asked, container); await asked; }
   }
+  // (a recipe, or a scenario of the library, stands on a kit: a scene and a sketch do not, and never wait for them)
+  if (input && !input.sketch && !(input.scene && typeof input.scene === 'object') && !(input.scenario && (input.traj || input.kit))) { try { await withKits(); } catch { return { ok: false, reason: 'That did not load. Check the connection and try again.' }; } }
   const r = input?.sketch ? await stood(input) : input?.scene && typeof input.scene === 'object' ? await described(input) : resolve(input);
   if (!r.ok) return r;
   const { scenario, kit: K } = r;
