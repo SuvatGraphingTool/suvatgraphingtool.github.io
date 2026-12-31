@@ -12,6 +12,7 @@ import { LINES, flightFrom } from './setups-line.js';
 import { BODIES, motionsFrom } from './setups-body.js';
 import { WORKS, journeysFrom } from './setups-work.js';
 import { PAPER } from './setups-paper.js';
+import { BOOK, chaseFrom } from './setups-book.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { WIDE, shortOf, whereAfter, stillOne } from './setups-wide.js';
 import { FIRST } from './setups-first.js';
@@ -74,6 +75,13 @@ export const MORE = {
     const asks = [!fin(d) && /distance|how far|\bab\b|apart/.test(ask) && 'd', !fin(T) && /(?:total )?time|how long/.test(ask) && 'T', !fin(V) && /speed/.test(ask) && 'V', !fin(a1) && /find(?:[^.]|[.](?=[0-9]))*accelerat|what(?:[^.]|[.](?=[0-9]))*accelerat/.test(t) && 'a1', !fin(a2) && /find(?:[^.]|[.](?=[0-9]))*(?:decel|retard)/.test(t) && 'a2', !fin(t2) && /time(?:[^.]|[.](?=[0-9]))*(?:constant|steady)/.test(t) && 't2'].filter(Boolean);
     return { given: g, asks, things: [['A', thing(t, ['train', 'tram', 'bus', 'lorry', 'cyclist', 'van', 'motorbike', 'motorcycle'], 'car'), 'floor']], arrows: [F('A', 'V', 'right', 'velocity')] }; } },
 
+  stops_twice: { what: 'motion in a line whose velocity v = u + A t + (B/2) t² is zero at two times, t1 and t2', letters: { u: ['m s^-1', 'velocity at the start'], A: ['m s^-2', 'acceleration at the start'], B: ['m s^-3', 'how the acceleration changes each second'], t1: ['s', 'first at rest'], t2: ['s', 'at rest again'] }, eqs: [
+    E('u + At_1 + (1/2)B t_1^2 = 0', ['u', 'A', 'B', 't1'], (q) => q.u + q.A * q.t1 + (q.B * q.t1 ** 2) / 2, 'at rest', { t1: (q) => cubic(q.u, q.A, q.B / 2, 0).slice(0, 1) }), E('u + At_2 + (1/2)B t_2^2 = 0', ['u', 'A', 'B', 't2'], (q) => q.u + q.A * q.t2 + (q.B * q.t2 ** 2) / 2, 'at rest again', { t2: (q) => cubic(q.u, q.A, q.B / 2, 0).slice(-1) })],
+  has: /\bt\b/, not: /\bmass\b|\bforce\b|\bkg\b|\bi\b|\bj\b|\btwo particles\b|\bshow\b/, read: ({ raw, take }) => {
+    const p = polyOf(raw); if (!p || !/[vxsr]/.test(p.sym)) return null; const c = p.c, k = p.sym === 'v' ? (c[3] || c[4] ? null : { u: c[0], A: c[1], B: 2 * c[2] }) : c[4] ? null : { u: c[1], A: 2 * c[2], B: 6 * c[3] }, t = p.rest.toLowerCase(), ask = t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|when|how|determine|work out)\b/)));
+    if (!k || !/\bat rest\b|stationary|changes direction/.test(ask) || /first|accelerat|distance|displacement|total/.test(ask)) return null; const at = cubic(k.u, k.A, k.B / 2, 0).filter((x) => x > 1e-9); if (at.length !== 2) return null;
+    return { q: take(p.rest.replace(/\bt\s*=\s*0\b/g, ' at the start ')), given: k, asks: ['t1', 't2'], things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity')], motion: [] }; } },
+
   varying: { what: 'motion in a line with an acceleration that changes with time, a = A + B t + C t²: velocity v and displacement s at time t, from u at t = 0', letters: { A: ['m s^-2', 'acceleration at the start'], B: ['m s^-3', 'how the acceleration changes each second'], C: ['m s^-4', 'its change in t²'], u: ['m s^-1', 'velocity at the start'], t: ['s', 'time'], a: ['m s^-2', 'acceleration'], v: ['m s^-1', 'velocity'], s: ['m', 'displacement'] }, eqs: [
     E('a = A + Bt + Ct^2', ['a', 'A', 'B', 'C', 't'], (q) => q.a - q.A - q.B * q.t - q.C * q.t * q.t, 'the acceleration at t'),
     E('v = u + At + (1/2)Bt^2 + (1/3)Ct^3', ['v', 'u', 'A', 'B', 'C', 't'], (q) => q.v - q.u - q.A * q.t - (q.B * q.t ** 2) / 2 - (q.C * q.t ** 3) / 3, 'integrated once', { t: (q) => { const x = cubic(q.u - q.v, q.A, q.B / 2, q.C / 3), y = x.filter((z) => z > 1e-9); return y.length ? y : x; } }),
@@ -84,7 +92,7 @@ export const MORE = {
     if (p.sym === 'a') { k.u = /from rest|at rest (?:when|at)/.test(t) ? 0 : q.take('speed'); if (!fin(k.u)) return null; }
     const ask = t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|how|determine|work out)\b/))), stop = /\bat rest\b|instantaneously|stationary|comes to rest|changes direction/.test(ask), v1 = stop ? 0 : undefined, tm = q.take('time') ?? q.take(null, /\bt\s*=\s*$|\bafter\s*$/); if (stop === fin(tm)) return null;
     const asks = stop ? ['t'] : [p.sym !== 'v' && /\bvelocity\b|\bspeed\b|how fast/.test(ask) && 'v', /accelerat/.test(ask) && p.sym !== 'a' && 'a', /displacement|distance|how far|position/.test(ask) && 's'].filter(Boolean); // (at rest: the first time after the start that v = 0, and how far it has gone by then)
-    if (stop && p.sym === 'v') { const at = cubic(k.u, k.A, k.B / 2, k.C / 3).filter((x) => x > 1e-9)[0]; if (!fin(at) || /accelerat|\btimes\b|\bvalues\b|total|second time/.test(ask)) return null; return { q, given: { ...k, v: 0 }, asks: ['t', .../distance|displacement|how far/.test(ask) ? ['s'] : []], things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity'), F('A', 'a', 'right', 'acceleration')], motion: [] }; }
+    if (stop && p.sym === 'v') { const all = cubic(k.u, k.A, k.B / 2, k.C / 3).filter((x) => x > 1e-9), at = all[0]; if (!fin(at) || /accelerat|total|second time/.test(ask) || (all.length > 1 && !/\bfirst\b/.test(ask))) return null; return { q, given: { ...k, v: 0 }, asks: ['t', .../distance|displacement|how far/.test(ask) ? ['s'] : []], things: [['A', thing(t, ['car', 'train', 'cyclist', 'runner', 'toy car'], 'particle'), 'floor']], arrows: [F('A', 'v', 'right', 'velocity'), F('A', 'a', 'right', 'acceleration')], motion: [] }; }
     if (stop && /accelerat|distance|displacement/.test(ask)) return null;
     // (a distance is a displacement only if it never turns back)
     if (asks.includes('s') && /distance|how far/.test(ask)) { const f = (x) => k.u + k.A * x + (k.B * x * x) / 2 + (k.C * x ** 3) / 3; let sg = 0; for (let i = 1; i < 200; i++) { const y = f((tm * i) / 200); if (Math.abs(y) > 1e-9) { if (sg && Math.sign(y) !== sg) return null; sg = Math.sign(y); } } }
@@ -216,7 +224,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE,
+  ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -264,7 +272,7 @@ export const MORE_SETUPS = Object.fromEntries(Object.entries(MORE).map(([k, S]) 
 
 /** the sketch of a question that is plainly one of these, or null */
 export function moreFrom(raw, { g = 9.8, taker, last = (x) => x, skip = new Set() }) {
-  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
+  for (const f of [raceFrom, legsFrom, throughFrom, stoppingFrom, shortOf, whereAfter, flightFrom, motionsFrom, journeysFrom, chaseFrom, (r0, tk) => fallsFor(r0.toLowerCase(), r0, { taker: tk, g })]) { const r = f(raw, taker); if (r && !skip.has(r.setup)) { if (r.scene && g !== 9.8) r.scene.g = g; return r; } }
   const t = raw.toLowerCase();
   for (const [name, S] of Object.entries(MORE)) {
     if (skip.has(name) || !S.has.test(t) || S.not.test(t)) continue;

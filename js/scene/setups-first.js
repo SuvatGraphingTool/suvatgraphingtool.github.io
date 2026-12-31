@@ -51,7 +51,7 @@ export const FIRST = {
 
   spring_pulled: { what: 'a spring of stiffness k stretched (or squashed) x by a force F: energy E stored in it', letters: { F: ['N', 'force'], k: ['N m^-1', 'spring constant'], x: ['m', 'extension'], E: ['J', 'energy stored'] }, eqs: [
     E('F = kx', ['F', 'k', 'x'], (q) => q.F - q.k * q.x, 'Hooke’s law'), E('E = (1/2)k x^2', ['E', 'k', 'x'], (q) => q.E - 0.5 * q.k * q.x * q.x, 'energy stored', { x: (q) => root((2 * q.E) / q.k) })],
-  has: /\bspring\b/, not: not('hang|suspend|hung|mass|kg|original|natural|length of|oscillat|speed|launch|released|two springs|parallel|series|slope|balance'), read: ({ q, t, ask }) => {
+  has: /\b(?:spring|catapult|slingshot|(?:elastic|rubber) band|bungee)\b/, not: not('hang|suspend|hung|mass|kg|original|natural|length of|oscillat|speed|launch|released|two springs|parallel|series|slope|balance'), read: ({ q, t, ask }) => {
     const g = { F: q.take('force'), k: q.take('stiff'), x: q.take('length'), E: q.take('energy') }, asks = settle(g, [/energy|work/.test(ask) && 'E', /spring constant|stiffness/.test(ask) && 'k', /\bforce\b/.test(ask) && 'F', /exten|stretch|compress|how far/.test(ask) && 'x'], 2); return asks && { given: g, asks, says: /compress|squash/.test(t) ? { x: 'compression' } : undefined, things: [['A', 'spring', 'table']], arrows: [F('A', 'F', 'right')] }; } },
 
   steady_pace: { what: 'a distance s covered in a time t at an average speed v', letters: { v: ['m s^-1', 'speed'], s: ['m', 'distance'], t: ['s', 'time'] }, eqs: [E('v = s/t', ['v', 's', 't'], (q) => q.v * q.t - q.s, 'distance over time')],

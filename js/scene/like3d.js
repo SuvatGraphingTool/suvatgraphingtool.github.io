@@ -544,6 +544,7 @@ export function sceneLike(result, { title = '' } = {}) {
     const thrown = th.launch?.by === 'person' || th.launch?.thrown;
     if (b.family === 'ball' || b.family === 'parcel' || b.family === 'object' || b.family === 'plank' || b.family === 'block') {
       if (thrown || (h >= 1 && h <= 2.2)) supports.push({ kind: 'thrower', x: p0.x, y: under, hand: h, key: b.key });
+      else if (h > 2.2 && bodies.some((o) => o !== b && /giraffe|elephant|dinosaur/.test(o.noun || ''))) continue;   // (the animal beside it had it)
       else if (h > 2.2 && h <= 9) supports.push({ kind: 'mast', x: p0.x, y: under, top: p0.y, r: b.size?.r || 0.15 });   // (let go from a clamp on a tall stand)
       else if (h > 2.2) props.push({ kind: 'tower', x: p0.x + 0.15, h: p0.y, w: Math.max(2.4, Math.min(12, h * 0.2)) });
       else supports.push({ kind: 'wall', x: p0.x, y: under, top: p0.y });

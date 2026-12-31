@@ -38,6 +38,8 @@ export function castOf(words, can) {
   const nameBefore = (i) => {
     // "… a monkey of mass", "the safe has a mass of", "the monkey's mass is", "a monkey, mass": what is left once the mass is taken off the end
     const s = t.slice(Math.max(0, i - 110), i), m = /^(.*?)[\s,(:]*(?:'s)?\s*(?:\b(?:of|with|has|have|had|having|is of|and its|whose|weighs?|weighing)\s+)*(?:(?:a|the|total|combined|its)\s+)*(?:\b(?:mass(?:es)?|weigh(?:s|ing)?)\b)?\s*(?:of|is|are|=|:)?\s*$/.exec(s);
+    // ("over a pulley at the edge of the table to a mass of 2 kg": a mass, and nothing said of what)
+    if (/\b(?:to|by|at|on|onto|from|over|supports?|carr(?:y|ies)|holds?|and)\s+(?:a|another)\s+(?:second |hanging |smaller |larger |lighter |heavier )?mass (?:of )?$/.test(s)) return null;
     if (!m) return null; const body = m[1].replace(/\b(?:freely )?(?:hanging|suspended|stationary) (?=[a-z])/g, '').replace(/(?:,|\s(?:which|who|that))\s*$/, '').replace(/\s[a-z]$/, '').split(/[.;:]\s/).at(-1);
     const said = [...body.matchAll(/\b(?:a|an|the|another|two|his|her|their)\s+((?:(?!(?:a|an|the|another|two|his|her|their)\b)[a-z][a-z'-]*\s*)+)/g)].map((q) => q[1].trim());
     const last = said.at(-1); if (!last) { const w = cut(body.trim().split(' ').slice(-2).join(' ')); return w ? [w] : null; }
