@@ -377,7 +377,7 @@ export const otherwise = (s) => s
   // (lands in a net at the same height: how far away the net should be is how far it goes)
   .replace(/ (?:and )?(?:lands|is caught) (?:safely )?in a net at the same height\. How far (?:away )?(?:should|must) the net be(?: placed| put)?(?: from [a-z ]+)?\?/i, '. How far away does it land?')
   // (thrown at 9 m/s at 40°: an angle with nothing said about it is above the horizontal)
-  .replace(/^(?=[^?]*\b(?:throws?|thrown|launch(?:es|ed)?|fires?|fired|kicks?|kicked|hits?|flings?|flung|hurls?|hurled|shot|shoots?)\b)(?![^?]*\b(?:slope|ramp|incline|hill|vertical|horizontal|collid\w+|bearing|wall|below|down)\b)([^?]*?\bat [\d.]+ ?m\/s at (?:an angle of )?[\d.]+ ?°)(?= from\b|\.|,| and\b)/i, '$1 above the horizontal')
+  .replace(/^(?=[^?]*\b(?:throws?|thrown|launch(?:es|ed)?|fires?|fired|kicks?|kicked|hits?|flings?|flung|hurls?|hurled|shot|shoots?)\b)(?![^?]*\b(?:slope|ramp|incline|hill|vertical|horizontal|collid\w+|bearing|wall|below|down|fielder|catch\w*|caught)\b)([^?]*?\bat [\d.]+ ?m\/s at (?:an angle of )?[\d.]+ ?°)(?= from\b|\.|,| and\b)/i, '$1 above the horizontal')
   // (runs at 7 m/s off the roof: runs off the roof at 7 m/s)
   .replace(/^(An? (?:[a-z-]+ ){0,3}?)(runs|sprints|rides|drives|cycles|skates|slides|rolls|walks|gallops) (at [\d.]+ ?m\/s) (?:horizontally |straight )?off ((?:the |an? )(?:[a-z ]+?)(?:[\d.]+ ?m (?:high|up|tall))?)(?=\.|,| and\b)/i, '$1$2 horizontally off $4 $3')
   // (pushed up by a force: lifted by it)
