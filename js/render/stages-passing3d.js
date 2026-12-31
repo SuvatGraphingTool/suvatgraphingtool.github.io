@@ -14,12 +14,12 @@ export function passingCourse(res, words) {
   const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, is = res.things?.[0]?.is || 'stone', g = v('g') || 9.8, well = /\bwell\b|shaft/.test(words), from = /\b(cliff|bridge|tower|building|window|roof|balcony|helicopter|hot air balloon|balloon)\b/.exec(words)?.[1], wet = /\b(?:sea|water|river|lake)\b/.test(words);
   const place = (h) => (well ? [{ piece: 'well', depth: h }] : from && !/helicopter|balloon/.test(from) ? [{ piece: 'cliff', height: h, is: from }, wet ? { piece: 'water' } : { piece: 'ground', is: 'grass' }] : [{ piece: 'ground', is: 'grass' }]), at = (h) => (well ? { at: 'well.top' } : from && !/helicopter|balloon/.test(from) ? { at: 'cliff.edge' } : { air: h });
   if (res.setup === 'thrown_down') return { g, course: place(v('h')), things: [{ id: is, is, start: at(v('h')), launch: { speed: v('u'), dir: 'down' } }], asks: [{ q: 'speed', thing: is, at: 'lands' }] };
-  if (res.setup === 'fall_apart' && !/drop of water/.test(is)) { const h = +(v('s1') * 1.12).toPrecision(6), ids = [`first ${is}`, `second ${is}`]; return { g, course: place(h), things: ids.map((id, i) => ({ id, is, start: { ...at(h), ...(i ? { when: v('w') } : {}) } })), asks: [{ q: 'time', thing: ids[0], at: 'lands' }] }; }
+  if (/^(?:fall_apart|drop_gap)$/.test(res.setup) && !/drop of water/.test(is)) { const h = res.setup === 'drop_gap' ? v('s1') : +(v('s1') * 1.12).toPrecision(6), ids = [`first ${is}`, `second ${is}`]; return { g, course: place(h), things: ids.map((id, i) => ({ id, is, start: { ...at(h), ...(i ? { when: v('w') } : {}) } })), asks: [{ q: 'time', thing: ids[0], at: 'lands' }] }; }
   return null;
 }
-export const passingEnd = (res) => (res.setup === 'fall_apart' ? (res.values || []).find((q) => q.sym === 't1')?.value : null);
+export const passingEnd = (res) => (/^(?:fall_apart|drop_gap)$/.test(res.setup) ? (res.values || []).find((q) => q.sym === 't1')?.value : null);
 export function passingMarks(out, res) {
-  if (res.setup !== 'fall_apart' || out.bodies.length < 2) return out; const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, [a, b] = out.bodies, t1 = v('t1'), old = out.scene.marks, was = out.scene.forces, B = out.scene.box, w = Math.max(0.6, (B.xHi - B.xLo) * 0.08);
+  if (!/^(?:fall_apart|drop_gap)$/.test(res.setup) || out.bodies.length < 2) return out; const v = (s) => (res.values || []).find((q) => q.sym === s && fin(q.value))?.value, [a, b] = out.bodies, t1 = v('t1'), old = out.scene.marks, was = out.scene.forces, B = out.scene.box, w = Math.max(0.6, (B.xHi - B.xLo) * 0.08);
   out.scene.forces = (t) => { const p = a.pos(t), q = b.pos(t), x = Math.max(p.x, q.x) + w; return [...(was?.(t) || []), ...(q.y - p.y > 0.04 * v('s1') ? [{ x, y: q.y, z: 0, dx: 0, dy: p.y - q.y, dz: 0, label: '', hue: 'disp' }] : [])]; };
   out.scene.marks = (t) => { const p = a.pos(t), q = b.pos(t); return [...(old?.(t) || []), ...(t >= t1 - 1e-6 ? [{ x: Math.max(p.x, q.x) + w, y: (p.y + q.y) / 2, z: 0, label: said('d', v('d'), 'm') }] : [])]; };
   return out;
