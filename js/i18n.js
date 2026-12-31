@@ -100,7 +100,7 @@ export const ltr = (s) => (LANG === 'ar' && s !== '' && s != null ? `${LRI}${s}$
 const UNIT_WORDS = [
   [/kg\s?m²\s?s⁻¹|kg\s?m\^2\s?s\^-1/g, 'كجم·م²·ث⁻¹'], [/kg\s?m²|kg\s?m\^2/g, 'كجم·م²'], [/kg\s?m\s?s⁻¹|kg\s?m\s?s\^-1/g, 'كجم·م/ث'], [/rad\s?s⁻¹|rad\s?s\^-1/g, 'راد·ث⁻¹'], [/(?<=\d\s?)J\b/g, 'جول'], [/(?<=\d\s?)ms\b/g, 'مث'],
   [/m\s?s⁻¹|m\/s(?!²)|m\s?s\^-1/g, 'م/ث'], [/m\s?s⁻²|m\/s²|m\s?s\^-2/g, 'م/ث²'],
-  [/km\s?h⁻¹|km\/h/g, 'كم/س'], [/\bkg\b/g, 'كجم'], [/\bkm\b/g, 'كم'], [/\bcm\b/g, 'سم'], [/\bN\s?s\b/g, 'نيوتن·ث'], [/\bN\b/g, 'نيوتن'],
+  [/km\s?h⁻¹|km\/h/g, 'كم/س'], [/\bkPa\b/g, 'كيلوباسكال'], [/\bPa\b/g, 'باسكال'], [/\bkg\b/g, 'كجم'], [/\bkm\b/g, 'كم'], [/\bcm\b/g, 'سم'], [/\bN\s?s\b/g, 'نيوتن·ث'], [/\bN\b/g, 'نيوتن'],
 ];
 const UNIT_AFTER_NUMBER = /([\d⁰¹²³⁴-⁹])\s?(m|s|h)(?![A-Za-z؀-ۿ⁻])/g;
 export function arabicUnits(s) {
