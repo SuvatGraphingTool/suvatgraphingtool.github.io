@@ -828,9 +828,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
   animation: think-shimmer 1.8s linear infinite;
 }
 @keyframes think-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.ask-reply[data-busy='true'] > .ai-orb, .a[data-busy='true'] > .ai-orb { --sv-blink: running; }
-.ask-reply[data-busy='true'] > .ai-orb svg, .a[data-busy='true'] > .ai-orb svg { animation: sv-think 1.3s ease-in-out infinite; }
-@keyframes sv-think { 50% { transform: translateY(-4px) rotate(-6deg); } }
+.ask-reply[data-busy='true'] > .ai-orb, .a[data-busy='true'] > .ai-orb { --orb: 2.6s; }
 #screen-chat .ask-wait { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--ink-muted); }
 
 /* a new chat: the greeting, and questions to start from */
@@ -910,7 +908,6 @@ input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px 
 }
 @media (prefers-reduced-motion: reduce) {
   .ask-think-t { animation: none; background: none; color: var(--ink-muted); }
-  .ask-reply[data-busy='true'] > .ai-orb svg { animation: none; }
   .chat-sug { transition: none; }
 }
 .tw-caret { background: var(--ink-muted); }
@@ -1297,7 +1294,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 .canvas-wrap[data-chat='open'] { --rchat: 56%; }
 .canvas-wrap[data-recap='on'] #scene { height: calc(100% - var(--rchat) - var(--sp-3) * 2); }
 .rchat {
-  --sv-blink: running;
+  --orb: 16s;
   position: absolute; z-index: 5; bottom: var(--sp-3); inset-inline-start: var(--sp-3); width: calc(100% - var(--recap-w) - var(--sp-3) * 3); height: var(--rchat);
   display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5);
   background: linear-gradient(100deg, color-mix(in srgb, #E8722C 16%, var(--card)), var(--card) 62%); border: 1.5px solid color-mix(in srgb, #E8722C 70%, var(--border));
@@ -1691,9 +1688,9 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 :root[data-look='meridian'] .app[data-view='home'] .pbox { border-radius: 16px; border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
 :root[data-look='meridian'] .app[data-view='home'] .pbox:focus-within { box-shadow: 6px 6px 0 var(--accent); }
 
-/* the box itself: Suvat's face and name on it, room to write in, and three to try */
+/* the box itself: Suvat's mark and name on it, room to write in, and three to try */
 .pbox-who, .ask-tries { display: none; }
-.app[data-view='home'] #ask-slot .pbox-who { --sv-blink: running; display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 12px 0; font-size: var(--fs-base); color: var(--ink-muted); }
+.app[data-view='home'] #ask-slot .pbox-who { --orb: 16s; display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 12px 0; font-size: var(--fs-base); color: var(--ink-muted); }
 .pbox-who .ai-orb { width: 44px; height: 44px; }
 .pbox-who b { font-size: var(--fs-xl); letter-spacing: -0.01em; color: var(--ink); }
 .app[data-view='home'] #ask-slot .pbox textarea { min-height: 84px; }

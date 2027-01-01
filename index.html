@@ -229,12 +229,19 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23F9A86A'/><stop offset='.55' stop-color='%23E8722C'/><stop offset='1' stop-color='%23B8461A'/></linearGradient></defs><rect x='2' y='2' width='44' height='44' rx='12' fill='url(%23g)'/><path d='M14.5 37C17 26 22 17.5 33 14.5' fill='none' stroke='white' stroke-width='4.6' stroke-linecap='round'/><circle cx='33.5' cy='14.5' r='5.4' fill='white'/></svg>">
 </head>
 <body>
-<!-- Ask Suvat's mark: a speech bubble with a face, whose smile is a throw with its ball at the end.
-     Drawn once here (the id is still `spark`, from the mark before it); every use is <use href="#spark">. -->
+<!-- Ask Suvat's mark: a ball with light breaking across it, the light's two edges a throw's own curve. No face
+     (the user, 1 Jan). Drawn once here (the id is still `spark`, from the first mark); every use is <use href="#spark">. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="spark-g" x1="8" y1="4" x2="38" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFB27A"/><stop offset=".5" stop-color="#F07A2E"/><stop offset="1" stop-color="#CC4418"/>
+    <clipPath id="spark-c"><circle cx="24" cy="24" r="22"/></clipPath>
+    <linearGradient id="spark-g" x1="30" y1="2" x2="10" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F26A22"/><stop offset="1" stop-color="#B9330A"/>
+    </linearGradient>
+    <linearGradient id="spark-a" x1="16" y1="13" x2="31" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF8EE"/><stop offset=".16" stop-color="#FFDDB3"/><stop offset=".42" stop-color="#FF9A4F"/><stop offset=".72" stop-color="#E9561A"/>
+    </linearGradient>
+    <linearGradient id="spark-b" x1="24" y1="28" x2="35" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE9CC"/><stop offset=".3" stop-color="#FFAE6B"/><stop offset=".8" stop-color="#F26A22"/>
     </linearGradient>
     <!-- THE MAIN LOGO: an orange tile, and on it one trajectory ending in its
          ball. Drawn once; every use is <use href="#logo">. -->
@@ -252,10 +259,11 @@
       <circle cx="33.5" cy="14.5" r="5.2" fill="#fff"/>
     </symbol>
     <symbol id="spark" viewBox="0 0 48 48">
-      <path d="M24 2.5C36.700 2.500 46 11 46 22.300S36.700 42.100 24 42.100c-2.700 0-5.200-.4-7.600-1.100L7 45.400c-1.100.5-2.200-.5-1.800-1.700l2-7.500C4 32.700 2 27.900 2 22.300 2 11 11.300 2.500 24 2.500Z" fill="url(#spark-g)"/>
-      <g class="sv-eyes" fill="#fff"><ellipse cx="17" cy="16.800" rx="3.100" ry="4.100"/><ellipse cx="29.500" cy="16.800" rx="3.100" ry="4.100"/></g>
-      <path d="M11.800 26.400C16.200 35.600 27.400 36.200 34 27.200" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="36.300" cy="23.600" r="4.900" fill="#FFE08A" stroke="#D9551F" stroke-width="1.500"/>
+      <g clip-path="url(#spark-c)">
+        <rect width="48" height="48" fill="url(#spark-g)"/>
+        <path class="sv-light" d="M-3 52C3 25 19 12 52 13.500V60H-3Z" fill="url(#spark-a)"/>
+        <path class="sv-light two" d="M8 54C13 36 27 27.500 54 29V60H8Z" fill="url(#spark-b)"/>
+      </g>
     </symbol>
   </defs>
 </svg>

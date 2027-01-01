@@ -1120,13 +1120,16 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; background: v
 @media (max-width: 860px) { .intro-card { padding: var(--sp-4); } }
 
 /* ── Ask Suvat ───────────────────────────────────────────────────────────
-   The AI's mark (the #spark symbol in index.html): a speech bubble with a face,
-   whose smile is a throw with its ball at the end. It stands alone everywhere:
-   no tile, no glow, nothing behind it (the user, 7 Nov). It blinks while Suvat
-   is thinking, and on the box and the panel it is the face of. */
-.sv-eyes { transform-box: fill-box; transform-origin: center; animation: sv-blink 4.5s infinite; animation-play-state: var(--sv-blink, paused); }
-@keyframes sv-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
-@media (prefers-reduced-motion: reduce) { .sv-eyes { animation: none; } }
+   The AI's mark (the #spark symbol in index.html): a ball with light breaking
+   across it along a throw's curve. No face (the user, 1 Jan), and it stands
+   alone everywhere: no tile, no glow, nothing behind it (the user, 7 Nov).
+   Its two sheets of light turn opposite ways inside the ball, once in --orb:
+   slowly where it waits for a question, quickly while Suvat is thinking, and
+   not at all (0s) everywhere else. */
+.sv-light { transform-origin: 24px 24px; animation: orb-turn var(--orb, 0s) linear infinite; }
+.sv-light.two { animation-direction: reverse; }
+@keyframes orb-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sv-light { animation: none; } }
 .ai-orb { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: visible; background: none; }
 .ai-orb svg { width: 100%; height: 100%; }
 .ai-orb.sm { width: 32px; height: 32px; }
