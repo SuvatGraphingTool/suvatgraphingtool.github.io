@@ -22,6 +22,7 @@ import { standIns, named, ownName } from './standin.js';
 import { solveSketch } from './sketch.js';
 import { spelt, plainly } from './plainly.js';
 import { MORE_SETUPS, moreFrom } from './setups-more.js';
+import { breakingFrom, crashes, lastly } from './setups-break.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD), tan = (d) => Math.tan(d * RAD);
@@ -283,7 +284,11 @@ function partOf(s, words) {
   for (const a of asks) { const L = (s.scene.things || []).find((q) => q.id === a.thing)?.launch; if (a.q === 'time' && a.at === 'lands' && !a.from && L && (L.dir === 'up' || L.angle > 0)) { if (up) a.at = 'top'; else a.from = 'top'; } }
   return s;
 }
-export function setupFrom(words) { return partOf(readFrom(words), String(words || '')); }
+export function setupFrom(words) {
+  const said = String(words || ''), plain = () => oneUnit(tidied(inUnits(spelt(said).replace(/[\u00a0\u2009\u202f]/g, ' '))).text, true);
+  // (something breaks in it, and when is said: js/scene/setups-break.js, in the same plain words as the rest)
+  return (/window|wall|glass|greenhouse|explod|burst|pops?\b|blows? up|goes off|detonat/i.test(said) ? breakingFrom(plain()) : null) || crashes(partOf(readFrom(words), said), said) || lastly(plain());
+}
 function readFrom(words) {
   // (on the Moon, and not told how hard things fall there: as they do on the Moon, and said to be taken so)
   const far = gravityOn(words); if (far) { const s = setupOf(`${String(words).trim().replace(/([^.?!])$/, '$1.')} Take g = ${far.g} m/s².`); for (const k of ['scene', 'sketch']) if (s?.[k]) s[k].gOn = far.on; return s; }

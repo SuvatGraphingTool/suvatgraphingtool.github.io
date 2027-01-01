@@ -39,6 +39,8 @@ import { place, vessel } from './places3d.js';
 import { objectOf } from '../scene/objects.js';
 import { parachute } from './models3d/parachute.js';
 import { makePieces } from './setpieces3d.js';
+import { breakThing, breakPane, crashBang } from './breaks3d.js';
+import { INSIDE } from '../scene/breaking.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const TAU = Math.PI * 2;
@@ -451,6 +453,9 @@ export function buildCourse(c, plan) {
     });
   }
   for (const e of plan.landings || []) burst(e);
+  // (a window or a wall in the way, and gone through: js/render/breaks3d.js)
+  for (const q of plan.panes || []) { const w = breakPane(THREE, P, q); c.add(w.o); c.live((t) => w.at(t - q.t)); w.at(-1); }
+  if (plan.crash) { const w = crashBang(THREE, plan.crash, plan.g || 9.8); c.add(w.o); c.live((t) => w.at(t - plan.crash.t)); w.at(-1); }
 
   // a field of many copies — hedge lumps, tufts, trees — drawn a tile at a time, so what is out of the picture (and out
   // of the shadow's reach) costs nothing; every copy is still where it was (js/render/chunk3d.js)
@@ -1868,13 +1873,15 @@ export function buildCourse(c, plan) {
         // held: the cable runs to the lifting frame on what it holds
         const p = b.pos(t);
         ex2 = p.x; ey2 = p.y + attach; ez2 = p.z;   // (the ring over the level car)
+        // (a ball swung on it: along the cable, to the top of the ball)
+        if (b.swung) { const dx = P0[0] - p.x, dy = P0[1] - p.y, d = Math.hypot(dx, dy) || 1, r = (b.size?.r || 0.5) + 0.1; ex2 = p.x + (dx / d) * r; ey2 = p.y + (dy / d) * r; }
       } else {
         // let go: the empty hook swings back under the trolley (decoration: the question is about the car)
         const u = t - rel.t, th = th0 * Math.cos(Math.sqrt((plan.g || 9.8) / Math.max(Lc, 1)) * u) * Math.exp(-u / 2.5);
         ex2 = P0[0] + Lc * Math.sin(th); ey2 = P0[1] - Lc * Math.cos(th); ez2 = P0[2] || 0;
       }
       cable.set({ x: P0[0], y: P0[1], z: P0[2] || 0 }, { x: ex2, y: ey2 + 0.05, z: ez2 });
-      hook.position.set(ex2, ey2 + 1.6, ez2); hook.rotation.z = Math.atan2(ex2 - P0[0], P0[1] - ey2);
+      const tilt = Math.atan2(ex2 - P0[0], P0[1] - ey2); hook.position.set(ex2 - Math.sin(tilt) * 1.6, ey2 + Math.cos(tilt) * 1.6, ez2); hook.rotation.z = tilt;
     });
   }
 
@@ -2806,17 +2813,18 @@ export function buildCourse(c, plan) {
       const pan = O.build(objectOf('pan')), p = b.pos(b.t0), hold = group(); pan.rotation.y = Math.PI; hold.add(pan); hold.scale.setScalar(b.vscale || 1); hold.position.set(p.x, p.y - 0.012 * (b.vscale || 1), p.z); c.add(hold); c.live((t) => { hold.rotation.z = 0.22 * Math.sin(Math.PI * clamp((t - b.t0) / 0.3, 0, 1)); });
     }
     const [f0, f1] = b.flight || [0, 0], v0 = b.flight ? b.vel(f0 + 1e-3) : { x: 0 }, way = v0.x < 0 ? -1 : 1, fast = Math.min(1, Math.hypot(v0.x, v0.y || 0) / 3 + 0.25), T = f1 - f0;
-    const hit = (plan.landings || []).find((e) => e.body === b.key), broken = b.breaks && b.breaks !== 'crack' && hit && Math.abs(hit.v?.[1] ?? 9) > 1.2 ? O.shards(b.obj, { how: b.breaks, scale: k }) : null;
-    if (broken) { broken.o.position.set(hit.p[0], hit.p[1], hit.p[2] || 0); broken.o.visible = false; c.add(broken.o); }
+    const hit = (plan.landings || []).find((e) => e.body === b.key), blow = b.blow, broken = blow ? {} : null;
     const driven = /\b(truck|lorry|car|van|campervan|limousine|limo|hearse|tractor|bus|ambulance|fire engine|tank|bulldozer|kart|buggy|dodgem|chariot|cart|sleigh|jet ?ski|snowplough|steamroller|tuk-tuk|milk float|hovercraft|caravan)$/.test(b.noun || '');
     const ahead = driven || /paper|rocket (?:sledge|sled|car)|jet car|torpedo|spaceship|space ?craft|shuttle|sword|dagger|dart|comet|jet ?ski|submarine/.test(b.noun || ''), nose = ahead || /rocket|missile|firework/.test(b.noun || ''), turns = b.breaks || Math.min(...b.obj.size) / Math.max(...b.obj.size) < 0.6 ? Math.max(0, Math.round(T * 0.9 * fast)) : 0;
     const thin = b.obj.size[1] < 0.22 * Math.max(b.obj.size[0], b.obj.size[2]) ? 0.65 : 0;   // (a flat thing banks as it flies: edge on, it is a line)
-    let t0 = null;   // (when, by the clock on the wall, it struck at the very end of the run)
+    // (how far it has turned as it strikes: the pieces start from there)
+    const struck = broken ? -way * (0.5 + turns * TAU * 0.45) * fast * 1.4 : 0;
+    if (broken) { Object.assign(broken, breakThing(THREE, O.build(b.obj), b.obj.size, k, { ...blow, inside: INSIDE(b.noun), g: plan.g || 9.8, turn: struck })); broken.o.visible = false; c.add(broken.o); }
     c.live((t, done, now) => {
       const p = b.pos(t), u = T > 0 ? clamp((t - f0) / T, 0, 1) : 0;
       if (broken) {
-        const over = t >= hit.t - 1e-6 && (t > hit.t + 1e-6 || done); if (!over) t0 = null; else if (t0 == null) t0 = (now ?? 0) - Math.max(0, t - hit.t) * 1000;
-        g.visible = !over; broken.o.visible = over; if (over) { broken.at(clamp(Math.max(t - hit.t, ((now ?? 0) - t0) / 1000) / 0.9, 0, 1)); return; }
+        const over = t > blow.t + 1e-6;
+        g.visible = !over; broken.o.visible = over; if (over) { broken.at(t - blow.t); return; }
       }
       if (b.inside) g.visible = t > b.t0 + 0.02;   // (in the barrel until it goes)
       g.position.set(p.x, p.y - (b.swims ? H * 0.45 * (b.vscaleAt ? b.vscaleAt(t) : k) : 0), p.z);   // (what swims is half in the water)

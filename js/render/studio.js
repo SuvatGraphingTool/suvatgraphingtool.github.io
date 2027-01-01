@@ -15,6 +15,7 @@ import { valueSrc } from './sketch2d.js';
 import { paintScene, kindOf } from './scene2d.js';
 import { pulledIn, pullsOn } from '../scene/pulls.js';
 import { mayBeAnimal, prepare } from './side.js';
+import { breaksIn } from './breaks2d.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const say = (src) => { try { return mathText(src); } catch { return src; } };
@@ -70,6 +71,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
   const sized = new ResizeObserver((es) => { for (const e of es) e.target._size = { width: e.contentRect.width, height: e.contentRect.height }; });
   const chips = root.querySelector('.st-chips'), glist = root.querySelector('.st-glist');
   let t = 0, pinned = null, view = null, dead = false, raf = 0;
+  const broken = res?.run ? breaksIn(res) : null, filmEnd = Math.max(m.tMax, broken?.end || 0);   // (what breaks: the picture runs on until its pieces are down)
   let P = palette(), graphs = graphList(m, P), pick = 'all';
 
   // the chips: every graph at once, or one large
@@ -101,6 +103,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     // (room round it for the thing itself: a plane is not a point)
     const big = Math.max(kindOf(name).size, ...(res?.scene?.things || []).map((x) => kindOf(x.is || x.id, x.look).size));
     x0 -= big * 0.7; x1 += big * 0.7; y1 = Math.max(y1 + big * 0.55, y0 + big * 1.2);
+    for (const q of broken?.panes || []) { y1 = Math.max(y1, q.y0 + q.H + (q.free ? 0.2 : 0.7)); x1 = Math.max(x1, q.x + 1.2); x0 = Math.min(x0, q.x - 1.2); }
     // (room at each side for the thing drawn there, which is never smaller than can be seen)
     const pad = res?.run ? 64 : 34;
     // the picture at one scale both ways, the ground low in the panel and the sky above it — never squashed
@@ -134,7 +137,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
     view = fit(w, h);
     const { X, Y } = view;
     // the place and everything in it, as it is at this moment (js/render/scene2d.js); a ground line if there is no run
-    if (res?.run) paintScene(g, w, h, view, res, pinned ?? t, P, { tMax: m.tMax });
+    if (res?.run) paintScene(g, w, h, view, res, pinned ?? t, P, { tMax: m.tMax, broken });
     else { g.strokeStyle = P.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(16, Y(0)); g.lineTo(w - 16, Y(0)); g.stroke(); }
     // the others, faint (the truck, the train it was thrown from)
     for (const o of others) { g.strokeStyle = P.faint; g.lineWidth = 2; g.setLineDash([4, 5]); g.beginPath(); o.path.forEach((p, i) => (i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y)))); g.stroke(); g.setLineDash([]); }
@@ -199,7 +202,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
   function drawGraphs() {
     for (const c of glist.querySelectorAll('canvas')) {
       const g = graphs.find((x) => x.key === c.dataset.key);
-      if (g) drawGraph(c, { ...g, t: pinned ?? t });
+      if (g) drawGraph(c, { ...g, t: Math.min(m.tMax, pinned ?? t) });
     }
   }
   function draw() { if (dead) return; draw2d(); drawRead(); drawGraphs(); }
@@ -224,7 +227,7 @@ export function createStudio(root, m, { seek, name = '', others = [], surfaces =
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'data-look'] });
   return {
     /** the 3D's clock: followed unless a moment is pinned */
-    setTime(tt) { if (!fin(tt)) return; const nt = Math.min(m.tMax, Math.max(0, tt)); if (Math.abs(nt - t) < 1e-4) return; t = nt; if (pinned != null && Math.abs(t - pinned) > 1e-3) pinned = null; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); },
+    setTime(tt) { if (!fin(tt)) return; const nt = Math.min(filmEnd, Math.max(0, tt)); if (Math.abs(nt - t) < 1e-4) return; t = nt; if (pinned != null && Math.abs(t - pinned) > 1e-3) pinned = null; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); },
     unpin() { pinned = null; draw(); },
     destroy() { dead = true; ro.disconnect(); sized.disconnect(); theme.disconnect(); cancelAnimationFrame(raf); root.replaceChildren(); },
   };

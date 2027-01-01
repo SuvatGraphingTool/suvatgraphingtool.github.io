@@ -41,6 +41,8 @@ import { PLACE, placeOf } from '../render/places3d.js';
 import { outside, vantageOf } from './vantage.js';
 import { libraryStand } from './obstacle.js';
 import { massGuessed, pulledIn, pullsOn } from './pulls.js';
+import { AFTER, breaksOf, blowOf, crashOf } from './breaking.js';
+import { panesOf } from './panes.js';
 
 /** a speed to one place, or a snail's to two figures: never 0.0 for something that moves */
 const slowly = (x) => (x > 1e-6 && x < 0.095 ? num(+x.toPrecision(2), 5, { trim: true }) : num(x, 1));
@@ -317,7 +319,7 @@ export function sceneLike(result, { title = '' } = {}) {
   const heardAt = (S.given || []).map((q) => q.heard).find(fin);
   // (everything in it goes on for ever, a run to a hole 12 m off: the film is as long as the answers need)
   const need = Math.max(0, ...(result.answers || []).map((q) => (q?.ok && fin(q.t) ? q.t : 0)));
-  const tMax = Math.max(run.end > 1e-6 ? run.end : need > 0.05 ? need : 2, fin(heardAt) && heardAt > run.end ? heardAt : 0);
+  let tMax = Math.max(run.end > 1e-6 ? run.end : need > 0.05 ? need : 2, fin(heardAt) && heardAt > run.end ? heardAt : 0);
 
   // the one the question is about first: the camera goes with it, and the ending is its
   const asked = (S.asks || []).map((a) => a.thing).find((id) => run.bodies[id]);
@@ -382,7 +384,7 @@ export function sceneLike(result, { title = '' } = {}) {
     }
     // (what it was fired from: a cannon, a trebuchet)
     { const by = String(T.launch?.by || '').toLowerCase(), seen = /cannon|trebuchet|catapult|mangonel/.exec(by)?.[0] || (ids.length === 1 && /\b(?:fires?|fired|shoots?|shot|launch(?:es|ed)|flings?|flung|hurls?|hurled|throws?|thrown|catapulted|blasted)\b[^.?]*?\b(?:out of|from|by|with|using) (?:a|an|the) (?:\w+ ){0,2}?(cannon|trebuchet|catapult|mangonel)\b/i.exec(title)?.[1]?.toLowerCase()) || (ids.length === 1 && /\b(trebuchet|catapult|mangonel) (?:(?:which|that) )?(?:fires|launches|shoots|flings|hurls|throws|sends|projects|slings)\b/i.exec(title)?.[1]?.toLowerCase()); if (seen && fly && fly.t0 <= b.t0 + 1e-6 && Math.abs(vel(b.t0 + 1e-3).x) > 0.5) b.by = seen === 'mangonel' ? 'catapult' : seen; }
-    if (fam.family === 'object') { b.obj = fam.obj; if (fam.bird) b.bird = fam.bird; b.breaks = fam.obj.breaks || null; }
+    if (fam.family === 'object') { b.obj = fam.obj; if (fam.bird) b.bird = fam.bird; b.breaks = breaksOf(fam.obj, title) || (fam.obj.breaks === 'crack' ? 'crack' : null); }
     if (fam.family === 'bob') b.radius = o.r;
     if (fam.family === 'plank') b.long = fam.long;
     if (b.rider) b.size = { ...b.size, lift: 1.1, top: 1.85 };
@@ -406,6 +408,8 @@ export function sceneLike(result, { title = '' } = {}) {
   const byKey = Object.fromEntries(bodies.map((b) => [b.key, b]));
   // (two coming towards each other: it is their fronts that are so far apart, and their fronts that meet)
   if (bodies.length === 2 && bodies.every((b) => b.drives && fin(b.size?.dx) && !b.aside)) { const [l, r] = [...bodies].sort((p, q) => p.pos(0).x - q.pos(0).x); if (l.size.dx > 0 && r.size.dx < 0 && r.pos(0).x - l.pos(0).x > 1) for (const b of bodies) b.aside = -b.size.dx; }
+  // (two animals running at each other, with or without riders: nose to nose, and not one inside the other)
+  if (bodies.length === 2 && bodies.every((b) => b.family === 'creature' && !b.aside && Math.abs(b.pos(0).y) < 0.01)) { const [l, r] = [...bodies].sort((p, q) => p.pos(0).x - q.pos(0).x), way = (b) => Math.sign(b.pos(0.2).x - b.pos(0).x), h = (b) => (creatureOf(b.noun)?.long || 1) * 0.5; if (way(l) > 0 && way(r) < 0 && r.pos(0).x - l.pos(0).x > 3 * (h(l) + h(r))) { l.aside = -h(l); r.aside = h(r); } }
 
   // ── the place
   const surf = (W.surfaces || []).filter((s) => !s.behind);
@@ -451,9 +455,23 @@ export function sceneLike(result, { title = '' } = {}) {
   // (one that goes up hundreds of metres, a rocket or a shell, is seen over the same wide country a plane is)
   const soars = !grounded && g > 5 && bodies.length === 1 && shapes.every((q) => ['ground', 'water'].includes(q.piece)) && Math.max(...[0.25, 0.5, 0.75, 1].map((u) => bodies[0].pos(run.end * u).y)) > 90, air = !grounded && bodies.some((b) => b.family === 'plane') || soars;
 
+  // ── what breaks: the film runs on past the blow until the pieces are down (js/scene/breaking.js)
+  const panes = panesOf(S, run, g);
+  const crash = crashOf(S, run);
+  if (crash) { tMax = Math.max(tMax, crash.t + AFTER); for (const b of bodies) { const p = b.pos, v = b.vel; b.pos = (t) => p(Math.min(t, crash.t)); b.vel = (t) => (t > crash.t + 1e-6 ? { x: 0, y: 0, z: 0 } : v(t)); } }
+  for (const b of bodies) if (b.family === 'object' && b.obj) b.blow = blowOf(run, b.key, { spec: b.obj, thing: things[b.key], words: title });
+  for (const q of panes) { const b = bodies.find((x) => x.key === q.by); if (b?.drives && fin(b.size?.dx) && !b.aside) b.aside = -b.size.dx; }   // (its front is what meets the wall)
+  const broke = bodies.filter((b) => b.blow).map((b) => ({ b, t: b.blow.t, p: b.blow.p, air: b.blow.air }));
+  for (const { b, t } of broke) { const v = b.vel; b.vel = (q) => (q > t + 1e-6 ? { x: 0, y: 0, z: 0 } : v(q)); }   // (in pieces, it is going nowhere)
+  // (where the camera closes in, and from when: round what broke, and the run its pieces have)
+  const closer = [...(crash ? [{ t: crash.t, x0: crash.p[0] - 6, x1: crash.p[0] + 6, y0: crash.p[1] - 0.2, y1: crash.p[1] + 2.6 }] : []), ...panes.map((q) => (q.swung ? { t: q.t, x0: q.x - 6, x1: q.x + 7, y0: q.floor - 0.2, y1: q.H + 2.5 } : { t: q.t, x0: q.v > 0 ? q.x - 1.7 : q.x - 3.6, x1: q.v > 0 ? q.x + 3.6 : q.x + 1.7, y0: q.floor - 0.1, y1: q.y0 + q.H + 0.5 })), ...broke.filter((q) => !q.air).map(({ b, t, p }) => ({ t, get box() { const R = Math.max(0.42, Math.max(...(b.obj?.size || [0.3])) * (b.vscale || 1) * (b.blow.how === 'burst' ? 5 : 2.6)); return { x0: p[0] - R * 1.5, x1: p[0] + R * 1.5, y0: p[1] - R * 0.15, y1: p[1] + R * 1.5 }; } }))].sort((p, q) => p.t - q.t);
+  for (const q of [...panes, ...broke]) tMax = Math.max(tMax, q.t + (q.air ? 2.2 : AFTER));
+
   // ── the camera's box: every path, and every piece near them
   const pts = [];
+  for (const q of panes) pts.push([q.x, q.y0], [q.x, q.y0 + q.H + (q.free ? 0.1 : 0.9)], [q.x + Math.sign(q.v) * Math.min(3, 1 + Math.abs(q.v) * 0.1), q.floor]);
   for (const b of bodies) for (let j = 0; j <= 240; j++) { const q = b.pos((tMax * j) / 240); pts.push([q.x, q.y]); if (b.size) { pts.push([q.x, q.y + b.size.top]); } }
+  for (const { b, p, air } of broke) if (air) { const R = Math.max(...b.obj.size) * (b.vscale || 1) * 5; pts.push([p[0] - R, p[1]], [p[0] + R, p[1] + R]); }   // (room over it for what it throws up)
   let xLo = Math.min(...pts.map((p) => p[0])), xHi = Math.max(...pts.map((p) => p[0]));
   const reach = Math.max(xHi - xLo, 4) * 0.5 + 6, near = (a, c) => c >= xLo - reach && a <= xHi + reach;
   const add = (x, y) => { if (fin(x) && fin(y)) pts.push([x, y]); };
@@ -741,7 +759,7 @@ export function sceneLike(result, { title = '' } = {}) {
   })() : null;
   // (two on one road are both in the picture up to so far apart, drawn as large as that picture needs; farther than that, the first alone until the other comes into sight)
   const RUN_FAR = 1600, apart = (t) => { const xs = bodies.map((q) => q.pos(clamp(t, 0, tMax)).x), d = Math.max(...xs) - Math.min(...xs), near = 1 - smooth(RUN_FAR, RUN_FAR * 1.8, d); return Math.max((d * near + running * 1.24 * (1 - near)) * 1.12, running); };
-  const place = ({ aspect = 1.6, t = 0 } = {}) => {
+  const place = ({ aspect = 1.6, t = 0, whole = false } = {}) => {
     let B = frameAt(clamp(t, 0, tMax));
     if (kind === 'well' && wellS) {
       const lip = wellS.from[1], yW = lip - wellS.depth, xc = wellS.from[0] + wellS.width / 2, land = landing.find((e) => e.body === sub0.key);
@@ -842,12 +860,13 @@ export function sceneLike(result, { title = '' } = {}) {
         }
       }
     }
+    if (!whole) for (const q of closer) { const u = smooth(q.t - 0.3, q.t + 0.3, t) * 0.9; if (u > 0) { B = { ...B }; for (const k of ['x0', 'x1', 'y0', 'y1']) B[k] += ((q.box || q)[k] - B[k]) * u; } }
     if (longRoom) return { ...fitThirds(B, { yaw: 10, fov, aspect, fillW, fillH, z: zMid, horizon: 0.36, foot: 0.72, y0: 0 }), floor, far: 6000 };
     const c = thirds && !treed && (!raised || spot) ? fitThirds(B, { yaw, fov, aspect, fillW, fillH, z: zMid, horizon: thirds[0], foot: thirds[1], y0: STAND === 'stand' ? Math.min(groundY((B.x0 + B.x1) / 2), groundY(B.x1)) : groundY((B.x0 + B.x1) / 2) })   // (never the top of what it is thrown from)
       : fit(B, { yaw, pitch, fov, aspect, fillW, fillH, z: zMid });
     return { ...c, floor: (x) => floor(x), far: Math.max(6000, c.r * 40) };
   };
-  const ref = place({ aspect: 1.6, t: tMax }), farthest = running ? Math.max(...[0, 0.1, 0.25, 0.5, 0.75, 1].map((u) => place({ aspect: 1.6, t: tMax * u }).r)) : cruise ? ref.r * 4.5 : ref.r;   // (the haze begins behind them where the camera stands farthest back, not where the run ends)
+  const ref = place({ aspect: 1.6, t: tMax, whole: true }), farthest = running ? Math.max(...[0, 0.1, 0.25, 0.5, 0.75, 1].map((u) => place({ aspect: 1.6, t: tMax * u }).r)) : cruise ? ref.r * 4.5 : ref.r;   // (the haze begins behind them where the camera stands farthest back, not where the run ends)
   const frameH = 2 * ref.r * Math.tan((fov * RAD) / 2);
 
   // the subject never smaller than about 4% of the picture's height: a ball, a stone, a parcel drawn larger than
@@ -861,6 +880,7 @@ export function sceneLike(result, { title = '' } = {}) {
     if (wellW) r = Math.min(r, wellW * 0.3, 0.09);   // (a stone in the hand is fist-sized: no bigger than his head)
     if (kind === 'track' && !onSlope(b)) r = Math.min(r, 0.16);
     if (cliffCar) r = Math.min(r, b.ballR * 1.25);   // (the frame opens close on the car: a ball by it its own size, near enough — not a football as big as the driver)
+    if (panes.some((q) => q.swung && q.by === b.key)) { r = 0.8; b.swung = true; }  // (a wrecking ball against its wall: near its own size)
     b.size = { lift: r, r, top: 2 * r }; delete b.ballR;
   }
   // (a plane seen from far enough off to take in its drop is drawn larger than life too, up to a point: a twentieth of the width)
@@ -958,10 +978,10 @@ export function sceneLike(result, { title = '' } = {}) {
     road: road ? roadPlan() : null,
     rails: rails ? { x0: box.xLo - span * 3 - 200, x1: box.xHi + span * 3 + 200 } : null,
     snow, words: words.toLowerCase(), place: spot, placeY: spot && pads ? shapes.find((q) => q.piece === 'ground').from[1] : 0, indoor, workshop, bench, hasWell, waterLow, standsUp, span, box, frame: F, kind, cam: ref, tMax, air, set, grounded: grounded?.key || null,
-    events: run.events, landings: landing, carrier: carrier?.key,
+    events: run.events, landings: landing, carrier: carrier?.key, panes, crash,
     heard: heardAt, sound: S.given?.find((q) => fin(q.heard))?.c || 340,
   };
-  const moments = [...new Set(run.events.filter((e) => MOMENT_KINDS.has(e.kind) && fin(e.t) && e.t > 1e-6 && e.t < tMax - 1e-6).map((e) => Math.round(e.t * 1e6) / 1e6))].sort((a, b) => a - b);
+  const moments = [...new Set([...panes, ...broke, ...(crash ? [crash] : []), ...run.events.filter((e) => MOMENT_KINDS.has(e.kind))].filter((e) => fin(e.t) && e.t > 1e-6 && e.t < tMax - 1e-6).map((e) => Math.round(e.t * 1e6) / 1e6))].sort((a, b) => a - b);
 
   // heights worth a bar of their own: how high the plane is, how deep the well, how high the cliff
   const bars = [];
@@ -997,7 +1017,7 @@ export function sceneLike(result, { title = '' } = {}) {
   if (/\b(mouse ?hole|hole|burrow|warren|den)\b/.test(words.toLowerCase())) { const a = (S.asks || []).find((q) => fin(q?.at?.distance) && byKey[q.thing]?.family === 'creature'); if (a) { const b = byKey[a.thing], p = b.pos(b.t0), way = Math.sign(b.pos(b.tEnd).x - p.x) || 1; plan.hole = { x: p.x + way * a.at.distance, y: p.y, way, r: Math.max(0.12, b.size.top * 1.1, frameH * 0.035) }; } }
   const ruler = !hasWell && !indoor && bodies.some((b) => goes(b) > 0.3) && level0 && !snow && !cranes.length && !bodies.some((b) => b.family === 'lift') && kind !== 'side' && kind !== 'air' && !shapes.some((s) => s.piece === 'box' && fin(s.height)) ? 0 : false;
   // (a wall whose height nobody gave, only something to throw at, has no size written on it)
-  { const said = [...title.replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/(\d+(?:\.\d+)?)(?![\d.]*\d)(?! ?(?:k?m ?\/|k?m ?s\b|k?m ?h\b|mph\b|s\b|secs?\b|seconds?\b|min|kg\b|g\b|°|deg|k?N\b|k?J\b|k?W\b))/g)].map((m) => +m[1]), any = /\d/.test(title); plan.untold = (h) => any && !(S.asks || []).some((a) => /height|clear/.test(String(a?.q))) && !(S.course || []).some((p) => p.height === '?') && !said.some((n) => [1, 0.01, 0.001, 1000].some((k) => Math.abs(n * k - h) < 1e-6 * Math.max(1, h)));
+  { const said = [...title.replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/(\d+(?:\.\d+)?)(?![\d.]*\d)(?! ?(?:k?m ?\/|k?m ?s\b|k?m ?h\b|mph\b|s\b|secs?\b|seconds?\b|min|kg\b|g\b|°|deg|k?N\b|k?J\b|k?W\b))/g)].map((m) => +m[1]), any = /\d|\b(?:half|quarters?|thirds?)\b/.test(title); plan.untold = (h) => any && !(S.asks || []).some((a) => /height|clear/.test(String(a?.q))) && !(S.course || []).some((p) => p.height === '?') && !said.some((n) => [1, 0.01, 0.001, 1000].some((k) => Math.abs(n * k - h) < 1e-6 * Math.max(1, h)));
     plan.bars = plan.bars.filter((q) => !(cruise || q.cliff) || !plan.untold(q.y1 - q.y0)); }   // (how high it cruises, when nobody said, is not a fact of the question)
   // (a dartboard on that wall, its bull level with the hand it was thrown from)
   if (/\bdart/i.test(title) && /\bboard\b|dartboard/i.test(title)) { const s = shapes.find((q) => q.piece === 'box'), b = bodies.find((q) => /\bdart\b/i.test(q.is || q.name || q.key || '')) || bodies[0]; if (s && b) plan.dartboard = { x: s.from[0], y: b.pos(b.t0).y }; }

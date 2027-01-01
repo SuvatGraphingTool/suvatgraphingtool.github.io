@@ -448,6 +448,7 @@ export function compile(S0) {
     say(assumed, text);
     if (n && typeof n === 'object' && n.path && !fills.some((f) => f.path === n.path)) fills.push({ ...n, text });
   }
+  for (const s of S.took || []) assumed.push(String(s));   // (what the reader took for granted, said: js/scene/setups-break.js)
   return { world: { g: fin(S.g) ? S.g : 9.8, surfaces, links, bodies }, anchors, shapes, assumed, fills };
 }
 

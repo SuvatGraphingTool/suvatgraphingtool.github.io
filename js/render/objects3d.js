@@ -138,25 +138,7 @@ export function makeObjects(THREE, TEX) {
     return g;
   }
 
-  /**
-   * What is left when it breaks: its own pieces, thrown out from where it struck and come to rest on the floor.
-   * n shards of its main material; at(u) places them, u from 0 (the moment) to 1 (all still).
-   * (Staging: the engine's motion ends at the floor. How a cup breaks is a picture of it, not a calculation.)
-   */
-  function shards(spec, { n = 30, seed = 5, scale = 1 } = {}) {
-    const g = new THREE.Group(), S = (spec.size || [0.1, 0.1, 0.1]).map((x) => x * scale), R = Math.max(...S), q0 = (spec.parts || [])[0] || {}, mat = matter(q0.m || 'china', q0.c).clone(); mat.side = THREE.DoubleSide;
-    let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647), bits = [];
-    for (let i = 0; i < n; i++) {
-      const a = R * (0.13 + 0.34 * rnd() * rnd()), k = 3 + ((rnd() * 3) | 0), P = Array.from({ length: k }, (_, j) => { const t = (j / k) * TAU + rnd() * 0.7; return new THREE.Vector2(Math.cos(t) * a * (0.6 + 0.4 * rnd()), Math.sin(t) * a * (0.6 + 0.4 * rnd())); });
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(P), { depth: R * 0.035, bevelEnabled: false }), mat); m.castShadow = m.receiveShadow = true;
-      const dir = rnd() * TAU, far = R * (0.25 + 2.6 * rnd() * rnd()), up = R * (0.3 + 1.6 * rnd()), turn = [rnd() * 9 - 4.5, rnd() * 9 - 4.5];
-      bits.push({ m, dir, far, up, turn, a }); g.add(m);
-    }
-    const at = (u) => { for (const b of bits) { const w = 1 - (1 - u) ** 2, h = Math.max(0, 4 * b.up * u * (1 - u)); b.m.position.set(Math.cos(b.dir) * b.far * w, h + R * 0.02, Math.sin(b.dir) * b.far * w); b.m.rotation.set(-Math.PI / 2 + b.turn[0] * (1 - w), 0, b.turn[1] * w); } };
-    at(0); return { o: g, at };
-  }
-
-  return { build, shards, matter };
+  return { build, matter };
 }
 
 /** a spec made safe, or null: from the library or from a reader. Its size is what its parts reach. */

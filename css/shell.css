@@ -1862,3 +1862,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: theme-reveal 560ms
 :root[data-look='meridian'] .bento .bento-lib { grid-column: auto; }
 @media (max-width: 1000px) { :root[data-look='meridian'] .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px) { :root[data-look='meridian'] .bento { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── what Suvat asks back ("Where is it moving?"): its answers, to tap (js/scene/clarify.js) ── */
+.ask-picks { gap: 8px; margin-top: 12px; }
+.ask-picks .ask-pick { min-height: 40px; padding: 0 16px; font-size: max(14px, var(--fs-sm)); }
