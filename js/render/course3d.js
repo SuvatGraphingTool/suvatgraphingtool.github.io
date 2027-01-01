@@ -2166,6 +2166,7 @@ export function buildCourse(c, plan) {
     const sf = SURF[R.surface || 'tarmac'];
     const tm = sf ? std({ map: texOf(sf[1], L / (sf[1] === 'rock' ? 1.2 : 3), W / (sf[1] === 'rock' ? 1.2 : 3)), color: sf[0], roughness: sf[2] })
       : tintPeek(std({ map: tiledP(PT.tarmac(), L / 24, Math.max(0.4, W / 7.2)) || texOf('tarmac', L / 4, 2), color: 0xffffff, roughness: 0.86 }), [0.06, 0.065, 0.07]);
+    tm.polygonOffset = true; tm.polygonOffsetFactor = -1; tm.polygonOffsetUnits = -1;   // (over the ground it lies on, at any distance: the grass came through)
     const rd = mesh(new THREE.PlaneGeometry(L, W), tm, false); rd.rotation.x = -Math.PI / 2; rd.position.set(xm, 0.012, z); g.add(rd);
     // (concrete in slabs: a joint across it every 5 m)
     if (R.surface === 'concrete') { const k = Math.ceil(L / 5), j = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, W).rotateX(-Math.PI / 2), matt(0x8f8b84), k), M4 = new THREE.Matrix4(); for (let i = 0; i < k; i++) j.setMatrixAt(i, M4.makeTranslation(x0 + i * 5, 0.016, z)); g.add(j); }

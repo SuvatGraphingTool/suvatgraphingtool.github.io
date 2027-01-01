@@ -946,7 +946,7 @@ export async function make(opts = {}) {
       Pp.set(L.x + r0 * Math.sin(yw) * Math.cos(pt), L.y + r0 * Math.sin(pt), L.z + r0 * Math.cos(yw) * Math.cos(pt));
       if (c.floor) Pp.y = Math.max(Pp.y, c.floor(Pp.x, Pp.z));
       cam.position.copy(Pp); cam.up.set(0, 1, 0); cam.lookAt(L);
-      cam.fov = c.fov; cam.aspect = vw / vh; cam.near = c.near || 0.2; cam.far = c.far || 6000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      cam.fov = c.fov; cam.aspect = vw / vh; cam.near = c.near || clamp(r0 * 0.03, 0.2, 2); cam.far = c.far || 6000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       wideNow = f.scene.cam?.place ? !!o.wide : !f.scene.shoulder;
       return r0;
     }
