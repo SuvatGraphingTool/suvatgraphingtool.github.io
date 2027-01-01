@@ -67,10 +67,8 @@
 .is-lifting .cr-card { opacity: 0; }
 .cr-mark { position: relative; width: 92px; height: 92px; display: grid; place-items: center; }
 /* the Spark, large and alone, breathing while it works */
-.cr-orb { width: 92px; height: 92px; animation: cr-breathe 1.8s ease-in-out infinite; }
-.cr-orb svg { animation: cr-sway 3.6s ease-in-out infinite; }
+.cr-orb { --orb: 2.6s; width: 92px; height: 92px; animation: cr-breathe 1.8s ease-in-out infinite; }
 @keyframes cr-breathe { 50% { transform: scale(1.05); } }
-@keyframes cr-sway { 25% { transform: rotate(-7deg) scale(1.03); } 75% { transform: rotate(7deg) scale(1.03); } }
 .cr-step { margin: 0; height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
   /* the user, 8 Nov: the clean face Gemini uses */
   font-family: 'Google Sans Flex', var(--font); font-weight: 450; letter-spacing: .01em; font-size: var(--fs-base); color: #6b5148; }
@@ -81,6 +79,6 @@
 :root:not([data-theme='light']) .cr-blur { background: rgba(20,17,22,.25); }
 
 @media (prefers-reduced-motion: reduce) {
-  .cr-shimmer, .cr-orb, .cr-orb svg, .cr-step span { animation: none; }
+  .cr-shimmer, .cr-orb, .cr-step span { animation: none; }
   .cmp-reveal.is-lifting { transition: opacity 240ms ease; }
 }
