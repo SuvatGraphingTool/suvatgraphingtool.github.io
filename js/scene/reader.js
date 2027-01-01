@@ -18,6 +18,7 @@ import { invented, inventedErrors, inventedInSketch, forgotten } from './invente
 import { solveSketch } from './sketch.js';
 import { LAWS } from './laws.js';
 import { SETUPS, setupFrom } from './setups.js';
+import { markPicks } from './clarify.js';
 import { setLines } from './set.js';
 import { applyEdit, pathOf } from './patch.js';
 
@@ -412,11 +413,12 @@ function said(text, reply) {
  * @param {(prompt: string) => Promise<string>} ask   the model
  * @returns {{ ok, reply, result?, errors?, invented?, rounds, log }}
  */
-export async function read(text0, ask, { repairs = 2, examples, base } = {}) {
+export async function read(text0, ask, { repairs = 2, examples, base, picks } = {}) {
   const log = [];
   // one of the standard arrangements, with every number in its place (js/scene/setups.js): no model asked
   if (!base) {
     const known = setupFrom(text0);
+    if (known && picks) markPicks(known, picks);   // (numbers chosen for the student when they left them to Suvat: said to be so)
     if (known) try {
       const result = known.scene ? solve(known.scene) : solveSketch(known.sketch);
       if (result.ok && (!known.scene || result.answers.every((a) => a.ok))) return { ok: true, reply: { restate: String(text0).trim(), ...(known.scene ? { scene: known.scene } : { sketch: known.sketch }) }, result, rounds: 0, log: [{ setup: known.setup }], setup: known.setup };

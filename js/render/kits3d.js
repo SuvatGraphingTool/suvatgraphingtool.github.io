@@ -675,12 +675,12 @@ function ladder(f) {
       return o;
     },
     forces(t) {
-      const o = f.forcesAt(clamp(t, 0, tMax)), big = Math.max(o.R, f.W, f.wp || 0, 1e-6), k = 1.2 / big, out = [];
+      const o = f.forcesAt(clamp(t, 0, tMax)), big = Math.max(o.R, f.W, f.wp || 0, 1e-6), k0 = 1.2 / big, k = k0, sh = (f1) => Math.max(0.42, f1 * k0), out = [];   // (a small force is still an arrow you can see)
       out.push(force(0, 0, 0, 1, o.R * k, `R ${N(o.R)}`));
-      if (o.F > 1e-6) out.push(force(0, 0.02, 1, 0, o.F * k, `F ${N(o.F)}`));
+      if (o.F > 1e-6) out.push(force(0, 0.02, 1, 0, sh(o.F), `F ${N(o.F)}`));
       const B = along(reach);
       if (rail) { if (o.N > 1e-6) out.push(force(B.x, B.y, -sn, cs, o.N * k, `N ${N(o.N)}`)); }
-      else { if (o.S > 1e-6) out.push(force(B.x, B.y, -1, 0, o.S * k, `S ${N(o.S)}`)); if (o.Fw > 1e-6) out.push(force(B.x, B.y, 0, 1, o.Fw * k, `${N(o.Fw)}`)); }
+      else { if (o.S > 1e-6) out.push(force(B.x, B.y, -1, 0, sh(o.S), `S ${N(o.S)}`)); if (o.Fw > 1e-6) out.push(force(B.x, B.y, 0, 1, o.Fw * k, `${N(o.Fw)}`)); }
       const G = along(f.xG); out.push(force(G.x, G.y, 0, -1, f.W * k, `${N(f.W)}`, 0.25));
       if (f.wp > 0) { const p = along(f.xAt(t)); out.push(force(p.x, p.y, 0, -1, f.wp * k, `${N(f.wp)}`, -0.25)); }
       return out;

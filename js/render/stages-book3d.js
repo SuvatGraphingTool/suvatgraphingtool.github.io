@@ -85,7 +85,7 @@ export function onWall({ words, things, v, like, mover, arrowAt, figureOf, makeO
       if (!mag) { const hand = c.person(false, 'person'); hand.scale.setScalar(1.76); hand.position.set(-deep - 0.86, 0, 0.02); c.add(hand); c.live((t, d, now) => hand.userData.animate?.({ act: 'stand', now, pose: { sN: 1.45, sF: 1.3, eN: 0.12, eF: 0.2, aN: 0.12, aF: -0.12 } })); }
     },
     forces: (t) => { const y = yAt(t); return [arrowAt(-deep / 2, y - 0.16, 0, -1, L(W), said('W', W, 'N'), { z: 0.1 }), arrowAt(-deep / 2, y + 0.16, 0, 1, L(Fr), said('F', Fr, 'N'), { z: 0.1 }), arrowAt(-deep - 0.06 - Lx(P), y - 0.09, 1, 0, Lx(P), said('P', P, 'N'), { z: 0.2 }), arrowAt(0.02, y + 0.09, -1, 0, Lx(N) + deep + 0.08, said('N', N, 'N'), { z: 0.2 })]; },
-    marks: () => (fin(v('mu')) ? [{ x: -0.95, y: 1.95, z: 0.1, label: said('mu', v('mu'), ''), bare: true }] : []),
+    marks: () => (fin(v('mu')) && /\bcoefficient\b|\bmu\b|μ|about to|on the point|\bjust\b|least|minimum|smallest/i.test(words) ? [{ x: -0.95, y: 1.95, z: 0.1, label: said('mu', v('mu'), ''), bare: true }] : []),
   });
 }
 

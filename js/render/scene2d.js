@@ -13,6 +13,7 @@ import { VEHICLES } from './vehicles.js';
 import { PROPS, drawProp } from './props.js';
 import { drawFlat, flatOf } from './flat.js';
 import { mayBeAnimal, sideOf } from './side.js';
+import { drawBroken, drawCrash, drawPane } from './breaks2d.js';
 import { objectOf } from '../scene/objects.js';
 import { vantageOf } from '../scene/vantage.js';
 import { fitObstacle, libraryStand, obstacleOf } from '../scene/obstacle.js';
@@ -51,6 +52,7 @@ const KINDS = [
 const STREAM = /\b(?:water|foam|hose)[ -]?(?:jet|stream|spray)\b|\b(?:jet|stream|spray|squirt) of \w+|^(?:the )?water$/;
 const asObject = (w, look) => { let spec = null; try { spec = objectOf(w, look); } catch { /* none */ } const f = spec && flatOf(spec); return f ? { kind: 'object', spec, size: Math.max(f.hi[0] - f.lo[0], f.hi[1] - f.lo[1]) } : null; };
 export function kindOf(words = '', look = null) {
+  if (/\b(?:party|toy|helium|birthday|water) balloon\b/i.test(words)) { const o = asObject(String(words).toLowerCase(), look); if (o) return o; }
   const w = String(words).toLowerCase();
   if (STREAM.test(w)) return { kind: 'stream', size: 0.3 };
   // (a wagon on rails, a bumper car, a pellet of paper, a clay: their own models, not a lorry, a car, a bullet, a bird)
@@ -246,7 +248,7 @@ const slopeSpec = (s) => {
   if (!MADE.has(key)) { if (MADE.size > 60) MADE.clear(); const o = { L, deg, wide: 0.4 }; MADE.set(key, slopeParts(s.is, o) || slideParts(s.is, o)); } return MADE.get(key);
 };
 
-function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
+function paint(g, w, h, view, res, t, P, { tMax = Infinity, broken = null } = {}) {
   const { X, Y, k } = view, E = env();
   const surfaces = (res?.compiled?.world?.surfaces || []).filter((u) => [u.x1, u.y1, u.x2, u.y2].every(fin));
   const set = res?.scene?.set || [];
@@ -357,6 +359,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 1.5; g.strokeRect(bx, by, bw, bh); g.restore();
   }
   launcher2(g, res, t, X, Y, k);
+  for (const q of broken?.panes || []) drawPane(g, q, t, X, Y, k);
   // every thing, where the engine has it now
   const things = new Map((res?.scene?.things || []).map((x) => [x.id, x]));
   const bodies = res?.run?.bodies || {};
@@ -376,6 +379,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     if (rest.some(([p, q]) => Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(p[1] - a[1]) < 0.5 && (p[0] - z[0]) * dir > 0.05)) beside[o.id] = -half * dir;
     else if (/\b(?:off|from|out of) (?:the|its|his|her) (?:back|rear|tailgate)\b|\bback of (?:a|the)\b/.test(said) && rest.some(([p]) => Math.abs(p[0] - a[0]) < 0.05)) beside[o.id] = (half + (rest.find(([p]) => Math.abs(p[0] - a[0]) < 0.05)[2] || 0)) * dir;
   }
+  for (const q of broken?.panes || []) { const o = order.find((x) => x.id === q.by); if (o && beside[o.id] == null && (VEHICLES[o.kind] || ['car', 'lorry', 'motorcycle', 'cyclist', 'train'].includes(o.kind))) beside[o.id] = (-Math.sign(q.v) * long(o)) / 2 / k; }   // (its front is what meets the wall)
   // (two coming towards each other meet front to front, and do not run into one another: as in 3D)
   if (order.length === 2 && order.every((o) => beside[o.id] == null && long(o) && (['car', 'lorry', 'motorcycle', 'cyclist', 'train'].includes(o.kind) || VEHICLES[o.kind]))) {
     const e = order.map((o) => ({ id: o.id, h: long(o) / 2 / k, a: endsOf(o.id)?.[0], v: (() => { try { return bodies[o.id].at(0).v[0]; } catch { return 0; } })() })).filter((q) => q.a).sort((p, q) => p.a[0] - q.a[0]);
@@ -383,7 +387,9 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
   }
   for (const o of order) {
     const cart = /\b(?:and|with|pulling|drawing|towing) (?:an? |its |the )?(?:\w+ )?(?:cart|carriage|wagon|trap)\b/i.test(named(o.id)) && ['horse', 'animal'].includes(o.kind) ? objectOf('cart') : null;
-    let s; try { s = bodies[o.id].at(Math.min(t, tMax)); } catch { s = null; }
+    const blow = o.kind === 'person' ? null : broken?.blows[o.id];
+    if (blow && t > blow.t + 1e-6) { const f = flatOf(blow.spec), L = Math.max(f.hi[0] - f.lo[0], f.hi[1] - f.lo[1]); drawBroken(g, blow.spec, blow, t - blow.t, X, Y, clamp((o.kind === 'object' ? L : Math.max(o.size, L)) * k, 30, 300) / L, k); continue; }
+    let s; try { s = bodies[o.id].at(Math.min(t, broken?.crash ? broken.crash.t : Infinity, broken?.panes.length ? Math.max(tMax, broken.goes(o.id)) : tMax)); } catch { s = null; }
     if (s?.p && beside[o.id]) s = { ...s, p: [s.p[0] + beside[o.id], ...s.p.slice(1)] };
     if (!s?.p || !s.p.every(fin)) continue;
     const seg = (bodies[o.id].segs || []).find((q) => t >= q.t0 - 1e-9 && t < q.t1 + 1e-9);
@@ -392,6 +398,7 @@ function paint(g, w, h, view, res, t, P, { tMax = Infinity } = {}) {
     if (o.kind === 'person' && made.some((m) => ['slide', 'bannister'].includes(m.spec.kind) && s.p[0] >= Math.min(m.q.from[0], m.q.to[0]) - 1e-6 && s.p[0] <= Math.max(m.q.from[0], m.q.to[0]) + 1e-6)) { const m = made[0], d = Math.sign(m.foot[0] - (m.up ? m.q.to : m.q.from)[0]); seated(g, X(s.p[0]), Y(s.p[1]), Math.max(38, o.size * k), d, Math.atan2(Math.abs(m.q.to[1] - m.q.from[1]), Math.abs(m.q.to[0] - m.q.from[0]))); continue; }
     drawThing(g, { ...o, flying: seg?.kind === 'fly', stands: vis.some((u) => s.p[0] >= Math.min(u.x1, u.x2) - 1e-6 && s.p[0] <= Math.max(u.x1, u.x2) + 1e-6 && Math.abs(at(u, s.p[0]) - s.p[1]) < 0.05) }, s, X, Y, k, P, things.get(o.id), t, facing, trainMin);
   }
+  if (broken?.crash) drawCrash(g, broken.crash, t, X, Y, k);
 }
 
 /** water from a hose: every drop follows the one path, so the stream is that path, as far as the first has got */
@@ -420,7 +427,7 @@ function drawThing(g, o, s, X, Y, k, P, thing, t, facing, trainMin = 120) {
   const size = (min, max = 600) => clamp(o.size * k, min, max);
   const { kind } = o;
   // (upright whatever it does: a person, a lift, a balloon; the rest pitched along the way they go)
-  const upright = (['object', 'animal'].includes(kind) && o.flying) || ['person', 'dog', 'lift', 'balloon', 'helicopter'].includes(kind);
+  const upright = (['object', 'animal'].includes(kind) && (o.flying || Math.abs(vx) < 0.05)) || ['person', 'dog', 'lift', 'balloon', 'helicopter'].includes(kind);
   g.save(); g.translate(px, py); if (!upright) g.rotate(-ang * dir); g.scale(dir, 1);
   if (kind === 'plane' || kind === 'helicopter' || kind === 'drone' || kind === 'bird') {
     const L = size(kind === 'plane' ? 70 : kind === 'helicopter' ? 60 : 30, 360);

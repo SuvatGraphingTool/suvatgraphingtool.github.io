@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OBJECTS, OBJECT_NAMES, objectOf } from '../js/scene/objects.js';
 import { makeObjects, cleanSpec, reach } from '../js/render/objects3d.js';
+import { breakThing } from '../js/render/breaks3d.js';
 import { makeHomes, roomKind } from '../js/render/homes3d.js';
 import { makeBuildings, buildingOf } from '../js/render/buildings3d.js';
 import { familyOf, sceneLike } from '../js/scene/like3d.js';
@@ -25,7 +26,7 @@ for (const [k, s] of Object.entries(OBJECTS)) {
 for (const nm of OBJECT_NAMES) ok(objectOf(nm), `${nm}: found`);
 ok(!cleanSpec({ parts: [{ s: 'nonsense' }] }) && !cleanSpec(null) && !cleanSpec({ parts: 'x' }), 'a bad description is no description');
 ok(reach([{ s: 'box', d: [1, 2, 3], at: [0, 1, 0] }]).join() === '1,2,3', 'reach: a box');
-{ const s = O.shards(cleanSpec(OBJECTS.cup)); s.at(1); const b = boxOf(s.o); ok(b.max.y < 0.12 && b.max.x - b.min.x > 0.1, 'a cup broken: its pieces flat on the floor and spread'); }
+{ const cup = cleanSpec(OBJECTS.cup), s = breakThing(THREE, O.build(cup), cup.size, 1, { p: [0, 0, 0], v: [0, -5, 0], g: 9.8, floor: 0, how: 'shatter' }); s.at(1.5); const b = boxOf(s.o); ok(b.max.y < 0.12 && b.max.x - b.min.x > 0.1, 'a cup broken: its pieces flat on the floor and spread'); }
 
 const H = makeHomes(THREE, kit);
 for (const home of ['kitchen', 'living', 'bedroom', 'classroom', 'hall', 'warehouse']) for (const stand of [null, { what: 'shelf', x: 0, h: 1.5, L: 1 }, { what: 'table', x: 0, h: 0.75, L: 1.4 }]) { const g = H.home({ home, x0: -1, x1: 3, stand }); ok(finite(g) && g.children.length > 8, `${home}: furnished`); }

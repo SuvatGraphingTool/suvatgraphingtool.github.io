@@ -131,7 +131,7 @@ export function drawsAlone(words) {
  * Read a question into a scene and run it.
  * @returns {Promise<{ ok: true, title, html, scene } | { ok: false, reason }>}
  */
-export async function readScene(words, { signal, base } = {}) {
+export async function readScene(words, { signal, base, picks } = {}) {
   // a motion given as a formula in t is read from the words themselves, no model asked: the calculus kit,
   // moving, with its graphs — and the chat says what that kit's engine found (js/scene/tokit.js)
   const pre = !base && calculusFrom(words);
@@ -140,7 +140,7 @@ export async function readScene(words, { signal, base } = {}) {
     if (r0?.ok && r0.html) return { ok: true, title: words, html: r0.html, kit: pre, sketch: null, flight: null, result: null, base: null, text: words, invented: [], mine: [] };
   }
   let r;
-  try { r = await read(words, (p, ctx) => viaWorker(p, ctx, signal), { repairs: 2, base: base?.scene ? base : undefined }); }
+  try { r = await read(words, (p, ctx) => viaWorker(p, ctx, signal), { repairs: 2, picks, base: base?.scene ? base : undefined }); }
   catch (e) { return { ok: false, reason: String(e?.message || e) }; }
   if (r?.chat) return { ok: false, chat: r.chat };
   if (!r?.ok || !r.result || !(r.reply?.scene || r.reply?.sketch)) return { ok: false, reason: (r?.errors || []).map((e) => e.hint).join(' ') || 'It could not be read.' };

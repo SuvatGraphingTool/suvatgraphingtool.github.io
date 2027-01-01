@@ -25,6 +25,7 @@ import { wantsOwn, saysNumber } from '../compose/sense.js';
 import { readScene, rerun, wantsScene, questionFrom, isGreeting, looksLikeEdit, drawsAlone } from './drawn.js';
 import { calculusFrom } from '../scene/tokit.js';
 import { setupFrom } from '../scene/setups.js';
+import { answered, finished, next, vague } from '../scene/clarify.js';
 
 const $ = (id) => document.getElementById(id);
 const PDF_MAX = 4_000_000;          // the Worker's own limit, checked here first
@@ -287,11 +288,29 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
     while (history.length > HISTORY_MAX) history.shift();
   }
 
+  /**
+   * "A car is moving": where, and is there anything more to it? Asked in the chat, with answers to tap (js/scene/clarify.js);
+   * then drawn, as one whole question, with what was left to Suvat said to be its picks. No AI call in any of it.
+   */
+  async function askOrDraw(state) {
+    const n = next(state);
+    if (!n.draw) {
+      if (chat) { chat.asking = n.state; keep(); }
+      reply(`<p>${esc(n.ask)}</p>`, { acts: `<div class="ask-acts ask-picks">${n.chips.map((c, i) => `<button type="button" class="chip ask-pick" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>`, before: (node) => {
+        for (const b of node.querySelectorAll('.ask-pick')) b.addEventListener('click', () => { if (busy || held) return; const c = n.chips[+b.dataset.i]; echo(b.textContent, null); askOrDraw(c.state); });
+      } });
+      return;
+    }
+    if (chat) chat.asking = null;
+    const my = gen;
+    if (await drawScene(n.draw.text, null, my, n.draw.picks)) { remember(n.draw.text, null, { drawn: n.draw.text }); return; }
+    if (gen === my) reply('<p class="ro-bad">I could not draw that one yet. Say it another way: what moves, and what it does.</p>');
+  }
   async function submit(e) {
     e?.preventDefault();
     if (busy || held || (!text.value.trim() && !att)) return;
     stopMic();
-    const words = text.value.trim(), a = att;
+    let words = text.value.trim(); const a = att;
     // from the first screen a question is a new chat, whatever was last on show
     if (!inChat() && thread.childElementCount) clearThread();
     // "I don't know", "you pick": handed over, with nothing to read and no AI call.
@@ -313,13 +332,26 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
     // "USE YOUR OWN" after a question that was not drawn: THAT question, drawn with the engine's own sensible
     // values, said as assumed — never a past paper's numbers in its place (a plane with 3000 N of thrust became
     // the library's Take-off card, its runway and speeds the paper's, on 30 Dec)
-    if (!a && !modes.search && drawn && !chat?.last?.ran && !saysNumber(words) && words.length < 80 && wantsOwn(words)) {
+    if (!a && !modes.search && drawn && !chat?.asking && !chat?.last?.ran && !saysNumber(words) && words.length < 80 && wantsOwn(words)) {
       const prev = history.filter((h) => h.role === 'user' && !isGreeting(h.text) && !wantsOwn(h.text)).at(-1)?.text;
       if (prev && !prev.startsWith('[sent ')) {
         const my0 = gen;
         if (await drawScene(prev.slice(0, 2000), null, my0)) return;
         if (gen !== my0) return;
       }
+    }
+    // AN ANSWER to what Suvat just asked ("up a hill", "20 mph", "you pick"); one that says more than it can place goes on
+    // with the sentence it was about, to be read whole; a new question leaves the old one behind
+    if (!a && !modes.search && drawn && chat?.asking) {
+      const was = chat.asking, st = answered(was, words); chat.asking = null;
+      if (st) { await askOrDraw(st); return; }
+      if (words.length < 90 && !/\?/.test(words) && !vague(words) && !setupFrom(words)) words = `${was.said}, ${words}`;
+    }
+    // (a statement with its numbers and nothing asked of them: asked what it can be)
+    if (!a && !modes.search && drawn && !(chat?.drawn?.scene && looksLikeEdit(words)) && !calculusFrom(words) && !setupFrom(words)) {
+      const whole = finished(words, setupFrom), v = whole ? null : vague(words);
+      if (v) { await askOrDraw(v); return; }
+      if (whole) words = whole;
     }
     // (sent before everything it may need has arrived — js/kits/held.js: a question the scene engine draws by itself never
     // waits; any other does, with its question already in the chat, and goes back in the box if that fails)
@@ -450,11 +482,11 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
    * follow-up ("make the road 3 m wide", "at night") changes that scene rather than starting again.
    * @returns true when it answered (drawn, a chat reply, or stopped)
    */
-  async function drawScene(asWords, base, my) {
+  async function drawScene(asWords, base, my, picks) {
     busy = new AbortController(); sync();
     const ctl2 = busy;
     reply(thinkingHTML(false, `<p class="ask-wait">${base ? 'Changing it…' : 'Drawing it…'}</p>`), { busy: true });
-    const d = await readScene(asWords, { signal: ctl2.signal, base });
+    const d = await readScene(asWords, { signal: ctl2.signal, base, picks });
     if (gen !== my) return true;
     const stopped2 = ctl2.signal.aborted;
     busy = null; sync();

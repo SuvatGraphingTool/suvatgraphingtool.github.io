@@ -360,7 +360,8 @@
 #screen-drawn { flex-direction: column; overflow: hidden; background: var(--surface); }
 .dr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-2) var(--sp-4); }
 .dr-title { flex: 1 1 240px; margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dr-ctl { display: flex; gap: 4px; }
+.dr-ctl { display: flex; flex-wrap: wrap; gap: 4px; }
+.dr-ctl > button { white-space: nowrap; }
 .dr-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin: 0 var(--sp-4) var(--sp-4); }
 .dr-body[data-side='on'] { grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); }
 .dr-stage { position: relative; min-height: 0; border-radius: var(--r-xl, 14px); overflow: hidden; background: #dcd8cf; }
