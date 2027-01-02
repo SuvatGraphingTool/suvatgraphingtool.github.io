@@ -138,6 +138,7 @@ node test/objects3d.test.mjs    # ordinary things, rooms and buildings: each sta
 node test/library.test.mjs      # the Past-paper library: each scenario against its mark schemes
 node test/clarify.test.mjs      # what Suvat asks before it draws, and things that break, in 2D and 3D
 node test/setups.test.mjs         # the standard arrangements (pulley, ladder, bend…): by hand-worked numbers, read from the words
+node test/stages.test.mjs         # one motion and then another, things drawn by name in 3D, numbers a reading leaves out
 node test/faithful.test.mjs       # what the words call for is what is in the picture: a crane, a horse under a knight, a roof
 node test/sketch3d.test.mjs     # every solved sketch stood up in 3D, its arrows the engine's numbers
 node test/places3d.test.mjs     # where a scene happens, who rides what, and a camera that keeps up

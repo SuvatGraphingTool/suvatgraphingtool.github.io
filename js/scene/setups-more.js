@@ -18,6 +18,7 @@ import { SEVENTH, meetsFrom, hitsFace, throughHoop, overGap } from './setups-sev
 import { COMMON, clearsFrom, landsBack, levelFrom, passesFrom, rangeFrom, stagesFrom } from './setups-common.js';
 import { SIMPLE, fallsFor } from './setups-simple.js';
 import { SHORT } from './setups-short.js';
+import { STAGED } from './setups-stages.js';
 import { TRAPS } from './setups-traps.js';
 import { PASSING } from './setups-passing.js';
 import { CLASSIC } from './setups-classic.js';
@@ -240,7 +241,7 @@ export const MORE = {
   ...FOURTH,
   ...LINES,
   ...BODIES,
-  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT, ...TRAPS, ...PASSING, ...CLASSIC, ...ASKED,
+  ...SEVENTH, ...WORKS, ...FIRST, ...PAPER, ...WIDE, ...SIMPLE, ...BOOK, ...COMMON, ...SHORT, ...TRAPS, ...PASSING, ...CLASSIC, ...ASKED, ...STAGED,
 };
 
 /** a race over a distance, one with a start on the other: a scene, both of them running it */
@@ -274,7 +275,7 @@ export function legsFrom(raw, taker) {
 export function stoppingFrom(raw, taker) {
   const t = raw.toLowerCase(); if (!/think|\breact/.test(t) || !/stopping distance|(?:total|whole) distance|how far/.test(t) || /mass|force|wet|friction|\bhits?\b|deer|obstacle|ahead/.test(t)) return null;
   const q = taker(raw), v = q.take('speed'), a = q.take('acc'), d = q.take('length'), T = q.take('time'); if (!(v > 0) || !(a > 0) || q.left() || fin(d) === fin(T)) return null; const who = thing(t, ['lorry', 'van', 'bus', 'motorbike', 'motorcycle', 'cyclist', 'train'], 'car');
-  return { setup: 'stopping', scene: { course: [{ piece: 'ground', is: 'road' }], things: [{ id: who, is: who, moves: { speed: v }, story: [{ do: 'drive', accel: 0, until: fin(d) ? { distance: d } : { time: T }, name: 'thinking' }, { do: 'drive', accel: -a, until: 'stops', name: 'braking' }] }], asks: [{ q: 'distance', thing: who, at: 'stops' }] } };
+  return { setup: 'stopping', scene: { course: [{ piece: 'ground', is: 'road' }], things: [{ id: who, is: who, moves: { speed: v }, story: [{ do: 'drive', accel: 0, until: fin(d) ? { distance: d } : { time: T }, name: 'thinking' }, { do: 'drive', accel: -a, until: 'stops', name: 'braking' }] }], asks: [{ q: 'distance', thing: who, at: 'stops' }, ...(/(?:total|whole) time|how long|time (?:taken|it takes)/.test(t.slice(Math.max(0, t.search(/\b(?:find|calculate|what|how|determine|work out)\b/)))) ? [{ q: 'time', thing: who, at: 'stops' }] : [])] } };
 }
 
 /** the equations of each, in the shape of js/scene/setups.js */

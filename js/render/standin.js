@@ -45,7 +45,7 @@ const WORDS = {
   'drop-or-ramp': 'parcel', 'lift-cable-floor': 'passenger', 'xt-graph': 'particle', 'there-and-back': 'car', 'past-the-posts': 'car', 'stage-by-stage': 'car',
 };
 
-let art = null, rule = {}, claims = 0, said = null;
+let art = null, rule = {}, claims = 0, said = null, noun = null;
 
 /**
  * Set it for a scenario, or clear it with null.
@@ -55,10 +55,14 @@ let art = null, rule = {}, claims = 0, said = null;
 export function setStandIn(s, id = null) {
   rule = (id && STAGES[id]) || {};
   art = s && !rule.none ? s.draw : null;
+  noun = art && !rule.only && !rule.skip ? s.word || null : null;
   const words = art && s.word && id && WORDS[id];
   // (a cyclist on Freewheeling is the paper's own: its words stand)
   said = words && !new RegExp(`\\b(?:${words})\\b`, 'i').test(s.word) ? { re: new RegExp(`\\b(?:${words})\\b`, 'gi'), to: s.word } : null;
 }
+/** What the question calls the thing that moves, for a stage that builds it by name (js/render/stage3.js): null where the
+    first figure a stage draws is not it. */
+export const standInNoun = () => noun;
 /** A new frame: its first figure is yet to come. */
 export function standInFrame() { claims = 0; }
 /**

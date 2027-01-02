@@ -104,7 +104,7 @@ export function inventedInSketch(text, sk) {
  */
 export function forgotten(text, reply) {
   // (what each number of the reply is of, by the letter or the word it is under, so that two of the same sort may add up to one of the question's)
-  const have = [], sort = (k) => (/speed|^[uvwUV]\d?$/.test(k) ? 'speed' : /accel|^a\d?$|^g$/.test(k) ? 'acc' : /time|until|when|^[tT]\d?$/.test(k) ? 'time' : /height|length|distance|along|air|depth|gap|width|^[sdhxlLr]\d?$/.test(k) ? 'length' : k);
+  const have = [], sort = (k) => (/speed|^[uvwUV]\d?$/.test(k) ? 'speed' : /accel|^a\d?$|^g$/.test(k) ? 'acc' : /time|until|when|^[tT]\d?$/.test(k) ? 'time' : /height|length|distance|along|air|depth|gap|width|level|line|range|^[sdhxlLrHD]\d?$/.test(k) ? 'length' : k);
   const walk = (o, k = '') => { if (typeof o === 'number') have.push({ x: Math.abs(o), k: sort(k) }); else if (typeof o === 'string') { if (/^[^a-z]*\d/i.test(o) || /[+*/-]/.test(o)) for (const m of o.matchAll(/\d+(?:\.\d+)?/g)) have.push({ x: +m[0], k: sort(k) }); } else if (Array.isArray(o)) for (const v of o) walk(v, k); else if (o && typeof o === 'object') for (const [q, v] of Object.entries(o)) if (!['restate', 'say', 'id', 'name', 'set'].includes(q)) walk(v, q === 'value' ? String(o.sym || k) : q); };
   walk(reply?.scene || reply?.sketch || {});
   const close = (a, b) => Math.abs(a - b) <= 0.011 * Math.max(Math.abs(b), 1e-9), out = [];
@@ -114,4 +114,17 @@ export function forgotten(text, reply) {
     if (![...have.map((q) => q.x), ...sums].some((h) => forms.some((f) => close(h, Math.abs(f)))) && !out.some((q) => q.value === n.v)) out.push({ value: n.raw ?? n.v, kind: n.kind, near: `${n.pre.split(/\s+/).slice(-5).join(' ')}${n.raw ?? n.v} ${n.post.split(/[\s.]+/)[0]}`.trim() });
   }
   return out;
+}
+
+/* (words the first reader writes to be read: a number there has been said again, not given a place) */
+const PROSE = new Set(['summary', 'title', 'notes', 'name', 'message', 'understood', 'confidence', 'hint', 'figure', 'thing', 'things', 'who', 'label', 'answer']);
+/**
+ * The numbers the question gives that the first reader's answer (a ready-made scene with its boxes filled) leaves out.
+ * It knows one motion at a time: of a crate that slides down a roof and then falls, it keeps the fall; of a bike that
+ * leaves a ramp 12 m from a row of cars, it has no place for the 12 m. What it then works out is a different question's.
+ */
+export function unplaced(text, reading) {
+  const bare = (o) => Array.isArray(o) ? o.map(bare) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !PROSE.has(k)).map(([k, v]) => [k.replace(/^[A-Z]\./, ''), v]).map(([k, v], i, all) => [all.findIndex(([q]) => q === k) === i ? k : `${k}${i}`, bare(v)]))
+    : typeof o === 'string' ? o.match(/\d+(?:\.\d+)?/g)?.map(Number) || null : o;
+  return forgotten(text, { scene: { what: bare(reading || {}) } });
 }
