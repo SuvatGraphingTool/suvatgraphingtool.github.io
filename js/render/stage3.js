@@ -19,6 +19,7 @@ import { objectsOf } from '../kitresolve.js';
 import { filmOf, rateAt } from './shots.js';
 import { kitLike } from './kits3d.js';
 import { dressRecipe } from './recipe3d.js';
+import { standInNoun } from './standin.js';
 import { BRANCHES, TREE, nearestBranch } from './backdrops.js';
 import { T as Tx, num } from '../notation.js';
 const TAU = Math.PI * 2;
@@ -75,6 +76,8 @@ export function buildLike(K, traj, scenario, second = null) {
       scene: { backdrop: bodies.every((b) => b.sprite === 'car') ? 'road' : 'field', box: { xLo: xLo - 3, xHi: xHi + 3, yLo: 0, yHi: yHi + lift + 2 }, props } };
     // the road (one of the twelve): a car along it
     if (scenario?.road) { for (const b of cache.like.bodies) b.sprite = 'car'; cache.like.scene.backdrop = 'road'; cache.like.scene.props = []; }
+    // (a library scene read for a question about something else: what the question names, as its flat stage has it)
+    const own = !scenario?.recipe && n === 1 && standInNoun(); if (own) Object.assign(cache.like.bodies[0], { sprite: 'named', noun: own, least: 0.45 });
     // a composed scene is drawn as its recipe says: its place, its things, the edge it leaves (js/render/recipe3d.js)
     if (scenario?.recipe) dressRecipe(cache.like, scenario.recipe);
   } catch (e) { console.error('stage3', e); cache.like = null; }

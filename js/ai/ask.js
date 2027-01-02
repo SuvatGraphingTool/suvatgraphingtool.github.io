@@ -26,6 +26,7 @@ import { readScene, rerun, wantsScene, questionFrom, isGreeting, looksLikeEdit, 
 import { calculusFrom } from '../scene/tokit.js';
 import { setupFrom } from '../scene/setups.js';
 import { answered, finished, next, vague } from '../scene/clarify.js';
+import { unplaced } from '../scene/invented.js';
 
 const $ = (id) => document.getElementById(id);
 const PDF_MAX = 4_000_000;          // the Worker's own limit, checked here first
@@ -457,7 +458,10 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
     const asWords = a ? '' : questionFrom(said).slice(-2000);
     // (NEVER ASKS FOR NUMBERS: a chat reply that wants a speed or a distance, or words only the scene engine draws, are drawn)
     const wantsNumbers = r.chat && /\b(need|give me|tell me|provide|share|specific|numbers?|values?|speed|distance|acceleration|height|angle|motion question)\b/i.test(String(r.error || ''));
-    if (drawn && asWords && (!r.chat || wantsNumbers || wantsScene(asWords)) && (!r.ok || !r.runnable || r.filled || wantsScene(asWords) || wantsNumbers)) {   // (a ready-made scene that had to borrow a past paper's numbers comes last)
+    // (A NUMBER THE READING LEFT OUT is a stage or a distance it had no place for: a crate that slides down a roof and then
+    // falls was drawn as the fall alone, and "how far from the cars" as the whole range. Read as a scene, where each has one.)
+    const lost = r.ok && !r.chat && asWords ? unplaced(asWords, res.extraction) : [];
+    if (drawn && asWords && (!r.chat || wantsNumbers || wantsScene(asWords)) && (!r.ok || !r.runnable || r.filled || lost.length || wantsScene(asWords) || wantsNumbers)) {   // (a ready-made scene that had to borrow a past paper's numbers comes last)
       if (await drawScene(asWords, null, my)) return;
       if (gen !== my) return;
       // a reply that wants numbers is never the answer: once more (another model, another reading), then say so plainly
@@ -470,6 +474,8 @@ export function createAsk({ apply, run, edit, show, scene, gravity, drawn, ready
     }
     if (!r.ok) { reply(`<p${r.chat ? '' : ' class="ro-bad"'}>${esc(r.error)}</p>`); return; }
     r.assumed = !!opts.assume;
+    // (and never passed over in silence)
+    if (lost.length && r.html) r.html = `<p class="ro-bad">I did not use ${lost.slice(0, 3).map((x) => `“${esc(x.near)}”`).join(' or ')}, so this may not be the whole of your question.</p>${r.html}`;
     if (chat) chat.last = { extraction: res.extraction, opts, ran: !!r.runnable };
     reading(r);
     // A scene composed for this question is what they asked to see: the stage

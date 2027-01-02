@@ -253,10 +253,35 @@ const BALL = {
 /* (a few are not balls: a stone is lumpy, a parcel is a box, an apple has a stalk) */
 const SHAPE = { stone: () => { const g = new THREE.DodecahedronGeometry(1, 1), p = g.attributes.position, q = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const n = 1 + 0.12 * Math.sin(q.x * 7 + q.y * 3) * Math.cos(q.z * 5); p.setXYZ(i, q.x * n, q.y * n * 0.8, q.z * n); } g.computeVertexNormals(); return g; }, parcel: () => new THREE.BoxGeometry(1.5, 1.1, 1.2) };
 
+/* ANYTHING WITH A NAME (b.sprite 'named', b.noun): a cup is a cup, a dog a dog, as a described scene draws them
+   (js/render/sketch3d.js figureOf: people, animals, vehicles, and every thing in js/scene/objects.js). Its file is
+   fetched the first time something needs it; the thing is put on its mover as soon as it is here. */
+let NAMED = null, namedOn = null;
+/** resolves once the named things' own builder is in (it is asked for by the first mover that needs it) */
+export const named3 = () => (namedOn ||= Promise.all([import('./sketch3d.js'), import('./objects3d.js')]).then(([S, O]) => { NAMED = { figureOf: S.figureOf, O: O.makeObjects(THREE, TEX) }; if (typeof window !== 'undefined') window.dispatchEvent?.(new Event('resize')); }).catch((e) => { namedOn = null; console.error('named3', e); }));
+function namedMover(b) {
+  const g = new THREE.Group(); let f = null;
+  const fill = () => {
+    if (f || !NAMED) return; f = fine(() => NAMED.figureOf({ THREE, P: parts(), TEX, tiled, person: (suit, who, second) => person(!!suit, who, second) }, NAMED.O, b.noun, { second: b.second }), (v) => v?.o?.isObject3D) || { o: mesh(SHAPE.parcel(), BALL.parcel()), h: 1.1, L: 1.5, flat: 1 };
+    // (a small thing is drawn larger than life out of doors, as the balls are, so that it can be seen across a field)
+    const long = Math.max(f.h || 0, f.L || 0, 1e-3), k = Math.max(1, (b.least || 0) / long), mid = (f.h * k) / 2, turn = new THREE.Group(), own = new THREE.Group(); own.add(f.o); own.scale.setScalar(k); own.position.y = -mid; if (f.flat) own.position.y = 0; turn.add(own); g.add(turn); Object.assign(f, { turn, mid }); g.traverse((q) => { if (q.isMesh) q.castShadow = true; });
+    b.size = { lift: mid, r: Math.max(f.L * k, 0.05) / 2, top: 2 * mid };
+  };
+  fill(); if (!f) named3().then(fill);
+  return { o: g, place(p, t = 0, now = 0) {
+    fill(); g.position.set(p.x, p.y, 0); if (!f) return;
+    const te = b.tEnd ?? Infinity, v = b.vel(Math.min(Math.max(t, 0), te)), air = t > 0 && t < te, loose = !f.person && !f.step && !f.roll && !f.fly;
+    // (a thing turns slowly over as it goes, and is set down the way up it is; whoever jumps stays upright)
+    f.turn.position.y = f.mid; f.turn.rotation.z = loose ? -Math.PI * 2 * Math.min(1, Math.max(0, t / (Number.isFinite(te) && te > 0 ? te : 1))) * (b.turns ?? 1) : f.roll && Math.abs(v.x) > 0.01 && air && Math.abs(v.y) > 0.01 ? Math.max(-0.6, Math.min(0.5, Math.atan2(v.y, Math.abs(v.x)) * 0.5)) : 0;
+    f.roll?.(p.x); f.step?.(p.x); f.fly?.(now); f.live?.({ act: air ? 'jump' : 'stand', now, t });
+  } };
+}
+
 /** A mover, and how to put it where the engine says it is. (The sizes are the flat stage's own, so the two views agree.) */
 function mover(b) {
   const s = b.sprite;
   if (s === 'none') return { o: new THREE.Group(), place() {} };   // (a mover its place's set draws itself)
+  if (s === 'named') return namedMover(b);
   if (s === 'bullet') {
     // a jacketed round, drawn larger than life (a real one is 9 mm), nose along its velocity, spinning on its axis
     const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new THREE.Vector2(u < 0.55 ? 1 : Math.sqrt(Math.max(0, 1 - ((u - 0.55) / 0.45) ** 2)), u * 3.4 - 1.7)); }

@@ -23,6 +23,7 @@ import { solveSketch } from './sketch.js';
 import { spelt, plainly } from './plainly.js';
 import { MORE_SETUPS, moreFrom } from './setups-more.js';
 import { breakingFrom, crashes, lastly } from './setups-break.js';
+import { stagesFrom, otherWords, namesRight } from './setups-stages.js';
 
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const RAD = Math.PI / 180, sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD), tan = (d) => Math.tan(d * RAD);
@@ -153,13 +154,15 @@ function taker(text) {
   return { take, next, count, left: () => all.filter((n) => !n.used).length };
 }
 
+/** let go from rest, and its speed asked after so many seconds: { t }, or nothing */
+const after = (q, t) => (/from rest|released|let go/.test(t) && /\bspeed|velocity|how fast/.test(t) && q.count('time') === 1 ? { t: q.take('time', /\bafter\s*$|\blater\s*$|\bwhen\b[^.]*$/) } : {});
 const RECIPES = [
   // [setup, the words it must have, the words it must not, how its numbers are read, what is on show]
   ['pulley_slope', /pulley/, /accelerat\w+ of the pulley|two pulleys|third|breaks|same (?:height|level)|\bmoves? up|lift/, (q, t) => {
     if (!/slope|incline|inclined|plane/.test(t) || !/hang/.test(t) || /horizontal (?:table|plane|surface)/.test(t)) return null;
     // (the first on the slope, the second hanging: whichever is named first)
     const nA = q.next('mass'), nB = q.next('mass'), hung = (n) => { if (!n) return false; const s = n.post.split(/\d|[.;](?!\d)/)[0], h = s.search(/\bhang/), p = s.search(/\b(?:plane|slope|incline|ramp|wedge)\b/); return h >= 0 ? p < 0 || h < p : p < 0 && /\bhanging (?:particle|mass|block|load|weight|object|bucket)[^.\d]*$/.test(n.pre); }, turn = hung(nA) && !hung(nB), m1 = (turn ? nB : nA)?.v, m2 = (turn ? nA : nB)?.v;
-    const theta = q.take('angle'); return { m1, m2, theta, mu: friction(q, t) }; }, (v) => ({ things: [['A', 'particle', 'slope', v.theta], ['B', 'particle', 'air']], ask: ['a', 'T'] })],
+    const theta = q.take('angle'); return { m1, m2, theta, mu: friction(q, t), ...after(q, t) }; }, (v) => ({ things: [['A', 'particle', 'slope', v.theta], ['B', 'particle', 'air']], ask: ['a', 'T', ...(v.t ? ['v'] : [])] })],
   ['pulley_table', /pulley/, /two pulleys|third|breaks|slope|incline/, (q, t) => {
     if (!/table|horizontal|bench|surface|desk|shelf|\b(?:trolley|glider|cart|level (?:track|surface|ground)|track)\b/.test(t) || !/hang|\bfall/.test(t)) return null;
     // (the one on the table is the one named with it)
@@ -285,7 +288,14 @@ function partOf(s, words) {
   return s;
 }
 export function setupFrom(words) {
-  const said = String(words || ''), plain = () => oneUnit(tidied(inUnits(spelt(said).replace(/[\u00a0\u2009\u202f]/g, ' '))).text, true);
+  const s = setupAs(words); if (s) return namesRight(s, words);
+  // (two stages, one after the other, which nothing above reads; then the same question said another way: setups-stages.js)
+  const two = stagesFrom(plainOf(words), taker); if (two) return namesRight(two, words);
+  const other = otherWords(words), again = other && (setupAs(other) || stagesFrom(plainOf(other), taker)); return again ? namesRight(again, words) : null;
+}
+const plainOf = (words) => oneUnit(tidied(inUnits(spelt(String(words || '')).replace(/[\u00a0\u2009\u202f]/g, ' '))).text, true);
+function setupAs(words) {
+  const said = String(words || ''), plain = () => plainOf(said);
   // (something breaks in it, and when is said: js/scene/setups-break.js, in the same plain words as the rest)
   return (/window|wall|glass|greenhouse|explod|burst|pops?\b|blows? up|goes off|detonat/i.test(said) ? breakingFrom(plain()) : null) || crashes(partOf(readFrom(words), said), said) || lastly(plain());
 }
@@ -338,7 +348,7 @@ function pickOne(rest, g, skip) {
     const q = taker(rest); let v = null;
     try { v = readIt(q, t, rest); } catch { v = null; }
     if (!v || q.left()) continue;
-    const { some, spare, masses, ...vals } = v, S = SETUPS[name], letters = Object.entries(vals).filter(([k, x]) => S.letters.includes(k));
+    const { some, spare, masses, ...vals } = v, S = SETUPS[name], letters = Object.entries(vals).filter(([k, x]) => S.letters.includes(k) || (k === 't' && fin(x)));
     const known = letters.filter(([, x]) => fin(x)), missing = letters.filter(([, x]) => !fin(x)).map(([k]) => k);
     if (some ? known.length < some : missing.some((k) => k !== 'L')) continue;
     const given = Object.fromEntries(known), look = show(given), asked = LAST(t);
@@ -355,6 +365,7 @@ function pickOne(rest, g, skip) {
     const ids = look.things.map((x) => x[0]), of = (k) => (/^m1$/.test(k) ? ids[0] : /^m2$/.test(k) ? ids[1] : null);
     const quantities = [...Object.entries(given).map(([k, x]) => ({ sym: of(k) ? 'm' : k, ...(of(k) ? { of: of(k) } : {}), value: x, unit: masses && /^F/.test(k) ? 'kg' : name === 'pull' && k === 'P' ? 'N' : UNIT[k], ...(word(k) ? { say: word(k) } : {}) })), ...spareM, ...asks.map((k) => ({ sym: k, value: '?', unit: name === 'pull' && k === 'P' ? 'N' : name === 'climb' && k === 'W' ? 'J' : UNIT[k], say: word(k) || k }))];
     if (S.letters.includes('g')) quantities.push({ sym: 'g', value: g, unit: 'm s^-2', say: 'gravity' });
+    if (given.t > 0 && asks.includes('v') && /^pulley/.test(name)) quantities.push({ sym: 'u', value: 0, unit: 'm s^-1', say: 'speed at first' });
     const noMass = name === 'conical' && !('m' in given); if (noMass) quantities.push({ sym: 'm', value: 1, unit: 'kg', say: 'mass', assumed: 'it does not change the answer' });
     const bind = Object.fromEntries(S.letters.map((k) => [k, of(k) ? `m@${of(k)}` : k]));
     const down = (id, sym) => ({ of: id, sym, kind: 'force', dir: 'down' }), arrows = [];
@@ -371,7 +382,7 @@ function pickOne(rest, g, skip) {
     else if (name === 'seesaw') arrows.push(down('A', 'F1'), down('B', 'F2'));
     else if (name === 'climb') arrows.push({ of: 'A', sym: 'W', kind: 'force', dir: 'up' });
     else arrows.push({ of: 'A', sym: 'v', kind: 'velocity', dir: 'right' });
-    return { setup: name, sketch: { g, things: look.things.map(([id, is, on, a]) => ({ id, is, on, ...(fin(a) ? { angle: a } : {}) })), quantities, laws: [{ law: name, bind }],
+    return { setup: name, sketch: { g, things: look.things.map(([id, is, on, a]) => ({ id, is, on, ...(fin(a) ? { angle: a } : {}) })), quantities, laws: [{ law: name, bind }, ...(given.t > 0 && asks.includes('v') && /^pulley/.test(name) ? [{ law: 'suvat_v', bind: { v: 'v', u: 'u', a: 'a', t: 't' } }] : [])],
       arrows, motion: look.circle ? [{ of: 'A', kind: 'circle', r: 'r', v: 'v' }] : [], asks: asks.map((sym) => ({ sym })) } };
   }
   return moreFrom(rest, { g, taker, last: LAST, skip });
